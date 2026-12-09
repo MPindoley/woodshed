@@ -1,0 +1,130 @@
+# Woodshed: notes for Claude Code
+
+Personal guitar and music theory app for one player, Matt. SPEC.md is the build spec. This file holds the
+conventions and every decision made since, so they carry across sessions. Update it whenever a decision is made.
+
+## Workflow
+
+- Build one phase at a time (SPEC "Build phases"). End every phase with: all checks green, push, draft PR,
+  a 5-minute guitar-in-hand checklist for Matt, then **stop and wait for his feedback**.
+- Resuming: fix what felt off first, record decisions here, then plan the next phase.
+- Theory code is test-first. Small commits per feature. `npm run check` passes at every commit.
+- Ask before adding a heavy dependency (audio libs, sample sets, notation renderers, storage).
+- Ask Matt when a teaching choice is unclear instead of guessing.
+
+## Commands
+
+```bash
+npm run dev     # local dev server
+npm test        # vitest run
+npm run lint    # eslint
+npm run check   # prettier --check, eslint, tsc -b, vitest run
+npm run build   # production build (Vercel runs this)
+```
+
+## Stack and layout
+
+React + TypeScript (strict) + Vite + Tailwind v4 + Vitest; later Zustand, React Router, Dexie, Tone.js
+(add each in the phase that first uses it). Deploy: Vercel previews from GitHub pushes.
+
+```text
+src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.ts
+src/ui/        design tokens, interval colors, shared components
+src/modules/   one folder per module (inspector/ is Phase 0 only)
+later: src/audio, src/fretboard, src/practice, src/data (create when the phase starts)
+```
+
+- `tonal` does spelling arithmetic only (transpose, distance, midi, chroma). Chord and scale formulas live in our
+  own explicit catalogs (`theory/chords.ts`, `theory/scales.ts`).
+- Every computed note carries its spelled name and its degree, so the UI never re-spells anything.
+
+## Theory conventions
+
+- **Strings:** string 1 = high E, string 6 = low E. Tunings are listed low to high. Frets are absolute in the
+  engine; the UI shows them relative to the capo. 22 frets by default, 24 as an option.
+- **Spelling:** a note is always spelled by transposing a root by an interval, never looked up from a pitch class
+  when a key or chord is known. F major has Bb, D major has F#. Double accidentals are kept (Cdim7 = C Eb Gb Bbb,
+  E7#9 = E G# B D F##). With no key context, name notes with sharps (flats as a toggle).
+- **Labels:** degree mode `1 b3 5 b7 9 #11 13`; interval mode `R m3 P5 m7 M9`.
+- **Reference root:** chord in focus (Chord Lab, Triad Trainer, Soloing target lane) → measured from the chord
+  root. Scale or melody in focus → measured from the key tonic. Soloing Gym gets a toggle.
+- **Keys offered:** C G D A E B F# Db Ab Eb Bb F, plus their relative minors.
+- **Nashville numbers:** a bare number is a major chord ("2" in C = D major). `-` minor, `°` diminished,
+  `ø` half-diminished, `+` augmented. Any Chord Lab quality may follow (`4maj7`, `2-7`, `5sus4`). `1/3` is a slash
+  chord (bass on the 3). Accidentals (`b7`, `b6`) are measured from the tonic's major scale.
+- **Roman numerals:** case gives the quality (I major, ii minor), `°` `ø` `+` as above, `V/V` is a secondary chord.
+- **Minor songs** are numbered from the relative major (6- is home) by default; numbering from the minor tonic is
+  supported. Display choice is decided in Phase 3.
+- **Chord formulas:** 11 = 1 5 b7 9 11 (no 3rd). 13 = 1 3 5 b7 9 13 (no 11). Voicings may omit the 5th first,
+  then the root (only when asked for rootless).
+- **Playable voicing:** fretted notes fit in 4 frets (max − min ≤ 3, open strings excluded), at most 4 fingers
+  (a barre on the lowest fret counts once), at least 3 strings, at most one muted string between played strings.
+  Wider stretches only when asked.
+- **Voicing types:** drop 2 and drop 3 (4-note voicings), shell (root + 3rd + 7th or 6th), open (uses open
+  strings, frets 0 to 4), triad + extension (triad plus one color tone).
+- **Triads:** close position on 3 adjacent strings: sets 1-2-3, 2-3-4, 3-4-5, 4-5-6. The inversion is named by the
+  lowest note.
+- **Voice leading:** pick the voicing with the least total semitone motion; ties go to the smallest largest single
+  move, then the lower fret.
+- **CAGED:** shapes are named after the tonic chord (major or minor shapes). Pentatonic boxes are 2 notes per
+  string; box 1 starts on the root on low E and is the E shape, then D, C, A, G going up the neck. A 7-note scale
+  position is the scale notes in a 5-fret window starting one fret below the CAGED shape, each pitch once, lower
+  string first. 3-notes-per-string has 7 patterns, one starting on each degree. CAGED assumes standard intervals.
+- **Chord function:** tonic 1, 3-, 6-; subdominant 2-, 4 and borrowed 4-, b6, b7; dominant 5, 7° and secondary
+  dominants.
+
+## Color by interval
+
+One color always means one interval, everywhere. Color is never the only cue: the marker shape and the label
+always come with it.
+
+| Degree                       | Color         | Marker  |
+| ---------------------------- | ------------- | ------- |
+| Root (1)                     | Red           | Square  |
+| 3rd (3, b3)                  | Amber         | Circle  |
+| 5th (5)                      | Blue          | Circle  |
+| 7th (7, b7, bb7)             | Purple        | Circle  |
+| 9th (2, 9)                   | Teal          | Diamond |
+| 11th (4, 11, #4, #11)        | Green         | Diamond |
+| 13th (6, 13, b6, b13)        | Pink          | Diamond |
+| Altered (b5, #5, b9/b2, #9/#2) | White outline | Ring    |
+
+- Colors go by spelling: the degree number picks the family; only b5, #5, b9 (= b2) and #9 (= #2) are altered.
+- The ring outline is white on the dark theme and dark on the light theme.
+- Chord function (tonic, subdominant, dominant) uses a separate muted palette, only on progression timelines,
+  never on fretboard markers.
+- Source of truth: `src/ui/interval-colors.ts` plus the tokens in `src/index.css`.
+
+## Display defaults
+
+- Dark "studio at night" theme (charcoal, warm wood, cream text, one amber accent) and a light theme.
+- High E on top, like tab. Left-handed mode mirrors the neck.
+- Hint fade has four levels: full labels, dots, ghosted dots, hidden.
+- Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
+
+## Guardrails (hold in every phase)
+
+- **Copyright:** no song tabs, lyrics, recordings or album art. Every lick, phrase and backing part is original.
+  Artist names only as style descriptions in lesson text, never branding, images or likeness. Imports only of
+  files the user owns.
+- **Theory correctness:** every theory function has unit tests. Spell notes correctly for the key. Check chord
+  spellings against a hand-written reference table in the tests.
+- **Audio timing:** schedule on the AudioContext clock, never `setTimeout`. Analysis runs in AudioWorklets or Web
+  Workers. Never block the main thread during playback.
+- **Accessibility:** never color alone; every label toggles; full keyboard and pedal control; respect reduced
+  motion.
+- **Local-first:** works offline after the first load; no account; data stays on the device unless exported.
+- **Code quality:** TypeScript strict, small focused components, no giant component files, ESLint and Prettier
+  clean, tests passing at every commit.
+- **Process:** small commits per feature; update this file when a decision is made; ask before heavy
+  dependencies; ask Matt about unclear teaching choices.
+- **Tone:** encouraging and plain. Honest progress, no guilt mechanics, no confetti.
+
+## Decision log
+
+- **2026-12-09** Kickoff Q&A. Chord views measure colors from the chord root, scale views from the key. Altered
+  colors go by spelling. Voicings fit in 4 frets. Phase 0 ships a throwaway inspector page with Vercel previews.
+  Scale and Mode Explorer joins Phase 1 (the spec gave it no phase). Fretboard Studio live mode and Triad Trainer
+  mic checking move to Phase 2. Pass thresholds start at ±20 cents and ±30 ms, tuned with Matt later. The 8
+  backing styles count worship/pop (4/4 and 6/8) as one. Sung phrases compare pitch class and contour, not
+  octave.
