@@ -78,15 +78,15 @@ later: src/audio, src/fretboard, src/practice, src/data (create when the phase s
 One color always means one interval, everywhere. Color is never the only cue: the marker shape and the label
 always come with it.
 
-| Degree                       | Color         | Marker  |
-| ---------------------------- | ------------- | ------- |
-| Root (1)                     | Red           | Square  |
-| 3rd (3, b3)                  | Amber         | Circle  |
-| 5th (5)                      | Blue          | Circle  |
-| 7th (7, b7, bb7)             | Purple        | Circle  |
-| 9th (2, 9)                   | Teal          | Diamond |
-| 11th (4, 11, #4, #11)        | Green         | Diamond |
-| 13th (6, 13, b6, b13)        | Pink          | Diamond |
+| Degree                         | Color         | Marker  |
+| ------------------------------ | ------------- | ------- |
+| Root (1)                       | Red           | Square  |
+| 3rd (3, b3)                    | Amber         | Circle  |
+| 5th (5)                        | Blue          | Circle  |
+| 7th (7, b7, bb7)               | Purple        | Circle  |
+| 9th (2, 9)                     | Teal          | Diamond |
+| 11th (4, 11, #4, #11)          | Green         | Diamond |
+| 13th (6, 13, b6, b13)          | Pink          | Diamond |
 | Altered (b5, #5, b9/b2, #9/#2) | White outline | Ring    |
 
 - Colors go by spelling: the degree number picks the family; only b5, #5, b9 (= b2) and #9 (= #2) are altered.

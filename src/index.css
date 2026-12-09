@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+/* Dark "studio at night" is the default; light theme for daytime. */
+@theme {
+  --color-bg: #1c1a18;
+  --color-panel: #26231f;
+  --color-ink: #f1e8d6;
+  --color-muted: #a89f8e;
+  --color-accent: #f0a73a;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg: #f6f1e7;
+    --color-panel: #ffffff;
+    --color-ink: #24211d;
+    --color-muted: #6b6356;
+    --color-accent: #b36b00;
+  }
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
