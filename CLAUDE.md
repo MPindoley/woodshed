@@ -70,8 +70,10 @@ later: src/audio, src/fretboard, src/practice, src/data (create when the phase s
   move, then the lower fret.
 - **CAGED:** shapes are named after the tonic chord (major or minor shapes). Pentatonic boxes are 2 notes per
   string; box 1 starts on the root on low E and is the E shape, then D, C, A, G going up the neck. A 7-note scale
-  position is the scale notes in a 5-fret window starting one fret below the CAGED shape, each pitch once, lower
-  string first. 3-notes-per-string has 7 patterns, one starting on each degree. CAGED assumes standard intervals.
+  position is the scale notes in a 5-fret window starting one fret below the CAGED shape (frets 0 to 4 at the
+  nut), each pitch once, placed on the highest string that reaches it, so open strings win at the nut (open C
+  uses the open B, not the G string's 4th fret). 3-notes-per-string has 7 patterns, one starting on each degree.
+  CAGED assumes standard intervals.
 - **Chord function:** tonic 1, 3-, 6-; subdominant 2-, 4 and borrowed 4-, b6, b7; dominant 5, 7° and secondary
   dominants.
 
@@ -124,6 +126,7 @@ always come with it.
 
 ## Decision log
 
+- **2026-12-09** Numbers: a dominant 7 on 5 is stored as `57`; the UI shows the suffix as a superscript.
 - **2026-12-09** Kickoff Q&A. Chord views measure colors from the chord root, scale views from the key. Altered
   colors go by spelling. Voicings fit in 4 frets. Phase 0 ships a throwaway inspector page with Vercel previews.
   Scale and Mode Explorer joins Phase 1 (the spec gave it no phase). Fretboard Studio live mode and Triad Trainer
