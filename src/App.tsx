@@ -1,7 +1,5 @@
+import { Inspector } from './modules/inspector/Inspector'
+
 export default function App() {
-  return (
-    <main className="min-h-screen p-8">
-      <h1 className="text-3xl font-semibold text-accent">Woodshed</h1>
-    </main>
-  )
+  return <Inspector />
 }

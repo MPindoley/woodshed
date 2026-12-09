@@ -135,10 +135,16 @@ export function voicings(root: string, quality: QualityId, opts: VoicingOptions 
       (v) => !strings || v.notes.map((n) => n.string).join() === [...strings].sort((a, b) => b - a).join(),
     )
     .filter((v) => !window || v.notes.every((n) => n.fret >= window[0] && n.fret <= window[1]))
-    .sort((a, b) => lowest(a) - lowest(b) || b.notes.length - a.notes.length)
+    .sort(
+      (a, b) => lowest(a) - lowest(b) || b.notes.length - a.notes.length || chart(a).localeCompare(chart(b)),
+    )
 }
 
-const lowest = (v: Voicing) => Math.min(...v.notes.map((n) => n.fret))
+/** Hand position: the lowest fretted note (open strings ring at any position). */
+const lowest = (v: Voicing) => {
+  const fretted = v.notes.filter((n) => n.fret > 0).map((n) => n.fret)
+  return fretted.length ? Math.min(...fretted) : 0
+}
 
 const range = (from: number, to: number) =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)

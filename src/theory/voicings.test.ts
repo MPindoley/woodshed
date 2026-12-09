@@ -22,6 +22,11 @@ describe('voicings', () => {
     expect(typesOf(root, q, c)).toContain(type)
   })
 
+  it('lists voicings from the nut up the neck', () => {
+    const top = charts('C', 'maj').slice(0, 3)
+    expect(top).toContain('x32010')
+  })
+
   it('includes the F barre chord', () => {
     expect(charts('F', 'maj')).toContain('133211')
   })
