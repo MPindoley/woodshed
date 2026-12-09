@@ -63,7 +63,8 @@ later: src/audio, src/fretboard, src/practice, src/data (create when the phase s
 - **Voicing types:** drop 2 and drop 3 (4-note voicings), shell (root + 3rd + 7th or 6th), open (uses open
   strings, frets 0 to 4), triad + extension (triad plus one color tone).
 - **Triads:** close position on 3 adjacent strings: sets 1-2-3, 2-3-4, 3-4-5, 4-5-6. The inversion is named by the
-  lowest note.
+  lowest note. Triads are exempt from the 4-fret voicing limit: root-position diminished triads on sets without
+  the B string span 5 frets (C dim 15-13-11), and the SPEC triad target needs every one of them.
 - **Voice leading:** pick the voicing with the least total semitone motion; ties go to the smallest largest single
   move, then the lower fret.
 - **CAGED:** shapes are named after the tonic chord (major or minor shapes). Pentatonic boxes are 2 notes per
