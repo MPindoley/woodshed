@@ -65,3 +65,8 @@ export function chord(root: string, quality: QualityId): Chord {
 export function chordSymbol(root: string, quality: QualityId, bass?: string): string {
   return root + QUALITIES[quality].symbol + (bass ? `/${bass}` : '')
 }
+
+/** Nashville label for a chord on a degree: ('2', 'min') → '2-', ('5', '7') → '57' (UI superscripts the suffix). */
+export function numberLabel(degree: Degree, quality: QualityId): string {
+  return degree + QUALITIES[quality].number
+}
