@@ -58,7 +58,8 @@ later: src/audio, src/fretboard, src/practice, src/data (create when the phase s
 - **Chord formulas:** 11 = 1 5 b7 9 11 (no 3rd). 13 = 1 3 5 b7 9 13 (no 11). Voicings may omit the 5th first,
   then the root (only when asked for rootless).
 - **Playable voicing:** fretted notes fit in 4 frets (max − min ≤ 3, open strings excluded), at most 4 fingers
-  (a barre on the lowest fret counts once), at least 3 strings, at most one muted string between played strings.
+  (a barre on the lowest fret counts once), at least 3 strings, at most one muted string between played strings, pitch rising with the strings (no
+  crossings or unisons, so the lowest string is the bass).
   Wider stretches only when asked.
 - **Voicing types:** drop 2 and drop 3 (4-note voicings), shell (root + 3rd + 7th or 6th), open (uses open
   strings, frets 0 to 4), triad + extension (triad plus one color tone).
