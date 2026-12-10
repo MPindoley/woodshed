@@ -229,3 +229,13 @@ always come with it.
   - Minor-key numbering and the split-bar chart syntax as in Theory conventions.
   - Progression ear mode (hear a progression, type the numbers) moves to Phase 4. Today's routine is unchanged;
     backing tracks join Today with the application block.
+- **2026-12-10** Phase 3 build notes.
+  - The chart is always typed in Nashville numbers; Roman numerals are a display toggle.
+  - Picking a style (or a library progression) also sets that style's tempo. Library charts are written from the
+    relative major and renumbered when a minor key counts from its own tonic.
+  - While the chart text doesn't parse, the band keeps looping the last chart that did, and the error names the bar.
+  - Function shows on the timeline and the key's chord row as a muted top border plus a T/S/D letter; an arrow marks a
+    dominant that resolves to a tonic.
+  - Clicking a chord in the key's row plays it and adds it to the chart. Clicking a bar while stopped plays it and
+    puts its chord tones on the neck; while playing, the neck follows the band.
+  - The capo line offers the capos that turn the key into open shapes and sets the shared neck capo.
