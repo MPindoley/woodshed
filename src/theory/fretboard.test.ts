@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TUNINGS, midiAt, nearestString, positions } from './fretboard'
+import { TUNINGS, midiAt, nearestString, placePhrase, positions } from './fretboard'
 
 const where = (ps: { string: number; fret: number }[]) => ps.map((p) => `${p.string}:${p.fret}`).sort()
 
@@ -58,5 +58,25 @@ describe('tuner string guess', () => {
     expect(nearestString(TUNINGS.standard, 64)).toBe(1)
     expect(nearestString(TUNINGS['drop-d'], 38.2)).toBe(6)
     expect(nearestString(TUNINGS.dadgad, 57)).toBe(2) // A3
+  })
+})
+
+describe('placePhrase', () => {
+  const cells = (ps: ({ string: number; fret: number } | null)[]) =>
+    ps.map((p) => p && `${p.string}:${p.fret}`)
+
+  it('puts a phrase in the window, each note near the last', () => {
+    expect(cells(placePhrase([55, 57, 59, 62], [2, 6]))).toEqual(['4:5', '3:2', '3:4', '2:3'])
+  })
+
+  it('moves the whole phrase by octaves to fit, keeping its shape', () => {
+    const p = placePhrase([67, 69, 71, 74], [2, 6])
+    expect(cells(p)).toEqual(['4:5', '3:2', '3:4', '2:3'])
+    expect(p.map((c) => c?.midi)).toEqual([55, 57, 59, 62])
+  })
+
+  it('uses open strings at the nut and stays above a capo', () => {
+    expect(cells(placePhrase([64, 59], [0, 4]))).toEqual(['1:0', '2:0'])
+    expect(cells(placePhrase([64], [2, 6], { capo: 2 }))).toEqual(['2:5'])
   })
 })

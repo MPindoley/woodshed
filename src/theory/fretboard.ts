@@ -56,3 +56,33 @@ export function positions(notes: SpelledNote[], opts: NeckOptions = {}): FretNot
   }
   return out
 }
+
+/**
+ * A melody on the neck in a 5-fret window: the whole phrase moves by octaves to fit the most notes (keeping its
+ * contour), then each note takes the spot in the window nearest the previous one. Null where a note has no spot.
+ */
+export function placePhrase(midis: number[], window: [number, number], opts: NeckOptions = {}) {
+  const { tuning, frets, capo } = neck(opts)
+  const spots = (midi: number) => {
+    const out: { string: number; fret: number; midi: number }[] = []
+    for (let string = 1; string <= tuning.strings.length; string++)
+      for (let fret = capo; fret <= frets; fret++)
+        if (midiAt(tuning, string, fret) === midi) out.push({ string, fret, midi })
+    return out
+  }
+  const inside = (c: { fret: number }) => c.fret >= window[0] && c.fret <= window[1]
+  const fits = (k: number) => midis.filter((m) => spots(m + k).some(inside)).length
+  // Listed nearest first, so a tie keeps the smaller move.
+  const shift = [0, -12, 12, -24, 24].reduce((best, k) => (fits(k) > fits(best) ? k : best), 0)
+  const center = (window[0] + window[1]) / 2
+  let prev: { string: number; fret: number } | undefined
+  return midis.map((m) => {
+    const all = spots(m + shift)
+    const pool = all.some(inside) ? all.filter(inside) : all
+    if (!pool.length) return null
+    const cost = (c: { string: number; fret: number }) =>
+      prev ? Math.abs(c.fret - prev.fret) + Math.abs(c.string - prev.string) : Math.abs(c.fret - center)
+    prev = pool.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+    return prev as { string: number; fret: number; midi: number }
+  })
+}
