@@ -158,3 +158,5 @@ always come with it.
 - **2026-12-10** Embellishment mode defaults to the chord's parent scale on its root, and can be changed: major,
   6, maj7, sus, add9 and aug → major; dominant 7, 9, 11, 13, 7#9, 7b9 → Mixolydian; minor, m7, m9 → Dorian; dim,
   dim7, m7b5 → Locrian. Teaching default for Matt to confirm.
+- **2026-12-10** Phase 1 merged (PR 2) at Matt's ask before the guitar test; he runs the checklist when he has a
+  guitar in hand, and those fixes come first when he does.
