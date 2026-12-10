@@ -15,7 +15,7 @@ export function useDrill(
   { exercise, item }: { exercise: string; item: string },
 ) {
   const [revealed, setRevealed] = useState(false)
-  const [micPass, setMicPass] = useState<{ cents?: number } | null>(null)
+  const [micPass, setMicPass] = useState<{ cents?: number; ms?: number } | null>(null)
   const [turn, setTurn] = useState(0)
   const [score, setScore] = useState({ right: 0, missed: 0 })
   const [week, setWeek] = useState<{ right: number; total: number } | null>(null)
@@ -34,7 +34,7 @@ export function useDrill(
       item,
       result: ok ? 'pass' : 'miss',
       source: mic ? 'mic' : 'self',
-      ...(mic && micPass.cents !== undefined && { cents: micPass.cents }),
+      ...(mic && micPass),
     }).catch((e) => console.warn('Could not save the attempt', e))
     if (!persistAsked) void persistStorage().catch(() => {})
     persistAsked = true
@@ -50,9 +50,9 @@ export function useDrill(
     setRevealed(true)
     onReveal()
   }
-  const pass = (cents?: number) => {
+  const pass = (heard: { cents?: number; ms?: number } = {}) => {
     if (revealed) return
-    setMicPass({ cents })
+    setMicPass(heard)
     setRevealed(true)
   }
   useKeys({ ' ': reveal, ArrowRight: () => mark(true), ArrowLeft: () => mark(false) })

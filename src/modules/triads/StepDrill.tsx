@@ -48,7 +48,7 @@ export function StepDrill(props: {
     () => cur && playNotes(cur.notes.map((n) => n.midi)),
     { exercise, item: cur ? `${cur.symbol} ${cur.notes.map((n) => n.fret - capo).join('-')}` : '' },
   )
-  const listen = useListen(cur ? [cur.notes] : [], drill.turn, drill.pass)
+  const listen = useListen(cur ? [cur.notes] : [], drill.turn, (cents) => drill.pass({ cents }))
   const m = cur && prev ? motion(prev.notes, cur.notes) : undefined
   const lines: MoveLine[] =
     cur && prev && m

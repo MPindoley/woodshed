@@ -44,7 +44,7 @@ export function FindDrill({ header }: { header: ReactNode }) {
     { exercise: 'triads-find', item: name },
   )
   // Any position of the triad on the set answers it.
-  const listen = useListen(answer, drill.turn, drill.pass)
+  const listen = useListen(answer, drill.turn, (cents) => drill.pass({ cents }))
   const bass = answer[0]?.[0]
 
   return (

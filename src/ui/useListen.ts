@@ -38,13 +38,16 @@ export function useListen(voicings: Expected[][], round: number, onPass: (cents?
       if (r.pass) finish(r.message, cents.reduce((s, x) => s + x, 0) / cents.length)
       else show(r.message)
     })
-    const offStrum = onStrum((s) => {
-      if (done) return
-      const r = checkStrum(s.semis, vs)
-      if (r.pass) finish(`${r.message} (strum match ${Math.round(r.score * 100)}%)`)
-      // A single picked note also gets a strum check; when the note check already answered that pick, stay quiet.
-      else if (noteAt < s.t) show(r.message)
-    })
+    // A strum check only makes sense for chords; one-note answers go by the note check alone.
+    const offStrum = !vs.some((v) => v.length > 1)
+      ? () => {}
+      : onStrum((s) => {
+          if (done) return
+          const r = checkStrum(s.semis, vs)
+          if (r.pass) finish(`${r.message} (strum match ${Math.round(r.score * 100)}%)`)
+          // A single picked note also gets a strum check; when the note check already answered that pick, stay quiet.
+          else if (noteAt < s.t) show(r.message)
+        })
     return () => {
       offNote()
       offStrum()
