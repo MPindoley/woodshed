@@ -74,3 +74,20 @@ export function chordsInScale(
       })),
   )
 }
+
+/** The seven modes from brightest to darkest; each step flattens exactly one degree. */
+export const MODE_ORDER = [
+  'lydian',
+  'major',
+  'mixolydian',
+  'dorian',
+  'natural-minor',
+  'phrygian',
+  'locrian',
+] as const satisfies ScaleId[]
+
+/** Degrees of `to` that `from` doesn't have: the notes that change when you switch modes. */
+export function modeChanges(from: ScaleId, to: ScaleId): Degree[] {
+  const had = new Set<Degree>(SCALES[from].formula)
+  return SCALES[to].formula.filter((d) => !had.has(d))
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cagedShapes, pentatonicBoxes, scalePositions, threeNps } from './caged'
+import { bluesBoxes, cagedShapes, pentatonicBoxes, scalePositions, threeNps } from './caged'
 import { chart } from './voicings'
 import type { FretNote } from './types'
 
@@ -131,5 +131,27 @@ describe('3 notes per string', () => {
 
   it('has seven patterns', () => {
     expect(new Set(threeNps('G', 'major').map((p) => p.number))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7]))
+  })
+})
+
+describe('blues boxes', () => {
+  const at = (notes: FretNote[], degree: string) =>
+    notes.filter((n) => n.degree === degree).map((n) => [n.string, n.fret])
+
+  it('A blues box 1 adds the b5 (Eb) on the A string 6th fret and the G string 8th fret', () => {
+    const box = bluesBoxes('A', 'minor').find((b) => b.number === 1)!
+    expect(at(box.notes, 'b5')).toEqual([
+      [5, 6],
+      [3, 8],
+    ])
+    expect(box.notes.find((n) => n.degree === 'b5')!.note).toBe('Eb')
+  })
+
+  it('A major blues box 1 adds the b3 (C) on the G string 5th fret and keeps the box', () => {
+    const box = bluesBoxes('A', 'major').find((b) => b.number === 1)!
+    expect(at(box.notes, 'b3')).toEqual([[3, 5]])
+    expect(box.notes.filter((n) => n.degree !== 'b3')).toEqual(
+      pentatonicBoxes('A', 'major').find((b) => b.number === 1)!.notes,
+    )
   })
 })

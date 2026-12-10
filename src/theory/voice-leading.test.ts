@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { triads } from './triads'
-import { closest, motion, voiceLead } from './voice-leading'
+import { closest, leadThrough, motion, voiceLead } from './voice-leading'
+import { voicings } from './voicings'
 
 const frets = (v: { fret: number }[]) => v.map((n) => n.fret).join('-')
 
@@ -42,5 +43,13 @@ describe('voice leading', () => {
   it('starts from the lowest voicing when no start is given', () => {
     const [first] = voiceLead([{ root: 'G', quality: 'maj' }], '2-3-4')
     expect(frets(first!)).toBe('0-0-0')
+  })
+
+  it('leads Dm7 G7 Cmaj7 on the top four strings with the least motion', () => {
+    const top4 = (root: string, q: 'm7' | '7' | 'maj7') =>
+      voicings(root, q, { strings: [4, 3, 2, 1], rootInBass: false }).map((v) => v.notes)
+    const dm7 = top4('D', 'm7').find((v) => frets(v) === '10-10-10-10')!
+    const path = leadThrough([top4('D', 'm7'), top4('G', '7'), top4('C', 'maj7')], dm7)
+    expect(path.map(frets)).toEqual(['10-10-10-10', '9-10-8-10', '9-9-8-8'])
   })
 })

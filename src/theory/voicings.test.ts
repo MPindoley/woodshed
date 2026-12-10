@@ -27,6 +27,11 @@ describe('voicings', () => {
     expect(top).toContain('x32010')
   })
 
+  it('lists easier open voicings first', () => {
+    const c = charts('C', 'maj7')
+    expect(c.indexOf('x32000')).toBeLessThan(c.indexOf('x32410'))
+  })
+
   it('includes the F barre chord', () => {
     expect(charts('F', 'maj')).toContain('133211')
   })

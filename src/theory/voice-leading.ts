@@ -44,6 +44,23 @@ export function closest(from: FretNote[], candidates: FretNote[][]): FretNote[] 
   })
 }
 
+/** Walk a progression, taking the closest candidate each step; starts from `start` or the lowest-reaching one. */
+export function leadThrough(candidates: FretNote[][][], start?: FretNote[]): FretNote[][] {
+  const path: FretNote[][] = []
+  candidates.forEach((options, i) => {
+    const prev = path[i - 1]
+    if (!options.length) throw new Error(`No voicing for chord ${i + 1}`)
+    path.push(
+      prev
+        ? closest(prev, options)
+        : (start ?? options.reduce((a, b) => (highFret(b) < highFret(a) ? b : a))),
+    )
+  })
+  return path
+}
+
+const highFret = (v: FretNote[]) => Math.max(...v.map((n) => n.fret))
+
 /** Voice-lead a triad progression on one string set, starting from `start` or the lowest voicing. */
 export function voiceLead(
   chords: { root: string; quality: TriadQuality }[],
@@ -52,17 +69,5 @@ export function voiceLead(
 ): FretNote[][] {
   const options = (c: (typeof chords)[number]) =>
     ([0, 1, 2] as const).flatMap((inv) => triads(c.root, c.quality, inv, set))
-  const path: FretNote[][] = []
-  chords.forEach((c, i) => {
-    const prev = path[i - 1]
-    if (prev) path.push(closest(prev, options(c)))
-    else
-      path.push(
-        start ??
-          options(c).reduce((a, b) =>
-            Math.max(...b.map((n) => n.fret)) < Math.max(...a.map((n) => n.fret)) ? b : a,
-          ),
-      )
-  })
-  return path
+  return leadThrough(chords.map(options), start)
 }
