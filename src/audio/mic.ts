@@ -99,17 +99,25 @@ export function stopMic() {
   useMic.setState({ status: 'off', rms: 0, peak: 0, clipping: false })
 }
 
-/** The latest analysed pitch (or null), re-rendering at most once per animation frame. */
-export function useLivePitch(): Pitch | null {
-  const [pitch, setPitch] = useState<Pitch | null>(null)
+/**
+ * The heard note and its cents, averaged while the same note holds and kept for 300 ms through a dropout,
+ * re-rendering at most once per animation frame.
+ */
+export function useHeldPitch() {
+  const [shown, setShown] = useState<{ midi: number; cents: number } | null>(null)
   useEffect(() => {
-    let latest: Pitch | null = null
+    let s: { midi: number; cents: number } | null = null
+    let heard = -Infinity
     let raf = 0
     const off = onFrame((f) => {
-      latest = f.pitch && f.pitch.clarity >= 0.9 ? f.pitch : null
+      const p = f.pitch && f.pitch.clarity >= 0.9 ? f.pitch : null
+      if (p) {
+        heard = f.t
+        s = s && s.midi === p.midi ? { midi: p.midi, cents: s.cents + 0.3 * (p.cents - s.cents) } : p
+      } else if (f.t - heard > 0.3) s = null
       raf ||= requestAnimationFrame(() => {
         raf = 0
-        setPitch(latest)
+        setShown(s && { midi: s.midi, cents: s.cents })
       })
     })
     return () => {
@@ -117,5 +125,5 @@ export function useLivePitch(): Pitch | null {
       cancelAnimationFrame(raf)
     }
   }, [])
-  return pitch
+  return shown
 }

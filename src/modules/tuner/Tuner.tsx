@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Note } from 'tonal'
-import { onFrame, startMic, useMic } from '../../audio/mic'
+import { startMic, useHeldPitch, useMic } from '../../audio/mic'
 import { pluck } from '../../audio/pluck'
 import { midiAt, nearestString, TUNINGS } from '../../theory/fretboard'
 import { Panel } from '../../ui/Field'
@@ -16,7 +15,7 @@ export function Tuner() {
   const status = useMic((m) => m.status)
   const inputId = useSettings((s) => s.inputId)
   const tuning = TUNINGS[useSettings((s) => s.tuning)]
-  const shown = useSmoothedPitch()
+  const shown = useHeldPitch()
   const string = shown ? nearestString(tuning, shown.midi + shown.cents / 100) : null
   const target = string ? midiAt(tuning, string, 0) : null
   const inTune = shown && Math.abs(shown.cents) <= IN_TUNE
@@ -71,35 +70,6 @@ export function Tuner() {
       </Panel>
     </Page>
   )
-}
-
-/**
- * The heard note and its cents, averaged while the same note holds and kept for 300 ms through a dropout,
- * re-rendering at most once per animation frame.
- */
-function useSmoothedPitch() {
-  const [shown, setShown] = useState<{ midi: number; cents: number } | null>(null)
-  useEffect(() => {
-    let s: { midi: number; cents: number } | null = null
-    let heard = -Infinity
-    let raf = 0
-    const off = onFrame((f) => {
-      const p = f.pitch && f.pitch.clarity >= 0.9 ? f.pitch : null
-      if (p) {
-        heard = f.t
-        s = s && s.midi === p.midi ? { midi: p.midi, cents: s.cents + 0.3 * (p.cents - s.cents) } : p
-      } else if (f.t - heard > 0.3) s = null
-      raf ||= requestAnimationFrame(() => {
-        raf = 0
-        setShown(s && { midi: s.midi, cents: s.cents })
-      })
-    })
-    return () => {
-      off()
-      cancelAnimationFrame(raf)
-    }
-  }, [])
-  return shown
 }
 
 /** −50 to +50 cents; the band in the middle is in tune. */

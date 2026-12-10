@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { cagedShapes } from '../../theory/caged'
+import { midiAt } from '../../theory/fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { SCALES } from '../../theory/scales'
 import { ROOTS, type Root } from '../../ui/constants'
 import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Controls, Page } from '../../ui/Page'
 import { standardIntervals, useNeck, useSettings } from '../../ui/settings'
+import { LiveReadout } from './LiveReadout'
 import { DEFAULT_OVERLAY, buildOverlay, type Overlay } from './overlays'
 import { OverlayPicker } from './OverlayPicker'
 
@@ -29,6 +31,8 @@ export function Studio() {
   const [spot, setSpot] = useState<Spotlight>('off')
   const [from, setFrom] = useState(5)
   const [shapeIndex, setShapeIndex] = useState(0)
+  const [live, setLive] = useState(false)
+  const [heard, setHeard] = useState<number | null>(null)
 
   const usable = (o: Overlay) => caged || o.kind !== 'caged'
   const a = usable(main) ? buildOverlay(root, main, neck) : { notes: [], text: 'No CAGED shapes' }
@@ -44,6 +48,18 @@ export function Studio() {
       : spot === 'shape' && shape
         ? [startOf(shape), startOf(shape) + 4]
         : undefined
+  // Live mode: every place the heard note sounds, inside the spotlight when one is set.
+  const heardCells =
+    live && heard !== null
+      ? Array.from({ length: neck.tuning.strings.length }, (_, i) => ({
+          string: i + 1,
+          fret: heard - midiAt(neck.tuning, i + 1, 0),
+        })).filter(
+          (c) =>
+            c.fret >= Math.max(neck.capo, window?.[0] ?? 0) &&
+            c.fret <= Math.min(neck.frets, window?.[1] ?? Infinity),
+        )
+      : []
   const starts = Array.from({ length: neck.frets - 3 - neck.capo }, (_, i) => i + neck.capo)
 
   return (
@@ -52,7 +68,7 @@ export function Studio() {
       board={
         <Fretboard
           notes={a.notes}
-          rings={b?.notes}
+          rings={[...(b?.notes ?? []), ...heardCells]}
           window={window}
           label={a.text + (b ? `, with ${b.text} ringed` : '')}
         />
@@ -68,7 +84,9 @@ export function Studio() {
       )}
       <Controls>
         <Toggle label="Overlap view: ring a second shape" checked={overlap} onChange={setOverlap} />
+        <Toggle label="Live: ring the note I play" checked={live} onChange={setLive} />
       </Controls>
+      {live && <LiveReadout notes={a.notes} text={a.text} onMidi={setHeard} />}
       {overlap && (
         <div className="rounded-lg border border-line p-4">
           <OverlayPicker
