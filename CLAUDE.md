@@ -33,8 +33,8 @@ src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: studio, chord-lab, triads, scales
-src/data/      Dexie schema and repositories (attempts)
-later: src/practice (create when the phase starts)
+src/data/      Dexie schema and repositories (attempts, sessions)
+src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
 
 - `tonal` does spelling arithmetic only (transpose, distance, midi, chroma). Chord and scale formulas live in our
@@ -110,7 +110,7 @@ always come with it.
 - Hint fade has four levels: full labels, dots, ghosted dots, hidden.
 - Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
 - Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
-- Routes: `/studio`, `/chords`, `/triads`, `/scales`; `/` opens the Studio until Today arrives (Phase 6).
+- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
@@ -196,3 +196,21 @@ always come with it.
   - Calibration also fails when the median hit is over 15 ms ahead of the clicks (a round trip can't be negative).
   - Clipping is judged per input channel, before the channels are summed.
   - Constant motion defaults to strums on every 16th with a muted scratch on 2 and 4, clicking on 2 and 4.
+- **2026-12-10** Phase 2 merged (PR 3) at Matt's ask before the guitar test, like Phase 1.
+- **2026-12-10** Phase 2.5, Today v0.
+  - Routine (groove-heavy, 20 minutes): Tune 1, Constant motion 5, Find the note 4, Climb the key 4, Find triads 4,
+    Reflect 2. The 40-minute choice doubles every block. The length is saved in the settings store.
+  - Rotation: one key per week around the circle of fifths (`MAJOR_KEYS` order). Weeks start on Monday, counted
+    from Monday 2026-12-07, which is C. The Climb block's string set changes daily (1-2-3, 2-3-4, 3-4-5, 4-5-6).
+  - Running a session:
+    - Each block runs on a timer. While it runs, its drill owns Space and the arrows (so the pedal drives the
+      drill).
+    - When the time is up, a soft pluck sounds and the drill gives way to a "Next" card. Space starts the next
+      block. Pause, Next block and End session are buttons.
+    - Start also turns the mic on. If the mic fails, the drills stay self-graded.
+  - Calendar: the last 12 weeks. A day counts as practiced when it has a session block or any saved attempt. It
+    only says what happened ("5 of the last 7 days · 14 of the last 30"): no streak, no "missed", no reset.
+  - Sessions: a Dexie table (schema v2), saved after every block, so a session stopped halfway still counts. The
+    reflection is one line plus a 1–5 rating.
+  - Baseline: no separate test. The attempts saved from day one are the baseline, and Today shows them as
+    information ("Find the note: median 2.4 s"), never as a reward.
