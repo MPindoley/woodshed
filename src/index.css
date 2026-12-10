@@ -24,6 +24,20 @@
   --color-fn-subdominant: #8c7a5c;
   --color-fn-dominant: #9a6461;
   --color-fn-other: #6b665e;
+
+  /* The neck: same in both themes (it is an instrument, not page chrome). */
+  --color-rosewood: #3d2619;
+  --color-rosewood-grain: #4a2f1f;
+  --color-maple: #d8b47e;
+  --color-maple-grain: #c9a16a;
+  --color-inlay-rosewood: #e8dfcc;
+  --color-inlay-maple: #2b2119;
+  --color-fret: #bfb8aa;
+  --color-nut: #efe6d2;
+  --color-string: #ddd6c8;
+  --color-wound: #b8a585;
+  /* Text inside filled markers. */
+  --color-marker-ink: #1c1a18;
 }
 
 @media (prefers-color-scheme: light) {
@@ -42,6 +56,7 @@
     --color-int-eleventh: #3c8f38;
     --color-int-thirteenth: #c94b8b;
     --color-int-altered: #24211d;
+    --color-marker-ink: #ffffff;
   }
 }
 
@@ -50,4 +65,37 @@ body {
   color: var(--color-ink);
   font-family: system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+/* Motion only where it explains something, and never with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulse 450ms ease-out forwards;
+  }
+  .draw {
+    stroke-dasharray: 1;
+    animation: draw 500ms ease-out both;
+  }
+}
+
+@keyframes pulse {
+  from {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }

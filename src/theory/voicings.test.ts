@@ -3,7 +3,7 @@ import type { QualityId } from './chords'
 import { chart, voicings, type VoicingType } from './voicings'
 
 const charts = (root: string, q: QualityId, opts?: Parameters<typeof voicings>[2]) =>
-  voicings(root, q, opts).map(chart)
+  voicings(root, q, opts).map((v) => chart(v))
 
 const typesOf = (root: string, q: QualityId, c: string) =>
   voicings(root, q).find((v) => chart(v) === c)?.types
@@ -25,6 +25,16 @@ describe('voicings', () => {
   it('lists voicings from the nut up the neck', () => {
     const top = charts('C', 'maj').slice(0, 3)
     expect(top).toContain('x32010')
+  })
+
+  it('lists easier open voicings first', () => {
+    const c = charts('C', 'maj7')
+    expect(c.indexOf('x32000')).toBeLessThan(c.indexOf('x32410'))
+  })
+
+  it('writes charts from the capo: the C shape with a capo on 2 is D', () => {
+    const d = voicings('D', 'maj', { capo: 2 }).find((v) => chart(v) === 'x54232')!
+    expect(chart(d, 2)).toBe('x32010')
   })
 
   it('includes the F barre chord', () => {

@@ -120,27 +120,46 @@ export interface ScalePosition {
 }
 
 /**
- * The scale around each CAGED shape of its tonic chord: a 5-fret window starting one fret below the shape,
- * each pitch once. A pitch goes on the highest string that reaches it, so open strings win at the nut.
+ * Scale notes inside a fret window, each pitch once. A pitch goes on the highest string that reaches it,
+ * so open strings win at the nut.
  */
+export function placeInWindow(
+  notes: SpelledNote[],
+  lo: number,
+  hi: number,
+  opts: NeckOptions = {},
+): FretNote[] {
+  const { tuning } = neck(opts)
+  const placed: FretNote[] = []
+  let ceiling = Infinity
+  for (let string = 1; string <= tuning.strings.length; string++) {
+    const onString: FretNote[] = []
+    for (let fret = lo; fret <= hi; fret++) {
+      const midi = midiAt(tuning, string, fret)
+      const n = spell(notes, midi)
+      if (n && midi < ceiling) onString.push({ string, fret, midi, ...n })
+    }
+    if (onString.length) ceiling = onString[0]!.midi
+    placed.unshift(...onString)
+  }
+  return placed
+}
+
+/** The scale around each CAGED shape of its tonic chord: a 5-fret window starting one fret below the shape. */
 export function scalePositions(root: string, id: ScaleId, opts: NeckOptions = {}): ScalePosition[] {
-  const { tuning, frets: last, capo } = neck(opts)
+  const { frets: last, capo } = neck(opts)
   const notes = scale(root, id)
   return cagedShapes(root, SCALES[id].tonic, opts).map(({ letter, notes: shape }) => {
     const lo = Math.max(capo, minFret(shape) - 1)
-    const hi = Math.min(last, lo + 4)
-    const placed: FretNote[] = []
-    let ceiling = Infinity
-    for (let string = 1; string <= 6; string++) {
-      const onString: FretNote[] = []
-      for (let fret = lo; fret <= hi; fret++) {
-        const midi = midiAt(tuning, string, fret)
-        const n = spell(notes, midi)
-        if (n && midi < ceiling) onString.push({ string, fret, midi, ...n })
-      }
-      if (onString.length) ceiling = onString[0]!.midi
-      placed.unshift(...onString)
-    }
-    return { letter, notes: placed }
+    return { letter, notes: placeInWindow(notes, lo, Math.min(last, lo + 4), opts) }
+  })
+}
+
+/** Blues boxes: the minor pentatonic boxes plus the b5, or the major pentatonic boxes plus the b3. */
+export function bluesBoxes(root: string, kind: 'major' | 'minor', opts: NeckOptions = {}): ScaleShape[] {
+  const notes = scale(root, kind === 'minor' ? 'blues' : 'major-blues')
+  return pentatonicBoxes(root, kind, opts).map((box) => {
+    const frets = box.notes.map((n) => n.fret)
+    return { ...box, notes: placeInWindow(notes, Math.min(...frets), Math.max(...frets), opts) }
   })
 }

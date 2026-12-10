@@ -1,0 +1,71 @@
+let ctx: AudioContext | undefined
+let out: AudioNode | undefined
+
+/** The shared AudioContext, created on first use (a click), resumed if the browser suspended it. */
+export function audio(): { ctx: AudioContext; out: AudioNode } {
+  if (!ctx) {
+    ctx = new AudioContext()
+    out = ctx.createDynamicsCompressor()
+    out.connect(ctx.destination)
+  }
+  if (ctx.state === 'suspended') void ctx.resume()
+  return { ctx, out: out! }
+}
+
+export const midiToFreq = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
+
+/**
+ * Karplus-Strong string: a noise burst circulating through a decaying two-tap average. Returns the samples
+ * and the pitch the loop really rings at (the period is a whole number of samples), so playback can retune.
+ */
+export function ksBuffer(freq: number, rate: number, random = Math.random) {
+  // The two-tap average shortens the loop by half a sample.
+  const length = Math.max(2, Math.round(rate / freq + 0.5))
+  const actual = rate / (length - 0.5)
+  const seconds = 3 * (82 / actual) ** 0.3
+  const decay = 0.001 ** (1 / (seconds * actual)) // -60 dB after `seconds`
+  const loop = Float32Array.from({ length }, () => random() * 2 - 1)
+  const data = new Float32Array(Math.floor(rate * seconds))
+  for (let i = 0; i < data.length; i++) {
+    const j = i % length
+    data[i] = loop[j]!
+    loop[j] = decay * 0.5 * (loop[j]! + loop[(j + 1) % length]!)
+  }
+  return { data, freq: actual }
+}
+
+const voices = new Map<number, { buffer: AudioBuffer; freq: number }>()
+
+function voice(c: AudioContext, midi: number) {
+  let v = voices.get(midi)
+  if (!v) {
+    const { data, freq } = ksBuffer(midiToFreq(midi), c.sampleRate)
+    const buffer = c.createBuffer(1, data.length, c.sampleRate)
+    buffer.copyToChannel(data, 0)
+    v = { buffer, freq }
+    voices.set(midi, v)
+  }
+  return v
+}
+
+/** Pluck one note at `when` on the AudioContext clock (now by default). */
+export function pluck(midi: number, when = 0) {
+  const { ctx: c, out: o } = audio()
+  const { buffer, freq } = voice(c, midi)
+  const src = c.createBufferSource()
+  src.buffer = buffer
+  src.playbackRate.value = midiToFreq(midi) / freq
+  const gain = c.createGain()
+  gain.gain.value = 0.35
+  src.connect(gain).connect(o)
+  src.start(Math.max(when, c.currentTime))
+}
+
+/** Play notes one after another, `gap` seconds apart (0.03 = a strum). Returns each start time. */
+export function playNotes(midis: number[], gap = 0.03): number[] {
+  const t0 = audio().ctx.currentTime + 0.02
+  return midis.map((m, i) => {
+    pluck(m, t0 + i * gap)
+    return t0 + i * gap
+  })
+}

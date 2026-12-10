@@ -1,0 +1,103 @@
+import { useState, type ReactNode } from 'react'
+import { playNotes } from '../../audio/pluck'
+import { Fretboard, type MoveLine } from '../../fretboard/Fretboard'
+import type { FretNote } from '../../theory/types'
+import { motion } from '../../theory/voice-leading'
+import { NumberLabel } from '../../ui/NumberLabel'
+import { Page } from '../../ui/Page'
+import { useNeck } from '../../ui/settings'
+import { DrillCard } from './DrillCard'
+import { useDrill } from './useDrill'
+
+export interface Step {
+  symbol: string
+  number: string
+  notes: FretNote[]
+}
+
+const signed = (m: number) => (m > 0 ? `+${m}` : `−${-m}`)
+
+/**
+ * Walk a list of triads: name the next one, find it near the last, then show it with the moves.
+ * Before the answer the board shows where your hand is; after, the new triad with the old one faded.
+ */
+export function StepDrill(props: { header: ReactNode; setup: ReactNode; intro: ReactNode; steps: Step[] }) {
+  const { header, setup, intro, steps } = props
+  const { capo } = useNeck()
+  const [i, setI] = useState(0)
+  // Start over when the chords change (new key, progression or string set).
+  const signature = steps.map((s) => s.symbol + s.notes.map((n) => n.fret).join()).join('|')
+  const [seen, setSeen] = useState(signature)
+  if (seen !== signature) {
+    setSeen(signature)
+    setI(0)
+  }
+  const at = steps.length ? i % steps.length : 0
+  const cur = steps[at]
+  const prev = at > 0 ? steps[at - 1] : undefined
+  const drill = useDrill(
+    () => setI((x) => x + 1),
+    () => cur && playNotes(cur.notes.map((n) => n.midi)),
+  )
+  const m = cur && prev ? motion(prev.notes, cur.notes) : undefined
+  const lines: MoveLine[] =
+    cur && prev && m
+      ? cur.notes.flatMap((to, k) =>
+          m.moves[k] ? [{ from: prev.notes[k]!, to, label: signed(m.moves[k]!) }] : [],
+        )
+      : []
+  const shown = drill.revealed
+
+  return (
+    <Page
+      title="Triad Trainer"
+      board={
+        <Fretboard
+          notes={shown ? (cur?.notes ?? []) : (prev?.notes ?? [])}
+          ghosts={shown ? prev?.notes : undefined}
+          lines={shown ? lines : undefined}
+          label={
+            !cur
+              ? 'No chords'
+              : shown
+                ? cur.symbol
+                : prev
+                  ? `Your hand is on ${prev.symbol}`
+                  : `Find ${cur.symbol}`
+          }
+        />
+      }
+    >
+      {header}
+      {setup}
+      {cur && (
+        <>
+          <p className="text-lg">{intro}</p>
+          <ol className="flex flex-wrap gap-2" aria-label="Chords">
+            {steps.map((s, k) => (
+              <li
+                key={k}
+                aria-current={k === at ? 'step' : undefined}
+                className={`rounded-md border px-3 py-1.5 text-lg ${k === at ? 'border-accent' : 'border-line text-muted'}`}
+              >
+                <NumberLabel label={s.number} />
+              </li>
+            ))}
+          </ol>
+          <DrillCard
+            drill={drill}
+            prompt={
+              <>
+                {cur.symbol}{' '}
+                <span className="text-muted">
+                  (<NumberLabel label={cur.number} />)
+                </span>
+              </>
+            }
+            answer={`Frets ${cur.notes.map((n) => n.fret - capo).join('-')}${m ? `: ${m.total} semitones of motion from ${prev!.symbol}` : ''}`}
+          />
+        </>
+      )}
+    </Page>
+  )
+}

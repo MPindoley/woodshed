@@ -30,10 +30,12 @@ const isThird = (d: Degree) => /^b?3$/.test(d)
 const isFifth = (d: Degree) => /^[b#]?5$/.test(d)
 const isSeventhOr6 = (d: Degree) => /^(bb|b)?7$|^6$/.test(d)
 
-/** Chord-chart string: x32010, or dash-separated when a fret has two digits. */
-export function chart(v: Pick<Voicing, 'frets'>): string {
-  const parts = v.frets.map((f) => (f === null ? 'x' : String(f)))
-  return parts.join(v.frets.some((f) => f !== null && f > 9) ? '-' : '')
+/** Chord-chart string: x32010, or dash-separated when a fret has two digits. Frets count from the capo. */
+export function chart(v: Pick<Voicing, 'frets'>, capo = 0): string {
+  const frets = v.frets.map((f) => (f === null ? null : f - capo))
+  return frets
+    .map((f) => (f === null ? 'x' : String(f)))
+    .join(frets.some((f) => f !== null && f > 9) ? '-' : '')
 }
 
 function classify(notes: FretNote[], quality: QualityId, capo: number): VoicingType[] {
@@ -136,12 +138,17 @@ export function voicings(root: string, quality: QualityId, opts: VoicingOptions 
     )
     .filter((v) => !window || v.notes.every((n) => n.fret >= window[0] && n.fret <= window[1]))
     .sort(
-      (a, b) => lowest(a) - lowest(b) || b.notes.length - a.notes.length || chart(a).localeCompare(chart(b)),
+      (a, b) =>
+        position(a) - position(b) ||
+        b.notes.length - a.notes.length ||
+        a.fingers - b.fingers ||
+        chart(a).localeCompare(chart(b)),
     )
 }
 
-/** Hand position: the lowest fretted note (open strings ring at any position). */
-const lowest = (v: Voicing) => {
+/** Open voicings first, then up the neck by the lowest fretted note (open strings ring at any position). */
+const position = (v: Voicing) => {
+  if (v.types.includes('open')) return 0
   const fretted = v.notes.filter((n) => n.fret > 0).map((n) => n.fret)
   return fretted.length ? Math.min(...fretted) : 0
 }

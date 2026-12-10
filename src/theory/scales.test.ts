@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { MAJOR_KEYS, SCALES, chordsInScale, relativeMinor, scale, type ScaleId } from './scales'
+import {
+  MAJOR_KEYS,
+  SCALES,
+  chordsInScale,
+  relativeMinor,
+  scale,
+  type ScaleId,
+  MODE_ORDER,
+  isMode,
+  modeChanges,
+} from './scales'
 
 const notesOf = (root: string, id: ScaleId) =>
   scale(root, id)
@@ -130,5 +140,30 @@ describe('chordsInScale', () => {
 
   it('finds sus chords inside the pentatonic', () => {
     expect(labels('A', 'minor-pentatonic', ['sus2', 'sus4'])).toContain('4sus2')
+  })
+})
+
+describe('mode colors', () => {
+  it('orders the modes bright to dark, one flattened degree per step', () => {
+    expect(MODE_ORDER).toEqual([
+      'lydian',
+      'major',
+      'mixolydian',
+      'dorian',
+      'natural-minor',
+      'phrygian',
+      'locrian',
+    ])
+    const steps = MODE_ORDER.slice(1).map((m, i) => modeChanges(MODE_ORDER[i]!, m))
+    expect(steps).toEqual([['4'], ['b7'], ['b3'], ['b6'], ['b2'], ['b5']])
+  })
+
+  it('knows which scales are modes', () => {
+    expect(MODE_ORDER.every(isMode)).toBe(true)
+    expect(isMode('blues')).toBe(false)
+  })
+
+  it('reports the raised degree going brighter', () => {
+    expect(modeChanges('dorian', 'mixolydian')).toEqual(['3'])
   })
 })

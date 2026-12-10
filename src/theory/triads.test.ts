@@ -2,7 +2,7 @@ import { Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
 import { chord } from './chords'
 import { TUNINGS } from './fretboard'
-import { STRING_SETS, TRIAD_QUALITIES, triads, type Inversion } from './triads'
+import { STRING_SETS, TRIAD_QUALITIES, triads, type Inversion, climb } from './triads'
 import type { FretNote } from './types'
 
 const frets = (vs: FretNote[][]) => vs.map((v) => v.map((n) => n.fret).join('-'))
@@ -62,5 +62,27 @@ describe('triads', () => {
               expect(Math.max(...fretted) - Math.min(...fretted)).toBeLessThanOrEqual(4)
             }
           }
+  })
+})
+
+describe('climbing the diatonic triads', () => {
+  const f = (v: { fret: number }[]) => v.map((n) => n.fret).join('-')
+
+  it('climbs C major up strings 2-3-4 in root position', () => {
+    expect(climb({ tonic: 'C', mode: 'major' }, '2-3-4', 0).map(f)).toEqual([
+      '10-9-8',
+      '12-10-10',
+      '14-12-12',
+      '15-14-13',
+      '17-16-15',
+      '19-17-17',
+      '21-19-18',
+    ])
+  })
+
+  it('names the chords of a minor key and keeps the bass rising', () => {
+    const steps = climb({ tonic: 'A', mode: 'minor' }, '4-5-6', 1)
+    expect(steps.map((t) => t.map((n) => n.note).join(' '))[0]).toBe('C E A')
+    steps.slice(1).forEach((t, i) => expect(t[0]!.midi).toBeGreaterThan(steps[i]![0]!.midi))
   })
 })
