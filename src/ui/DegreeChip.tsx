@@ -1,5 +1,5 @@
-import { intervalRole } from '../../theory/intervals'
-import { INTERVAL_STYLE } from '../../ui/interval-colors'
+import { intervalRole } from '../theory/intervals'
+import { INTERVAL_STYLE } from './interval-colors'
 
 const SHAPE_CLASS = {
   square: 'rounded-[2px]',
