@@ -1,10 +1,25 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
-import { db, exportJson, recentAttempts, saveAttempt } from './db'
+import { Dexie } from 'dexie'
+import { afterAll, describe, expect, it } from 'vitest'
+import { db, exportJson, practicedDates, recentAttempts, saveAttempt, saveSession, weekNumbers } from './db'
 
 const DAY = 24 * 3600 * 1000
 
-describe('saved attempts', () => {
+afterAll(() => db.delete())
+
+describe('saved practice', () => {
+  it('keeps version 1 attempts when the database moves to version 2', async () => {
+    const old = new Dexie('woodshed')
+    old.version(1).stores({ attempts: '++id, [exercise+time]' })
+    await old
+      .table('attempts')
+      .add({ exercise: 'notes-find', item: 'C on string 1', time: 1, result: 'pass', source: 'self' })
+    old.close()
+    expect(await db.attempts.toArray()).toMatchObject([{ item: 'C on string 1' }])
+    expect(await db.sessions.count()).toBe(0)
+    await db.attempts.clear()
+  })
+
   it('round-trips attempts, reads the last 7 days per exercise, and exports everything', async () => {
     const now = Date.now()
     await saveAttempt({
@@ -34,6 +49,7 @@ describe('saved attempts', () => {
       source: 'mic',
       ms: 1800,
     })
+    await saveSession({ date: '2026-12-10', started: now, length: 20, blocks: [{ id: 'tune', seconds: 60 }] })
 
     const week = await recentAttempts('triads-find', 7, now + 1000)
     expect(week.map((a) => a.result)).toEqual(['pass', 'miss'])
@@ -43,6 +59,65 @@ describe('saved attempts', () => {
     expect(dump.app).toBe('woodshed')
     expect(dump.attempts).toHaveLength(4)
     expect(dump.attempts.find((a: { ms?: number }) => a.ms === 1800).item).toBe('F# on string 3')
-    await db.delete()
+    expect(dump.sessions).toMatchObject([{ date: '2026-12-10' }])
+    await Promise.all([db.attempts.clear(), db.sessions.clear()])
+  })
+
+  it('saves a session block by block, and counts a day with a session or any attempt as practiced', async () => {
+    const started = new Date(2026, 11, 9, 7, 30).getTime()
+    const tune = { id: 'tune', seconds: 60 }
+    const id = await saveSession({ date: '2026-12-09', started, length: 20, blocks: [tune] })
+    await saveSession({
+      id,
+      date: '2026-12-09',
+      started,
+      length: 20,
+      blocks: [tune, { id: 'groove', seconds: 300 }],
+      rating: 4,
+      note: 'Steady at 90',
+    })
+    expect(await db.sessions.toArray()).toMatchObject([{ id, rating: 4, blocks: [tune, { id: 'groove' }] }])
+
+    const late = new Date(2026, 11, 10, 23, 30).getTime()
+    await saveAttempt({ exercise: 'notes-find', item: 'E', result: 'miss', source: 'self', time: late })
+    await saveAttempt({
+      exercise: 'notes-find',
+      item: 'E',
+      result: 'pass',
+      source: 'self',
+      time: started - 30 * DAY,
+    })
+    const dates = await practicedDates(new Date(2026, 11, 1).getTime())
+    expect([...dates].sort()).toEqual(['2026-12-09', '2026-12-10'])
+    await Promise.all([db.attempts.clear(), db.sessions.clear()])
+  })
+
+  it("sums up the week: find-the-note median time and the triad drills' hit rate", async () => {
+    const now = Date.now()
+    const note = (result: 'pass' | 'miss', ms?: number) =>
+      saveAttempt({ exercise: 'notes-find', item: 'G on string 2', result, source: ms ? 'mic' : 'self', ms })
+    await Promise.all([
+      note('pass', 1000),
+      note('pass', 3000),
+      note('pass', 2000),
+      note('pass'),
+      note('miss'),
+    ])
+    const triad = (exercise: string, result: 'pass' | 'miss', time = now) =>
+      saveAttempt({ exercise, item: 'C', result, source: 'self', time })
+    await triad('triads-find', 'pass')
+    await triad('triads-climb', 'miss')
+    await triad('triads-progression', 'pass')
+    await triad('triads-find', 'pass', now - 8 * DAY)
+
+    expect(await weekNumbers(now + 1000)).toEqual({
+      notes: { found: 4, medianMs: 2000 },
+      triads: { right: 2, total: 3 },
+    })
+    await db.attempts.clear()
+    expect(await weekNumbers()).toEqual({
+      notes: { found: 0, medianMs: null },
+      triads: { right: 0, total: 0 },
+    })
   })
 })

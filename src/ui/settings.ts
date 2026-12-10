@@ -19,6 +19,8 @@ export interface Settings {
   inputId: string
   /** Measured round trip from the click to the analyser, in ms; null until calibrated on this device. */
   latencyMs: number | null
+  /** Today's session length in minutes. */
+  sessionMinutes: 20 | 40
 }
 
 /** Settings shared by every module, kept in localStorage (so the input and latency stay per device). */
@@ -34,6 +36,7 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       wood: 'rosewood',
       inputId: '',
       latencyMs: null,
+      sessionMinutes: 20,
       set: (patch) => set(patch),
     }),
     { name: 'woodshed-settings', version: 1 },
