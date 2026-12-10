@@ -1,4 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie'
+import { median } from '../audio/timing'
+import { localDate } from '../practice/calendar'
 
 /** One graded try at one drill item. */
 export interface Attempt {
@@ -17,9 +19,28 @@ export interface Attempt {
   bpm?: number
 }
 
+/** One Today session, saved after every block so a session stopped halfway still counts. */
+export interface PracticeSession {
+  id?: number
+  /** Local calendar day, 'YYYY-MM-DD'. */
+  date: string
+  /** Date.now() at Start. */
+  started: number
+  length: 20 | 40
+  /** The blocks played so far and how long each ran. */
+  blocks: { id: string; seconds: number }[]
+  /** 1–5, from the Reflect block. */
+  rating?: number
+  note?: string
+}
+
 /** Practice data, on this device only (IndexedDB). */
-export const db = new Dexie('woodshed') as Dexie & { attempts: EntityTable<Attempt, 'id'> }
+export const db = new Dexie('woodshed') as Dexie & {
+  attempts: EntityTable<Attempt, 'id'>
+  sessions: EntityTable<PracticeSession, 'id'>
+}
 db.version(1).stores({ attempts: '++id, [exercise+time]' })
+db.version(2).stores({ attempts: '++id, [exercise+time], time', sessions: '++id, date' })
 
 export async function saveAttempt(a: Omit<Attempt, 'id' | 'time'> & { time?: number }) {
   await db.attempts.add({ time: Date.now(), ...a })
@@ -32,11 +53,39 @@ export function recentAttempts(exercise: string, days: number, now = Date.now())
     .toArray()
 }
 
-/** Every attempt as JSON, for a backup the player keeps (import comes in Phase 9). */
+/** Insert or update a session; returns its id. */
+export const saveSession = (s: PracticeSession) => db.sessions.put(s)
+
+/** Local days since `since` (ms) with a session or any saved attempt. */
+export async function practicedDates(since: number) {
+  const [attempts, sessions] = await Promise.all([
+    db.attempts.where('time').aboveOrEqual(since).toArray(),
+    db.sessions.where('date').aboveOrEqual(localDate(since)).toArray(),
+  ])
+  return new Set([...attempts.map((a) => localDate(a.time)), ...sessions.map((s) => s.date)])
+}
+
+const TRIAD_DRILLS = ['triads-find', 'triads-progression', 'triads-climb']
+
+/** The last 7 days in numbers: notes found (median time of the timed ones) and triad drills got right. */
+export async function weekNumbers(now = Date.now()) {
+  const found = (await recentAttempts('notes-find', 7, now)).filter((a) => a.result === 'pass')
+  const times = found.flatMap((a) => (a.ms === undefined ? [] : [a.ms]))
+  const triads = (await Promise.all(TRIAD_DRILLS.map((e) => recentAttempts(e, 7, now)))).flat()
+  return {
+    notes: { found: found.length, medianMs: times.length ? median(times) : null },
+    triads: { right: triads.filter((a) => a.result === 'pass').length, total: triads.length },
+  }
+}
+
+/** Every attempt and session as JSON, for a backup the player keeps (import comes in Phase 9). */
 export async function exportJson() {
-  const attempts = await db.attempts.orderBy('id').toArray()
+  const [attempts, sessions] = await Promise.all([
+    db.attempts.orderBy('id').toArray(),
+    db.sessions.orderBy('id').toArray(),
+  ])
   return JSON.stringify(
-    { app: 'woodshed', version: 1, exported: new Date().toISOString(), attempts },
+    { app: 'woodshed', version: 2, exported: new Date().toISOString(), attempts, sessions },
     null,
     2,
   )
