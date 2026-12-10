@@ -1,0 +1,52 @@
+/** A hit within this many ms of the grid counts as on time. */
+export const ON_TIME_MS = 30
+
+/**
+ * Signed ms from each hit to its nearest grid point, after subtracting the round-trip latency (seconds).
+ * Hits closer to halfway between two grid points than to either one (or over 150 ms off) are left out.
+ */
+export function offsetsMs(hits: number[], grid: number[], latency: number): number[] {
+  const out: number[] = []
+  for (const hit of hits) {
+    const t = hit - latency
+    let i = 0
+    while (i < grid.length - 1 && Math.abs(grid[i + 1]! - t) <= Math.abs(grid[i]! - t)) i++
+    const g = grid[i]
+    if (g === undefined) continue
+    const neighbor = t >= g ? grid[i + 1] : grid[i - 1]
+    const off = t - g
+    const reach = Math.min(0.15, neighbor === undefined ? 0.15 : 0.4 * Math.abs(neighbor - g))
+    if (Math.abs(off) <= reach) out.push(off * 1000)
+  }
+  return out
+}
+
+export function summarize(ms: number[]) {
+  const n = ms.length
+  const mean = n ? ms.reduce((s, x) => s + x, 0) / n : 0
+  const spread = n ? Math.sqrt(ms.reduce((s, x) => s + (x - mean) ** 2, 0) / n) : 0
+  return {
+    mean,
+    spread,
+    onTime: ms.filter((x) => Math.abs(x) <= ON_TIME_MS).length,
+    early: ms.filter((x) => x < -ON_TIME_MS).length,
+    late: ms.filter((x) => x > ON_TIME_MS).length,
+  }
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = s.length / 2
+  return s.length % 2 ? s[Math.floor(m)]! : (s[m - 1]! + s[m]!) / 2
+}
+
+/**
+ * Play-along latency calibration: the median offset of the hits from the clicks is the round trip (speaker to
+ * ear to hand to mic to analyser). Needs at least 8 hits whose median deviation is within 25 ms.
+ */
+export function calibrate(offsets: number[]) {
+  if (offsets.length < 8) return { latencyMs: 0, spreadMs: Infinity, ok: false }
+  const latencyMs = median(offsets)
+  const spreadMs = median(offsets.map((x) => Math.abs(x - latencyMs)))
+  return { latencyMs, spreadMs, ok: spreadMs <= 25 }
+}
