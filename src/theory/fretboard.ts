@@ -34,6 +34,15 @@ export function midiAt(t: Tuning, string: number, fret: number): number {
   return Note.midi(t.strings[t.strings.length - string]!)! + fret
 }
 
+/** The string whose open note is nearest a (fractional) MIDI pitch: the tuner's guess at what is being tuned. */
+export function nearestString(t: Tuning, midi: number): number {
+  let best = 1
+  for (let s = 2; s <= t.strings.length; s++) {
+    if (Math.abs(midiAt(t, s, 0) - midi) < Math.abs(midiAt(t, best, 0) - midi)) best = s
+  }
+  return best
+}
+
 /** Every place on the neck where these notes sound, keeping each note's spelling and degree. */
 export function positions(notes: SpelledNote[], opts: NeckOptions = {}): FretNote[] {
   const { tuning, frets, capo } = neck(opts)

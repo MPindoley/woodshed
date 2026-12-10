@@ -1,0 +1,103 @@
+// Runs on the audio thread. Every hop it posts the pitch, level and any onset, timed on the audio clock; after
+// an onset, when asked, it also posts the strum's semitone spectrum.
+import { level } from './dsp/level'
+import { onsetDetector } from './dsp/onset'
+import { pitchDetector, windowSize } from './dsp/pitch'
+import { semitoneSpectrum, SPECTRUM_SIZE } from './dsp/voicing'
+
+declare const sampleRate: number
+declare const currentTime: number
+declare class AudioWorkletProcessor {
+  readonly port: MessagePort
+}
+declare function registerProcessor(name: string, ctor: new () => AudioWorkletProcessor): void
+
+const HOP = 512
+/** The strum window starts this long after the onset, past the pick noise. */
+const STRUM_DELAY = 0.12
+
+class Analyser extends AudioWorkletProcessor {
+  private ring = new Float32Array(2 ** Math.ceil(Math.log2(SPECTRUM_SIZE + sampleRate)))
+  private written = 0
+  private size = windowSize(sampleRate)
+  private detect = pitchDetector(this.size)
+  private onset = onsetDetector(sampleRate)
+  private frame = new Float32Array(this.size)
+  private block = new Float32Array(128)
+  private sinceHop = 0
+  private rawPeak = 0
+  private lastOnset: number | null = null
+  private wantSpectrum = false
+  private strumAt: number | null = null
+  private spectrum: ((f: Float32Array) => number[]) | null = null
+
+  constructor() {
+    super()
+    this.port.onmessage = (e: MessageEvent<{ spectrum: boolean }>) => {
+      this.wantSpectrum = e.data.spectrum
+      if (this.wantSpectrum) this.spectrum ??= semitoneSpectrum(SPECTRUM_SIZE, sampleRate)
+    }
+  }
+
+  /** The `n` samples ending `ago` samples back from the newest, oldest first. */
+  private recent(out: Float32Array, ago = 0) {
+    const mask = this.ring.length - 1
+    const end = this.written - ago
+    for (let i = 0; i < out.length; i++) out[i] = this.ring[(end - out.length + i) & mask]!
+    return out
+  }
+
+  process(inputs: Float32Array[][]) {
+    const channels = inputs[0]
+    const n = channels?.[0]?.length ?? 0
+    if (!channels || n === 0) return true
+    if (this.block.length !== n) this.block = new Float32Array(n)
+    // Sum the channels: an interface may put the guitar on either input. Clipping is judged per channel, before
+    // the sum, so a mono mic copied to both channels doesn't read as clipped.
+    this.block.fill(0)
+    for (const ch of channels)
+      for (let i = 0; i < n; i++) {
+        this.block[i]! += ch[i]!
+        this.rawPeak = Math.max(this.rawPeak, Math.abs(ch[i]!))
+      }
+    const mask = this.ring.length - 1
+    for (let i = 0; i < n; i++) this.ring[(this.written + i) & mask] = this.block[i]!
+    this.written += n
+
+    const hit = this.onset(this.block, currentTime)
+    if (hit !== null) {
+      this.lastOnset = hit
+      if (this.wantSpectrum) this.strumAt = hit + STRUM_DELAY
+    }
+
+    const end = currentTime + n / sampleRate
+    if (this.spectrum && this.strumAt !== null && end >= this.strumAt + SPECTRUM_SIZE / sampleRate) {
+      const ago = Math.round((end - this.strumAt - SPECTRUM_SIZE / sampleRate) * sampleRate)
+      const semis = this.spectrum(this.recent(new Float32Array(SPECTRUM_SIZE), ago))
+      this.port.postMessage({ type: 'spectrum', t: this.strumAt - STRUM_DELAY, semis })
+      this.strumAt = null
+    }
+
+    this.sinceHop += n
+    if (this.sinceHop >= HOP) {
+      this.sinceHop = 0
+      this.recent(this.frame)
+      const { rms, peak } = level(this.frame.subarray(this.size - HOP))
+      const clip = this.rawPeak >= 0.99
+      this.rawPeak = 0
+      this.port.postMessage({
+        type: 'frame',
+        t: end,
+        pitch: this.detect(this.frame, sampleRate),
+        rms,
+        peak,
+        clip,
+        onset: this.lastOnset,
+      })
+      this.lastOnset = null
+    }
+    return true
+  }
+}
+
+registerProcessor('woodshed-analyser', Analyser)

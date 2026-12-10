@@ -4,7 +4,9 @@ let out: AudioNode | undefined
 /** The shared AudioContext, created on first use (a click), resumed if the browser suspended it. */
 export function audio(): { ctx: AudioContext; out: AudioNode } {
   if (!ctx) {
-    ctx = new AudioContext()
+    // The smallest output buffer the device allows; with the input filters off, this took Chrome's round trip
+    // from about 67 ms to 19 ms in a 2021 measurement.
+    ctx = new AudioContext({ latencyHint: 0 })
     out = ctx.createDynamicsCompressor()
     out.connect(ctx.destination)
   }

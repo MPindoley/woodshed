@@ -59,6 +59,7 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
   )
   return (
     <StepDrill
+      exercise="triads-progression"
       header={header}
       setup={setup}
       steps={steps}

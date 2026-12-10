@@ -1,0 +1,70 @@
+import workletUrl from './analyser.worklet.ts?worker&url'
+import type { Pitch } from './dsp/pitch'
+import { audio } from './pluck'
+
+export interface Frame {
+  type: 'frame'
+  /** Audio-clock time at the end of the hop. */
+  t: number
+  pitch: Pitch | null
+  rms: number
+  peak: number
+  clip: boolean
+  /** Audio-clock time of an onset in this hop. */
+  onset: number | null
+}
+
+export interface StrumSpectrum {
+  type: 'spectrum'
+  /** The strum's onset time. */
+  t: number
+  semis: number[]
+}
+
+export interface OpenInput {
+  label: string
+  /** Ask for a semitone spectrum after each onset (strum checks). */
+  spectrum: (on: boolean) => void
+  stop: () => void
+}
+
+let loaded: Promise<void> | undefined
+
+export async function audioInputs(): Promise<{ id: string; label: string }[]> {
+  const all = await navigator.mediaDevices.enumerateDevices()
+  return all
+    .filter((d) => d.kind === 'audioinput')
+    .map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }))
+}
+
+/** Open the mic or interface with every voice-call filter off, and analyse it on the audio thread. */
+export async function openInput(
+  deviceId: string | undefined,
+  onMessage: (m: Frame | StrumSpectrum) => void,
+): Promise<OpenInput> {
+  const { ctx } = audio()
+  loaded ??= ctx.audioWorklet.addModule(workletUrl)
+  await loaded
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      deviceId: deviceId ? { exact: deviceId } : undefined,
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    },
+  })
+  const source = ctx.createMediaStreamSource(stream)
+  const node = new AudioWorkletNode(ctx, 'woodshed-analyser')
+  node.port.onmessage = (e: MessageEvent<Frame | StrumSpectrum>) => onMessage(e.data)
+  // The analyser outputs silence; connecting it keeps the browser pulling audio through it.
+  source.connect(node).connect(ctx.destination)
+  return {
+    label: stream.getAudioTracks()[0]?.label ?? 'Input',
+    spectrum: (on) => node.port.postMessage({ spectrum: on }),
+    stop: () => {
+      source.disconnect()
+      node.disconnect()
+      stream.getTracks().forEach((t) => t.stop())
+    },
+  }
+}

@@ -8,6 +8,7 @@ import { Toggle } from '../../ui/Field'
 import { INVERSION_NAMES } from '../../ui/options'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { useListen } from '../../ui/useListen'
 import { DrillCard } from './DrillCard'
 import { useDrill } from './useDrill'
 
@@ -36,11 +37,14 @@ export function FindDrill({ header }: { header: ReactNode }) {
   const [withAltered, setWithAltered] = useState(false)
   const [p, setP] = useState(() => randomPrompt(false))
   const answer = triads(p.root, p.quality, p.inversion, p.set, neck)
+  const name = `${p.root} ${QUALITIES[p.quality].name}, ${INVERSION_NAMES[p.inversion].toLowerCase()}, strings ${p.set}`
   const drill = useDrill(
     () => setP(randomPrompt(withAltered)),
     () => answer[0] && playNotes(answer[0].map((n) => n.midi)),
+    { exercise: 'triads-find', item: name },
   )
-  const name = `${p.root} ${QUALITIES[p.quality].name}, ${INVERSION_NAMES[p.inversion].toLowerCase()}, strings ${p.set}`
+  // Any position of the triad on the set answers it.
+  const listen = useListen(answer, drill.turn, (cents) => drill.pass({ cents }))
   const bass = answer[0]?.[0]
 
   return (
@@ -49,6 +53,7 @@ export function FindDrill({ header }: { header: ReactNode }) {
       board={
         <Fretboard
           notes={drill.revealed ? answer.flat() : []}
+          rings={answer.flat().filter((n) => listen.got.includes(n.midi))}
           label={drill.revealed ? `Answer: ${name}` : `Find ${name}`}
         />
       }
@@ -59,6 +64,7 @@ export function FindDrill({ header }: { header: ReactNode }) {
       </Controls>
       <DrillCard
         drill={drill}
+        listen={listen}
         prompt={name}
         answer={
           bass &&

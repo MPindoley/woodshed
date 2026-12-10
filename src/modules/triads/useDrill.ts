@@ -1,16 +1,48 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { persistStorage, recentAttempts, saveAttempt } from '../../data/db'
 import { useKeys } from '../../ui/useKeys'
 
+let persistAsked = false
+
 /**
- * Self-graded drill (until mic checking in Phase 2). Space shows the answer, then Space again counts it as
- * right and moves on; → is "got it", ← is "missed". Scores last for this visit only.
+ * A drill item: Space shows the answer, then Space again (or →) counts it as right and moves on; ← is "missed".
+ * The mic can pass an item (`pass` shows the answer), never fail it. One attempt is saved per item when it moves
+ * on, so ← after a mic pass is the player overriding it.
  */
-export function useDrill(next: () => void, onReveal: () => void) {
+export function useDrill(
+  next: () => void,
+  onReveal: () => void,
+  { exercise, item }: { exercise: string; item: string },
+) {
   const [revealed, setRevealed] = useState(false)
+  const [micPass, setMicPass] = useState<{ cents?: number; ms?: number } | null>(null)
+  const [turn, setTurn] = useState(0)
   const [score, setScore] = useState({ right: 0, missed: 0 })
+  const [week, setWeek] = useState<{ right: number; total: number } | null>(null)
+  useEffect(() => {
+    let live = true
+    recentAttempts(exercise, 7)
+      .then((a) => live && setWeek({ right: a.filter((x) => x.result === 'pass').length, total: a.length }))
+      .catch(() => {}) // no IndexedDB (private window): the drill still works, nothing is kept
+    return () => void (live = false)
+  }, [exercise])
+
   const mark = (ok: boolean) => {
+    const mic = ok && micPass
+    saveAttempt({
+      exercise,
+      item,
+      result: ok ? 'pass' : 'miss',
+      source: mic ? 'mic' : 'self',
+      ...(mic && micPass),
+    }).catch((e) => console.warn('Could not save the attempt', e))
+    if (!persistAsked) void persistStorage().catch(() => {})
+    persistAsked = true
     setScore((s) => (ok ? { ...s, right: s.right + 1 } : { ...s, missed: s.missed + 1 }))
+    setWeek((w) => w && { right: w.right + (ok ? 1 : 0), total: w.total + 1 })
     setRevealed(false)
+    setMicPass(null)
+    setTurn((t) => t + 1)
     next()
   }
   const reveal = () => {
@@ -18,8 +50,13 @@ export function useDrill(next: () => void, onReveal: () => void) {
     setRevealed(true)
     onReveal()
   }
+  const pass = (heard: { cents?: number; ms?: number } = {}) => {
+    if (revealed) return
+    setMicPass(heard)
+    setRevealed(true)
+  }
   useKeys({ ' ': reveal, ArrowRight: () => mark(true), ArrowLeft: () => mark(false) })
-  return { revealed, score, reveal, mark }
+  return { revealed, micPass, turn, score, week, reveal, mark, pass }
 }
 
 export type Drill = ReturnType<typeof useDrill>

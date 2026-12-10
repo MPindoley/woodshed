@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
+import { FindNote } from './modules/notes/FindNote'
+import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
+import { Tuner } from './modules/tuner/Tuner'
+import { useMic } from './audio/mic'
+import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
 
 const MODULES = [
@@ -11,10 +16,16 @@ const MODULES = [
   { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
   { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
+  { path: '/tuner', name: 'Tuner', element: <Tuner /> },
+  { path: '/rhythm', name: 'Rhythm', element: <Rhythm /> },
+  { path: '/notes', name: 'Find the note', element: <FindNote /> },
 ]
 
 export default function App() {
-  const [settings, setSettings] = useState(false)
+  const [panel, setPanel] = useState<'none' | 'neck' | 'mic'>('none')
+  const micOn = useMic((m) => m.status === 'on')
+  const toggle = (p: 'neck' | 'mic') => setPanel(panel === p ? 'none' : p)
+  const headerButton = 'rounded-md border border-line px-3 py-1.5 text-base text-ink hover:border-muted'
   return (
     <BrowserRouter>
       <div className="flex h-dvh flex-col">
@@ -33,16 +44,30 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
-          <button
-            type="button"
-            aria-expanded={settings}
-            onClick={() => setSettings(!settings)}
-            className="ml-auto rounded-md border border-line px-3 py-1.5 text-base text-ink hover:border-muted"
-          >
-            Neck settings
-          </button>
+          <div className="ml-auto flex gap-2">
+            <button
+              type="button"
+              aria-expanded={panel === 'mic'}
+              onClick={() => toggle('mic')}
+              className={headerButton}
+            >
+              <span aria-hidden className={micOn ? 'text-accent' : 'text-muted'}>
+                ●{' '}
+              </span>
+              {micOn ? 'Mic on' : 'Mic off'}
+            </button>
+            <button
+              type="button"
+              aria-expanded={panel === 'neck'}
+              onClick={() => toggle('neck')}
+              className={headerButton}
+            >
+              Neck settings
+            </button>
+          </div>
         </header>
-        {settings && <SettingsPanel />}
+        {panel === 'neck' && <SettingsPanel />}
+        {panel === 'mic' && <MicPanel />}
         <main className="min-h-0 flex-1">
           <Routes>
             {MODULES.map((m) => (

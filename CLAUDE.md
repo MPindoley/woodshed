@@ -24,16 +24,17 @@ npm run build   # production build (Vercel runs this)
 
 ## Stack and layout
 
-React + TypeScript (strict) + Vite + Tailwind v4 + Vitest; later Zustand, React Router, Dexie, Tone.js
-(add each in the phase that first uses it). Deploy: Vercel previews from GitHub pushes.
+React + TypeScript (strict) + Vite + Tailwind v4 + Vitest + Zustand + React Router; Phase 2 adds Dexie, `pitchy` and
+`fft.js`. Tone.js is decided in Phase 3 (add each in the phase that first uses it). Deploy: Vercel previews from GitHub pushes.
 
 ```text
 src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.ts
 src/ui/        design tokens, interval colors, shared components
-src/audio/     Web Audio output (pluck, drone); Tone.js joins in Phase 2
+src/audio/     Web Audio out (pluck, drone, clock, metronome) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: studio, chord-lab, triads, scales
-later: src/practice, src/data (create when the phase starts)
+src/data/      Dexie schema and repositories (attempts)
+later: src/practice (create when the phase starts)
 ```
 
 - `tonal` does spelling arithmetic only (transpose, distance, midi, chroma). Chord and scale formulas live in our
@@ -111,7 +112,7 @@ always come with it.
 - Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
 - Routes: `/studio`, `/chords`, `/triads`, `/scales`; `/` opens the Studio until Today arrives (Phase 6).
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
-  store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 6 for practice data.
+  store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
   behind the capo bar.
 - Finger numbers: one finger per fret from the spotlight window (or the shape's lowest fret); notes beyond that
@@ -158,3 +159,40 @@ always come with it.
 - **2026-12-10** Embellishment mode defaults to the chord's parent scale on its root, and can be changed: major,
   6, maj7, sus, add9 and aug → major; dominant 7, 9, 11, 13, 7#9, 7b9 → Mixolydian; minor, m7, m9 → Dorian; dim,
   dim7, m7b5 → Locrian. Teaching default for Matt to confirm.
+- **2026-12-10** Phase 1 merged (PR 2) at Matt's ask before the guitar test; he runs the checklist when he has a
+  guitar in hand, and those fixes come first when he does.
+- **2026-12-10** Roadmap changes from the research report (`reports/What guitar players want from apps.md`).
+  Phase 2 also takes:
+  - Saved drill attempts (Dexie, moved up from Phase 6).
+  - Mic trust rules: "not sure, try again" instead of "wrong", the heard note and cents on screen, and self-grading
+    kept as an override.
+  - The constant-motion trainer plus an early/late timing readout (moved up from Phase 7).
+  - A timed find-the-note drill checked by the mic.
+
+  A thin Today screen follows as Phase 2.5: a fixed routine of existing drills, driven by Space or the pedal, plus a
+  calendar that never shows broken streaks. The default session is 20 minutes during re-entry (SPEC's 40 is the step
+  up). The set-list builder stays on the ideas list.
+
+- **2026-12-10** Phase 2 plan.
+  - Audio scheduling:
+    - Our own lookahead clock schedules every sound on `ctx.currentTime`.
+    - Tone.js waits for Phase 3, where backing tracks decide whether it takes over the transport.
+  - Mic analysis:
+    - One AudioWorklet runs pitch (`pitchy`, McLeod), level, onsets and chroma (`fft.js`), all on the audio clock.
+    - Input uses `getUserMedia` with echo cancellation, noise suppression and auto gain off.
+    - Input channels are summed, and the AudioContext uses `latencyHint: 0`.
+  - Trust rules: the mic can pass an answer, never fail it. Messages are "Heard it", "Right note, N¢ sharp/flat",
+    "Heard X, expected Y" and "Not sure, try again". A miss comes only from the player (← or Missed).
+  - Thresholds: a note matches at the same MIDI within ±20¢. A hit is on time within ±30 ms after calibration.
+  - Latency calibration: play along with 16 clicks at 80 bpm and take the median offset (retry if the spread is over
+    25 ms). The result is stored per device in the settings store.
+  - Attempts live in Dexie (`src/data/db.ts`). Storage persistence is requested, and JSON export ships now; import
+    comes in Phase 9.
+  - Page Down and Page Up act as → and ←.
+  - New routes: `/tuner`, `/rhythm` and `/notes`.
+- **2026-12-10** Phase 2 build notes.
+  - Timing scores want headphones or an interface: through speakers the mic also hears the click itself. The
+    Rhythm page says so; gating onsets on the click's echo is a later fix.
+  - Calibration also fails when the median hit is over 15 ms ahead of the clicks (a round trip can't be negative).
+  - Clipping is judged per input channel, before the channels are summed.
+  - Constant motion defaults to strums on every 16th with a muted scratch on 2 and 4, clicking on 2 and 4.
