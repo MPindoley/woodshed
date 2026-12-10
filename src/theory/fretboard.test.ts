@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TUNINGS, midiAt, positions } from './fretboard'
+import { TUNINGS, midiAt, nearestString, positions } from './fretboard'
 
 const where = (ps: { string: number; fret: number }[]) => ps.map((p) => `${p.string}:${p.fret}`).sort()
 
@@ -47,5 +47,16 @@ describe('positions', () => {
       (p) => p.string === 6,
     )
     expect(lowDs.map((p) => p.fret)).toEqual([0, 12])
+  })
+})
+
+describe('tuner string guess', () => {
+  it('picks the open string nearest a pitch, in the current tuning', () => {
+    expect(nearestString(TUNINGS.standard, 40)).toBe(6)
+    expect(nearestString(TUNINGS.standard, 41.4)).toBe(6) // a sharp low E
+    expect(nearestString(TUNINGS.standard, 46)).toBe(5) // Bb2: closest to A2
+    expect(nearestString(TUNINGS.standard, 64)).toBe(1)
+    expect(nearestString(TUNINGS['drop-d'], 38.2)).toBe(6)
+    expect(nearestString(TUNINGS.dadgad, 57)).toBe(2) // A3
   })
 })

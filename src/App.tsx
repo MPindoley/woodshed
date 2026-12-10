@@ -4,6 +4,7 @@ import { ChordLab } from './modules/chord-lab/ChordLab'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
+import { Tuner } from './modules/tuner/Tuner'
 import { useMic } from './audio/mic'
 import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
@@ -13,6 +14,7 @@ const MODULES = [
   { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
   { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
+  { path: '/tuner', name: 'Tuner', element: <Tuner /> },
 ]
 
 export default function App() {
