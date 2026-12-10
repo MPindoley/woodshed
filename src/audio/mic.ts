@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+import { create } from 'zustand'
+import { noteTracker } from './dsp/notes'
+import type { Pitch } from './dsp/pitch'
+import { audioInputs, openInput, type Frame, type OpenInput, type StrumSpectrum } from './input'
+
+export interface HeardNote extends Pitch {
+  /** Audio-clock time the note was confirmed. */
+  t: number
+}
+
+interface MicState {
+  status: 'off' | 'starting' | 'on' | 'blocked'
+  message: string
+  label: string
+  devices: { id: string; label: string }[]
+  /** Input level, 0 to 1, updated about 20 times a second. */
+  rms: number
+  peak: number
+  /** True for 2 s after a clipped sample. */
+  clipping: boolean
+}
+
+export const useMic = create<MicState>(() => ({
+  status: 'off',
+  message: '',
+  label: '',
+  devices: [],
+  rms: 0,
+  peak: 0,
+  clipping: false,
+}))
+
+const frames = new Set<(f: Frame) => void>()
+const notes = new Set<(n: HeardNote) => void>()
+const onsets = new Set<(t: number) => void>()
+const strums = new Set<(s: StrumSpectrum) => void>()
+let input: OpenInput | undefined
+let spectrumWanted = 0
+
+const listen =
+  <T>(set: Set<(x: T) => void>) =>
+  (cb: (x: T) => void) => {
+    set.add(cb)
+    return () => void set.delete(cb)
+  }
+/** Every analysis hop (about 94 a second). Keep handlers cheap; never set React state per frame. */
+export const onFrame = listen(frames)
+/** A steady new note (two matching hops). */
+export const onNote = listen(notes)
+/** A pick attack, on the audio clock. */
+export const onOnset = listen(onsets)
+/** The spectrum of each strum, while some component wants strum checks. */
+export function onStrum(cb: (s: StrumSpectrum) => void) {
+  strums.add(cb)
+  if (spectrumWanted++ === 0) input?.spectrum(true)
+  return () => {
+    strums.delete(cb)
+    if (--spectrumWanted === 0) input?.spectrum(false)
+  }
+}
+
+export async function startMic(deviceId?: string) {
+  if (input) return
+  useMic.setState({ status: 'starting', message: '' })
+  try {
+    const track = noteTracker()
+    let lastLevel = 0
+    let clipUntil = 0
+    input = await openInput(deviceId, (m) => {
+      if (m.type === 'spectrum') return strums.forEach((cb) => cb(m))
+      frames.forEach((cb) => cb(m))
+      if (m.onset !== null) onsets.forEach((cb) => cb(m.onset!))
+      const note = track(m.pitch, m.onset !== null)
+      if (note) notes.forEach((cb) => cb({ ...note, t: m.t }))
+      if (m.clip) clipUntil = m.t + 2
+      if (m.t - lastLevel > 0.05) {
+        lastLevel = m.t
+        useMic.setState({ rms: m.rms, peak: m.peak, clipping: m.t < clipUntil })
+      }
+    })
+    if (spectrumWanted > 0) input.spectrum(true)
+    useMic.setState({ status: 'on', label: input.label, devices: await audioInputs() })
+  } catch (e) {
+    input = undefined
+    const blocked = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+    useMic.setState({
+      status: blocked ? 'blocked' : 'off',
+      message: blocked
+        ? 'The browser blocked the microphone. Allow it in the address bar, then try again.'
+        : `Could not open the input: ${e instanceof Error ? e.message : String(e)}`,
+    })
+  }
+}
+
+export function stopMic() {
+  input?.stop()
+  input = undefined
+  useMic.setState({ status: 'off', rms: 0, peak: 0, clipping: false })
+}
+
+/** The latest analysed pitch (or null), re-rendering at most once per animation frame. */
+export function useLivePitch(): Pitch | null {
+  const [pitch, setPitch] = useState<Pitch | null>(null)
+  useEffect(() => {
+    let latest: Pitch | null = null
+    let raf = 0
+    const off = onFrame((f) => {
+      latest = f.pitch && f.pitch.clarity >= 0.9 ? f.pitch : null
+      raf ||= requestAnimationFrame(() => {
+        raf = 0
+        setPitch(latest)
+      })
+    })
+    return () => {
+      off()
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+  return pitch
+}

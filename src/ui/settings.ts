@@ -15,9 +15,13 @@ export interface Settings {
   frets: 22 | 24
   leftHanded: boolean
   wood: 'rosewood' | 'maple'
+  /** Chosen audio input (device id), or the browser default. */
+  inputId: string
+  /** Measured round trip from the click to the analyser, in ms; null until calibrated on this device. */
+  latencyMs: number | null
 }
 
-/** Fretboard settings shared by every module, kept in localStorage. */
+/** Settings shared by every module, kept in localStorage (so the input and latency stay per device). */
 export const useSettings = create<Settings & { set: (patch: Partial<Settings>) => void }>()(
   persist(
     (set) => ({
@@ -28,6 +32,8 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       frets: 22,
       leftHanded: false,
       wood: 'rosewood',
+      inputId: '',
+      latencyMs: null,
       set: (patch) => set(patch),
     }),
     { name: 'woodshed-settings', version: 1 },
