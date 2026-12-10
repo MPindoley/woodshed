@@ -24,16 +24,17 @@ npm run build   # production build (Vercel runs this)
 
 ## Stack and layout
 
-React + TypeScript (strict) + Vite + Tailwind v4 + Vitest; later Zustand, React Router, Dexie, Tone.js
-(add each in the phase that first uses it). Deploy: Vercel previews from GitHub pushes.
+React + TypeScript (strict) + Vite + Tailwind v4 + Vitest + Zustand + React Router; Phase 2 adds Dexie, `pitchy` and
+`fft.js`. Tone.js is decided in Phase 3 (add each in the phase that first uses it). Deploy: Vercel previews from GitHub pushes.
 
 ```text
 src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.ts
 src/ui/        design tokens, interval colors, shared components
-src/audio/     Web Audio output (pluck, drone); Tone.js joins in Phase 2
+src/audio/     Web Audio out (pluck, drone, clock, metronome) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: studio, chord-lab, triads, scales
-later: src/practice, src/data (create when the phase starts)
+src/data/      Dexie schema and repositories (attempts)
+later: src/practice (create when the phase starts)
 ```
 
 - `tonal` does spelling arithmetic only (transpose, distance, midi, chroma). Chord and scale formulas live in our
@@ -171,3 +172,21 @@ always come with it.
   A thin Today screen follows as Phase 2.5: a fixed routine of existing drills, driven by Space or the pedal, plus a
   calendar that never shows broken streaks. The default session is 20 minutes during re-entry (SPEC's 40 is the step
   up). The set-list builder stays on the ideas list.
+
+- **2026-12-10** Phase 2 plan.
+  - Audio scheduling:
+    - Our own lookahead clock schedules every sound on `ctx.currentTime`.
+    - Tone.js waits for Phase 3, where backing tracks decide whether it takes over the transport.
+  - Mic analysis:
+    - One AudioWorklet runs pitch (`pitchy`, McLeod), level, onsets and chroma (`fft.js`), all on the audio clock.
+    - Input uses `getUserMedia` with echo cancellation, noise suppression and auto gain off.
+    - Input channels are summed, and the AudioContext uses `latencyHint: 0`.
+  - Trust rules: the mic can pass an answer, never fail it. Messages are "Heard it", "Right note, N¢ sharp/flat",
+    "Heard X, expected Y" and "Not sure, try again". A miss comes only from the player (← or Missed).
+  - Thresholds: a note matches at the same MIDI within ±20¢. A hit is on time within ±30 ms after calibration.
+  - Latency calibration: play along with 16 clicks at 80 bpm and take the median offset (retry if the spread is over
+    25 ms). The result is stored per device in the settings store.
+  - Attempts live in Dexie (`src/data/db.ts`). Storage persistence is requested, and JSON export ships now; import
+    comes in Phase 9.
+  - Page Down and Page Up act as → and ←.
+  - New routes: `/tuner`, `/rhythm` and `/notes`.
