@@ -25,14 +25,15 @@ npm run build   # production build (Vercel runs this)
 ## Stack and layout
 
 React + TypeScript (strict) + Vite + Tailwind v4 + Vitest + Zustand + React Router; Phase 2 adds Dexie, `pitchy` and
-`fft.js`. Tone.js is decided in Phase 3 (add each in the phase that first uses it). Deploy: Vercel previews from GitHub pushes.
+`fft.js`. No Tone.js: our own lookahead clock schedules every sound, backing tracks included. Deploy: Vercel previews
+from GitHub pushes.
 
 ```text
 src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.ts
 src/ui/        design tokens, interval colors, shared components
-src/audio/     Web Audio out (pluck, drone, clock, metronome) and in (AudioWorklet analyser, dsp/)
+src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
-src/modules/   one folder per module: studio, chord-lab, triads, scales
+src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, tuner, rhythm, notes
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -57,7 +58,10 @@ src/practice/  pure TS: the daily routine and the consistency calendar (tested l
   chord (bass on the 3). Accidentals (`b7`, `b6`) are measured from the tonic's major scale.
 - **Roman numerals:** case gives the quality (I major, ii minor), `°` `ø` `+` as above, `V/V` is a secondary chord.
 - **Minor songs** are numbered from the relative major (6- is home) by default; numbering from the minor tonic is
-  supported. Display choice is decided in Phase 3.
+  supported. The Harmony Lab numbers a minor key from the relative major, with a toggle that renumbers from the
+  minor tonic (6- 4 1 5 ↔ 1- b6 b3 b7).
+- **Chart syntax:** each number is one bar; `(6- 4)` shares one bar. Pushes, diamonds, repeats and saved charts
+  come with Song Workshop (Phase 8).
 - **Chord formulas:** 11 = 1 5 b7 9 11 (no 3rd). 13 = 1 3 5 b7 9 13 (no 11). Voicings may omit the 5th first,
   then the root (only when asked for rootless).
 - **Playable voicing:** fretted notes fit in 4 frets (max − min ≤ 3, open strings excluded), at most 4 fingers
@@ -110,7 +114,7 @@ always come with it.
 - Hint fade has four levels: full labels, dots, ghosted dots, hidden.
 - Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
 - Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
-- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
+- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
@@ -214,3 +218,24 @@ always come with it.
     reflection is one line plus a 1–5 rating.
   - Baseline: no separate test. The attempts saved from day one are the baseline, and Today shows them as
     information ("Find the note: median 2.4 s"), never as a reward.
+- **2026-12-10** Phase 2.5 merged (PR 4) at Matt's ask before the guitar test.
+- **2026-12-10** Phase 3 plan (Harmony Lab at `/harmony`).
+  - Sound: drums, bass and keys are synthesized in Web Audio (no samples, no new dependency, offline). Samples can
+    come later behind the same note calls. No Tone.js.
+  - Backing tracks are built one bar at a time from step patterns (original) on our lookahead clock. Key, chords,
+    style, tempo and part mutes are read at each bar, so changes land on the next bar.
+  - The 8 styles: slow blues 12/8, shuffle, funk, worship/pop 4/4, worship/pop 6/8, ballad, neo-soul, country
+    boom-chick.
+  - Minor-key numbering and the split-bar chart syntax as in Theory conventions.
+  - Progression ear mode (hear a progression, type the numbers) moves to Phase 4. Today's routine is unchanged;
+    backing tracks join Today with the application block.
+- **2026-12-10** Phase 3 build notes.
+  - The chart is always typed in Nashville numbers; Roman numerals are a display toggle.
+  - Picking a style (or a library progression) also sets that style's tempo. Library charts are written from the
+    relative major and renumbered when a minor key counts from its own tonic.
+  - While the chart text doesn't parse, the band keeps looping the last chart that did, and the error names the bar.
+  - Function shows on the timeline and the key's chord row as a muted top border plus a T/S/D letter; an arrow marks a
+    dominant that resolves to a tonic.
+  - Clicking a chord in the key's row plays it and adds it to the chart. Clicking a bar while stopped plays it and
+    puts its chord tones on the neck; while playing, the neck follows the band.
+  - The capo line offers the capos that turn the key into open shapes and sets the shared neck capo.

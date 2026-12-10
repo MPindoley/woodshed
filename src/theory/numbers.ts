@@ -46,13 +46,49 @@ const SUFFIXES = new Map<string, QualityId>([
 
 const NASHVILLE_RE = /^([b#]?[1-7])(.*?)(?:\/([b#]?[1-7]))?$/
 
+function nashvilleChord(token: string): NumberChord | undefined {
+  const m = NASHVILLE_RE.exec(token)
+  const quality = m && SUFFIXES.get(m[2]!)
+  if (!m || !quality) return undefined
+  return m[3] ? { degree: m[1]!, quality, bass: m[3] } : { degree: m[1]!, quality }
+}
+
 export function parseNashville(text: string): NumberChord[] {
-  return tokens(text).map((token, i) => {
-    const m = NASHVILLE_RE.exec(token)
-    const quality = m && SUFFIXES.get(m[2]!)
-    if (!m || !quality) return fail(token, i)
-    return m[3] ? { degree: m[1]!, quality, bass: m[3] } : { degree: m[1]!, quality }
+  return tokens(text).map((token, i) => nashvilleChord(token) ?? fail(token, i))
+}
+
+/** Bars of a chart: each number is one bar, and chords in parentheses share one bar: '1 (2- 5) 1'. */
+export function parseBars(text: string): NumberChord[][] {
+  const groups = text.match(/\([^()]*\)|[^\s|,()]+|[()]/g) ?? []
+  return groups.map((group, i) => {
+    const where = `(bar ${i + 1})`
+    if (group === '(' || group === ')') throw new Error(`Unmatched parenthesis ${where}`)
+    const bar = group.startsWith('(') ? tokens(group.slice(1, -1)) : [group]
+    if (!bar.length) throw new Error(`Empty parentheses ${where}`)
+    return bar.map((token) => {
+      const c = nashvilleChord(token)
+      if (!c) throw new Error(`Can't read "${token}" ${where}`)
+      return c
+    })
   })
+}
+
+/** Bars back to chart text: split bars in parentheses. */
+export function formatBars(bars: NumberChord[][]): string {
+  return bars
+    .map((bar) => {
+      const chords = bar.map((c) => numberLabel(c.degree, c.quality) + (c.bass ? `/${c.bass}` : ''))
+      return bar.length > 1 ? `(${chords.join(' ')})` : chords[0]
+    })
+    .join(' ')
+}
+
+/** The same chords numbered from another tonic: 6- 4 1 5 from C is 1- b6 b3 b7 from A. */
+export function renumber(bars: NumberChord[][], fromTonic: string, toTonic: string): NumberChord[][] {
+  const move = (d: Degree) => degreeBetween(toTonic, up(fromTonic, d))
+  return bars.map((bar) =>
+    bar.map((c) => ({ ...c, degree: move(c.degree), ...(c.bass && { bass: move(c.bass) }) })),
+  )
 }
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']

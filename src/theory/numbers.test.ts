@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { QUALITIES, numberLabel, type QualityId } from './chords'
-import { diatonicChords, parseNashville, parseRoman, realize } from './numbers'
+import {
+  diatonicChords,
+  formatBars,
+  parseBars,
+  parseNashville,
+  parseRoman,
+  realize,
+  renumber,
+} from './numbers'
 
 const nashville = (text: string, tonic: string) => realize(parseNashville(text), tonic).map((c) => c.symbol)
 const roman = (text: string, tonic: string) => realize(parseRoman(text), tonic).map((c) => c.symbol)
@@ -151,5 +159,37 @@ describe('chord function', () => {
 
   it('keeps blues dominant-7 chords on 1 and 4 as tonic and subdominant', () => {
     expect(funcs('17 47 57')).toEqual(['tonic', 'subdominant', 'dominant'])
+  })
+})
+
+describe('chart bars', () => {
+  it('reads one bar per number and shares a bar inside parentheses', () => {
+    expect(parseBars('1 (2- 5) 1')).toEqual([
+      [{ degree: '1', quality: 'maj' }],
+      [
+        { degree: '2', quality: 'min' },
+        { degree: '5', quality: 'maj' },
+      ],
+      [{ degree: '1', quality: 'maj' }],
+    ])
+    expect(parseBars('  ')).toEqual([])
+  })
+
+  it('names the bar it cannot read', () => {
+    expect(() => parseBars('1 5 (6- x) 4')).toThrow('bar 3')
+    expect(() => parseBars('1 (5 4')).toThrow(/parenthesis.*bar 2/)
+    expect(() => parseBars('1 () 4')).toThrow('bar 2')
+  })
+
+  it('writes bars back the way they were typed', () => {
+    for (const text of ['1 5 6- 4', '17 47 (17 57)', '1/3 4maj7 2-7 57', 'b6 b7 1'])
+      expect(formatBars(parseBars(text))).toBe(text)
+  })
+
+  it('renumbers a minor-key progression between the relative major and the minor tonic', () => {
+    const minor = renumber(parseBars('6- 4 1 5'), 'C', 'A')
+    expect(formatBars(minor)).toBe('1- b6 b3 b7')
+    expect(formatBars(renumber(minor, 'A', 'C'))).toBe('6- 4 1 5')
+    expect(formatBars(renumber(parseBars('(6- 4/6) 57'), 'C', 'A'))).toBe('(1- b6/1) b77')
   })
 })
