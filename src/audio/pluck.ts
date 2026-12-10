@@ -50,8 +50,8 @@ function voice(c: AudioContext, midi: number) {
   return v
 }
 
-/** Pluck one note at `when` on the AudioContext clock (now by default). */
-export function pluck(midi: number, when = 0) {
+/** Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s. */
+export function pluck(midi: number, when = 0, dur?: number) {
   const { ctx: c, out: o } = audio()
   const { buffer, freq } = voice(c, midi)
   const src = c.createBufferSource()
@@ -60,7 +60,12 @@ export function pluck(midi: number, when = 0) {
   const gain = c.createGain()
   gain.gain.value = 0.35
   src.connect(gain).connect(o)
-  src.start(Math.max(when, c.currentTime))
+  const at = Math.max(when, c.currentTime)
+  src.start(at)
+  if (dur !== undefined) {
+    gain.gain.setTargetAtTime(0, at + dur, 0.02)
+    src.stop(at + dur + 0.2)
+  }
 }
 
 /** Play notes one after another, `gap` seconds apart (0.03 = a strum). Returns each start time. */
