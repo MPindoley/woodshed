@@ -28,6 +28,9 @@ export function degreeNote(tonic: string, degree: Degree, near: number) {
   return { degree, note, midi: nearest(chroma(note), Math.round(near)) }
 }
 
+/** The tonic in the middle of the voice and the guitar, A2 to G#3 (MIDI 51 to 62): prompts sit from here up. */
+export const homeMidi = (tonic: string) => degreeNote(tonic, '1', 57).midi
+
 /** The degree a heard pitch is in the key, spelled from the key: ('C', 63) → b3, Eb. */
 export function degreeOf(tonic: string, midi: number) {
   const degree = CHROMATIC[mod(midi - chroma(tonic), 12)]!

@@ -12,8 +12,8 @@ export interface Attempt {
   /** Date.now() when graded. */
   time: number
   result: 'pass' | 'miss'
-  /** Passed by the mic, or graded by the player. */
-  source: 'mic' | 'self'
+  /** Passed by the mic, graded by the player, or a typed or clicked answer. */
+  source: 'mic' | 'self' | 'answer'
   cents?: number
   ms?: number
   bpm?: number

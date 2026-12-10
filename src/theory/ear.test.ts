@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEGREE_SETS, INTERVALS, degreeNote, degreeOf, intervalPrompt, snapToScale } from './ear'
+import { DEGREE_SETS, INTERVALS, degreeNote, degreeOf, homeMidi, intervalPrompt, snapToScale } from './ear'
 
 describe('ear degrees', () => {
   it('names every pitch as a chromatic degree spelled from the key', () => {
@@ -15,6 +15,12 @@ describe('ear degrees', () => {
     expect(degreeNote('G', '3', 60)).toEqual({ degree: '3', note: 'B', midi: 59 })
     expect(degreeNote('G', '1', 60)).toEqual({ degree: '1', note: 'G', midi: 55 })
     expect(degreeNote('Bb', 'b7', 64)).toEqual({ degree: 'b7', note: 'Ab', midi: 68 })
+  })
+
+  it('keeps the tonic in the middle register', () => {
+    expect(['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'].map(homeMidi)).toEqual([
+      60, 55, 62, 57, 52, 59, 54, 61, 56, 51, 58, 53,
+    ])
   })
 
   it('snaps a pitch to the nearest scale tone of the key', () => {

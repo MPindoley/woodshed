@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
+import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
 import { FindNote } from './modules/notes/FindNote'
 import { Rhythm } from './modules/rhythm/Rhythm'
@@ -20,6 +21,7 @@ const MODULES = [
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
   { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
   { path: '/harmony', name: 'Harmony Lab', element: <Harmony /> },
+  { path: '/ear', name: 'Ear', element: <Ear /> },
   { path: '/tuner', name: 'Tuner', element: <Tuner /> },
   { path: '/rhythm', name: 'Rhythm', element: <Rhythm /> },
   { path: '/notes', name: 'Find the note', element: <FindNote /> },
