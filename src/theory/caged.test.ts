@@ -24,7 +24,7 @@ describe('CAGED chord shapes', () => {
     ['A', 'x-10-12-12-12-10'],
     ['G', '320003'],
   ])('G major %s shape = %s', (letter, expected) => {
-    expect(g.filter((s) => s.letter === letter).map(chart)).toContain(expected)
+    expect(g.filter((s) => s.letter === letter).map((v) => chart(v))).toContain(expected)
   })
 
   it('climbs the neck in CAGED order', () => {
@@ -41,7 +41,7 @@ describe('CAGED chord shapes', () => {
     expect(
       cagedShapes(root, quality)
         .filter((s) => s.letter === letter)
-        .map(chart),
+        .map((v) => chart(v)),
     ).toContain(expected)
   })
 

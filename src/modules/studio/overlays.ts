@@ -51,9 +51,12 @@ export function buildOverlay(
       return { notes: positions(scale(root, o.scale), neck), text: `${root} ${SCALES[o.scale].name}` }
     case 'chord': {
       const all = voicings(root, o.quality, neck)
-      const v = all.find((x) => chart(x) === o.voicing) ?? all[0]
+      const v = all.find((x) => chart(x, neck.capo ?? 0) === o.voicing) ?? all[0]
       const symbol = chord(root, o.quality).symbol
-      return { notes: v?.notes ?? [], text: v ? `${symbol} voiced ${chart(v)}` : `No ${symbol} voicing fits` }
+      return {
+        notes: v?.notes ?? [],
+        text: v ? `${symbol} voiced ${chart(v, neck.capo ?? 0)}` : `No ${symbol} voicing fits`,
+      }
     }
     case 'arpeggio':
       return {

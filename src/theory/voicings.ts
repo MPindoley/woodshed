@@ -30,10 +30,12 @@ const isThird = (d: Degree) => /^b?3$/.test(d)
 const isFifth = (d: Degree) => /^[b#]?5$/.test(d)
 const isSeventhOr6 = (d: Degree) => /^(bb|b)?7$|^6$/.test(d)
 
-/** Chord-chart string: x32010, or dash-separated when a fret has two digits. */
-export function chart(v: Pick<Voicing, 'frets'>): string {
-  const parts = v.frets.map((f) => (f === null ? 'x' : String(f)))
-  return parts.join(v.frets.some((f) => f !== null && f > 9) ? '-' : '')
+/** Chord-chart string: x32010, or dash-separated when a fret has two digits. Frets count from the capo. */
+export function chart(v: Pick<Voicing, 'frets'>, capo = 0): string {
+  const frets = v.frets.map((f) => (f === null ? null : f - capo))
+  return frets
+    .map((f) => (f === null ? 'x' : String(f)))
+    .join(frets.some((f) => f !== null && f > 9) ? '-' : '')
 }
 
 function classify(notes: FretNote[], quality: QualityId, capo: number): VoicingType[] {

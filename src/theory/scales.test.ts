@@ -7,6 +7,7 @@ import {
   scale,
   type ScaleId,
   MODE_ORDER,
+  isMode,
   modeChanges,
 } from './scales'
 
@@ -155,6 +156,11 @@ describe('mode colors', () => {
     ])
     const steps = MODE_ORDER.slice(1).map((m, i) => modeChanges(MODE_ORDER[i]!, m))
     expect(steps).toEqual([['4'], ['b7'], ['b3'], ['b6'], ['b2'], ['b5']])
+  })
+
+  it('knows which scales are modes', () => {
+    expect(MODE_ORDER.every(isMode)).toBe(true)
+    expect(isMode('blues')).toBe(false)
   })
 
   it('reports the raised degree going brighter', () => {

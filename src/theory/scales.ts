@@ -91,3 +91,6 @@ export function modeChanges(from: ScaleId, to: ScaleId): Degree[] {
   const had = new Set<Degree>(SCALES[from].formula)
   return SCALES[to].formula.filter((d) => !had.has(d))
 }
+
+export type Mode = (typeof MODE_ORDER)[number]
+export const isMode = (id: ScaleId): id is Mode => (MODE_ORDER as readonly ScaleId[]).includes(id)

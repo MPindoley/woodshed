@@ -199,7 +199,7 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
               {...at(g)}
               degree={g.degree}
               text={labels === 'fingers' ? '' : labelFor(text, g)}
-              opacity={0.4 * fade * (inView(g) ? 1 : 0.5)}
+              opacity={0.55 * fade * (inView(g) ? 1 : 0.5)}
             />
           ))}
         {show &&

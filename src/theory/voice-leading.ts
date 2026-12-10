@@ -1,4 +1,5 @@
 import { Note } from 'tonal'
+import type { NeckOptions } from './fretboard'
 import { triads, type StringSet, type TriadQuality } from './triads'
 import type { FretNote } from './types'
 
@@ -66,8 +67,9 @@ export function voiceLead(
   chords: { root: string; quality: TriadQuality }[],
   set: StringSet,
   start?: FretNote[],
+  opts: NeckOptions = {},
 ): FretNote[][] {
   const options = (c: (typeof chords)[number]) =>
-    ([0, 1, 2] as const).flatMap((inv) => triads(c.root, c.quality, inv, set))
+    ([0, 1, 2] as const).flatMap((inv) => triads(c.root, c.quality, inv, set, opts))
   return leadThrough(chords.map(options), start)
 }

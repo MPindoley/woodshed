@@ -32,7 +32,12 @@ export function OverlayPicker(props: {
   const { label, root, value: o, onChange, kinds } = props
   const neck = useNeck()
   const set = (patch: Partial<Overlay>) => onChange({ ...o, ...patch })
-  const charts = o.kind === 'chord' ? voicings(root, o.quality, neck).slice(0, 40).map(chart) : []
+  const charts =
+    o.kind === 'chord'
+      ? voicings(root, o.quality, neck)
+          .slice(0, 40)
+          .map((v) => chart(v, neck.capo))
+      : []
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
       <Segmented
