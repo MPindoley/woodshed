@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, calendarGrid, consistency, localDate, weekday } from './calendar'
+import { addDays, calendarGrid, consistency, formatDay, localDate, weekday } from './calendar'
 
 describe('dates', () => {
   it('names a moment by its local date', () => {
@@ -12,6 +12,12 @@ describe('dates', () => {
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
     expect(addDays('2028-03-01', -1)).toBe('2028-02-29')
     expect(addDays('2026-12-10', 0)).toBe('2026-12-10')
+  })
+
+  it('names a day in words, whatever the time zone', () => {
+    expect(formatDay('2026-12-10', { weekday: 'long', month: 'short', day: 'numeric' }, 'en-US')).toBe(
+      'Thursday, Dec 10',
+    )
   })
 
   it('counts weekdays from Monday', () => {

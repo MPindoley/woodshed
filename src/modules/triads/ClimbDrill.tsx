@@ -8,10 +8,11 @@ import { useNeck } from '../../ui/settings'
 import { StepDrill, type Step } from './StepDrill'
 
 /** Drill: climb a key's diatonic triads up one string set in one inversion. */
-export function ClimbDrill({ header }: { header: ReactNode }) {
+export function ClimbDrill(props: { header: ReactNode; initialKey?: string; initialSet?: StringSet }) {
+  const { header } = props
   const neck = useNeck()
-  const [key, setKey] = useState<string>('C')
-  const [set, setSet] = useState<StringSet>('2-3-4')
+  const [key, setKey] = useState(props.initialKey ?? 'C')
+  const [set, setSet] = useState(props.initialSet ?? '2-3-4')
   const [inversion, setInversion] = useState<Inversion>(0)
   const steps = useMemo((): Step[] => {
     const names = chordsInScale(key, 'major')

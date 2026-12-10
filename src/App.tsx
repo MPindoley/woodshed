@@ -5,6 +5,7 @@ import { FindNote } from './modules/notes/FindNote'
 import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
+import { Today } from './modules/today/Today'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
 import { useMic } from './audio/mic'
@@ -12,6 +13,7 @@ import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
 
 const MODULES = [
+  { path: '/today', name: 'Today', element: <Today /> },
   { path: '/studio', name: 'Fretboard Studio', element: <Studio /> },
   { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
@@ -73,7 +75,7 @@ export default function App() {
             {MODULES.map((m) => (
               <Route key={m.path} path={m.path} element={m.element} />
             ))}
-            <Route path="*" element={<Navigate to="/studio" replace />} />
+            <Route path="*" element={<Navigate to="/today" replace />} />
           </Routes>
         </main>
       </div>

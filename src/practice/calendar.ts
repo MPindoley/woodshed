@@ -19,6 +19,11 @@ export function addDays(date: string, n: number) {
   return new Date((dayNumber(date) + n) * DAY).toISOString().slice(0, 10)
 }
 
+/** A day in words, e.g. formatDay('2026-12-10', { weekday: 'long' }) = 'Thursday'. */
+export function formatDay(date: string, options: Intl.DateTimeFormatOptions, locale?: string) {
+  return new Date(dayNumber(date) * DAY).toLocaleDateString(locale, { ...options, timeZone: 'UTC' })
+}
+
 /** 0 = Monday … 6 = Sunday (1970-01-01 was a Thursday). */
 export const weekday = (date: string) => (dayNumber(date) + 3) % 7
 
