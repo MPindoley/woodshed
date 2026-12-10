@@ -28,7 +28,9 @@ export function NeckArt(props: {
   const { n, frets, strings, capo, wood, window } = props
   const top = n.top - GAP / 2 + 6
   const height = n.bottom - n.top + GAP - 12
-  const openEdge = n.noteX(0) + (n.wireX(0) > n.noteX(0) ? -18 : 18)
+  // -1 when the nut is on the left (right-handed), +1 when the neck is mirrored.
+  const toNut = n.wireX(0) < n.wireX(1) ? -1 : 1
+  const openEdge = n.noteX(0) + toNut * 18
   const yMid = (a: number, b: number) => (n.stringY(a) + n.stringY(b)) / 2
   const fretRange = Array.from({ length: frets }, (_, i) => i + 1)
   return (
@@ -93,7 +95,7 @@ export function NeckArt(props: {
             opacity={0.6}
           />
           <rect
-            {...span(n.wireX(capo) - 9, n.wireX(capo) - 3)}
+            {...span(n.wireX(capo) + toNut * 9, n.wireX(capo) + toNut * 3)}
             y={top - 6}
             height={height + 12}
             rx={3}

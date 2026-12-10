@@ -97,6 +97,7 @@ always come with it.
 
 - Colors go by spelling: the degree number picks the family; only b5, #5, b9 (= b2) and #9 (= #2) are altered.
 - The ring outline is white on the dark theme and dark on the light theme.
+- On the neck, ring markers are filled with the page background, so they read on rosewood and maple alike.
 - Chord function (tonic, subdominant, dominant) uses a separate muted palette, only on progression timelines,
   never on fretboard markers.
 - Source of truth: `src/ui/interval-colors.ts` plus the tokens in `src/index.css`.
@@ -111,6 +112,8 @@ always come with it.
 - Routes: `/studio`, `/chords`, `/triads`, `/scales`; `/` opens the Studio until Today arrives (Phase 6).
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 6 for practice data.
+- Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
+  behind the capo bar.
 - Finger numbers: one finger per fret from the spotlight window (or the shape's lowest fret); notes beyond that
   4-fret reach get no number. Open strings show 0.
 - Keys: Space and arrows drive every drill and step-through, so a page-turner pedal works. Keys typed into a text
