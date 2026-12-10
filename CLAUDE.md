@@ -30,8 +30,10 @@ React + TypeScript (strict) + Vite + Tailwind v4 + Vitest; later Zustand, React 
 ```text
 src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.ts
 src/ui/        design tokens, interval colors, shared components
-src/modules/   one folder per module (inspector/ is Phase 0 only)
-later: src/audio, src/fretboard, src/practice, src/data (create when the phase starts)
+src/audio/     Web Audio output (pluck, drone); Tone.js joins in Phase 2
+src/fretboard/ SVG Fretboard component and neck geometry
+src/modules/   one folder per module: studio, chord-lab, triads, scales
+later: src/practice, src/data (create when the phase starts)
 ```
 
 - `tonal` does spelling arithmetic only (transpose, distance, midi, chroma). Chord and scale formulas live in our
@@ -105,6 +107,14 @@ always come with it.
 - High E on top, like tab. Left-handed mode mirrors the neck.
 - Hint fade has four levels: full labels, dots, ghosted dots, hidden.
 - Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
+- Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
+- Routes: `/studio`, `/chords`, `/triads`, `/scales`; `/` opens the Studio until Today arrives (Phase 6).
+- Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
+  store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 6 for practice data.
+- Finger numbers: one finger per fret from the spotlight window (or the shape's lowest fret); notes beyond that
+  4-fret reach get no number. Open strings show 0.
+- Keys: Space and arrows drive every drill and step-through, so a page-turner pedal works. Keys typed into a text
+  field are ignored.
 
 ## Guardrails (hold in every phase)
 
@@ -133,3 +143,15 @@ always come with it.
   mic checking move to Phase 2. Pass thresholds start at ±20 cents and ±30 ms, tuned with Matt later. The 8
   backing styles count worship/pop (4/4 and 6/8) as one. Sung phrases compare pitch class and contour, not
   octave.
+- **2026-12-10** Phase 0 approved as is; PR 1 merged to main so Vercel production serves the app (`vercel.json`
+  sets the Vite framework and an SPA rewrite).
+- **2026-12-10** Phase 1 plan. Click-to-hear is a built-in Web Audio Karplus-Strong pluck (no new dependency);
+  drones are two oscillators (root and 5th) through a lowpass. Tone.js comes with the metronome in Phase 2, sampled
+  instruments in Phase 3. All four extras ship in Phase 1: the voice-leading view, embellishment mode, mode colors
+  over a drone, drag-to-play paths and the overlap view. Triad drills are self-graded until mic checking (Phase 2):
+  Space reveals, right arrow = got it, left arrow = missed; scores last for the session only.
+- **2026-12-10** Mode colors order the modes bright to dark: Lydian, Ionian, Mixolydian, Dorian, Aeolian,
+  Phrygian, Locrian. Each step flattens one degree, and the view rings it.
+- **2026-12-10** Embellishment mode defaults to the chord's parent scale on its root, and can be changed: major,
+  6, maj7, sus, add9 and aug → major; dominant 7, 9, 11, 13, 7#9, 7b9 → Mixolydian; minor, m7, m9 → Dorian; dim,
+  dim7, m7b5 → Locrian. Teaching default for Matt to confirm.
