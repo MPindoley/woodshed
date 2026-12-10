@@ -6,6 +6,7 @@ import { motion } from '../../theory/voice-leading'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { useListen } from '../../ui/useListen'
 import { DrillCard } from './DrillCard'
 import { useDrill } from './useDrill'
 
@@ -21,8 +22,15 @@ const signed = (m: number) => (m > 0 ? `+${m}` : `−${-m}`)
  * Walk a list of triads: name the next one, find it near the last, then show it with the moves.
  * Before the answer the board shows where your hand is; after, the new triad with the old one faded.
  */
-export function StepDrill(props: { header: ReactNode; setup: ReactNode; intro: ReactNode; steps: Step[] }) {
-  const { header, setup, intro, steps } = props
+export function StepDrill(props: {
+  /** Saved-attempts id, e.g. 'triads-climb'. */
+  exercise: string
+  header: ReactNode
+  setup: ReactNode
+  intro: ReactNode
+  steps: Step[]
+}) {
+  const { exercise, header, setup, intro, steps } = props
   const { capo } = useNeck()
   const [i, setI] = useState(0)
   // Start over when the chords change (new key, progression or string set).
@@ -38,7 +46,9 @@ export function StepDrill(props: { header: ReactNode; setup: ReactNode; intro: R
   const drill = useDrill(
     () => setI((x) => x + 1),
     () => cur && playNotes(cur.notes.map((n) => n.midi)),
+    { exercise, item: cur ? `${cur.symbol} ${cur.notes.map((n) => n.fret - capo).join('-')}` : '' },
   )
+  const listen = useListen(cur ? [cur.notes] : [], drill.turn, drill.pass)
   const m = cur && prev ? motion(prev.notes, cur.notes) : undefined
   const lines: MoveLine[] =
     cur && prev && m
@@ -56,6 +66,7 @@ export function StepDrill(props: { header: ReactNode; setup: ReactNode; intro: R
           notes={shown ? (cur?.notes ?? []) : (prev?.notes ?? [])}
           ghosts={shown ? prev?.notes : undefined}
           lines={shown ? lines : undefined}
+          rings={cur?.notes.filter((n) => listen.got.includes(n.midi))}
           label={
             !cur
               ? 'No chords'
@@ -86,6 +97,7 @@ export function StepDrill(props: { header: ReactNode; setup: ReactNode; intro: R
           </ol>
           <DrillCard
             drill={drill}
+            listen={listen}
             prompt={
               <>
                 {cur.symbol}{' '}

@@ -36,6 +36,7 @@ export function ClimbDrill({ header }: { header: ReactNode }) {
   )
   return (
     <StepDrill
+      exercise="triads-climb"
       header={header}
       setup={setup}
       steps={steps}
