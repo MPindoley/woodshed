@@ -1,9 +1,17 @@
 import { useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
+import { ChordLab } from './modules/chord-lab/ChordLab'
+import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
+import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { SettingsPanel } from './ui/SettingsPanel'
 
-const MODULES = [{ path: '/studio', name: 'Fretboard Studio', element: <Studio /> }]
+const MODULES = [
+  { path: '/studio', name: 'Fretboard Studio', element: <Studio /> },
+  { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
+  { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
+  { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
+]
 
 export default function App() {
   const [settings, setSettings] = useState(false)
