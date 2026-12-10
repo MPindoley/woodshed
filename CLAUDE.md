@@ -111,7 +111,7 @@ always come with it.
 - Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
 - Routes: `/studio`, `/chords`, `/triads`, `/scales`; `/` opens the Studio until Today arrives (Phase 6).
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
-  store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 6 for practice data.
+  store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
   behind the capo bar.
 - Finger numbers: one finger per fret from the spotlight window (or the shape's lowest fret); notes beyond that
@@ -160,3 +160,14 @@ always come with it.
   dim7, m7b5 → Locrian. Teaching default for Matt to confirm.
 - **2026-12-10** Phase 1 merged (PR 2) at Matt's ask before the guitar test; he runs the checklist when he has a
   guitar in hand, and those fixes come first when he does.
+- **2026-12-10** Roadmap changes from the research report (`reports/What guitar players want from apps.md`).
+  Phase 2 also takes:
+  - Saved drill attempts (Dexie, moved up from Phase 6).
+  - Mic trust rules: "not sure, try again" instead of "wrong", the heard note and cents on screen, and self-grading
+    kept as an override.
+  - The constant-motion trainer plus an early/late timing readout (moved up from Phase 7).
+  - A timed find-the-note drill checked by the mic.
+
+  A thin Today screen follows as Phase 2.5: a fixed routine of existing drills, driven by Space or the pedal, plus a
+  calendar that never shows broken streaks. The default session is 20 minutes during re-entry (SPEC's 40 is the step
+  up). The set-list builder stays on the ideas list.
