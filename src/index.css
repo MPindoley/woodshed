@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/* Dark "studio at night" is the default; the light theme follows the system setting. */
+@theme {
+  --color-bg: #1c1a18;
+  --color-panel: #26231f;
+  --color-line: #3a352f;
+  --color-ink: #f1e8d6;
+  --color-muted: #a89f8e;
+  --color-accent: #f0a73a;
+
+  /* Color by interval (CLAUDE.md). */
+  --color-int-root: #e5534b;
+  --color-int-third: #f2a93b;
+  --color-int-fifth: #4c8fe6;
+  --color-int-seventh: #a374e8;
+  --color-int-ninth: #2fb5a5;
+  --color-int-eleventh: #5fbf5a;
+  --color-int-thirteenth: #ec6fae;
+  --color-int-altered: #f7f1e4;
+
+  /* Chord function: muted, never on fretboard markers. */
+  --color-fn-tonic: #6f8a6b;
+  --color-fn-subdominant: #8c7a5c;
+  --color-fn-dominant: #9a6461;
+  --color-fn-other: #6b665e;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg: #f6f1e7;
+    --color-panel: #ffffff;
+    --color-line: #ddd3c2;
+    --color-ink: #24211d;
+    --color-muted: #6b6356;
+    --color-accent: #b36b00;
+    --color-int-root: #c93a33;
+    --color-int-third: #c98200;
+    --color-int-fifth: #2f6fc4;
+    --color-int-seventh: #7d4fc6;
+    --color-int-ninth: #138a7d;
+    --color-int-eleventh: #3c8f38;
+    --color-int-thirteenth: #c94b8b;
+    --color-int-altered: #24211d;
+  }
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
