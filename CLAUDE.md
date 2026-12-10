@@ -33,7 +33,7 @@ src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.
 src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
-src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, tuner, rhythm, notes
+src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, ear, tuner, rhythm, notes
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -114,7 +114,7 @@ always come with it.
 - Hint fade has four levels: full labels, dots, ghosted dots, hidden.
 - Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
 - Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
-- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
+- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
@@ -239,3 +239,29 @@ always come with it.
   - Clicking a chord in the key's row plays it and adds it to the chart. Clicking a bar while stopped plays it and
     puts its chord tones on the neck; while playing, the neck follows the band.
   - The capo line offers the capos that turn the key into open shapes and sets the shared neck capo.
+- **2026-12-10** Phase 3 merged (PR 5) at Matt's ask before the guitar test.
+- **2026-12-10** Phase 4 plan (Ear page at `/ear`: Degrees, Intervals, Sing to fret, Call and response,
+  Progressions).
+  - Today: Drone degrees (4 min, the week's key) replaces Find triads; triads stay in Climb the key.
+  - Drone degrees: hear the degree over the drone, name it (keys 1–7), sing it against a cents meter, play it; the
+    neck reveals it last. Intervals follow the same steps (sing and play the second note).
+  - Sing to fret: notes show as sung (nearest semitone, named as a degree of the key, altered ring when out of the
+    key); a Snap to scale toggle pulls them to the nearest scale tone. A hide-the-neck toggle is hum then play.
+  - Call and response: a 4-bar cycle of call, sing it back, call, play it back, over drums only (no bass or keys to
+    confuse the mic), with the tonic plucked on the count-in. Both answers score pitch (any octave) and timing.
+  - Chromatic degrees are named 1 b2 2 b3 3 4 #4 5 b6 6 b7 7, spelled from the key.
+  - A sung note counts once it holds 120 ms within a semitone band, so vibrato stays one note. It matches at the same
+    pitch class within ±20¢ of its median, any octave. Sung timing uses a ±80 ms band (a voice starts softly);
+    played timing keeps ±30 ms.
+  - Mic gate: over a drone, a note counts only when the input is 8 dB above the level measured just before the
+    prompt, so the mic never takes the drone or the app's own prompt as an answer.
+  - Call phrase levels (generated, so original), minor pentatonic by default, major pentatonic as a choice; phrases
+    end on 1 or 5:
+    1. 2 notes in quarters, one bar.
+    2. 3 notes, quarters and 8ths.
+    3. 4 notes in 8ths, up to a 6th.
+    4. Two bars, 5–6 notes, up to an octave.
+    5. Two bars, syncopated 8ths and 16ths.
+    6. Adds chromatic passing notes (b5, 3).
+  - Progression ear levels: 1 = 1 4 5; 2 adds 6-; 3 adds 2- 3-; 4 adds b7, b6, 4-. Four bars, starting on 1.
+  - A typed or clicked answer is saved with source `answer` (neither the mic nor a self-grade).
