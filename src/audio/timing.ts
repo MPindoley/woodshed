@@ -3,9 +3,9 @@ export const ON_TIME_MS = 30
 
 /**
  * Signed ms from each hit to its nearest grid point, after subtracting the round-trip latency (seconds).
- * Hits closer to halfway between two grid points than to either one (or over 150 ms off) are left out.
+ * Hits closer to halfway between two grid points than to either one (or over `maxReach` s off) are left out.
  */
-export function offsetsMs(hits: number[], grid: number[], latency: number): number[] {
+export function offsetsMs(hits: number[], grid: number[], latency: number, maxReach = 0.15): number[] {
   const out: number[] = []
   for (const hit of hits) {
     const t = hit - latency
@@ -15,7 +15,7 @@ export function offsetsMs(hits: number[], grid: number[], latency: number): numb
     if (g === undefined) continue
     const neighbor = t >= g ? grid[i + 1] : grid[i - 1]
     const off = t - g
-    const reach = Math.min(0.15, neighbor === undefined ? 0.15 : 0.4 * Math.abs(neighbor - g))
+    const reach = Math.min(maxReach, neighbor === undefined ? maxReach : 0.4 * Math.abs(neighbor - g))
     if (Math.abs(off) <= reach) out.push(off * 1000)
   }
   return out
@@ -42,11 +42,12 @@ const median = (xs: number[]) => {
 
 /**
  * Play-along latency calibration: the median offset of the hits from the clicks is the round trip (speaker to
- * ear to hand to mic to analyser). Needs at least 8 hits whose median deviation is within 25 ms.
+ * ear to hand to mic to analyser). Needs at least 8 hits whose median deviation is within 25 ms, and a median
+ * no more than 15 ms early: a round trip can't be negative, so hits well ahead mean the player rushed.
  */
 export function calibrate(offsets: number[]) {
   if (offsets.length < 8) return { latencyMs: 0, spreadMs: Infinity, ok: false }
   const latencyMs = median(offsets)
   const spreadMs = median(offsets.map((x) => Math.abs(x - latencyMs)))
-  return { latencyMs, spreadMs, ok: spreadMs <= 25 }
+  return { latencyMs, spreadMs, ok: spreadMs <= 25 && latencyMs >= -15 }
 }

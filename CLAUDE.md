@@ -190,3 +190,9 @@ always come with it.
     comes in Phase 9.
   - Page Down and Page Up act as → and ←.
   - New routes: `/tuner`, `/rhythm` and `/notes`.
+- **2026-12-10** Phase 2 build notes.
+  - Timing scores want headphones or an interface: through speakers the mic also hears the click itself. The
+    Rhythm page says so; gating onsets on the click's echo is a later fix.
+  - Calibration also fails when the median hit is over 15 ms ahead of the clicks (a round trip can't be negative).
+  - Clipping is judged per input channel, before the channels are summed.
+  - Constant motion defaults to strums on every 16th with a muted scratch on 2 and 4, clicking on 2 and 4.

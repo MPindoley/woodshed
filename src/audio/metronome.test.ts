@@ -25,6 +25,12 @@ describe('metronome click times', () => {
     expect(bar).toHaveLength(4)
   })
 
+  it('keeps silent subdivisions in the grid (constant motion clicks quarters, measures 16ths)', () => {
+    const bar = clickTimes({ ...base, subdivision: 4, silentSubs: true }, 0, 1)
+    expect(bar).toHaveLength(16)
+    expect(bar.filter((c) => !c.silent).map((c) => c.beat)).toEqual([0, 1, 2, 3])
+  })
+
   it('gap click: plays 2 bars, drops out for 1, repeats', () => {
     const clicks = clickTimes({ ...base, gap: { on: 2, off: 1 } }, 0, 6)
     const silentBars = [...new Set(clicks.filter((c) => c.silent).map((c) => c.bar))]

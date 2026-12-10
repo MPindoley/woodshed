@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
+import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
@@ -15,6 +16,7 @@ const MODULES = [
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
   { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
   { path: '/tuner', name: 'Tuner', element: <Tuner /> },
+  { path: '/rhythm', name: 'Rhythm', element: <Rhythm /> },
 ]
 
 export default function App() {

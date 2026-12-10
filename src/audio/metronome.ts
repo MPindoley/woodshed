@@ -8,6 +8,8 @@ export interface MetronomeConfig {
   accent: boolean
   /** Click only on beats 2 and 4 (every second beat). */
   backbeat: boolean
+  /** Subdivisions stay in the timing grid but are not sounded. */
+  silentSubs?: boolean
   /** Play `on` bars, then drop out for `off` bars. */
   gap?: { on: number; off: number }
   /** Change the tempo by `step` bpm every `every` bars until it reaches `to`. */
@@ -54,7 +56,7 @@ export function clickTimes(cfg: MetronomeConfig, from: number, to: number): Clic
           beat,
           sub,
           accent: cfg.accent && !cfg.backbeat && beat === 0 && sub === 0,
-          silent: gapped || (cfg.backbeat && sub === 0 && beat % 2 === 0),
+          silent: gapped || (!!cfg.silentSubs && sub > 0) || (cfg.backbeat && sub === 0 && beat % 2 === 0),
         })
       }
     }

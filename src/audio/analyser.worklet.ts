@@ -25,6 +25,7 @@ class Analyser extends AudioWorkletProcessor {
   private frame = new Float32Array(this.size)
   private block = new Float32Array(128)
   private sinceHop = 0
+  private rawPeak = 0
   private lastOnset: number | null = null
   private wantSpectrum = false
   private strumAt: number | null = null
@@ -51,9 +52,14 @@ class Analyser extends AudioWorkletProcessor {
     const n = channels?.[0]?.length ?? 0
     if (!channels || n === 0) return true
     if (this.block.length !== n) this.block = new Float32Array(n)
-    // Sum the channels: an interface may put the guitar on either input.
+    // Sum the channels: an interface may put the guitar on either input. Clipping is judged per channel, before
+    // the sum, so a mono mic copied to both channels doesn't read as clipped.
     this.block.fill(0)
-    for (const ch of channels) for (let i = 0; i < n; i++) this.block[i]! += ch[i]!
+    for (const ch of channels)
+      for (let i = 0; i < n; i++) {
+        this.block[i]! += ch[i]!
+        this.rawPeak = Math.max(this.rawPeak, Math.abs(ch[i]!))
+      }
     const mask = this.ring.length - 1
     for (let i = 0; i < n; i++) this.ring[(this.written + i) & mask] = this.block[i]!
     this.written += n
@@ -76,7 +82,9 @@ class Analyser extends AudioWorkletProcessor {
     if (this.sinceHop >= HOP) {
       this.sinceHop = 0
       this.recent(this.frame)
-      const { rms, peak, clip } = level(this.frame.subarray(this.size - HOP))
+      const { rms, peak } = level(this.frame.subarray(this.size - HOP))
+      const clip = this.rawPeak >= 0.99
+      this.rawPeak = 0
       this.port.postMessage({
         type: 'frame',
         t: end,

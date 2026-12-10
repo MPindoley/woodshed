@@ -38,28 +38,29 @@ export function click(when: number, kind: 'accent' | 'beat' | 'sub', gain = 0.5)
 export interface RunningMetronome {
   /** Audio-clock time of bar 0, beat 1. */
   t0: number
-  /** Every click (sounded or silent) between two audio-clock times, with absolute times. */
-  grid: (from: number, to: number) => Click[]
+  /** Recent and scheduled clicks (sounded or silent), oldest first, with audio-clock times. */
+  clicks: Click[]
   stop: () => void
 }
 
-/** Start clicking `cfg` a moment from now. */
-export function startMetronome(cfg: MetronomeConfig, volume = 0.5): RunningMetronome {
+/** Start clicking `cfg` a moment from now; `volume` is read per click, so it can change while running. */
+export function startMetronome(cfg: MetronomeConfig, volume: () => number): RunningMetronome {
   const t0 = audio().ctx.currentTime + 0.1
   let hint = 0 // the scheduler asks for later and later times, so search on from the last bar found
   const barOf = (t: number) => {
-    let bar = t - t0 < barStart(cfg, hint) ? 0 : hint
-    while (barStart(cfg, bar + 1) <= t - t0) bar++
-    return (hint = bar)
+    while (barStart(cfg, hint + 1) <= t - t0) hint++
+    return hint
   }
-  const grid = (from: number, to: number) =>
-    clickTimes(cfg, barOf(Math.max(from, t0)), barOf(to) + 1)
+  const clicks: Click[] = []
+  const stop = startClock((from, to) => {
+    const window = clickTimes(cfg, barOf(Math.max(from, t0)), barOf(to) + 1)
       .map((c) => ({ ...c, time: c.time + t0 }))
       .filter((c) => c.time >= from && c.time < to)
-  const stop = startClock((from, to) => {
-    for (const c of grid(from, to)) {
-      if (!c.silent) click(c.time, c.accent ? 'accent' : c.sub ? 'sub' : 'beat', volume)
+    for (const c of window) {
+      clicks.push(c)
+      if (!c.silent) click(c.time, c.accent ? 'accent' : c.sub ? 'sub' : 'beat', volume())
     }
+    if (clicks.length > 512) clicks.splice(0, 256)
   })
-  return { t0, grid, stop }
+  return { t0, clicks, stop }
 }
