@@ -14,6 +14,7 @@ import { useMic } from './audio/mic'
 import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { Sheet } from './ui/Sheet'
+import { useWakeLock } from './ui/useWakeLock'
 
 const MODULES = [
   { path: '/today', name: 'Today', element: <Today /> },
@@ -41,6 +42,7 @@ export default function App() {
 }
 
 function Shell() {
+  useWakeLock()
   const [panel, setPanel] = useState<PanelId>('none')
   const micOn = useMic((m) => m.status === 'on')
   const { pathname } = useLocation()

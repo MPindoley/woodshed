@@ -61,6 +61,10 @@ export function MicPanel() {
           {latencyMs === null ? 'Calibrate' : 'Recalibrate'}
         </Link>
       </p>
+      <p className="w-full text-sm text-muted">
+        Bluetooth headphones add delay: recalibrate with them on. If the input above shows the headset, pick
+        the phone&rsquo;s mic (a headset mic drops the headphones into call quality).
+      </p>
       {message && (
         <p role="alert" className="w-full text-base text-ink">
           {message}
