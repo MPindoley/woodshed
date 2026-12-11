@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Phone layout: narrow (portrait) or short (landscape) screens. `short` hides the tab bar for a header Menu. */
+@custom-variant phone (@media (max-width: 47.99rem), (max-height: 31.25rem));
+@custom-variant short (@media (max-height: 31.25rem));
+
 /* Dark "studio at night" is the default; the light theme follows the system setting. */
 @theme {
   --color-bg: #1c1a18;
@@ -60,7 +64,32 @@
   }
 }
 
+/* Height of the phone tab bar, so the page and the sticky neck sit above it. */
+:root {
+  --nav-h: 0px;
+}
+@media (max-width: 47.99rem) and (min-height: 31.26rem) {
+  :root {
+    --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A pull at the top must not reload the page mid-session. */
+html,
 body {
+  overscroll-behavior-y: contain;
+}
+
+/* Fingers need room: 44 px targets on touch screens. */
+@media (pointer: coarse) {
+  button,
+  select {
+    min-height: 2.75rem;
+  }
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: system-ui, sans-serif;

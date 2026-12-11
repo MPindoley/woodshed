@@ -17,7 +17,7 @@ export function MicPanel() {
     await startMic(id || undefined)
   }
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line bg-panel px-6 py-4">
+    <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line bg-panel px-6 py-4 phone:border-b-0 phone:px-4">
       <button
         type="button"
         className={button}

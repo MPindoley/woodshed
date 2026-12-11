@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
@@ -13,76 +13,153 @@ import { Tuner } from './modules/tuner/Tuner'
 import { useMic } from './audio/mic'
 import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
+import { Sheet } from './ui/Sheet'
 
 const MODULES = [
   { path: '/today', name: 'Today', element: <Today /> },
-  { path: '/studio', name: 'Fretboard Studio', element: <Studio /> },
+  { path: '/studio', name: 'Fretboard Studio', tab: 'Studio', element: <Studio /> },
   { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
   { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
-  { path: '/harmony', name: 'Harmony Lab', element: <Harmony /> },
+  { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', element: <Harmony /> },
   { path: '/ear', name: 'Ear', element: <Ear /> },
   { path: '/tuner', name: 'Tuner', element: <Tuner /> },
   { path: '/rhythm', name: 'Rhythm', element: <Rhythm /> },
   { path: '/notes', name: 'Find the note', element: <FindNote /> },
 ]
+// The phone tab bar; every other page is one tap away under More.
+const TABS = ['/today', '/studio', '/harmony', '/ear']
+
+type PanelId = 'none' | 'neck' | 'mic' | 'pages'
 
 export default function App() {
-  const [panel, setPanel] = useState<'none' | 'neck' | 'mic'>('none')
-  const micOn = useMic((m) => m.status === 'on')
-  const toggle = (p: 'neck' | 'mic') => setPanel(panel === p ? 'none' : p)
-  const headerButton = 'rounded-md border border-line px-3 py-1.5 text-base text-ink hover:border-muted'
   return (
     <BrowserRouter>
-      <div className="flex h-dvh flex-col">
-        <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-6 py-3">
-          <span className="text-xl font-semibold text-accent">Woodshed</span>
-          <nav className="flex flex-wrap gap-1" aria-label="Modules">
+      <Shell />
+    </BrowserRouter>
+  )
+}
+
+function Shell() {
+  const [panel, setPanel] = useState<PanelId>('none')
+  const micOn = useMic((m) => m.status === 'on')
+  const { pathname } = useLocation()
+  const here = MODULES.find((m) => m.path === pathname)
+  const toggle = (p: PanelId) => setPanel(panel === p ? 'none' : p)
+  const close = () => setPanel('none')
+  const headerButton = 'rounded-md border border-line px-3 py-1.5 text-base text-ink hover:border-muted'
+  const tab = 'flex min-h-14 flex-1 items-center justify-center px-1 text-sm'
+  return (
+    <div className="flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)]">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-6 py-3 phone:sticky phone:top-0 phone:z-20 phone:h-12 phone:flex-nowrap phone:gap-2 phone:bg-bg phone:px-3 phone:py-0">
+        <button
+          type="button"
+          aria-expanded={panel === 'pages'}
+          onClick={() => toggle('pages')}
+          className={`hidden short:block ${headerButton}`}
+        >
+          Menu
+        </button>
+        <span className="text-xl font-semibold text-accent phone:hidden">Woodshed</span>
+        <span className="hidden truncate text-lg font-semibold phone:block">{here?.name ?? 'Woodshed'}</span>
+        <nav className="flex flex-wrap gap-1 phone:hidden" aria-label="Modules">
+          {MODULES.map((m) => (
+            <NavLink
+              key={m.path}
+              to={m.path}
+              className={({ isActive }) =>
+                `rounded-md px-3 py-1.5 text-base ${isActive ? 'bg-line text-ink' : 'text-muted hover:text-ink'}`
+              }
+            >
+              {m.name}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="ml-auto flex shrink-0 gap-2">
+          <button
+            type="button"
+            aria-expanded={panel === 'mic'}
+            onClick={() => toggle('mic')}
+            className={headerButton}
+          >
+            <span aria-hidden className={micOn ? 'text-accent' : 'text-muted'}>
+              ●{' '}
+            </span>
+            {micOn ? 'Mic on' : 'Mic off'}
+          </button>
+          <button
+            type="button"
+            aria-label="Neck settings"
+            aria-expanded={panel === 'neck'}
+            onClick={() => toggle('neck')}
+            className={headerButton}
+          >
+            Neck<span className="phone:hidden"> settings</span>
+          </button>
+        </div>
+      </header>
+      {panel === 'neck' && (
+        <Sheet label="Neck settings" onClose={close}>
+          <SettingsPanel />
+        </Sheet>
+      )}
+      {panel === 'mic' && (
+        <Sheet label="Mic" onClose={close}>
+          <MicPanel />
+        </Sheet>
+      )}
+      {panel === 'pages' && (
+        <Sheet label="Pages" onClose={close}>
+          <nav aria-label="All pages" className="grid grid-cols-2 gap-2 p-4">
             {MODULES.map((m) => (
               <NavLink
                 key={m.path}
                 to={m.path}
+                onClick={close}
                 className={({ isActive }) =>
-                  `rounded-md px-3 py-1.5 text-base ${isActive ? 'bg-line text-ink' : 'text-muted hover:text-ink'}`
+                  `flex min-h-14 items-center rounded-md border px-4 text-base ${isActive ? 'border-accent text-accent' : 'border-line text-ink'}`
                 }
               >
                 {m.name}
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex gap-2">
-            <button
-              type="button"
-              aria-expanded={panel === 'mic'}
-              onClick={() => toggle('mic')}
-              className={headerButton}
+        </Sheet>
+      )}
+      <main className="min-h-0 flex-1">
+        <Routes>
+          {MODULES.map((m) => (
+            <Route key={m.path} path={m.path} element={m.element} />
+          ))}
+          <Route path="*" element={<Navigate to="/today" replace />} />
+        </Routes>
+      </main>
+      <nav
+        aria-label="Main pages"
+        className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] phone:flex short:hidden"
+      >
+        {TABS.map((path) => {
+          const m = MODULES.find((x) => x.path === path)!
+          return (
+            <NavLink
+              key={path}
+              to={path}
+              onClick={close}
+              className={({ isActive }) => `${tab} ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}
             >
-              <span aria-hidden className={micOn ? 'text-accent' : 'text-muted'}>
-                ●{' '}
-              </span>
-              {micOn ? 'Mic on' : 'Mic off'}
-            </button>
-            <button
-              type="button"
-              aria-expanded={panel === 'neck'}
-              onClick={() => toggle('neck')}
-              className={headerButton}
-            >
-              Neck settings
-            </button>
-          </div>
-        </header>
-        {panel === 'neck' && <SettingsPanel />}
-        {panel === 'mic' && <MicPanel />}
-        <main className="min-h-0 flex-1">
-          <Routes>
-            {MODULES.map((m) => (
-              <Route key={m.path} path={m.path} element={m.element} />
-            ))}
-            <Route path="*" element={<Navigate to="/today" replace />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
+              {m.tab ?? m.name}
+            </NavLink>
+          )
+        })}
+        <button
+          type="button"
+          aria-expanded={panel === 'pages'}
+          onClick={() => toggle('pages')}
+          className={`${tab} ${panel === 'pages' ? 'font-semibold text-accent' : 'text-muted'}`}
+        >
+          More
+        </button>
+      </nav>
+    </div>
   )
 }
