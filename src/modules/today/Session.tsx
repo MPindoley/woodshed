@@ -7,7 +7,7 @@ import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
 import { SingTab } from '../ear/SingTab'
-import { FindNote } from '../notes/FindNote'
+import { ReviewBlock } from '../review/ReviewBlock'
 import type { TakeNote } from '../solo/SoloDrill'
 import { TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
@@ -61,15 +61,10 @@ export function Session(props: {
   const block = routine.blocks[i]!
   const next = routine.blocks[i + 1]
   const total = block.minutes * secondsPerMinute
-  // Hint fade: the neck strips its labels as the climb and the solo lane go right.
+  // Hint fade: the neck strips its labels as the climb and the solo lane go right. It holds through the
+  // time-up card, where a take may still be graded.
   const hint = useHint(
-    up
-      ? null
-      : block.id === 'climb'
-        ? 'triads-climb'
-        : block.id === 'solo'
-          ? `solo-${routine.solo.card}`
-          : null,
+    block.id === 'climb' ? 'triads-climb' : block.id === 'solo' ? `solo-${routine.solo.card}` : null,
   )
   const left = up ? 0 : Math.max(0, Math.ceil(total - banked - (since === null ? 0 : (now - since) / 1000)))
 
@@ -224,7 +219,7 @@ function BlockView(props: {
     case 'groove':
       return <GrooveBlock drill={routine.groove} />
     case 'review':
-      return <FindNote />
+      return <ReviewBlock tonic={routine.key} />
     case 'climb':
       return <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
     case 'ear':

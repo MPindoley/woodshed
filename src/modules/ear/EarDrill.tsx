@@ -46,8 +46,10 @@ export function EarDrill(props: {
   exercise: string
   make: () => EarItem
   header?: ReactNode
+  /** One item only (a review card): play it on mount, and hand over when done (named right or not). */
+  onNext?: (named: boolean) => void
 }) {
-  const { title, exercise, make, header } = props
+  const { title, exercise, make, header, onNext } = props
   const mic = useMic((m) => m.status === 'on')
   const [item, setItem] = useState(make)
   const [step, setStep] = useState<Step>('name')
@@ -98,6 +100,7 @@ export function EarDrill(props: {
     advance(step === 'sing' ? 'play' : 'done')
   }
   const next = () => {
+    if (onNext) return onNext(named === item.answer)
     const it = make()
     setItem(it)
     setNamed(null)
@@ -106,6 +109,12 @@ export function EarDrill(props: {
     advance('name')
     void playPrompt(it)
   }
+
+  const first = useRef(item)
+  useEffect(() => {
+    if (onNext) void playPrompt(first.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, [])
 
   const off = (heard: number) => pcDistance(heard, item.target.midi)
   useEarListen(step === 'sing' || step === 'play', gate, {

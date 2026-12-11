@@ -9,8 +9,13 @@ import { EarDrill, type EarItem } from './EarDrill'
 
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!
 
-function degreeItem(tonic: string, degrees: Degree[], neck: ReturnType<typeof useNeck>): EarItem {
-  const degree = pick(degrees)
+function degreeItem(
+  tonic: string,
+  degrees: Degree[],
+  neck: ReturnType<typeof useNeck>,
+  fixed?: Degree,
+): EarItem {
+  const degree = fixed ?? pick(degrees)
   const home = homeMidi(tonic)
   const t = degreeNote(tonic, degree, home + CHROMATIC.indexOf(degree))
   return {
@@ -32,8 +37,15 @@ function degreeItem(tonic: string, degrees: Degree[], neck: ReturnType<typeof us
 }
 
 /** Degrees over a drone on the tonic: name, sing, play. Used on the Ear page and in Today. */
-export function DegreesDrill(props: { tonic: string; set: DegreeSetId; title?: string; header?: ReactNode }) {
-  const { tonic, set, title = 'Ear', header } = props
+export function DegreesDrill(props: {
+  tonic: string
+  set: DegreeSetId
+  title?: string
+  header?: ReactNode
+  /** A review card: this degree only, then hand over (named right or not). */
+  card?: { degree: Degree; onNext: (named: boolean) => void }
+}) {
+  const { tonic, set, title = 'Ear', header, card } = props
   const neck = useNeck()
   const [drone, setDrone] = useState(true)
   useEffect(() => (drone ? startDrone(homeMidi(tonic) - 12) : undefined), [tonic, drone])
@@ -42,7 +54,8 @@ export function DegreesDrill(props: { tonic: string; set: DegreeSetId; title?: s
       key={`${tonic}:${set}`}
       title={title}
       exercise="ear-degree"
-      make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck)}
+      make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree)}
+      onNext={card?.onNext}
       header={
         <>
           {header}

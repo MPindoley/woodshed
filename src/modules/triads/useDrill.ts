@@ -11,7 +11,7 @@ let persistAsked = false
  * on, so ← after a mic pass is the player overriding it.
  */
 export function useDrill(
-  next: () => void,
+  next: (ok: boolean) => void,
   onReveal: () => void,
   { exercise, item }: { exercise: string; item: string },
 ) {
@@ -44,7 +44,7 @@ export function useDrill(
     setRevealed(false)
     setMicPass(null)
     setTurn((t) => t + 1)
-    next()
+    next(ok)
   }
   const reveal = () => {
     if (revealed) return mark(true)

@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { TakeAudio } from '../audio/recorder'
 import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
+import type { Schedule } from '../practice/review'
 import type { HintLevel } from '../ui/settings'
 
 /** One graded try at one drill item. */
@@ -42,17 +43,6 @@ export interface PracticeSession {
   note?: string
 }
 
-/** A spaced-repetition card's schedule (ts-fsrs state), keyed by card id ('fret:6:G'). */
-export interface ReviewCard {
-  id: string
-  /** Next review, ms. */
-  due: number
-  /** The rest of the ts-fsrs card, dates as ms. */
-  fsrs: Record<string, number>
-  /** Date.now() of the first review. */
-  added: number
-}
-
 /** A saved take: the mic audio and what's needed to rebuild its review. */
 export interface TakeRecording {
   id?: number
@@ -71,7 +61,7 @@ export interface TakeRecording {
 export const db = new Dexie('woodshed') as Dexie & {
   attempts: EntityTable<Attempt, 'id'>
   sessions: EntityTable<PracticeSession, 'id'>
-  cards: EntityTable<ReviewCard, 'id'>
+  cards: EntityTable<Schedule, 'id'>
   recordings: EntityTable<TakeRecording, 'id'>
 }
 db.version(1).stores({ attempts: '++id, [exercise+time]' })
