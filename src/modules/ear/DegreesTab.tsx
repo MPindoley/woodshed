@@ -53,7 +53,7 @@ export function DegreesDrill(props: {
     <EarDrill
       key={`${tonic}:${set}`}
       title={title}
-      exercise="ear-degree"
+      exercise={card ? 'review-degree' : 'ear-degree'}
       make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree)}
       onNext={card?.onNext}
       header={
