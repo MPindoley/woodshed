@@ -32,13 +32,13 @@ export function DrillCard(props: {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={button} onClick={reveal}>
-          {revealed ? 'Next (Space)' : 'Show answer (Space)'}
+          {revealed ? 'Next (Space)' : 'Show answer (Space or ←)'}
         </button>
         <button type="button" className={button} onClick={() => mark(true)}>
           Got it (→)
         </button>
         <button type="button" className={button} onClick={() => mark(false)}>
-          Missed (←)
+          Missed{revealed ? ' (←)' : ''}
         </button>
         <span className="ml-auto text-lg tabular-nums">
           {score.right} right · {score.missed} missed

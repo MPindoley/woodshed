@@ -38,7 +38,8 @@ function save(a: Omit<Attempt, 'id' | 'time'>) {
 
 /**
  * Hear it, name it, sing it, play it, then see it. The mic passes the sing and play steps (never fails them);
- * → passes a step yourself, ← marks it missed. Space plays the prompt, and moves on once the answer shows.
+ * → passes a step yourself, ← marks it missed. Space plays the prompt, and moves on once the answer shows. On a
+ * 2-button pedal: at the name step → plays the prompt (again) and ← is "not sure"; once done, → moves on.
  */
 export function EarDrill(props: {
   title: string
@@ -133,7 +134,8 @@ export function EarDrill(props: {
 
   useKeys({
     ' ': () => (step === 'done' ? next() : void playPrompt(item)),
-    ArrowRight: () => (step === 'done' ? next() : step === 'name' ? undefined : grade(true, 'self')),
+    ArrowRight: () =>
+      step === 'done' ? next() : step === 'name' ? void playPrompt(item) : grade(true, 'self'),
     ArrowLeft: () => (step === 'name' ? name('') : step === 'done' ? undefined : grade(false, 'self')),
     ...Object.fromEntries(item.answers.filter((a) => a.key).map((a) => [a.key!, () => name(a.id)])),
   })
@@ -153,7 +155,7 @@ export function EarDrill(props: {
       <section aria-label="Drill" className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className={button} onClick={() => void playPrompt(item)}>
-            {score.items === 0 && gate === SILENT ? 'Play the first one' : 'Play again'} (Space)
+            {score.items === 0 && gate === SILENT ? 'Play the first one' : 'Play again'} (Space or →)
           </button>
           <span className="ml-auto text-lg tabular-nums text-muted">
             {score.items} done · named {score.named} · sung {score.sung} · played {score.played}
@@ -213,7 +215,7 @@ export function EarDrill(props: {
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-2xl font-semibold">{item.reveal}</p>
             <button type="button" className={button} onClick={next}>
-              Next (Space)
+              Next (Space or →)
             </button>
           </div>
         )}

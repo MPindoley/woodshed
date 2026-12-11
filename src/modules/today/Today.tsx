@@ -51,7 +51,7 @@ export function Today() {
     if (useMic.getState().status !== 'on') void startMic(inputId || undefined)
     setRun({ started: Date.now(), routine })
   }
-  useKeys(run ? {} : { ' ': start })
+  useKeys(run ? {} : { ' ': start, ArrowRight: start })
 
   if (run)
     return (
@@ -105,7 +105,7 @@ export function Today() {
             onClick={start}
             className="rounded-lg bg-accent px-10 py-4 text-2xl font-semibold text-bg"
           >
-            Start (Space)
+            Start (Space or →)
           </button>
         </Controls>
       </section>

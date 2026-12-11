@@ -57,7 +57,7 @@ export function CallTab({ tonic, header }: { tonic: string; header: ReactNode })
     bpm: e.callBpm,
     repeat: e.repeat,
   })
-  useKeys({ ' ': () => setPlaying((p) => !p) })
+  useKeys({ ' ': () => setPlaying((p) => !p), ArrowRight: () => setPlaying((p) => !p) })
   return (
     <Page title="Ear">
       {header}

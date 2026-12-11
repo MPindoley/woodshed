@@ -40,6 +40,14 @@ interface Done {
   rec: Recording | null
   result: CardResult | null
   graded: 'pass' | 'miss' | null
+  /** One line for Today's time-up card. */
+  summary: string
+}
+
+/** What a take reports as it ends; `grade` is there while it still needs one (→ got it, ← missed). */
+export interface TakeNote {
+  summary: string
+  grade?: (ok: boolean) => void
 }
 
 const MOTIF_CUES = ['State the idea', 'Repeat it', 'Transpose it', 'Displace it', 'Invert it', 'Extend it']
@@ -78,8 +86,10 @@ export function SoloDrill(props: {
   header?: ReactNode
   /** Shown under it (position, labels, band settings). */
   controls?: ReactNode
-  /** A short line about each take as it ends (Today shows the last one above Next). */
-  onTake?: (summary: string) => void
+  /** Each take as it ends, and again once graded (Today shows it on the time-up card and grades it there). */
+  onTake?: (t: TakeNote) => void
+  /** Start the band on mount (Today). */
+  auto?: boolean
 }) {
   const { keyOf, bars, card, options, reference, onTake } = props
   const neck = useNeck()
@@ -147,6 +157,7 @@ export function SoloDrill(props: {
 
   const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
     setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result } : x)))
+    onTake?.({ summary: d.summary })
     const ms = d.take ? readout(d.take, placeNotes(d.take)).timingMs : null
     saveAttempt({
       exercise: `solo-${d.card}`,
@@ -195,6 +206,7 @@ export function SoloDrill(props: {
     }
     const result = take && check(card, options, take)
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
+    const r = take && readout(take, placeNotes(take))
     const d: Done = {
       n: (takes[0]?.n ?? 0) + 1,
       card,
@@ -204,17 +216,15 @@ export function SoloDrill(props: {
       rec,
       result,
       graded: null,
+      summary: r
+        ? `${result!.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
+          `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
+        : 'The mic heard no notes in this take.',
     }
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
     if (result?.pass) grade(d, 'pass', 'mic')
-    if (take) {
-      const r = readout(take, placeNotes(take))
-      onTake?.(
-        `${result!.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
-          `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`,
-      )
-    }
+    else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
   }
 
   // Today ends a block by unmounting the drill: finish the take so its readout still shows.
@@ -226,13 +236,19 @@ export function SoloDrill(props: {
 
   const latest = takes[0]
   const waiting = !playing && latest && !latest.graded
+  // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
     ' ': () => (playing ? stop() : start()),
-    ...(waiting && {
-      ArrowRight: () => grade(latest, 'pass', 'self'),
-      ArrowLeft: () => grade(latest, 'miss', 'self'),
-    }),
+    ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
+    ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
   })
+  const startRef = useRef(start)
+  useEffect(() => {
+    startRef.current = start
+  })
+  useEffect(() => {
+    if (props.auto) startRef.current()
+  }, [props.auto])
 
   const index = spot?.index ?? -1
   const cue =

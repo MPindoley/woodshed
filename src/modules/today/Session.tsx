@@ -10,19 +10,24 @@ import { SingTab } from '../ear/SingTab'
 import { MetronomeTab } from '../rhythm/MetronomeTab'
 import { MotionTab } from '../rhythm/MotionTab'
 import { FindNote } from '../notes/FindNote'
+import type { TakeNote } from '../solo/SoloDrill'
 import { TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
 import { Tuner } from '../tuner/Tuner'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
-import { Reflect } from './Reflect'
+import { Reflect, type Reflection } from './Reflect'
 
 const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
+/** Seconds the time-up card counts down before the next block starts by itself. */
+const COUNTDOWN = 5
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /**
  * A running session: a bar with the block, time left and what's next; the block's drill below it. While a
- * block runs its drill owns Space and the arrows; when time is up the drill gives way to a card Space advances.
+ * block runs its drill owns Space and the arrows. When time is up the drill gives way to a card that grades a
+ * take still waiting for one (→ / ←), then counts down to the next block (→ or Space starts it now, ← holds).
+ * The last block (Reflect) ends the session when its time is up.
  */
 export function Session(props: {
   routine: Routine
@@ -41,8 +46,11 @@ export function Session(props: {
   const [since, setSince] = useState<number | null>(() => performance.now())
   const [now, setNow] = useState(() => performance.now())
   const [up, setUp] = useState(false)
-  /** The last solo take's readout, shown above Next. */
-  const [take, setTake] = useState('')
+  /** The last take of the block, shown (and graded if it still needs it) on the time-up card. */
+  const [take, setTake] = useState<TakeNote | null>(null)
+  /** Seconds left on the time-up card's countdown; null while held or grading. */
+  const [count, setCount] = useState<number | null>(null)
+  const reflection = useRef<Reflection>({ note: '' })
   const played = useRef<PracticeSession['blocks']>([])
   const saving = useRef(Promise.resolve<number | undefined>(undefined))
 
@@ -66,22 +74,6 @@ export function Session(props: {
     return saving.current
   }
 
-  const timeUp = useEffectEvent(() => {
-    void finishBlock()
-    setUp(true)
-    playNotes([79, 84], 0.15)
-  })
-  useEffect(() => {
-    if (since === null || up) return
-    const tick = setInterval(() => setNow(performance.now()), 250)
-    // The last block (Reflect) ends with its own Finish button.
-    const end = next ? setTimeout(timeUp, (total - banked) * 1000 - (performance.now() - since)) : undefined
-    return () => {
-      clearInterval(tick)
-      clearTimeout(end)
-    }
-  }, [since, up, next, total, banked])
-
   const advance = () => {
     if (!next) return
     if (!up) void finishBlock()
@@ -90,6 +82,8 @@ export function Session(props: {
     setSince(performance.now())
     setNow(performance.now())
     setUp(false)
+    setTake(null)
+    setCount(null)
   }
   const pause = () => {
     setBanked(banked + (performance.now() - since!) / 1000)
@@ -104,7 +98,39 @@ export function Session(props: {
     else await finishBlock(extra)
     onEnd()
   }
-  useKeys(up ? { ' ': advance } : {})
+  const timeUp = useEffectEvent(() => {
+    if (!next) return void end(reflectionOf(reflection.current))
+    void finishBlock()
+    setUp(true)
+    setCount(COUNTDOWN)
+    playNotes([79, 84], 0.15)
+  })
+  useEffect(() => {
+    if (since === null || up) return
+    const tick = setInterval(() => setNow(performance.now()), 250)
+    const end = setTimeout(timeUp, (total - banked) * 1000 - (performance.now() - since))
+    return () => {
+      clearInterval(tick)
+      clearTimeout(end)
+    }
+  }, [since, up, total, banked])
+
+  // The countdown waits while a take still needs its grade.
+  const grading = up && !!take?.grade
+  const startNext = useEffectEvent(() => advance())
+  useEffect(() => {
+    if (count === null || grading) return
+    const t = setTimeout(() => (count <= 1 ? startNext() : setCount(count - 1)), 1000)
+    return () => clearTimeout(t)
+  }, [count, grading])
+
+  useKeys(
+    !up
+      ? {}
+      : grading
+        ? { ArrowRight: () => take.grade!(true), ArrowLeft: () => take.grade!(false) }
+        : { ' ': advance, ArrowRight: advance, ArrowLeft: () => setCount(count === null ? COUNTDOWN : null) },
+  )
 
   return (
     <div className="flex h-full flex-col">
@@ -142,13 +168,21 @@ export function Session(props: {
       </div>
       <div className="min-h-0 flex-1">
         {up && next ? (
-          <UpNext done={block} next={next} onStart={advance} note={block.id === 'solo' ? take : ''} />
+          <UpNext
+            done={block}
+            next={next}
+            onStart={advance}
+            take={take}
+            count={count}
+            onHold={() => setCount(count === null ? COUNTDOWN : null)}
+          />
         ) : (
           <BlockView
             key={i}
             block={block}
             routine={routine}
-            onReflect={({ rating, note }) => void end({ rating, note: note || undefined })}
+            onReflect={(r) => void end(reflectionOf(r))}
+            onReflectChange={(r) => (reflection.current = r)}
             onTake={setTake}
           />
         )}
@@ -160,8 +194,9 @@ export function Session(props: {
 function BlockView(props: {
   block: Block
   routine: Routine
-  onReflect: (r: { rating?: number; note: string }) => void
-  onTake: (summary: string) => void
+  onReflect: (r: Reflection) => void
+  onReflectChange: (r: Reflection) => void
+  onTake: (t: TakeNote) => void
 }) {
   const { block, routine } = props
   switch (block.id) {
@@ -187,27 +222,60 @@ function BlockView(props: {
     case 'create':
       return <TodaySolo routine={routine} onTake={props.onTake} />
     case 'reflect':
-      return <Reflect onFinish={props.onReflect} />
+      return <Reflect onFinish={props.onReflect} onChange={props.onReflectChange} />
   }
 }
 
-function UpNext(props: { done: Block; next: Block; onStart: () => void; note: string }) {
-  const { done, next, onStart, note } = props
+const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })
+
+function UpNext(props: {
+  done: Block
+  next: Block
+  onStart: () => void
+  onHold: () => void
+  take: TakeNote | null
+  count: number | null
+}) {
+  const { done, next, onStart, onHold, take, count } = props
   return (
     <Page title={`${done.title}: time`}>
-      <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8">
-        {note && <p className="text-lg">Last take: {note}</p>}
-        <p className="text-2xl">
-          Next: <span className="font-semibold">{next.title}</span>, {next.minutes} min
-        </p>
-        <p className="text-lg text-muted">{next.goal}</p>
-        <button
-          type="button"
-          onClick={onStart}
-          className="rounded-lg bg-accent px-8 py-4 text-2xl font-semibold text-bg"
-        >
-          Start {next.title} (Space)
-        </button>
+      <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8 phone:p-5">
+        {take && <p className="text-lg">Last take: {take.summary}</p>}
+        {take?.grade ? (
+          <div role="group" aria-label="Grade the last take" className="flex flex-col gap-3">
+            <p className="text-2xl font-semibold">How was that take?</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={`${button} text-lg`} onClick={() => take.grade!(true)}>
+                Got it (→)
+              </button>
+              <button type="button" className={`${button} text-lg`} onClick={() => take.grade!(false)}>
+                Missed (←)
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="text-2xl">
+              Next: <span className="font-semibold">{next.title}</span>, {next.minutes} min
+            </p>
+            <p className="text-lg text-muted">{next.goal}</p>
+            <p className="text-lg tabular-nums" aria-live="polite">
+              {count === null ? 'Held.' : `Starting in ${count} s.`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onStart}
+                className="rounded-lg bg-accent px-8 py-4 text-2xl font-semibold text-bg"
+              >
+                Start now (→)
+              </button>
+              <button type="button" className={`${button} text-lg`} onClick={onHold}>
+                {count === null ? 'Count down again (←)' : 'Hold (←)'}
+              </button>
+            </div>
+          </>
+        )}
       </section>
     </Page>
   )

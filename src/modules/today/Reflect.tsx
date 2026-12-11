@@ -11,13 +11,31 @@ const RATINGS = [
   [5, '5 · great'],
 ] as const
 
-/** The last block: one line on how it went and a 1–5 rating, then Finish. */
-export function Reflect({ onFinish }: { onFinish: (r: { rating?: number; note: string }) => void }) {
-  const [rating, setRating] = useState<number>()
-  const [note, setNote] = useState('')
-  const finish = () => onFinish({ rating, note: note.trim() })
+export interface Reflection {
+  rating?: number
+  note: string
+}
+
+/**
+ * The last block: one line on how it went and a 1–5 rating, then Finish. ← and → move the rating (from 3), so
+ * the pedal can rate; `onChange` lets the session save what's there when the block's time runs out.
+ */
+export function Reflect(props: { onFinish: (r: Reflection) => void; onChange: (r: Reflection) => void }) {
+  const [rating, setRatingState] = useState<number>()
+  const [note, setNoteState] = useState('')
+  const setRating = (r: number) => {
+    setRatingState(r)
+    props.onChange({ rating: r, note: note.trim() })
+  }
+  const setNote = (n: string) => {
+    setNoteState(n)
+    props.onChange({ rating, note: n.trim() })
+  }
+  const finish = () => props.onFinish({ rating, note: note.trim() })
   useKeys({
     ...Object.fromEntries(RATINGS.map(([r]) => [String(r), () => setRating(r)])),
+    ArrowLeft: () => setRating(Math.max(1, (rating ?? 4) - 1)),
+    ArrowRight: () => setRating(Math.min(5, (rating ?? 2) + 1)),
     Enter: finish,
   })
   return (
@@ -40,7 +58,7 @@ export function Reflect({ onFinish }: { onFinish: (r: { rating?: number; note: s
           />
         </label>
         <Segmented
-          label="How did it go? (keys 1–5)"
+          label="How did it go? (keys 1–5, or ← →)"
           value={rating ?? 0}
           options={RATINGS}
           onChange={setRating}
