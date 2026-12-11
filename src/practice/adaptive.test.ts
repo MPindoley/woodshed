@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Attempt } from '../data/db'
-import { accuracy, hintFor, ladder, startTempo } from './adaptive'
+import { accuracy, grooveRep, hintFor, ladder, startTempo } from './adaptive'
 
 const DAY = 24 * 3600 * 1000
 const T0 = new Date(2026, 11, 10, 18).getTime()
@@ -87,5 +87,20 @@ describe('hintFor', () => {
 
   it('counts only the run at the current level, so a step back does not bounce straight down again', () => {
     expect(hintFor([...tries('full', 20, 0), ...tries('dots', 6, 4), ...tries('full', 5, 0)])).toBe('full')
+  })
+})
+
+describe('grooveRep', () => {
+  const hits = (onTime: number, off: number) => [
+    ...Array.from({ length: onTime }, (_, i) => (i % 2 ? 10 : -12)),
+    ...Array.from({ length: off }, () => 55),
+  ]
+  it('is clean when 80% of the hits land within ±30 ms', () => {
+    expect(grooveRep(hits(8, 2), true)).toEqual({ result: 'pass', ms: 10 })
+    expect(grooveRep(hits(7, 3), true)).toEqual({ result: 'unsure', ms: 10 })
+  })
+  it('is unsure without calibration, and says nothing with under 8 hits', () => {
+    expect(grooveRep(hits(10, 0), false)).toEqual({ result: 'unsure' })
+    expect(grooveRep(hits(7, 0), true)).toBeNull()
   })
 })

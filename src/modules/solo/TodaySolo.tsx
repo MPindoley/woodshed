@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { STYLES } from '../../audio/styles'
 import type { Routine } from '../../practice/routine'
 import { parseBars } from '../../theory/numbers'
@@ -8,6 +8,7 @@ import { realizeBars } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
 import { SoloDrill, type TakeNote } from './SoloDrill'
 import { useSolo } from './store'
+import { useLadder } from '../today/useAdaptive'
 
 const CHARTS = { blues: '12-bar blues', pop: 'Pop: 1 5 6- 4' } as const
 const MUTE = { drums: false, bass: false, keys: false }
@@ -19,7 +20,9 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
   const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
   const bars = useMemo(() => realizeBars(parseBars(p.text), key), [p.text, key])
   const style = STYLES[p.style]
-  const [bpm, setBpm] = useState(style.bpm)
+  const [bpm, setBpm] = useLadder(`solo-${routine.solo.card}`, style.bpm)
+  // Wait for the ladder's tempo: the band starts on mount.
+  if (bpm === null) return null
   return (
     <SoloDrill
       title="Solo"

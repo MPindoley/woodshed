@@ -1,3 +1,4 @@
+import { median, summarize } from '../audio/timing'
 import type { Attempt } from '../data/db'
 import type { HintLevel } from '../ui/settings'
 import { localDate } from './calendar'
@@ -64,4 +65,18 @@ export function hintFor(attempts: Graded[]): HintLevel {
   if (run.length >= 20 && right(run.slice(-20)) >= 0.9) return LEVELS[Math.min(i + 1, 3)]!
   if (run.length >= 10 && right(run.slice(-10)) < 0.7) return LEVELS[Math.max(i - 1, 0)]!
   return level
+}
+
+/** Bars in one groove rep. */
+export const REP_BARS = 8
+
+/**
+ * One groove rep from its hits' offsets (ms): clean, a pass, when 80% land within ±30 ms; unsure otherwise
+ * and without calibration (the mic can pass a rep, never fail it). Null under 8 hits: nothing to judge.
+ */
+export function grooveRep(offsets: number[], calibrated: boolean): Pick<Attempt, 'result' | 'ms'> | null {
+  if (offsets.length < 8) return null
+  if (!calibrated) return { result: 'unsure' }
+  const clean = summarize(offsets).onTime >= 0.8 * offsets.length
+  return { result: clean ? 'pass' : 'unsure', ms: Math.round(median(offsets)) }
 }

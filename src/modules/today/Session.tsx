@@ -7,16 +7,17 @@ import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
 import { SingTab } from '../ear/SingTab'
-import { MetronomeTab } from '../rhythm/MetronomeTab'
-import { MotionTab } from '../rhythm/MotionTab'
 import { FindNote } from '../notes/FindNote'
 import type { TakeNote } from '../solo/SoloDrill'
 import { TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
 import { Tuner } from '../tuner/Tuner'
 import { Page } from '../../ui/Page'
+import { HintContext, type HintLevel } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { GrooveBlock } from './GrooveBlock'
 import { Reflect, type Reflection } from './Reflect'
+import { useHint, useLadder } from './useAdaptive'
 
 const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
 /** Seconds the time-up card counts down before the next block starts by itself. */
@@ -34,11 +35,14 @@ export function Session(props: {
   length: Length
   /** Date.now() at Start. */
   started: number
+  /** The session's saved row (made at Start, so attempts can point to it). */
+  id: number | undefined
+  guitar: PracticeSession['guitar']
   /** Real seconds per routine minute (60, or a few in tests). */
   secondsPerMinute: number
   onEnd: () => void
 }) {
-  const { routine, length, started, secondsPerMinute, onEnd } = props
+  const { routine, length, started, guitar, secondsPerMinute, onEnd } = props
   const [i, setI] = useState(0)
   /** Seconds this block ran before the current stretch. */
   const [banked, setBanked] = useState(0)
@@ -52,11 +56,21 @@ export function Session(props: {
   const [count, setCount] = useState<number | null>(null)
   const reflection = useRef<Reflection>({ note: '' })
   const played = useRef<PracticeSession['blocks']>([])
-  const saving = useRef(Promise.resolve<number | undefined>(undefined))
+  const saving = useRef(Promise.resolve(props.id))
 
   const block = routine.blocks[i]!
   const next = routine.blocks[i + 1]
   const total = block.minutes * secondsPerMinute
+  // Hint fade: the neck strips its labels as the climb and the solo lane go right.
+  const hint = useHint(
+    up
+      ? null
+      : block.id === 'climb'
+        ? 'triads-climb'
+        : block.id === 'solo'
+          ? `solo-${routine.solo.card}`
+          : null,
+  )
   const left = up ? 0 : Math.max(0, Math.ceil(total - banked - (since === null ? 0 : (now - since) / 1000)))
 
   /** Record this block's time and save the session (saves run one after another, so the row keeps its id). */
@@ -66,7 +80,7 @@ export function Session(props: {
     const blocks = played.current
     if (!blocks.length) return saving.current
     saving.current = saving.current
-      .then((id) => saveSession({ id, date: localDate(started), started, length, blocks, ...extra }))
+      .then((id) => saveSession({ id, date: localDate(started), started, length, guitar, blocks, ...extra }))
       .catch((e: unknown) => {
         console.warn('Could not save the session', e)
         return undefined
@@ -142,7 +156,10 @@ export function Session(props: {
             </span>
             <span className="font-semibold">{block.title}</span>
           </p>
-          <p className="text-base text-muted">{block.goal}</p>
+          <p className="text-base text-muted">
+            {block.goal}
+            {hint && ` · Neck: ${HINT_WORDS[hint]}`}
+          </p>
         </div>
         <p className="text-4xl font-semibold tabular-nums">
           <span className="sr-only">Time left </span>
@@ -177,14 +194,16 @@ export function Session(props: {
             onHold={() => setCount(count === null ? COUNTDOWN : null)}
           />
         ) : (
-          <BlockView
-            key={i}
-            block={block}
-            routine={routine}
-            onReflect={(r) => void end(reflectionOf(r))}
-            onReflectChange={(r) => (reflection.current = r)}
-            onTake={setTake}
-          />
+          <HintContext value={hint}>
+            <BlockView
+              key={i}
+              block={block}
+              routine={routine}
+              onReflect={(r) => void end(reflectionOf(r))}
+              onReflectChange={(r) => (reflection.current = r)}
+              onTake={setTake}
+            />
+          </HintContext>
         )}
       </div>
     </div>
@@ -203,7 +222,7 @@ function BlockView(props: {
     case 'tune':
       return <Tuner />
     case 'groove':
-      return <Page title={block.title}>{routine.groove === 'motion' ? <MotionTab /> : <MetronomeTab />}</Page>
+      return <GrooveBlock drill={routine.groove} />
     case 'review':
       return <FindNote />
     case 'climb':
@@ -217,13 +236,26 @@ function BlockView(props: {
         <SingTab keyOf={{ tonic: routine.key, mode: 'major' }} header={null} />
       )
     case 'vocab':
-      return <CallTab tonic={routine.key} header={null} />
+      return <Vocab tonic={routine.key} />
     case 'solo':
     case 'create':
       return <TodaySolo routine={routine} onTake={props.onTake} />
     case 'reflect':
       return <Reflect onFinish={props.onReflect} onChange={props.onReflectChange} />
   }
+}
+
+const HINT_WORDS: Record<HintLevel, string> = {
+  full: 'full labels',
+  dots: 'dots only',
+  ghost: 'faint dots',
+  hidden: 'hidden',
+}
+
+/** Call and response on the tempo ladder, started by itself. */
+function Vocab({ tonic }: { tonic: string }) {
+  const [bpm, set] = useLadder('ear-call-', 100)
+  return bpm === null ? null : <CallTab tonic={tonic} header={null} tempo={{ bpm, set }} />
 }
 
 const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })

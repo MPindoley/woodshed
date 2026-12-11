@@ -1,7 +1,17 @@
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { afterAll, describe, expect, it } from 'vitest'
-import { db, exportJson, practicedDates, recentAttempts, saveAttempt, saveSession, weekNumbers } from './db'
+import {
+  attemptContext,
+  db,
+  exportJson,
+  onAttempt,
+  practicedDates,
+  recentAttempts,
+  saveAttempt,
+  saveSession,
+  weekNumbers,
+} from './db'
 
 const DAY = 24 * 3600 * 1000
 
@@ -119,5 +129,31 @@ describe('saved practice', () => {
       notes: { found: 0, medianMs: null },
       triads: { right: 0, total: 0 },
     })
+  })
+
+  it('stamps the running session and hint level on each attempt, and tells listeners', async () => {
+    const heard: string[] = []
+    const off = onAttempt((a) => heard.push(`${a.exercise} ${a.session} ${a.hint}`))
+    attemptContext.session = 7
+    attemptContext.hint = 'dots'
+    await saveAttempt({ exercise: 'triads-climb', item: 'C', result: 'pass', source: 'self' })
+    delete attemptContext.session
+    delete attemptContext.hint
+    off()
+    await saveAttempt({ exercise: 'notes-find', item: 'C', result: 'pass', source: 'self' })
+    expect(heard).toEqual(['triads-climb 7 dots'])
+    expect(await db.attempts.toArray()).toMatchObject([
+      { exercise: 'triads-climb', session: 7, hint: 'dots' },
+      { exercise: 'notes-find' },
+    ])
+    expect((await db.attempts.toArray())[1]).not.toHaveProperty('session')
+    await db.attempts.clear()
+  })
+
+  it('does not count a session that ended before its first block as a practiced day', async () => {
+    const now = Date.now()
+    await saveSession({ date: '2026-12-01', started: now, length: 20, blocks: [] })
+    expect(await practicedDates(0)).not.toContain('2026-12-01')
+    await db.sessions.clear()
   })
 })

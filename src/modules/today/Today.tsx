@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
-import { attemptsBetween, practicedDates, weekNumbers } from '../../data/db'
+import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbers } from '../../data/db'
 import { formatDay, localDate } from '../../practice/calendar'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
 import { Panel, Segmented } from '../../ui/Field'
@@ -21,6 +21,7 @@ interface Saved {
 /** Today: the day's routine, one goal and a big Start; then the session runs block by block. */
 export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
+  const guitar = useSettings((s) => s.guitar)
   const inputId = useSettings((s) => s.inputId)
   const set = useSettings((s) => s.set)
   const [params] = useSearchParams()
@@ -29,7 +30,7 @@ export function Today() {
   const [today] = useState(() => localDate(Date.now()))
   const [history, setHistory] = useState<History>({})
   const routine = useMemo(() => todayRoutine(today, length, history), [today, length, history])
-  const [run, setRun] = useState<{ started: number; routine: Routine } | null>(null)
+  const [run, setRun] = useState<{ started: number; routine: Routine; id: number | undefined } | null>(null)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
   useEffect(() => {
@@ -47,19 +48,28 @@ export function Today() {
     }
   }, [reads])
 
-  const start = () => {
+  const start = async () => {
+    if (run) return
     if (useMic.getState().status !== 'on') void startMic(inputId || undefined)
-    setRun({ started: Date.now(), routine })
+    const started = Date.now()
+    // The row exists from Start, so every attempt can point to its session.
+    const id = await saveSession({ date: localDate(started), started, length, guitar, blocks: [] }).catch(
+      () => undefined,
+    )
+    attemptContext.session = id
+    setRun({ started, routine, id })
   }
-  useKeys(run ? {} : { ' ': start, ArrowRight: start })
+  useKeys(run ? {} : { ' ': () => void start(), ArrowRight: () => void start() })
 
   if (run)
     return (
       <Session
         {...run}
         length={length}
+        guitar={guitar}
         secondsPerMinute={secondsPerMinute}
         onEnd={() => {
+          delete attemptContext.session
           setRun(null)
           setReads((n) => n + 1)
         }}
@@ -100,9 +110,18 @@ export function Today() {
             ]}
             onChange={(v) => set({ sessionMinutes: v })}
           />
+          <Segmented
+            label="Guitar"
+            value={guitar}
+            options={[
+              ['electric', 'Electric'],
+              ['acoustic', 'Acoustic'],
+            ]}
+            onChange={(v) => set({ guitar: v })}
+          />
           <button
             type="button"
-            onClick={start}
+            onClick={() => void start()}
             className="rounded-lg bg-accent px-10 py-4 text-2xl font-semibold text-bg"
           >
             Start (Space or →)

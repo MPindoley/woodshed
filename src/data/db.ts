@@ -1,4 +1,5 @@
 import { Dexie, type EntityTable } from 'dexie'
+import type { TakeAudio } from '../audio/recorder'
 import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
 import type { HintLevel } from '../ui/settings'
@@ -41,16 +42,61 @@ export interface PracticeSession {
   note?: string
 }
 
+/** A spaced-repetition card's schedule (ts-fsrs state), keyed by card id ('fret:6:G'). */
+export interface ReviewCard {
+  id: string
+  /** Next review, ms. */
+  due: number
+  /** The rest of the ts-fsrs card, dates as ms. */
+  fsrs: Record<string, number>
+  /** Date.now() of the first review. */
+  added: number
+}
+
+/** A saved take: the mic audio and what's needed to rebuild its review. */
+export interface TakeRecording {
+  id?: number
+  /** The drill, e.g. 'solo-thirds' or 'create'. */
+  exercise: string
+  time: number
+  starred: boolean
+  session?: number
+  /** Mono 16-bit audio, resampled down to save room. */
+  audio: TakeAudio
+  /** The band and the analysed take, so the review can be rebuilt. */
+  take: unknown
+}
+
 /** Practice data, on this device only (IndexedDB). */
 export const db = new Dexie('woodshed') as Dexie & {
   attempts: EntityTable<Attempt, 'id'>
   sessions: EntityTable<PracticeSession, 'id'>
+  cards: EntityTable<ReviewCard, 'id'>
+  recordings: EntityTable<TakeRecording, 'id'>
 }
 db.version(1).stores({ attempts: '++id, [exercise+time]' })
 db.version(2).stores({ attempts: '++id, [exercise+time], time', sessions: '++id, date' })
+db.version(3).stores({
+  attempts: '++id, [exercise+time], time',
+  sessions: '++id, date',
+  cards: 'id, due',
+  recordings: '++id, exercise, time',
+})
+
+/** Stamped on every attempt saved: the running Today session and, in a hint-fade block, the neck's hint level. */
+export const attemptContext: Pick<Attempt, 'session' | 'hint'> = {}
+
+const listeners = new Set<(a: Attempt) => void>()
+/** Hear each attempt as it is saved (the tempo ladder and hint fade follow them live); returns unsubscribe. */
+export function onAttempt(fn: (a: Attempt) => void) {
+  listeners.add(fn)
+  return () => void listeners.delete(fn)
+}
 
 export async function saveAttempt(a: Omit<Attempt, 'id' | 'time'> & { time?: number }) {
-  await db.attempts.add({ time: Date.now(), ...a })
+  const full: Attempt = { time: Date.now(), ...attemptContext, ...a }
+  listeners.forEach((fn) => fn(full))
+  await db.attempts.add(full)
 }
 
 export function recentAttempts(exercise: string, days: number, now = Date.now()) {
@@ -73,7 +119,8 @@ export async function practicedDates(since: number) {
     db.attempts.where('time').aboveOrEqual(since).toArray(),
     db.sessions.where('date').aboveOrEqual(localDate(since)).toArray(),
   ])
-  return new Set([...attempts.map((a) => localDate(a.time)), ...sessions.map((s) => s.date)])
+  const played = sessions.filter((s) => s.blocks.length).map((s) => s.date)
+  return new Set([...attempts.map((a) => localDate(a.time)), ...played])
 }
 
 const TRIAD_DRILLS = ['triads-find', 'triads-progression', 'triads-climb']

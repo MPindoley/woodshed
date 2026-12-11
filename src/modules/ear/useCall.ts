@@ -139,6 +139,7 @@ export function useCall(playing: boolean, opts: CallOptions) {
             result: score.pitch === w.expected.length ? 'pass' : 'miss',
             source: 'mic',
             ms: Math.round(ms.reduce((a, b) => a + b, 0) / ms.length),
+            bpm: ref.current.bpm,
           }).catch((e) => console.warn('Could not save the attempt', e))
         }
       }

@@ -46,15 +46,22 @@ function AnswerRow({ title, answer, reveal }: { title: string; answer?: Answer; 
 }
 
 /** Call and response: hear a phrase, sing it back, hear it again, play it back. */
-export function CallTab({ tonic, header }: { tonic: string; header: ReactNode }) {
+export function CallTab(props: {
+  tonic: string
+  header: ReactNode
+  /** Today: the tempo ladder's tempo and its setter, in place of the page's own; and start on mount. */
+  tempo?: { bpm: number; set: (bpm: number) => void }
+}) {
+  const { tonic, header, tempo } = props
   const e = useEar()
-  const [playing, setPlaying] = useState(false)
+  const [playing, setPlaying] = useState(!!tempo)
+  const bpm = tempo?.bpm ?? e.callBpm
   const { section, answers, mic } = useCall(playing, {
     tonic,
     level: e.callLevel,
     scale: e.callScale,
     style: e.callStyle,
-    bpm: e.callBpm,
+    bpm,
     repeat: e.repeat,
   })
   useKeys({ ' ': () => setPlaying((p) => !p), ArrowRight: () => setPlaying((p) => !p) })
@@ -84,7 +91,7 @@ export function CallTab({ tonic, header }: { tonic: string; header: ReactNode })
           options={STYLE_IDS.map((id) => [id, STYLES[id].name] as const)}
           onChange={(callStyle) => e.set({ callStyle })}
         />
-        <BpmControl bpm={e.callBpm} onChange={(callBpm) => e.set({ callBpm })} />
+        <BpmControl bpm={bpm} onChange={tempo?.set ?? ((callBpm) => e.set({ callBpm }))} />
         <Toggle label="Repeat the phrase" checked={e.repeat} onChange={(repeat) => e.set({ repeat })} />
       </Controls>
       <section
