@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_OPTIONS } from '../../practice/cards'
+import { chartOf } from '../../practice/take.fixture'
+import type { Key } from '../../theory/types'
+import { lane, positionsFor, type LaneInput } from './lane'
+
+const A: Key = { tonic: 'A', mode: 'major' }
+const blues = chartOf('17 47 17 17 47 47 17 17 57 47 17 57', 'A')
+const [A7, D7] = [blues[0]![0]!, blues[1]![0]!]
+const cells = (ns: { string: number; fret: number }[]) =>
+  ns.map((n) => `${n.string}:${n.fret}`).sort((a, b) => a.localeCompare(b))
+const names = (ns: { note: string; degree: string }[]) =>
+  [...new Set(ns.map((n) => `${n.note}=${n.degree}`))].sort()
+
+const base = (over: Partial<LaneInput>): LaneInput => ({
+  key: A,
+  chord: A7,
+  coming: null,
+  window: [4, 9],
+  card: 'thirds',
+  options: DEFAULT_OPTIONS,
+  reference: 'chord',
+  guide: null,
+  nextGuide: null,
+  neck: {},
+  ...over,
+})
+
+describe('positionsFor', () => {
+  it('offers the whole neck, then the five minor boxes for a blues (home is a 7 chord), widened a fret', () => {
+    const p = positionsFor(A, blues, {})
+    expect(p.map((x) => x.name)).toHaveLength(6)
+    expect(p[0]!.window).toBeUndefined()
+    // A minor pentatonic box 1: frets 5–8 from the A on low E.
+    expect(p[1]).toEqual({ name: 'Box 1 · from fret 5', window: [4, 9] })
+  })
+
+  it('uses major boxes for 1 5 6- 4, each box once at its lowest place', () => {
+    const p = positionsFor({ tonic: 'G', mode: 'major' }, chartOf('1 5 6- 4', 'G'), {})
+    // G major pentatonic box 1 starts on the G at fret 3 of low E.
+    expect(p[1]!.window![0]).toBeLessThanOrEqual(3)
+    expect(p.slice(1).map((x) => x.name.split(' ·')[0])).toEqual([
+      'Box 1',
+      'Box 2',
+      'Box 3',
+      'Box 4',
+      'Box 5',
+    ])
+  })
+})
+
+describe('lane', () => {
+  it('shows the chord tones in the window and rings the 3rds (Chord tones card)', () => {
+    const l = lane(base({}))
+    expect(names(l.notes)).toEqual(['A=1', 'C#=3', 'E=5', 'G=b7'])
+    expect(l.notes.every((n) => n.fret >= 4 && n.fret <= 9)).toBe(true)
+    expect(cells(l.rings)).toEqual(cells(l.notes.filter((n) => n.degree === '3')))
+    expect(l.ghosts).toEqual([])
+  })
+
+  it('ghosts the next chord’s 3rd and 7th when the change is a beat away', () => {
+    const l = lane(base({ card: 'motif', coming: D7 }))
+    expect(names(l.ghosts)).toEqual(['C=b7', 'F#=3'])
+  })
+
+  it('labels from the key tonic when asked', () => {
+    const l = lane(base({ card: 'motif', chord: D7 }))
+    expect(names(l.notes)).toContain('D=1')
+    expect(names(lane(base({ card: 'motif', chord: D7, reference: 'key' })).notes)).toContain('D=4')
+  })
+
+  it('Three notes only shows just those key degrees, named from the chord', () => {
+    const l = lane(base({ card: 'three', chord: D7 }))
+    expect(names(l.notes)).toEqual(['A=5', 'C=b7', 'D=1'])
+  })
+
+  it('One string only shows the chord tones along that string', () => {
+    const l = lane(base({ card: 'string', window: [4, 9] }))
+    expect(new Set(l.notes.map((n) => n.string))).toEqual(new Set([2]))
+    expect(l.notes.some((n) => n.fret > 9)).toBe(true)
+  })
+
+  it('Enclosures ghost the next chord’s 3rd and its neighbors above and below', () => {
+    const l = lane(base({ card: 'enclose', coming: D7 }))
+    const targets = l.rings
+    expect(targets.length).toBeGreaterThan(0)
+    // F# (3 of D7), with G# above it (A major's next scale tone) and E# a half step below.
+    expect(names(l.ghosts)).toEqual(['E#=#2', 'F#=3', 'G#=#4'])
+  })
+})
