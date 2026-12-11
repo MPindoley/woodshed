@@ -71,7 +71,8 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
     saveAttempt({
       exercise: 'ear-sing-play',
       item: notes.map((n) => n.degree).join(' '),
-      result: right === notes.length && got.length === notes.length ? 'pass' : 'miss',
+      // The mic can pass an answer, never fail it.
+      result: right === notes.length && got.length === notes.length ? 'pass' : 'unsure',
       source: 'mic',
     }).catch((err) => console.warn('Could not save the attempt', err))
   }
