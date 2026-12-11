@@ -7,10 +7,11 @@ describe('todayRoutine', () => {
     const r = todayRoutine('2026-12-10', 20)
     expect(r.blocks.map((b) => [b.id, b.minutes])).toEqual([
       ['tune', 1],
-      ['groove', 5],
-      ['find-note', 4],
-      ['climb', 4],
-      ['degrees', 4],
+      ['groove', 4],
+      ['find-note', 3],
+      ['climb', 3],
+      ['degrees', 3],
+      ['solo', 4],
       ['reflect', 2],
     ])
     const sum = (length: 20 | 40) =>
@@ -36,5 +37,19 @@ describe('todayRoutine', () => {
     const r = todayRoutine('2026-12-10', 20)
     expect(r.goal).toBe('Climb C major triads on strings 4-5-6')
     expect(r.blocks.find((b) => b.id === 'climb')!.goal).toBe(r.goal)
+  })
+
+  it('solos over a 12-bar blues and 1 5 6- 4 on alternate days, with the next card each day', () => {
+    const days = [0, 1, 2, 3].map((d) => todayRoutine(addDays('2026-12-07', d), 20).solo)
+    expect(days.map((s) => s.chart)).toEqual(['blues', 'pop', 'blues', 'pop'])
+    expect(days.map((s) => s.card)).toEqual(['thirds', 'guide', 'three', 'string'])
+    expect(todayRoutine(addDays('2026-12-07', 10), 20).solo.card).toBe('thirds')
+    const r = todayRoutine('2026-12-07', 20)
+    expect(r.blocks.find((b) => b.id === 'solo')!.goal).toBe(
+      'Chord tones, 3rd on beat 1, over a 12-bar blues in C.',
+    )
+    expect(todayRoutine('2026-12-08', 20).blocks.find((b) => b.id === 'solo')!.goal).toBe(
+      'Guide tones, over 1 5 6- 4 in C.',
+    )
   })
 })

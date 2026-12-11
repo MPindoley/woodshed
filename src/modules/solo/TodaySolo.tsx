@@ -1,0 +1,41 @@
+import { useMemo, useState } from 'react'
+import { STYLES } from '../../audio/styles'
+import type { Routine } from '../../practice/routine'
+import { parseBars } from '../../theory/numbers'
+import { PROGRESSIONS } from '../../theory/progressions'
+import { Controls } from '../../ui/Page'
+import { realizeBars } from '../harmony/store'
+import { BpmControl } from '../rhythm/parts'
+import { SoloDrill } from './SoloDrill'
+import { useSolo } from './store'
+
+const CHARTS = { blues: '12-bar blues', pop: 'Pop: 1 5 6- 4' } as const
+const MUTE = { drums: false, bass: false, keys: false }
+
+/** Today's Solo block: the day's card over its chart in the week's key, with the Gym's position and labels. */
+export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (summary: string) => void }) {
+  const s = useSolo()
+  const p = PROGRESSIONS.find((x) => x.name === CHARTS[routine.solo.chart])!
+  const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
+  const bars = useMemo(() => realizeBars(parseBars(p.text), key), [p.text, key])
+  const style = STYLES[p.style]
+  const [bpm, setBpm] = useState(style.bpm)
+  return (
+    <SoloDrill
+      title="Solo"
+      keyOf={key}
+      bars={bars}
+      band={{ style, bpm, mute: MUTE }}
+      card={routine.solo.card}
+      options={s.options}
+      position={s.position}
+      reference={s.reference}
+      onTake={onTake}
+      controls={
+        <Controls>
+          <BpmControl bpm={bpm} onChange={setBpm} />
+        </Controls>
+      }
+    />
+  )
+}
