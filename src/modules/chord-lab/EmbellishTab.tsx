@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { playNotes } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { chord, type QualityId } from '../../theory/chords'
+import { PARENT } from '../../theory/solo'
 import { doubleStops, embellishments } from '../../theory/embellish'
 import { SCALES, scale, type ScaleId } from '../../theory/scales'
 import type { FretNote } from '../../theory/types'
@@ -10,30 +11,6 @@ import { Segmented, Select } from '../../ui/Field'
 import { SCALE_OPTIONS } from '../../ui/options'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
-
-/** The scale a chord comes from, on its own root (CLAUDE.md decision log, 2026-12-10). */
-const PARENT: Record<QualityId, ScaleId> = {
-  maj: 'major',
-  '6': 'major',
-  maj7: 'major',
-  maj9: 'major',
-  sus2: 'major',
-  sus4: 'major',
-  add9: 'major',
-  aug: 'major',
-  '7': 'mixolydian',
-  '9': 'mixolydian',
-  '11': 'mixolydian',
-  '13': 'mixolydian',
-  '7#9': 'mixolydian',
-  '7b9': 'mixolydian',
-  min: 'dorian',
-  m7: 'dorian',
-  m9: 'dorian',
-  dim: 'locrian',
-  dim7: 'locrian',
-  m7b5: 'locrian',
-}
 
 type Pair = [FretNote, FretNote]
 const pairName = ([a, b]: Pair) =>

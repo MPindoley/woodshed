@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest'
+import {
+  PARENT,
+  enclosure,
+  guideDegrees,
+  guideToneLine,
+  isExtended,
+  isInverted,
+  isRepeat,
+  isTransposed,
+  noteRole,
+} from './solo'
+import type { Key } from './types'
+
+const A: Key = { tonic: 'A', mode: 'major' }
+const G: Key = { tonic: 'G', mode: 'major' }
+const Em: Key = { tonic: 'E', mode: 'minor' }
+const A7 = { root: 'A', quality: '7' as const }
+const D7 = { root: 'D', quality: '7' as const }
+const E7 = { root: 'E', quality: '7' as const }
+
+describe('noteRole', () => {
+  // Hand-written reference: [key, chord, midi, role, note, degree from chord root, degree from tonic]
+  const table: [
+    Key,
+    { root: string; quality: keyof typeof PARENT },
+    number,
+    string,
+    string,
+    string,
+    string,
+  ][] = [
+    [A, A7, 61, 'chord', 'C#', '3', '3'],
+    [A, A7, 67, 'chord', 'G', 'b7', 'b7'],
+    [A, A7, 60, 'scale', 'C', 'b3', 'b3'], // the blue b3 over the I7
+    [A, A7, 58, 'outside', 'Bb', 'b2', 'b2'], // b9 over A7: not in A major, A Mixolydian or the blue notes
+    [A, A7, 62, 'scale', 'D', '4', '4'],
+    [A, D7, 66, 'chord', 'F#', '3', '6'],
+    [A, D7, 60, 'chord', 'C', 'b7', 'b3'],
+    [A, D7, 68, 'scale', 'G#', '#4', '7'], // in the key, the #11 of D7
+    [A, E7, 63, 'scale', 'D#', '7', '#4'], // the blue b5 of A, named from E as its 7
+    [A, E7, 62, 'chord', 'D', 'b7', '4'],
+    [G, { root: 'G', quality: 'maj' }, 59, 'chord', 'B', '3', '3'],
+    [G, { root: 'D', quality: 'maj' }, 64, 'scale', 'E', '2', '6'],
+    [G, { root: 'E', quality: 'min' }, 67, 'chord', 'G', 'b3', '1'],
+    [G, { root: 'C', quality: 'maj' }, 66, 'scale', 'F#', '#4', '7'],
+    [G, { root: 'C', quality: 'maj' }, 61, 'scale', 'Db', 'b2', 'b5'], // the blue b5 of G
+    [G, { root: 'C', quality: 'maj' }, 63, 'outside', 'Eb', 'b3', 'b6'],
+    [Em, { root: 'E', quality: 'min' }, 66, 'scale', 'F#', '2', '2'],
+    [Em, { root: 'B', quality: '7' }, 63, 'chord', 'D#', '3', '7'],
+  ]
+  it.each(table)(
+    'in %o over %o, MIDI %i is %s %s (%s, key %s)',
+    (key, c, midi, role, note, degree, keyDegree) => {
+      expect(noteRole(midi, c, key)).toEqual({ role, note, degree, keyDegree })
+    },
+  )
+})
+
+describe('guideDegrees', () => {
+  it('is the 3rd and 7th, or the 3rd and 5th of a triad', () => {
+    expect(guideDegrees('7')).toEqual(['3', 'b7'])
+    expect(guideDegrees('m7')).toEqual(['b3', 'b7'])
+    expect(guideDegrees('maj')).toEqual(['3', '5'])
+    expect(guideDegrees('min')).toEqual(['b3', '5'])
+    expect(guideDegrees('6')).toEqual(['3', '6'])
+    expect(guideDegrees('dim7')).toEqual(['b3', 'bb7'])
+    expect(guideDegrees('sus4')).toEqual(['4', '5'])
+  })
+})
+
+describe('guideToneLine', () => {
+  const blues = [A7, D7, A7, E7, D7, A7]
+  const line = guideToneLine(blues, [4, 8])
+
+  it('gives each chord one of its guide tones, inside the window', () => {
+    line.forEach((n, i) => {
+      expect(n).not.toBeNull()
+      expect(guideDegrees(blues[i]!.quality)).toContain(n!.degree)
+      expect(n!.fret).toBeGreaterThanOrEqual(4)
+      expect(n!.fret).toBeLessThanOrEqual(8)
+    })
+  })
+
+  it('starts on the first 3rd and moves at most a whole step between chords', () => {
+    expect(line[0]!.degree).toBe('3')
+    for (let i = 1; i < line.length; i++)
+      expect(Math.abs(line[i]!.midi - line[i - 1]!.midi)).toBeLessThanOrEqual(2)
+  })
+
+  it('takes the classic half-step moves: C# (3 of A7) to C (b7 of D7) to C#', () => {
+    expect(line.slice(0, 3).map((n) => n!.note)).toEqual(['C#', 'C', 'C#'])
+  })
+})
+
+describe('enclosure', () => {
+  it('approaches from the scale note above and the half step below', () => {
+    expect(enclosure('B', 59, G)).toEqual({ above: { note: 'C', midi: 60 }, below: { note: 'A#', midi: 58 } })
+    expect(enclosure('C#', 61, A)).toEqual({
+      above: { note: 'D', midi: 62 },
+      below: { note: 'B#', midi: 60 },
+    })
+    // F# to G is a half step above in G major
+    expect(enclosure('F#', 66, G)).toEqual({
+      above: { note: 'G', midi: 67 },
+      below: { note: 'E#', midi: 65 },
+    })
+    // Above is always the next scale tone up, even from a target outside the key
+    expect(enclosure('Bb', 58, G).above).toEqual({ note: 'B', midi: 59 })
+  })
+})
+
+describe('motif comparisons', () => {
+  const m = [60, 62, 64, 60]
+  it('repeat: the same pitches', () => {
+    expect(isRepeat(m, [60, 62, 64, 60])).toBe(true)
+    expect(isRepeat(m, [72, 74, 76, 72])).toBe(true) // an octave up still repeats
+    expect(isRepeat(m, [60, 62, 65, 60])).toBe(false)
+  })
+  it('transpose: the same contour from another note', () => {
+    expect(isTransposed(m, [62, 64, 65, 62])).toBe(true) // diatonic: intervals change, contour holds
+    expect(isTransposed(m, [60, 62, 64, 60])).toBe(false)
+    expect(isTransposed(m, [62, 60, 65, 62])).toBe(false)
+  })
+  it('invert: the contour mirrored', () => {
+    expect(isInverted(m, [64, 62, 60, 64])).toBe(true)
+    expect(isInverted(m, [60, 62, 64, 60])).toBe(false)
+    expect(isInverted([60, 60, 62], [64, 64, 62])).toBe(true)
+  })
+  it('extend: the motif and at least two more notes', () => {
+    expect(isExtended(m, [60, 62, 64, 60, 62, 59])).toBe(true)
+    expect(isExtended(m, [60, 62, 64, 60, 62])).toBe(false)
+    expect(isExtended(m, [62, 64, 65, 62, 64, 60])).toBe(false)
+  })
+})
