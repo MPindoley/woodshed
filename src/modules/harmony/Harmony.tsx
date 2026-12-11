@@ -1,31 +1,23 @@
 import { useMemo, useState } from 'react'
 import { bassNote, keysVoicing } from '../../audio/backing'
-import type { Mix } from '../../audio/player'
 import { playNotes } from '../../audio/pluck'
-import { STYLES, type StyleId } from '../../audio/styles'
+import { STYLES } from '../../audio/styles'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { chord } from '../../theory/chords'
 import { positions } from '../../theory/fretboard'
 import { diatonicChords, formatBars, parseBars, renumber, type RealizedChord } from '../../theory/numbers'
-import { PROGRESSIONS } from '../../theory/progressions'
 import type { Key } from '../../theory/types'
-import { Segmented, Select, Toggle } from '../../ui/Field'
+import { Segmented, Toggle } from '../../ui/Field'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
-import { BpmControl, PlayButton } from '../rhythm/parts'
+import { PlayButton } from '../rhythm/parts'
+import { BandControls } from './BandControls'
 import { CapoLine } from './CapoLine'
 import { DiatonicRow } from './DiatonicRow'
-import { KEY_OPTIONS, asKey, numberedFrom, realizeBars, useHarmony } from './store'
+import { asKey, numberedFrom, realizeBars, useHarmony } from './store'
 import { Timeline, type Spot } from './Timeline'
 import { useBacking } from './useBacking'
-
-const STYLE_OPTIONS = (Object.keys(STYLES) as StyleId[]).map((id) => [id, STYLES[id].name] as const)
-const MIXES: [Mix, string][] = [
-  ['drums', 'Drums'],
-  ['bass', 'Bass'],
-  ['keys', 'Keys'],
-]
 
 function tryParse(text: string) {
   try {
@@ -51,12 +43,7 @@ export function Harmony() {
 
   const spot = heard && heard.bar >= 0 ? heard : selected
   const shown = bars[spot.bar]?.[spot.chord] ?? bars[0]?.[0]
-  // Library charts are written from the relative major; renumber them when a minor key counts from its own tonic.
   const relative = (k: Key) => numberedFrom(k, 'relative')
-  const loadChart = (text: string) =>
-    key.mode === 'minor' && h.numbering === 'tonic'
-      ? formatBars(renumber(parseBars(text), relative(key).tonic, key.tonic))
-      : text
 
   const setNumbering = (numbering: typeof h.numbering) => {
     if (numbering === h.numbering) return
@@ -76,33 +63,7 @@ export function Harmony() {
     >
       <Controls>
         <PlayButton playing={playing} onClick={() => setPlaying(!playing)} />
-        <Select label="Key" value={h.key} options={KEY_OPTIONS} onChange={(k) => h.set({ key: k })} />
-        <Select
-          label="Style"
-          value={h.style}
-          options={STYLE_OPTIONS}
-          onChange={(style) => h.set({ style, bpm: STYLES[style].bpm })}
-        />
-        <Select
-          label="Progression library"
-          value=""
-          options={[['', 'Pick one…'], ...PROGRESSIONS.map((p, i) => [String(i), p.name] as const)]}
-          onChange={(i) => {
-            const p = PROGRESSIONS[Number(i)]!
-            h.set({ text: loadChart(p.text), style: p.style, bpm: STYLES[p.style].bpm })
-          }}
-        />
-        <BpmControl bpm={h.bpm} onChange={(bpm) => h.set({ bpm })} />
-        <div role="group" aria-label="Band" className="flex flex-col gap-2">
-          {MIXES.map(([m, name]) => (
-            <Toggle
-              key={m}
-              label={name}
-              checked={!h.mute[m]}
-              onChange={(on) => h.set({ mute: { ...h.mute, [m]: !on } })}
-            />
-          ))}
-        </div>
+        <BandControls />
       </Controls>
 
       <label className="flex flex-col gap-1 text-sm text-muted">

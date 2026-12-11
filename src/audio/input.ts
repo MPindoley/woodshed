@@ -21,10 +21,20 @@ export interface StrumSpectrum {
   semis: number[]
 }
 
+/** A chunk of the summed input, recorded on the audio thread. */
+export interface Pcm {
+  type: 'pcm'
+  /** Audio-clock time of the first sample. */
+  t: number
+  samples: Float32Array
+}
+
 export interface OpenInput {
   label: string
   /** Ask for a semitone spectrum after each onset (strum checks). */
   spectrum: (on: boolean) => void
+  /** Post the input itself while on (takes). */
+  record: (on: boolean) => void
   stop: () => void
 }
 
@@ -40,7 +50,7 @@ export async function audioInputs(): Promise<{ id: string; label: string }[]> {
 /** Open the mic or interface with every voice-call filter off, and analyse it on the audio thread. */
 export async function openInput(
   deviceId: string | undefined,
-  onMessage: (m: Frame | StrumSpectrum) => void,
+  onMessage: (m: Frame | StrumSpectrum | Pcm) => void,
 ): Promise<OpenInput> {
   const { ctx } = audio()
   loaded ??= ctx.audioWorklet.addModule(workletUrl)
@@ -55,12 +65,13 @@ export async function openInput(
   })
   const source = ctx.createMediaStreamSource(stream)
   const node = new AudioWorkletNode(ctx, 'woodshed-analyser')
-  node.port.onmessage = (e: MessageEvent<Frame | StrumSpectrum>) => onMessage(e.data)
+  node.port.onmessage = (e: MessageEvent<Frame | StrumSpectrum | Pcm>) => onMessage(e.data)
   // The analyser outputs silence; connecting it keeps the browser pulling audio through it.
   source.connect(node).connect(ctx.destination)
   return {
     label: stream.getAudioTracks()[0]?.label ?? 'Input',
     spectrum: (on) => node.port.postMessage({ spectrum: on }),
+    record: (on) => node.port.postMessage({ record: on }),
     stop: () => {
       source.disconnect()
       node.disconnect()

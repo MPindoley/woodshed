@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { noteTracker } from './dsp/notes'
 import type { Pitch } from './dsp/pitch'
-import { audioInputs, openInput, type Frame, type OpenInput, type StrumSpectrum } from './input'
+import { audioInputs, openInput, type Frame, type OpenInput, type Pcm, type StrumSpectrum } from './input'
 
 export interface HeardNote extends Pitch {
   /** Audio-clock time the note was confirmed. */
@@ -35,8 +35,10 @@ const frames = new Set<(f: Frame) => void>()
 const notes = new Set<(n: HeardNote) => void>()
 const onsets = new Set<(t: number) => void>()
 const strums = new Set<(s: StrumSpectrum) => void>()
+const pcms = new Set<(p: Pcm) => void>()
 let input: OpenInput | undefined
 let spectrumWanted = 0
+let recordWanted = 0
 
 const listen =
   <T>(set: Set<(x: T) => void>) =>
@@ -60,6 +62,16 @@ export function onStrum(cb: (s: StrumSpectrum) => void) {
   }
 }
 
+/** The input itself, in chunks on the audio clock, while some component records. */
+export function onPcm(cb: (p: Pcm) => void) {
+  pcms.add(cb)
+  if (recordWanted++ === 0) input?.record(true)
+  return () => {
+    pcms.delete(cb)
+    if (--recordWanted === 0) input?.record(false)
+  }
+}
+
 export async function startMic(deviceId?: string) {
   if (input) return
   useMic.setState({ status: 'starting', message: '' })
@@ -69,6 +81,7 @@ export async function startMic(deviceId?: string) {
     let clipUntil = 0
     input = await openInput(deviceId, (m) => {
       if (m.type === 'spectrum') return strums.forEach((cb) => cb(m))
+      if (m.type === 'pcm') return pcms.forEach((cb) => cb(m))
       frames.forEach((cb) => cb(m))
       if (m.onset !== null) onsets.forEach((cb) => cb(m.onset!))
       const note = track(m.pitch, m.onset !== null)
@@ -80,6 +93,7 @@ export async function startMic(deviceId?: string) {
       }
     })
     if (spectrumWanted > 0) input.spectrum(true)
+    if (recordWanted > 0) input.record(true)
     useMic.setState({ status: 'on', label: input.label, devices: await audioInputs() })
   } catch (e) {
     input = undefined

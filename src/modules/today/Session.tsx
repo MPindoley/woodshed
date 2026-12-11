@@ -6,6 +6,7 @@ import type { Block, Routine } from '../../practice/routine'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { MotionTab } from '../rhythm/MotionTab'
 import { FindNote } from '../notes/FindNote'
+import { TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
 import { Tuner } from '../tuner/Tuner'
 import { Page } from '../../ui/Page'
@@ -36,6 +37,8 @@ export function Session(props: {
   const [since, setSince] = useState<number | null>(() => performance.now())
   const [now, setNow] = useState(() => performance.now())
   const [up, setUp] = useState(false)
+  /** The last solo take's readout, shown above Next. */
+  const [take, setTake] = useState('')
   const played = useRef<PracticeSession['blocks']>([])
   const saving = useRef(Promise.resolve<number | undefined>(undefined))
 
@@ -135,13 +138,14 @@ export function Session(props: {
       </div>
       <div className="min-h-0 flex-1">
         {up && next ? (
-          <UpNext done={block} next={next} onStart={advance} />
+          <UpNext done={block} next={next} onStart={advance} note={block.id === 'solo' ? take : ''} />
         ) : (
           <BlockView
             key={i}
             block={block}
             routine={routine}
             onReflect={({ rating, note }) => void end({ rating, note: note || undefined })}
+            onTake={setTake}
           />
         )}
       </div>
@@ -153,6 +157,7 @@ function BlockView(props: {
   block: Block
   routine: Routine
   onReflect: (r: { rating?: number; note: string }) => void
+  onTake: (summary: string) => void
 }) {
   const { block, routine } = props
   switch (block.id) {
@@ -170,15 +175,19 @@ function BlockView(props: {
       return <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
     case 'degrees':
       return <DegreesDrill tonic={routine.key} set="major" title="Drone degrees" />
+    case 'solo':
+      return <TodaySolo routine={routine} onTake={props.onTake} />
     case 'reflect':
       return <Reflect onFinish={props.onReflect} />
   }
 }
 
-function UpNext({ done, next, onStart }: { done: Block; next: Block; onStart: () => void }) {
+function UpNext(props: { done: Block; next: Block; onStart: () => void; note: string }) {
+  const { done, next, onStart, note } = props
   return (
     <Page title={`${done.title}: time`}>
       <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8">
+        {note && <p className="text-lg">Last take: {note}</p>}
         <p className="text-2xl">
           Next: <span className="font-semibold">{next.title}</span>, {next.minutes} min
         </p>

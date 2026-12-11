@@ -7,6 +7,7 @@ import { FindNote } from './modules/notes/FindNote'
 import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
+import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
@@ -18,7 +19,8 @@ import { useWakeLock } from './ui/useWakeLock'
 
 const MODULES = [
   { path: '/today', name: 'Today', element: <Today /> },
-  { path: '/studio', name: 'Fretboard Studio', tab: 'Studio', element: <Studio /> },
+  { path: '/solo', name: 'Soloing Gym', tab: 'Solo', element: <Solo /> },
+  { path: '/studio', name: 'Fretboard Studio', element: <Studio /> },
   { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
   { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
   { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
@@ -29,7 +31,7 @@ const MODULES = [
   { path: '/notes', name: 'Find the note', element: <FindNote /> },
 ]
 // The phone tab bar; every other page is one tap away under More.
-const TABS = ['/today', '/studio', '/harmony', '/ear']
+const TABS = ['/today', '/solo', '/harmony', '/ear']
 
 type PanelId = 'none' | 'neck' | 'mic' | 'pages'
 

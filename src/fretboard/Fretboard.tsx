@@ -70,13 +70,21 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
   const span_ =
     window ??
     (notes.length ? [Math.min(...notes.map((x) => x.fret)), Math.max(...notes.map((x) => x.fret))] : null)
-  const span = span_ && `${span_[0]}:${span_[1]}`
+  const span = span_ && `${span_[0]}:${span_[1]}:${window ? 'window' : 'notes'}`
   useEffect(() => {
     const el = strip.current
     if (!span || !el || el.scrollWidth <= el.clientWidth) return
-    const [a, b] = span.split(':').map(Number) as [number, number]
+    const [a, to, from] = span.split(':') as [string, string, string]
     const scale = el.scrollWidth / n.width
-    const xs = [n.noteX(a), n.noteX(b)]
+    let b = Number(to)
+    // A drill's window wider than the screen: show as much of it as fits, from its lowest fret.
+    while (
+      from === 'window' &&
+      b > +a &&
+      (Math.abs(n.noteX(b) - n.noteX(+a)) + 4 * R) * scale > el.clientWidth
+    )
+      b--
+    const xs = [n.noteX(+a), n.noteX(b)]
     const left = scrollToShow(
       (Math.min(...xs) - 2 * R) * scale,
       (Math.max(...xs) + 2 * R) * scale,

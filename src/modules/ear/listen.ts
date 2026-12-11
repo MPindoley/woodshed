@@ -2,20 +2,26 @@ import { useEffect, useRef } from 'react'
 import { voiceTracker, type SungState } from '../../audio/dsp/sung'
 import { onFrame, onNote, onOnset, useMic } from '../../audio/mic'
 
-/** Mean input level over the next `ms` (0 with the mic off): what an answer must rise above. */
-export function measureFloor(ms = 300): Promise<number> {
+/**
+ * Input level over the next `ms` (0 with the mic off): what an answer must rise above. The mean by default (a
+ * steady drone); given `quantile`, that low share of the hops instead, so notes played meanwhile don't raise it.
+ */
+export function measureFloor(ms = 300, quantile?: number): Promise<number> {
   if (useMic.getState().status !== 'on') return Promise.resolve(0)
   return new Promise((resolve) => {
-    let sum = 0
-    let n = 0
+    const levels: number[] = []
     let t0: number | null = null
     const off = onFrame((f) => {
       t0 ??= f.t
-      sum += f.rms
-      n++
+      levels.push(f.rms)
       if (f.t - t0 >= ms / 1000) {
         off()
-        resolve(sum / n)
+        const sorted = levels.sort((a, b) => a - b)
+        resolve(
+          quantile === undefined
+            ? levels.reduce((s, x) => s + x, 0) / levels.length
+            : sorted[Math.floor(quantile * (sorted.length - 1))]!,
+        )
       }
     })
   })

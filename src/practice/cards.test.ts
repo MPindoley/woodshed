@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_OPTIONS, barLevels, bendTarget, check, findBends, type CardOptions } from './cards'
+import type { Take, TakeFrame } from './take'
+import { n, popTake } from './take.fixture'
+const o = (patch: Partial<CardOptions> = {}): CardOptions => ({ ...DEFAULT_OPTIONS, ...patch })
+/** G D Em C: 3rds B F# G E, 7ths-or-5ths D A B G. Bars start at 10, 12, 14, 16, … */
+const THIRDS = [59, 66, 67, 64]
+
+describe('three notes only', () => {
+  const set = o({ degrees: ['1', '2', '3'] }) // G A B
+  it('passes with 90% of 8 or more notes in the set', () => {
+    const notes = [55, 57, 59, 57, 55, 59, 57, 55, 59, 62].map((m, i) => n(m, 10 + i * 0.5))
+    expect(check('three', set, popTake(notes))).toMatchObject({
+      pass: true,
+      detail: '9 of 10 notes were 1 2 3',
+    })
+  })
+  it('does not pass at 80%', () => {
+    const notes = [55, 57, 59, 57, 55, 59, 57, 55, 62, 62].map((m, i) => n(m, 10 + i * 0.5))
+    expect(check('three', set, popTake(notes)).pass).toBe(false)
+  })
+})
+
+describe('one string only', () => {
+  it('is graded by the player', () => {
+    expect(check('string', o(), popTake([n(55, 10)]))).toMatchObject({ pass: false, self: true })
+  })
+})
+
+describe('chord tones, 3rd on beat 1', () => {
+  it('passes when every change of a chorus lands on its 3rd', () => {
+    const take = popTake(THIRDS.map((m, i) => n(m, 10 + 2 * i)))
+    expect(check('thirds', o(), take)).toMatchObject({ pass: true, detail: '4 of 8 changes on the 3rd' })
+  })
+  it('does not pass when one change lands on the root', () => {
+    const take = popTake([59, 62, 67, 64].map((m, i) => n(m, 10 + 2 * i)))
+    expect(check('thirds', o(), take).pass).toBe(false)
+  })
+})
+
+describe('guide tones', () => {
+  it('passes on 3rds and 7ths (5ths in triads) at every change of a chorus', () => {
+    const take = popTake([59, 57, 59, 60].map((m, i) => n(m, 10 + 2 * i))) // B(3) A(5) B(5) C(1)… C is not
+    expect(check('guide', o(), take).pass).toBe(false)
+    const line = popTake([59, 57, 59, 60 + 7].map((m, i) => n(m, 10 + 2 * i))) // … G (5 of C)
+    expect(check('guide', o(), line)).toMatchObject({ pass: true })
+  })
+})
+
+describe('one note, rhythm only', () => {
+  const eight = Array.from({ length: 8 }, (_, i) => n(55, 10 + i * 0.75 + 0.01))
+  it('passes with 8 notes on the one pitch class, in time', () => {
+    expect(check('rhythm', o({ degree: '1' }), popTake(eight)).pass).toBe(true)
+  })
+  it('does not pass with another note or loose timing', () => {
+    expect(check('rhythm', o({ degree: '1' }), popTake([...eight, n(57, 16)])).pass).toBe(false)
+    const late = eight.map((x) => ({ ...x, start: x.start + 0.06 }))
+    expect(check('rhythm', o({ degree: '1' }), popTake(late)).pass).toBe(false)
+    expect(check('rhythm', o({ degree: '1' }), { ...popTake(late), timed: false }).pass).toBe(true)
+  })
+})
+
+describe('space', () => {
+  // Play bars 0-1 and 4-5, rest 2-3 and 6-7.
+  const play = [n(59, 10), n(62, 12.5), n(59, 18), n(62, 20.5)]
+  it('passes with notes in every play pair and none picked in a rest', () => {
+    expect(check('space', o(), popTake(play)).pass).toBe(true)
+  })
+  it('lets a note picked a step before the next play pair count as a pickup', () => {
+    expect(check('space', o(), popTake([...play, n(55, 17.8)])).pass).toBe(true)
+  })
+  it('does not pass with a note picked in a rest', () => {
+    expect(check('space', o(), popTake([...play, n(55, 15)]))).toMatchObject({
+      pass: false,
+      detail: 'Rests kept clear: 1 of 2',
+    })
+  })
+})
+
+describe('motif', () => {
+  // 1 5 6- 4 loops: 12 bars from 10 s. Motif G A B G in bars 1-2, then a 2-bar step each.
+  const seg = (s: number, midis: number[], shift = 0) =>
+    midis.map((m, i) => n(m, 10 + 4 * s + shift + i * 0.5))
+  const notes = [
+    ...seg(0, [55, 57, 59, 55]),
+    ...seg(1, [55, 57, 59, 55]), // repeat
+    ...seg(2, [57, 59, 60, 57]), // transpose
+    ...seg(3, [55, 57, 59, 55], 0.5), // displace by a beat
+    ...seg(4, [59, 57, 55, 59]), // invert
+    ...seg(5, [55, 57, 59, 55, 57, 62]), // extend
+  ]
+  it('hears each step and passes with 4 of 5', () => {
+    expect(check('motif', o(), popTake(notes, 12))).toMatchObject({
+      pass: true,
+      detail: 'Heard repeat, transpose, displace, invert, extend (5 of 5)',
+    })
+  })
+  it('does not count an undisplaced repeat as displaced', () => {
+    const flat = [...notes.slice(0, 12), ...seg(3, [55, 57, 59, 55]), ...notes.slice(16)]
+    expect(check('motif', o(), popTake(flat, 12)).detail).toBe(
+      'Heard repeat, transpose, invert, extend (4 of 5)',
+    )
+  })
+  it('asks for a 3 to 5 note idea first', () => {
+    expect(check('motif', o(), popTake([n(55, 10)], 12))).toMatchObject({
+      pass: false,
+      detail: 'State a 3 to 5 note idea in bars 1–2.',
+    })
+  })
+})
+
+describe('enclosures', () => {
+  // Land each change on its 3rd, approached from the scale note above and the half step below.
+  const enclose = (target: number, at: number) => [
+    n(target + 1, at - 0.5),
+    n(target - 1, at - 0.25),
+    n(target, at),
+  ]
+  it('passes when half the changes are enclosed', () => {
+    const notes = [n(59, 10), ...enclose(66, 12), ...enclose(67, 14), ...enclose(64, 16), n(59, 18)]
+    expect(check('enclose', o(), popTake(notes))).toMatchObject({
+      pass: true,
+      detail: '3 of 7 changes enclosed',
+    })
+  })
+  it('does not pass when only approached from one side', () => {
+    const notes = [12, 14, 16, 18].flatMap((at, i) => {
+      const t = [66, 67, 64, 59][i]!
+      return [n(t + 2, at - 0.5), n(t + 1, at - 0.25), n(t, at)]
+    })
+    expect(check('enclose', o(), popTake(notes)).pass).toBe(false)
+  })
+})
+
+/** A bend from `from` up to `to` (fractional MIDI) at `t`, then held 0.2 s. */
+function bend(t: number, from: number, to: number): TakeFrame[] {
+  const f: TakeFrame[] = [{ t, rms: 0.1, pitch: from, onset: true }]
+  for (let k = 1; k <= 5; k++) f.push({ t: t + k * 0.01, rms: 0.1, pitch: from, onset: false })
+  for (let k = 1; k <= 10; k++)
+    f.push({ t: t + 0.05 + k * 0.01, rms: 0.1, pitch: from + ((to - from) * k) / 10, onset: false })
+  for (let k = 1; k <= 20; k++) f.push({ t: t + 0.15 + k * 0.01, rms: 0.1, pitch: to, onset: false })
+  return f
+}
+
+describe('bends to pitch', () => {
+  const take = (frames: TakeFrame[]): Take => ({ ...popTake([]), frames })
+  it('counts a bend that rises without a new pick and holds on a chord tone', () => {
+    const frames = [...bend(10, 57, 59.05), ...bend(11, 57, 58.9), ...bend(14, 57, 59)] // A to B over G, G, Em
+    expect(findBends(take(frames)).map((b) => b.to)).toEqual([59, 59, 59])
+    expect(check('bends', o(), take(frames))).toMatchObject({ pass: true, detail: '3 bends to a chord tone' })
+  })
+  it('ignores a bend that stops short or lands off the chord', () => {
+    const frames = [...bend(10, 57, 58.5), ...bend(12, 55, 57 - 0.3), ...bend(16, 62, 64)]
+    expect(findBends(take(frames)).map((b) => b.to)).toEqual([64]) // E over C
+  })
+  it('names the nearest chord tone and how far off it is', () => {
+    expect(bendTarget(58.9, { root: 'G', quality: 'maj' }, { tonic: 'G', mode: 'major' })).toEqual({
+      midi: 59,
+      cents: -10,
+    })
+  })
+})
+
+describe('dynamics', () => {
+  const take = (rms: number[]): Take => ({
+    ...popTake([]),
+    frames: rms.flatMap((r, bar) =>
+      Array.from({ length: 10 }, (_, k) => ({
+        t: 10 + bar * 2 + k * 0.2,
+        rms: r,
+        pitch: 60,
+        onset: k === 0,
+      })),
+    ),
+  })
+  const arc = [0.01, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.06]
+  it('measures each bar in dB', () => {
+    expect(barLevels(take(arc))[0]).toBeCloseTo(-40)
+    expect(barLevels(take(arc))[6]).toBeCloseTo(-20)
+  })
+  it('passes a soft-to-loud arc that eases at bar 8', () => {
+    expect(check('dynamics', o(), take(arc))).toMatchObject({
+      pass: true,
+      detail: 'Up 20 dB from the softest of bars 1–2 to the peak at bar 7',
+    })
+  })
+  it('does not pass a flat level or a peak at bar 8', () => {
+    expect(check('dynamics', o(), take(arc.map(() => 0.05))).pass).toBe(false)
+    expect(check('dynamics', o(), take([...arc.slice(0, 7), 0.2])).pass).toBe(false)
+  })
+})

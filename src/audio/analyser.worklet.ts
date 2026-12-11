@@ -1,5 +1,6 @@
 // Runs on the audio thread. Every hop it posts the pitch, level and any onset, timed on the audio clock; after
-// an onset, when asked, it also posts the strum's semitone spectrum.
+// an onset, when asked, it also posts the strum's semitone spectrum. While recording it posts the summed input
+// in chunks, each with the audio-clock time of its first sample.
 import { level } from './dsp/level'
 import { onsetDetector } from './dsp/onset'
 import { pitchDetector, windowSize } from './dsp/pitch'
@@ -15,6 +16,8 @@ declare function registerProcessor(name: string, ctor: new () => AudioWorkletPro
 const HOP = 512
 /** The strum window starts this long after the onset, past the pick noise. */
 const STRUM_DELAY = 0.12
+/** Samples per recorded chunk (a multiple of the 128-sample render quantum). */
+const CHUNK = 4096
 
 class Analyser extends AudioWorkletProcessor {
   private ring = new Float32Array(2 ** Math.ceil(Math.log2(SPECTRUM_SIZE + sampleRate)))
@@ -30,13 +33,30 @@ class Analyser extends AudioWorkletProcessor {
   private wantSpectrum = false
   private strumAt: number | null = null
   private spectrum: ((f: Float32Array) => number[]) | null = null
+  private rec: Float32Array | null = null
+  private recAt = 0
+  private recPos = 0
 
   constructor() {
     super()
-    this.port.onmessage = (e: MessageEvent<{ spectrum: boolean }>) => {
-      this.wantSpectrum = e.data.spectrum
-      if (this.wantSpectrum) this.spectrum ??= semitoneSpectrum(SPECTRUM_SIZE, sampleRate)
+    this.port.onmessage = (e: MessageEvent<{ spectrum?: boolean; record?: boolean }>) => {
+      if (e.data.spectrum !== undefined) {
+        this.wantSpectrum = e.data.spectrum
+        if (this.wantSpectrum) this.spectrum ??= semitoneSpectrum(SPECTRUM_SIZE, sampleRate)
+      }
+      if (e.data.record !== undefined) {
+        this.flush()
+        this.rec = e.data.record ? new Float32Array(CHUNK) : null
+      }
     }
+  }
+
+  /** Post the recorded chunk so far. */
+  private flush() {
+    if (!this.rec || this.recPos === 0) return
+    const samples = this.rec.slice(0, this.recPos)
+    this.port.postMessage({ type: 'pcm', t: this.recAt, samples }, [samples.buffer])
+    this.recPos = 0
   }
 
   /** The `n` samples ending `ago` samples back from the newest, oldest first. */
@@ -63,6 +83,12 @@ class Analyser extends AudioWorkletProcessor {
     const mask = this.ring.length - 1
     for (let i = 0; i < n; i++) this.ring[(this.written + i) & mask] = this.block[i]!
     this.written += n
+    if (this.rec) {
+      if (this.recPos === 0) this.recAt = currentTime
+      this.rec.set(this.block.subarray(0, Math.min(n, CHUNK - this.recPos)), this.recPos)
+      this.recPos += n
+      if (this.recPos >= CHUNK) this.flush()
+    }
 
     const hit = this.onset(this.block, currentTime)
     if (hit !== null) {
