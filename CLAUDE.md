@@ -313,3 +313,12 @@ always come with it.
   - Today: a 4-minute Solo block. The 20-minute routine is Tune 1, Constant motion 4, Find the note 3, Climb the key 3,
     Drone degrees 3, Solo 4, Reflect 2. The block uses the week's key, alternates a 12-bar blues and 1 5 6- 4 by day,
     and rotates the card daily.
+- **2026-12-11** Phase 5 build notes.
+  - A take keeps the band it started with (key, chart, style, tempo); changes land on the next take.
+  - The Gym's note gate is 8 dB over the 10th percentile of the input level in the count-in's first second, so
+    noodling during the count-in doesn't raise it. Notes from the count-in don't count, except a pickup within one
+    grid step of the first downbeat.
+  - Positions put each pentatonic box at its lowest place on the neck. On a phone, a drill window wider than the
+    screen scrolls into view from its lowest fret.
+  - Today's Solo block uses the Gym's position, labels and card options; its tempo starts at the style's and can be
+    changed in the block.
