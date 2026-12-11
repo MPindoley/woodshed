@@ -33,7 +33,7 @@ src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.
 src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
-src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, ear, tuner, rhythm, notes
+src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -116,11 +116,11 @@ always come with it.
 - Main practice screen: an Android phone in Chrome, portrait. Laptop and iPad still work. Check every phase at phone
   size (Playwright `devices['Pixel 7']`, portrait and landscape).
 - Phone layout (below `md`): the page scrolls as a whole. A sticky header (page name, Mic, gear for neck settings), a
-  bottom tab bar (Today, Studio, Harmony, Ear, More; More lists every page), the neck sticky just above the tab bar,
+  bottom tab bar (Today, Solo, Harmony, Ear, More; More lists every page), the neck sticky just above the tab bar,
   and Mic and neck settings as bottom sheets. Short landscape screens (≤ 500 px tall) hide the tab bar and put a Menu
   button in the header.
 - Laptop and iPad landscape (`md` and up): module controls on top, the fretboard full width along the bottom.
-- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
+- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
@@ -287,3 +287,29 @@ always come with it.
   - Bluetooth headphones add delay: recalibrate with them on. If the Mic panel shows the headset as the input, pick
     the phone's mic (a Bluetooth mic drops the headphones into call mode).
   - iPhone fixes (the silent switch) wait until there's an iPhone to test on.
+- **2026-12-11** Phase 4.5 merged (PR 7) at Matt's ask, before the phone test.
+- **2026-12-11** Phase 5 plan (Soloing Gym at `/solo`). The phone tab bar becomes Today, Solo, Harmony, Ear, More (Studio
+  moves to More).
+  - Band: the Gym shares the Harmony Lab settings (key, chart, style, tempo, mutes). Chart text is edited on the Harmony
+    page.
+  - Target lane: the current chord's tones in a chosen position (whole neck or one of the key's five boxes, box 1 by
+    default). In the last beat before a change the next chord's 3rd and 7th show as ghosts (3rd and 5th for a triad).
+  - Grid: the style's own steps and swing (triplets for the shuffle and 12/8). Strong beats are 1 and 3 (1 in 2-beat
+    bars). Notes are timed at the pick attack minus the calibrated latency; timing is scored only once calibrated.
+  - Landing: the note sounding at a change's downbeat (picked within one grid step of it, or held through it) is a
+    chord tone of the new chord.
+  - Note roles: chord tone; scale tone = the key's scale, the key's blue notes (b3, b5, b7) and the current chord's own
+    scale (the Embellish mapping); everything else is outside.
+  - Review: a piano roll over the changes. Notes keep their interval color from the chord of the moment; chord tones
+    are filled, scale tones hollow, outside notes get the ring. Playback is the recorded take with the band re-played
+    under it in sync. A best-moment marker (the 2 bars with the most landed changes and strong-beat chord tones) and an
+    overplaying flag (4 bars with no rest of a beat).
+  - Takes: the mic audio is captured on the audio thread; the last 3 stay in memory as 16-bit audio. Saving
+    recordings waits for the Phase 6 journal.
+  - Grading: the mic can pass a take, never fail it; otherwise → got it, ← missed. Saved as `solo-<card>` attempts.
+  - Ten cards: three notes, one string (self-graded: the mic can't tell strings), chord tones with the 3rd on beat 1,
+    guide tones, one note rhythm, space (2 on, 2 off), motif (repeat, transpose, displace, invert, extend),
+    enclosures, bends to pitch (±20¢ of a chord tone), dynamics (soft bars 1–2, loudest at 7, easing at 8).
+  - Today: a 4-minute Solo block. The 20-minute routine is Tune 1, Constant motion 4, Find the note 3, Climb the key 3,
+    Drone degrees 3, Solo 4, Reflect 2. The block uses the week's key, alternates a 12-bar blues and 1 5 6- 4 by day,
+    and rotates the card daily.
