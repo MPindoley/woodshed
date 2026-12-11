@@ -43,3 +43,26 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
     />
   )
 }
+
+const VAMP = parseBars('1')
+
+/** Today's Create block: free play over a one-chord vamp in the week's key; each take is saved, nothing graded. */
+export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t: TakeNote) => void }) {
+  const s = useSolo()
+  const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
+  const bars = useMemo(() => realizeBars(VAMP, key), [key])
+  return (
+    <SoloDrill
+      title="Create"
+      keyOf={key}
+      bars={bars}
+      band={{ style: STYLES.pop, bpm: STYLES.pop.bpm, mute: MUTE }}
+      card="free"
+      options={s.options}
+      position={s.position}
+      reference="key"
+      onTake={onTake}
+      auto
+    />
+  )
+}

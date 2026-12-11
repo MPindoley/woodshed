@@ -2,16 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbers } from '../../data/db'
-import { formatDay, localDate } from '../../practice/calendar'
+import { pruneTakes } from '../../data/recordings'
+import { formatDay, localDate, weekday } from '../../practice/calendar'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
-import { Panel, Segmented } from '../../ui/Field'
+import { Panel, Segmented, Select } from '../../ui/Field'
 import { Controls, Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Calendar } from './Calendar'
+import { FreePlay } from './FreePlay'
 import { Session } from './Session'
 
 const DAY = 24 * 3600 * 1000
+const FREE_DAYS = [
+  [-1, 'None'],
+  ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(
+    (d, i) => [i, d] as const,
+  ),
+] as const
 
 interface Saved {
   practiced: Set<string>
@@ -30,6 +38,8 @@ export function Today() {
   const [today] = useState(() => localDate(Date.now()))
   const [history, setHistory] = useState<History>({})
   const routine = useMemo(() => todayRoutine(today, length, history), [today, length, history])
+  const freeDay = useSettings((s) => s.freeDay)
+  const [anyway, setAnyway] = useState(false)
   const [run, setRun] = useState<{ started: number; routine: Routine; id: number | undefined } | null>(null)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
@@ -38,6 +48,7 @@ export function Today() {
     void Promise.all([practicedDates(Date.now() - 90 * DAY), weekNumbers()]).then(([practiced, week]) => {
       if (live) setSaved({ practiced, week })
     })
+    void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
     // Yesterday's ear and groove drills: a failing one comes round again.
     const midnight = new Date().setHours(0, 0, 0, 0)
     void attemptsBetween(midnight - DAY, midnight).then((a) => {
@@ -59,8 +70,10 @@ export function Today() {
     attemptContext.session = id
     setRun({ started, routine, id })
   }
-  useKeys(run ? {} : { ' ': () => void start(), ArrowRight: () => void start() })
+  const free = !run && !anyway && weekday(today) === freeDay
+  useKeys(run || free ? {} : { ' ': () => void start(), ArrowRight: () => void start() })
 
+  if (free) return <FreePlay onRoutine={() => setAnyway(true)} />
   if (run)
     return (
       <Session
@@ -118,6 +131,12 @@ export function Today() {
               ['acoustic', 'Acoustic'],
             ]}
             onChange={(v) => set({ guitar: v })}
+          />
+          <Select
+            label="Free-play day"
+            value={freeDay}
+            options={FREE_DAYS}
+            onChange={(v) => set({ freeDay: v })}
           />
           <button
             type="button"

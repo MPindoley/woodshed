@@ -5,6 +5,7 @@ import type { BackingConfig, ScheduledBar } from '../../audio/player'
 import { audio } from '../../audio/pluck'
 import { startRecording, type Recording } from '../../audio/recorder'
 import { saveAttempt } from '../../data/db'
+import { saveTake, starTake } from '../../data/recordings'
 import { Fretboard } from '../../fretboard/Fretboard'
 import {
   CARDS,
@@ -31,9 +32,17 @@ import { lane, positionsFor, type Reference } from './lane'
 import { PianoRoll } from './PianoRoll'
 import { ReadoutView } from './Readout'
 
+/** A card, or free play: no rule, no grade (Create and the free-play day). */
+export type SoloCard = CardId | 'free'
+const FREE = {
+  title: 'Free play',
+  line: 'Play a phrase of your own: anything goes. Each take is saved.',
+}
+const titleOf = (card: SoloCard) => (card === 'free' ? FREE.title : CARDS.find((c) => c.id === card)!.title)
+
 interface Done {
   n: number
-  card: CardId
+  card: SoloCard
   item: string
   band: BackingConfig
   take: Take | null
@@ -42,6 +51,9 @@ interface Done {
   graded: 'pass' | 'miss' | null
   /** One line for Today's time-up card. */
   summary: string
+  /** The saved recording's id, once saved (none without the mic). */
+  saved: Promise<number | undefined> | null
+  starred: boolean
 }
 
 /** What a take reports as it ends; `grade` is there while it still needs one (→ got it, ← missed). */
@@ -77,7 +89,7 @@ export function SoloDrill(props: {
   /** The chart, spelled; empty while the chart text doesn't parse. */
   bars: RealizedChord[][]
   band: Omit<BackingConfig, 'bars' | 'onBar'>
-  card: CardId
+  card: SoloCard
   options: CardOptions
   /** 0 = whole neck, 1–5 = the key's pentatonic boxes. */
   position: number
@@ -152,7 +164,7 @@ export function SoloDrill(props: {
     return latencyMs !== null ? latencyMs / 1000 : (ctx.outputLatency || 0) + ctx.baseLatency
   }
   const describe = (d: Pick<Done, 'band' | 'card'>) =>
-    `${CARDS.find((c) => c.id === d.card)!.title}, ${keyOf.tonic} ${keyOf.mode}, ` +
+    `${titleOf(d.card)}, ${keyOf.tonic} ${keyOf.mode}, ` +
     `${d.band.bars.map((b) => b.map((c) => c.number).join(' ')).join(' ')}, ${d.band.style.name} ${d.band.bpm} bpm`
 
   const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
@@ -204,7 +216,7 @@ export function SoloDrill(props: {
       frames: rec.frames.filter((f) => f.t >= from),
       timed: latencyMs !== null,
     }
-    const result = take && check(card, options, take)
+    const result = take && card !== 'free' ? check(card, options, take) : null
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
     const r = take && readout(take, placeNotes(take))
     const d: Done = {
@@ -216,14 +228,29 @@ export function SoloDrill(props: {
       rec,
       result,
       graded: null,
-      summary: r
-        ? `${result!.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
-          `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
-        : 'The mic heard no notes in this take.',
+      summary: !r
+        ? 'The mic heard no notes in this take.'
+        : result
+          ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
+            `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
+          : `${r.notes} notes over ${bs.length} bars, saved.`,
+      saved: null,
+      starred: false,
     }
+    if (rec && take)
+      d.saved = saveTake({
+        exercise: card === 'free' ? 'create' : `solo-${card}`,
+        summary: d.summary,
+        audio: rec.audio,
+        take: { take, band, latency: rec.latency },
+      }).catch((e: unknown) => {
+        console.warn('Could not save the take', e)
+        return undefined
+      })
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
-    if (result?.pass) grade(d, 'pass', 'mic')
+    if (card === 'free') onTake?.({ summary: d.summary })
+    else if (result?.pass) grade(d, 'pass', 'mic')
     else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
   }
 
@@ -235,7 +262,7 @@ export function SoloDrill(props: {
   useEffect(() => () => stopRef.current(), [])
 
   const latest = takes[0]
-  const waiting = !playing && latest && !latest.graded
+  const waiting = !playing && latest && !latest.graded && latest.card !== 'free'
   // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
     ' ': () => (playing ? stop() : start()),
@@ -291,7 +318,7 @@ export function SoloDrill(props: {
           window={window}
           label={
             now
-              ? `${now.symbol}: notes for ${CARDS.find((c) => c.id === card)!.title}` +
+              ? `${now.symbol}: notes for ${titleOf(card)}` +
                 (coming ? `; next, ${coming.symbol}, shown faded` : '')
               : 'No chart yet'
           }
@@ -324,7 +351,9 @@ export function SoloDrill(props: {
             </p>
           )}
         </div>
-        <p className="text-lg">{CARDS.find((c) => c.id === card)!.line(options)}</p>
+        <p className="text-lg">
+          {card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options)}
+        </p>
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
         {!micOn ? (
           <p className="text-base text-muted">
@@ -341,7 +370,18 @@ export function SoloDrill(props: {
         {liveTake && <ReadoutView r={readout(liveTake, placeNotes(liveTake))} timed={liveTake.timed} />}
       </section>
 
-      {!playing && view && <Review d={view} onGrade={(r) => grade(view, r, 'self')} />}
+      {!playing && view && (
+        <Review
+          d={view}
+          onGrade={(r) => grade(view, r, 'self')}
+          onStar={(starred) => {
+            setTakes((ts) => ts.map((x) => (x.n === view.n ? { ...x, starred } : x)))
+            void view.saved?.then((id) => {
+              if (id !== undefined) void starTake(id, starred)
+            })
+          }}
+        />
+      )}
       {!playing && takes.length > 1 && (
         <div role="group" aria-label="Takes" className="flex flex-wrap gap-2">
           {takes.map((d, i) => (
@@ -362,19 +402,37 @@ export function SoloDrill(props: {
   )
 }
 
-function Review({ d, onGrade }: { d: Done; onGrade: (r: 'pass' | 'miss') => void }) {
+function Review(props: {
+  d: Done
+  onGrade: (r: 'pass' | 'miss') => void
+  onStar: (starred: boolean) => void
+}) {
+  const { d, onGrade } = props
   const placed = d.take ? placeNotes(d.take) : []
-  const title = CARDS.find((c) => c.id === d.card)!.title
+  const title = titleOf(d.card)
   const motif = d.card === 'motif' && d.take ? motifSteps(d.take, placed).motif : []
   const levels = d.card === 'dynamics' && d.take ? barLevels(d.take).slice(0, 8) : []
   const softest = Math.min(...levels.filter(Number.isFinite))
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-      <h2 className="text-xl font-semibold">
-        Take {d.n} · {title}
-      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-xl font-semibold">
+          Take {d.n} · {title}
+        </h2>
+        {d.saved && (
+          <button
+            type="button"
+            aria-pressed={d.starred}
+            className={`${button} ${d.starred ? 'border-accent text-accent' : ''}`}
+            onClick={() => props.onStar(!d.starred)}
+          >
+            <span aria-hidden>{d.starred ? '★' : '☆'} </span>
+            {d.starred ? 'Starred: kept' : 'Star to keep'}
+          </button>
+        )}
+      </div>
       {d.result && <p className="text-lg">{d.result.detail}</p>}
-      {d.graded ? (
+      {d.card === 'free' ? null : d.graded ? (
         <p className="text-lg text-muted">
           Saved: {d.graded === 'pass' ? 'got it' : 'missed'}
           {d.result?.pass ? ' (the mic heard it)' : ''}.

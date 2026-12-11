@@ -9,7 +9,7 @@ import { IntervalsTab } from '../ear/IntervalsTab'
 import { SingTab } from '../ear/SingTab'
 import { ReviewBlock } from '../review/ReviewBlock'
 import type { TakeNote } from '../solo/SoloDrill'
-import { TodaySolo } from '../solo/TodaySolo'
+import { TodayCreate, TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
 import { Tuner } from '../tuner/Tuner'
 import { Page } from '../../ui/Page'
@@ -233,8 +233,9 @@ function BlockView(props: {
     case 'vocab':
       return <Vocab tonic={routine.key} />
     case 'solo':
-    case 'create':
       return <TodaySolo routine={routine} onTake={props.onTake} />
+    case 'create':
+      return <TodayCreate routine={routine} onTake={props.onTake} />
     case 'reflect':
       return <Reflect onFinish={props.onReflect} onChange={props.onReflectChange} />
   }
