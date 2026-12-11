@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { neckLayout, wire } from './geometry'
+import { neckLayout, scrollToShow, wire } from './geometry'
 
 describe('neck geometry', () => {
   it('puts the 12th fret at half the scale length and the 24th at three quarters', () => {
@@ -30,5 +30,25 @@ describe('neck geometry', () => {
   it('puts string 1 (high E) on top', () => {
     const n = neckLayout(22, 6, false)
     expect(n.stringY(1)).toBeLessThan(n.stringY(6))
+  })
+})
+
+describe('scrolling the phone strip to the notes', () => {
+  it('leaves the strip alone when the notes are already in view', () => {
+    expect(scrollToShow(100, 300, 400, 0)).toBeNull()
+    expect(scrollToShow(500, 800, 400, 450)).toBeNull()
+  })
+
+  it('centers notes that are out of view', () => {
+    expect(scrollToShow(900, 1100, 400, 0)).toBe(800)
+    expect(scrollToShow(100, 300, 400, 600)).toBe(0)
+  })
+
+  it('never scrolls before the nut', () => {
+    expect(scrollToShow(20, 120, 400, 500)).toBe(0)
+  })
+
+  it('leaves the strip where it is when the notes span more than a screen', () => {
+    expect(scrollToShow(0, 1300, 400, 250)).toBeNull()
   })
 })

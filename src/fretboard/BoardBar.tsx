@@ -1,4 +1,4 @@
-import { Segmented } from '../ui/Field'
+import { Segmented, Select } from '../ui/Field'
 import { useSettings, type HintLevel, type LabelMode } from '../ui/settings'
 
 const LABELS: [LabelMode, string][] = [
@@ -15,14 +15,26 @@ const HINTS: [HintLevel, string][] = [
   ['hidden', 'Hidden'],
 ]
 
-/** Label mode and hint fade for the neck, shared by every module. */
+/** Label mode and hint fade for the neck, shared by every module. On a phone: two compact selects. */
 export function BoardBar() {
   const { labels, hint, set } = useSettings()
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-      <Segmented label="Labels" value={labels} options={LABELS} onChange={(labels) => set({ labels })} />
-      <Segmented label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
-      <p className="pb-2 text-sm text-muted">Click a note to hear it. Drag across notes to play a path.</p>
-    </div>
+    <>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 phone:hidden">
+        <Segmented label="Labels" value={labels} options={LABELS} onChange={(labels) => set({ labels })} />
+        <Segmented label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
+        <p className="pb-2 text-sm text-muted">Click a note to hear it. Drag across notes to play a path.</p>
+      </div>
+      <div className="hidden items-center gap-3 px-2 phone:flex short:hidden">
+        <Select
+          inline
+          label="Labels"
+          value={labels}
+          options={LABELS}
+          onChange={(labels) => set({ labels })}
+        />
+        <Select inline label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
+      </div>
+    </>
   )
 }

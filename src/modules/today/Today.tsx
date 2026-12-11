@@ -68,13 +68,13 @@ export function Today() {
       </p>
       <section
         aria-label="Today's session"
-        className="flex flex-col gap-5 rounded-xl border border-line bg-panel p-6"
+        className="flex flex-col gap-5 rounded-xl border border-line bg-panel p-6 phone:p-4"
       >
         <div>
           <p className="text-base text-muted">Today&rsquo;s goal</p>
           <p className="text-3xl font-semibold">{routine.goal}</p>
         </div>
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-2 phone:order-last">
           {routine.blocks.map((b) => (
             <li key={b.id} className="flex flex-wrap gap-x-4 text-lg">
               <span className="w-16 text-muted tabular-nums">{b.minutes} min</span>

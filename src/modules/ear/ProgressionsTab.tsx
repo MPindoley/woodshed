@@ -71,7 +71,7 @@ export function ProgressionsTab({
             const a = answer[i]
             const mark = done && a ? (sameChord(a, c) ? ' ✓' : ' ✗') : ''
             return (
-              <li key={i} className="min-w-20 rounded-md border border-line px-3 py-1">
+              <li key={i} className="min-w-20 rounded-md border border-line px-3 py-1 phone:min-w-16">
                 {a ? realize([a], tonic)[0]!.number : '·'}
                 {mark}
               </li>

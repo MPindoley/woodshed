@@ -44,3 +44,12 @@ export function neckLayout(frets: number, strings: number, leftHanded: boolean, 
     },
   }
 }
+
+/**
+ * Where to scroll the phone strip so the span [lo, hi] (px) is in view: centered, never before the nut. Null when
+ * it is already in view, or wider than the view (a whole-neck shape: leave it where the player put it).
+ */
+export function scrollToShow(lo: number, hi: number, view: number, scrollLeft: number): number | null {
+  if (hi - lo > view || (lo >= scrollLeft && hi <= scrollLeft + view)) return null
+  return Math.max(0, (lo + hi) / 2 - view / 2)
+}

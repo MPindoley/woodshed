@@ -17,7 +17,7 @@ export function MicPanel() {
     await startMic(id || undefined)
   }
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line bg-panel px-6 py-4">
+    <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line bg-panel px-6 py-4 phone:border-b-0 phone:px-4">
       <button
         type="button"
         className={button}
@@ -60,6 +60,10 @@ export function MicPanel() {
         <Link to="/rhythm?tab=calibrate" className="text-accent underline">
           {latencyMs === null ? 'Calibrate' : 'Recalibrate'}
         </Link>
+      </p>
+      <p className="w-full text-sm text-muted">
+        Bluetooth headphones add delay: recalibrate with them on. If the input above shows the headset, pick
+        the phone&rsquo;s mic (a headset mic drops the headphones into call quality).
       </p>
       {message && (
         <p role="alert" className="w-full text-base text-ink">

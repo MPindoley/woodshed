@@ -18,9 +18,9 @@ async function downloadPractice() {
 
 /** Neck settings shared by every module. */
 export function SettingsPanel() {
-  const { tuning, capo, frets, leftHanded, wood, set } = useSettings()
+  const { tuning, capo, frets, leftHanded, wood, keepAwake, set } = useSettings()
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line bg-panel px-6 py-4">
+    <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line bg-panel px-6 py-4 phone:border-b-0 phone:px-4">
       <Select label="Tuning" value={tuning} options={TUNING_OPTIONS} onChange={(tuning) => set({ tuning })} />
       <Select label="Capo" value={capo} options={CAPOS} onChange={(capo) => set({ capo })} />
       <Segmented
@@ -39,6 +39,7 @@ export function SettingsPanel() {
         onChange={(wood) => set({ wood })}
       />
       <Toggle label="Left-handed" checked={leftHanded} onChange={(leftHanded) => set({ leftHanded })} />
+      <Toggle label="Keep the screen on" checked={keepAwake} onChange={(keepAwake) => set({ keepAwake })} />
       <button
         type="button"
         className="ml-auto rounded-md border border-line px-4 py-2 text-base hover:border-muted"

@@ -5,10 +5,12 @@ export function Select<T extends string | number>(props: {
   value: T
   options: readonly T[] | readonly (readonly [T, string])[]
   onChange: (v: T) => void
+  /** Label beside the box instead of above it. */
+  inline?: boolean
 }) {
   const pairs = props.options.map((o) => (Array.isArray(o) ? o : [o, String(o)]) as readonly [T, string])
   return (
-    <label className="flex flex-col gap-1 text-sm text-muted">
+    <label className={`flex gap-1 text-sm text-muted ${props.inline ? 'items-center gap-2' : 'flex-col'}`}>
       {props.label}
       <select
         className="rounded-md border border-line bg-bg px-2 py-1.5 text-base text-ink"
@@ -42,9 +44,14 @@ export function Segmented<T extends string | number>(props: {
   onChange: (v: T) => void
 }) {
   return (
-    <div role="group" aria-label={props.label} className="flex flex-col gap-1 text-sm text-muted">
+    <div
+      role="group"
+      aria-label={props.label}
+      className="flex max-w-full flex-col gap-1 text-sm text-muted phone:w-full"
+    >
       {props.label}
-      <div className="flex flex-wrap gap-1">
+      {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. */}
+      <div className="flex flex-wrap gap-1 phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size]">
         {props.options.map((o) => {
           const [value, text] = Array.isArray(o) ? o : [o, String(o)]
           const on = value === props.value
@@ -54,7 +61,7 @@ export function Segmented<T extends string | number>(props: {
               type="button"
               aria-pressed={on}
               onClick={() => props.onChange(value as T)}
-              className={`rounded-md border px-3 py-1.5 text-base ${on ? 'border-accent bg-accent text-bg' : 'border-line text-ink hover:border-muted'}`}
+              className={`shrink-0 rounded-md border px-3 py-1.5 text-base whitespace-nowrap ${on ? 'border-accent bg-accent text-bg' : 'border-line text-ink hover:border-muted'}`}
             >
               {text}
             </button>
@@ -67,7 +74,7 @@ export function Segmented<T extends string | number>(props: {
 
 export function Toggle(props: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-2 text-base text-ink">
+    <label className="flex items-center gap-2 text-base text-ink phone:min-h-11">
       <input
         type="checkbox"
         className="size-5 accent-[var(--color-accent)]"
