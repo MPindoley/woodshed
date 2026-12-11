@@ -2,8 +2,12 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, Routine } from '../../practice/routine'
+import type { Block, Length, Routine } from '../../practice/routine'
+import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
+import { IntervalsTab } from '../ear/IntervalsTab'
+import { SingTab } from '../ear/SingTab'
+import { MetronomeTab } from '../rhythm/MetronomeTab'
 import { MotionTab } from '../rhythm/MotionTab'
 import { FindNote } from '../notes/FindNote'
 import { TodaySolo } from '../solo/TodaySolo'
@@ -22,7 +26,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
  */
 export function Session(props: {
   routine: Routine
-  length: 20 | 40
+  length: Length
   /** Date.now() at Start. */
   started: number
   /** Real seconds per routine minute (60, or a few in tests). */
@@ -164,18 +168,23 @@ function BlockView(props: {
     case 'tune':
       return <Tuner />
     case 'groove':
-      return (
-        <Page title="Constant motion">
-          <MotionTab />
-        </Page>
-      )
-    case 'find-note':
+      return <Page title={block.title}>{routine.groove === 'motion' ? <MotionTab /> : <MetronomeTab />}</Page>
+    case 'review':
       return <FindNote />
     case 'climb':
       return <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
-    case 'degrees':
-      return <DegreesDrill tonic={routine.key} set="major" title="Drone degrees" />
+    case 'ear':
+      return routine.ear === 'degrees' ? (
+        <DegreesDrill tonic={routine.key} set="major" title="Drone degrees" />
+      ) : routine.ear === 'intervals' ? (
+        <IntervalsTab header={null} />
+      ) : (
+        <SingTab keyOf={{ tonic: routine.key, mode: 'major' }} header={null} />
+      )
+    case 'vocab':
+      return <CallTab tonic={routine.key} header={null} />
     case 'solo':
+    case 'create':
       return <TodaySolo routine={routine} onTake={props.onTake} />
     case 'reflect':
       return <Reflect onFinish={props.onReflect} />

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
-import { practicedDates, weekNumbers } from '../../data/db'
+import { attemptsBetween, practicedDates, weekNumbers } from '../../data/db'
 import { formatDay, localDate } from '../../practice/calendar'
-import { todayRoutine, type Routine } from '../../practice/routine'
+import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
 import { Panel, Segmented } from '../../ui/Field'
 import { Controls, Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -27,7 +27,8 @@ export function Today() {
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
   const secondsPerMinute = params.has('fast') ? 3 : 60
   const [today] = useState(() => localDate(Date.now()))
-  const routine = useMemo(() => todayRoutine(today, length), [today, length])
+  const [history, setHistory] = useState<History>({})
+  const routine = useMemo(() => todayRoutine(today, length, history), [today, length, history])
   const [run, setRun] = useState<{ started: number; routine: Routine } | null>(null)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
@@ -35,6 +36,11 @@ export function Today() {
     let live = true
     void Promise.all([practicedDates(Date.now() - 90 * DAY), weekNumbers()]).then(([practiced, week]) => {
       if (live) setSaved({ practiced, week })
+    })
+    // Yesterday's ear and groove drills: a failing one comes round again.
+    const midnight = new Date().setHours(0, 0, 0, 0)
+    void attemptsBetween(midnight - DAY, midnight).then((a) => {
+      if (live) setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') })
     })
     return () => {
       live = false
@@ -90,6 +96,7 @@ export function Today() {
             options={[
               [20, '20 min'],
               [40, '40 min'],
+              [60, '60 min'],
             ]}
             onChange={(v) => set({ sessionMinutes: v })}
           />

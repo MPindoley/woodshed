@@ -20,7 +20,7 @@ export interface Settings {
   /** Measured round trip from the click to the analyser, in ms; null until calibrated on this device. */
   latencyMs: number | null
   /** Today's session length in minutes. */
-  sessionMinutes: 20 | 40
+  sessionMinutes: 20 | 40 | 60
   /** Hold a screen wake lock while the app is open. */
   keepAwake: boolean
 }

@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable } from 'dexie'
 import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
+import type { HintLevel } from '../ui/settings'
 
 /** One graded try at one drill item. */
 export interface Attempt {
@@ -11,12 +12,17 @@ export interface Attempt {
   item: string
   /** Date.now() when graded. */
   time: number
-  result: 'pass' | 'miss'
+  /** `unsure`: a groove rep the mic could not call clean; never a miss (it only moves the tempo ladder). */
+  result: 'pass' | 'miss' | 'unsure'
   /** Passed by the mic, graded by the player, or a typed or clicked answer. */
   source: 'mic' | 'self' | 'answer'
   cents?: number
   ms?: number
   bpm?: number
+  /** The Today session it was made in. */
+  session?: number
+  /** The neck's hint level when it was made (Today's hint fade). */
+  hint?: HintLevel
 }
 
 /** One Today session, saved after every block so a session stopped halfway still counts. */
@@ -26,7 +32,8 @@ export interface PracticeSession {
   date: string
   /** Date.now() at Start. */
   started: number
-  length: 20 | 40
+  length: 20 | 40 | 60
+  guitar?: 'electric' | 'acoustic'
   /** The blocks played so far and how long each ran. */
   blocks: { id: string; seconds: number }[]
   /** 1–5, from the Reflect block. */
@@ -52,6 +59,10 @@ export function recentAttempts(exercise: string, days: number, now = Date.now())
     .between([exercise, now - days * 24 * 3600 * 1000], [exercise, now], true, true)
     .toArray()
 }
+
+/** Attempts saved from `from` up to (not including) `to`, in ms. */
+export const attemptsBetween = (from: number, to: number) =>
+  db.attempts.where('time').between(from, to, true, false).toArray()
 
 /** Insert or update a session; returns its id. */
 export const saveSession = (s: PracticeSession) => db.sessions.put(s)
