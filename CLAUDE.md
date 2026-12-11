@@ -113,7 +113,13 @@ always come with it.
 - High E on top, like tab. Left-handed mode mirrors the neck.
 - Hint fade has four levels: full labels, dots, ghosted dots, hidden.
 - Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
-- Layout (laptop and iPad landscape): module controls on top, the fretboard full width along the bottom.
+- Main practice screen: an Android phone in Chrome, portrait. Laptop and iPad still work. Check every phase at phone
+  size (Playwright `devices['Pixel 7']`, portrait and landscape).
+- Phone layout (below `md`): the page scrolls as a whole. A sticky header (page name, Mic, gear for neck settings), a
+  bottom tab bar (Today, Studio, Harmony, Ear, More; More lists every page), the neck sticky just above the tab bar,
+  and Mic and neck settings as bottom sheets. Short landscape screens (≤ 500 px tall) hide the tab bar and put a Menu
+  button in the header.
+- Laptop and iPad landscape (`md` and up): module controls on top, the fretboard full width along the bottom.
 - Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
@@ -265,3 +271,19 @@ always come with it.
     6. Adds chromatic passing notes (b5, 3).
   - Progression ear levels: 1 = 1 4 5; 2 adds 6-; 3 adds 2- 3-; 4 adds b7, b6, 4-. Four bars, starting on 1.
   - A typed or clicked answer is saved with source `answer` (neither the mic nor a self-grade).
+- **2026-12-11** Phase 4 merged (PR 6) before the guitar test, like the earlier phases.
+- **2026-12-11** Phone first (Phase 4.5), before Phase 5. Matt practices mainly on an Android phone in Chrome, with an
+  acoustic or an amp heard through the phone mic and Bluetooth headphones.
+  - The neck on a phone is a sideways strip drawn about 1:1 (markers about 26 px), 150–220 px tall; swipe to move along
+    it. It scrolls itself to the notes in play (or the drill's window) when they fit on screen, and stays where you
+    left it when they span more (whole-neck views).
+  - Touch: tap a note to hear it, drag across strings to play a path, swipe sideways to scroll. A swipe never plucks.
+  - On a phone, labels and hints are two compact selects in the board. Touch targets are at least 44 px; option rows
+    that don't fit scroll sideways as chip rows.
+  - The screen stays on while the app is open, from the first tap (wake lock, retaken when you come back). A neck
+    setting turns it off.
+  - Install: a web manifest (standalone, starts at `/today`) makes Chrome's ⋮ menu → Install app work without a
+    service worker. Offline support stays in Phase 9.
+  - Bluetooth headphones add delay: recalibrate with them on. If the Mic panel shows the headset as the input, pick
+    the phone's mic (a Bluetooth mic drops the headphones into call mode).
+  - iPhone fixes (the silent switch) wait until there's an iPhone to test on.
