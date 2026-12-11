@@ -36,14 +36,18 @@ const mixOf = (part: Part): Mix => (part === 'bass' || part === 'keys' ? part : 
 
 /**
  * Loop a chart over a style, one bar at a time on the lookahead clock. `get()` is read at every bar, so a new key,
- * chart, style, tempo or mute lands on the next bar. Starts with a one-bar count-in on the rim.
+ * chart, style, tempo or mute lands on the next bar. Starts with a one-bar count-in on the rim, or, given `from`,
+ * straight in at that bar and time (to play a take back).
  */
-export function startBacking(get: () => BackingConfig): RunningBacking {
+export function startBacking(
+  get: () => BackingConfig,
+  from?: { index: number; time: number },
+): RunningBacking {
   const { ctx } = audio()
   const bus = bandBus()
   const bars: ScheduledBar[] = []
-  let next = ctx.currentTime + 0.1
-  let index = -1
+  let next = from?.time ?? ctx.currentTime + 0.1
+  let index = from?.index ?? -1
   let voicing: number[] = []
   const stopClock = startClock((_from, to) => {
     while (next < to) {

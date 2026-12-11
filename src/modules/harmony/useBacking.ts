@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { startBacking, type BackingConfig } from '../../audio/player'
 import { audio } from '../../audio/pluck'
 
-/** Where the band is now: the bar played (-1 = count-in), its chart bar, and which chord of a split bar. */
+/** Where the band is now: the bar played (-1 = count-in), its chart bar, which chord of a split bar, and the beat. */
 export interface Heard {
   index: number
   bar: number
   chord: number
+  beat: number
 }
 
-/** Loop the backing while `playing`; `cfg` changes land on the next bar. Re-renders once per chord heard. */
+/** Loop the backing while `playing`; `cfg` changes land on the next bar. Re-renders once per beat heard. */
 export function useBacking(playing: boolean, cfg: BackingConfig): Heard | null {
   const ref = useRef(cfg)
   const [heard, setHeard] = useState<Heard | null>(null)
@@ -30,11 +31,13 @@ export function useBacking(playing: boolean, cfg: BackingConfig): Heard | null {
       if (b && bars.length) {
         const bar = b.index < 0 ? -1 : b.index % bars.length
         const split = bar < 0 ? 1 : bars[bar]!.length
-        const chord = Math.min(split - 1, Math.floor(((now - b.time) / b.length) * split))
-        const id = `${b.index}:${chord}`
+        const at = (now - b.time) / b.length
+        const chord = Math.min(split - 1, Math.floor(at * split))
+        const beat = Math.min(ref.current.style.beats - 1, Math.floor(at * ref.current.style.beats))
+        const id = `${b.index}:${chord}:${beat}`
         if (id !== shown) {
           shown = id
-          setHeard({ index: b.index, bar, chord })
+          setHeard({ index: b.index, bar, chord, beat })
         }
       }
       raf = requestAnimationFrame(tick)
