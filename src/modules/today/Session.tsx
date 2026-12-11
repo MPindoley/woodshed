@@ -3,10 +3,10 @@ import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
 import type { Block, Routine } from '../../practice/routine'
+import { DegreesDrill } from '../ear/DegreesTab'
 import { MotionTab } from '../rhythm/MotionTab'
 import { FindNote } from '../notes/FindNote'
 import { ClimbDrill } from '../triads/ClimbDrill'
-import { FindDrill } from '../triads/FindDrill'
 import { Tuner } from '../tuner/Tuner'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
@@ -168,8 +168,8 @@ function BlockView(props: {
       return <FindNote />
     case 'climb':
       return <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
-    case 'find-triads':
-      return <FindDrill header={null} />
+    case 'degrees':
+      return <DegreesDrill tonic={routine.key} set="major" title="Drone degrees" />
     case 'reflect':
       return <Reflect onFinish={props.onReflect} />
   }

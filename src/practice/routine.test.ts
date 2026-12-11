@@ -10,7 +10,7 @@ describe('todayRoutine', () => {
       ['groove', 5],
       ['find-note', 4],
       ['climb', 4],
-      ['find-triads', 4],
+      ['degrees', 4],
       ['reflect', 2],
     ])
     const sum = (length: 20 | 40) =>

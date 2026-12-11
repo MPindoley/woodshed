@@ -2,7 +2,7 @@ import { MAJOR_KEYS } from '../theory/scales'
 import { STRING_SETS, type StringSet } from '../theory/triads'
 import { dayNumber } from './calendar'
 
-export type BlockId = 'tune' | 'groove' | 'find-note' | 'climb' | 'find-triads' | 'reflect'
+export type BlockId = 'tune' | 'groove' | 'find-note' | 'climb' | 'degrees' | 'reflect'
 
 export interface Block {
   id: BlockId
@@ -45,10 +45,10 @@ export function todayRoutine(date: string, length: 20 | 40): Routine {
     { id: 'find-note', title: 'Find the note', minutes: 4, goal: 'Find each note on its string, under 2 s.' },
     { id: 'climb', title: 'Climb the key', minutes: 4, goal },
     {
-      id: 'find-triads',
-      title: 'Find triads',
+      id: 'degrees',
+      title: 'Drone degrees',
       minutes: 4,
-      goal: 'Find each triad by name, inversion and strings.',
+      goal: `Name, sing and play each degree of ${key} over the drone.`,
     },
     { id: 'reflect', title: 'Reflect', minutes: 2, goal: 'One line on how it went, and a rating.' },
   ]
