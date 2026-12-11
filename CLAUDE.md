@@ -322,3 +322,63 @@ always come with it.
     screen scrolls into view from its lowest fret.
   - Today's Solo block uses the Gym's position, labels and card options; its tempo starts at the style's and can be
     changed in the block.
+- **2026-12-11** Phase 5 merged (PR 8) at Matt's ask, before the guitar test.
+- **2026-12-11** Phase 6 splits in two. Phase 6 is the session engine; Phase 6.5 brings curriculum stages and
+  capstones, a short re-entry check (about 12 minutes, run like a session, that suggests a stage Matt can change), the
+  journal page with recordings, weekly review and progress views.
+- **2026-12-11** Phase 6 plan (session engine).
+  - Pedal: designed for 2 buttons (→ and ←, or Page Down and Page Up). → is the main action (start, next, got it); ←
+    is the other one (show the answer, missed, hold). Space and the number keys still work on a keyboard.
+    - Triads, Find the note and review cards: → got it; ← shows the answer, a second ← is missed.
+    - Ear drills: at the name step → plays the prompt again and ← is "not sure" (shows the name); at the sing and play
+      steps → got it, ← missed; when done → next.
+    - Solo and Create: → starts a take, → stops it, then → got it or ← missed.
+    - Constant motion and the gap click: → starts and stops. Reflect: ← and → set the 1–5 rating.
+  - Hands-free: when a block's time is up its take stops; a take that still needs a grade is graded on the time-up
+    card (→ or ←). The next block starts by itself after a 5-second countdown (→ now, ← holds it). Reflect ends the
+    session by itself when its time is up. Drills with a band or a click start on their own.
+  - Lengths 20, 40 or 60 minutes:
+
+    | Block         | 20  | 40  | 60  |
+    | ------------- | --- | --- | --- |
+    | Tune          | 1   | 1   | 1   |
+    | Groove        | 4   | 4   | 7   |
+    | Review        | 3   | 3   | 5   |
+    | Fretboard map | –   | 4   | 6   |
+    | Ear and voice | 4   | 7   | 10  |
+    | Vocabulary    | –   | 6   | 9   |
+    | Application   | 6   | 10  | 15  |
+    | Create        | –   | 3   | 5   |
+    | Reflect       | 2   | 2   | 2   |
+
+    SPEC's 20-minute days keep groove, ear and application; a 3-minute Review keeps spaced repetition daily.
+
+  - Blocks: Groove alternates Constant motion and the gap click by day. Fretboard map is Climb the key (the week's key,
+    the day's string set). Ear and voice rotates Drone degrees, Intervals and Sing to fret, repeating yesterday's
+    drill when it was under 80%. Vocabulary is Call and response until Phase 7's licks. Application is the Solo block.
+    Create records one original phrase over a one-chord vamp in the week's key, ungraded.
+  - Tempo ladder (constant motion, gap click, call and response, solo): the first time starts at 60% of the target;
+    +4 bpm after 3 clean reps, −8 bpm after 2 unclean reps in a row. A session starts at the last tempo, 8 bpm under it
+    when the last session was under 80%. Targets: constant motion 100, gap click 90, call and response 100, solo the
+    style's tempo.
+  - A groove rep is 8 bars, clean when 80% of the hits land within ±30 ms (after calibration). A clean rep is saved as
+    a mic pass; any other rep is saved as `unsure`, never as a miss, and only moves the ladder. Without calibration
+    reps are `unsure` and the tempo stays put.
+  - Hint fade (Climb the key and the solo lane, in Today): full → dots → ghosted → hidden once the last 20 attempts at
+    a level are 90% right; back one level when the last 10 fall under 70%. Attempts record their hint level.
+  - Spaced repetition with `ts-fsrs` (named in SPEC). Decks: fret notes (frets 0–12), chord formulas (Chord Lab's
+    qualities), degrees by ear (12 chromatic degrees over the week's drone), progressions (hear it, ← shows the
+    numbers, → got it). Ratings are Good or Again. 8 new cards a day, introduced in order: natural notes on strings 6
+    and 5 first; triads, then 7ths, then extensions; degrees 1 5 3 4 6 2 7 then the chromatic ones; progressions by
+    ear level.
+  - Recordings: every Solo and Create take is saved in IndexedDB with its band and analysis, as mono 16-bit audio at
+    24 kHz. A star keeps a take; unstarred takes go after 14 days, except the first and latest of each drill. Browsing
+    them comes with the 6.5 journal.
+  - Today: a guitar choice (electric or acoustic) at Start is saved on the session (the technique swap is Phase 7).
+    One free-play day a week (Saturday by default, changeable): the band and the recorder, no scoring, with "Run the
+    routine anyway". Burst mode waits for Phase 7's licks.
+- **2026-12-11** Phase 6 build notes.
+  - The day's goal is the Solo block's goal. Start works with → as well as Space.
+  - A review card missed in the block comes round again at the end of the queue.
+  - The free-play day uses the Gym's band (the Harmony Lab settings); a saved take counts the day as practiced.
+  - Phase 4's Call and response and Sing to fret saved a wrong mic answer as a miss; they now save it as `unsure`.

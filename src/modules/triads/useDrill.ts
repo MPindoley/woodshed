@@ -5,12 +5,13 @@ import { useKeys } from '../../ui/useKeys'
 let persistAsked = false
 
 /**
- * A drill item: Space shows the answer, then Space again (or →) counts it as right and moves on; ← is "missed".
+ * A drill item: Space shows the answer, then Space again (or →) counts it as right and moves on. On a 2-button
+ * pedal, → is "got it" and ← first shows the answer, then a second ← is "missed".
  * The mic can pass an item (`pass` shows the answer), never fail it. One attempt is saved per item when it moves
  * on, so ← after a mic pass is the player overriding it.
  */
 export function useDrill(
-  next: () => void,
+  next: (ok: boolean) => void,
   onReveal: () => void,
   { exercise, item }: { exercise: string; item: string },
 ) {
@@ -43,7 +44,7 @@ export function useDrill(
     setRevealed(false)
     setMicPass(null)
     setTurn((t) => t + 1)
-    next()
+    next(ok)
   }
   const reveal = () => {
     if (revealed) return mark(true)
@@ -55,7 +56,7 @@ export function useDrill(
     setMicPass(heard)
     setRevealed(true)
   }
-  useKeys({ ' ': reveal, ArrowRight: () => mark(true), ArrowLeft: () => mark(false) })
+  useKeys({ ' ': reveal, ArrowRight: () => mark(true), ArrowLeft: () => (revealed ? mark(false) : reveal()) })
   return { revealed, micPass, turn, score, week, reveal, mark, pass }
 }
 

@@ -47,7 +47,8 @@ export interface LaneInput {
   /** The next chord, when it differs and the change is a beat away; null otherwise. */
   coming: RealizedChord | null
   window: [number, number] | undefined
-  card: CardId
+  /** 'free': the key's pentatonic, for free play. */
+  card: CardId | 'free'
   options: CardOptions
   reference: Reference
   /** Guide-tone line targets for the current and the coming chord (Guide tones card). */
@@ -81,6 +82,14 @@ export function lane(i: LaneInput): Lane {
   const preview = i.coming ? place(guides(i.coming)) : []
 
   switch (i.card) {
+    case 'free':
+      return {
+        notes: place(
+          keyNotes(i.key.mode === 'major' ? ['1', '2', '3', '5', '6'] : ['1', 'b3', '4', '5', 'b7']),
+        ),
+        ghosts: [],
+        rings: [],
+      }
     case 'three':
       return { notes: place(keyNotes(i.options.degrees)), ghosts: [], rings: [] }
     case 'rhythm':

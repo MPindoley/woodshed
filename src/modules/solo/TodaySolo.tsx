@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { STYLES } from '../../audio/styles'
 import type { Routine } from '../../practice/routine'
 import { parseBars } from '../../theory/numbers'
@@ -6,20 +6,23 @@ import { PROGRESSIONS } from '../../theory/progressions'
 import { Controls } from '../../ui/Page'
 import { realizeBars } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
-import { SoloDrill } from './SoloDrill'
+import { SoloDrill, type TakeNote } from './SoloDrill'
 import { useSolo } from './store'
+import { useLadder } from '../today/useAdaptive'
 
 const CHARTS = { blues: '12-bar blues', pop: 'Pop: 1 5 6- 4' } as const
 const MUTE = { drums: false, bass: false, keys: false }
 
 /** Today's Solo block: the day's card over its chart in the week's key, with the Gym's position and labels. */
-export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (summary: string) => void }) {
+export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: TakeNote) => void }) {
   const s = useSolo()
   const p = PROGRESSIONS.find((x) => x.name === CHARTS[routine.solo.chart])!
   const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
   const bars = useMemo(() => realizeBars(parseBars(p.text), key), [p.text, key])
   const style = STYLES[p.style]
-  const [bpm, setBpm] = useState(style.bpm)
+  const [bpm, setBpm] = useLadder(`solo-${routine.solo.card}`, style.bpm)
+  // Wait for the ladder's tempo: the band starts on mount.
+  if (bpm === null) return null
   return (
     <SoloDrill
       title="Solo"
@@ -31,11 +34,35 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (summ
       position={s.position}
       reference={s.reference}
       onTake={onTake}
+      auto
       controls={
         <Controls>
           <BpmControl bpm={bpm} onChange={setBpm} />
         </Controls>
       }
+    />
+  )
+}
+
+const VAMP = parseBars('1')
+
+/** Today's Create block: free play over a one-chord vamp in the week's key; each take is saved, nothing graded. */
+export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t: TakeNote) => void }) {
+  const s = useSolo()
+  const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
+  const bars = useMemo(() => realizeBars(VAMP, key), [key])
+  return (
+    <SoloDrill
+      title="Create"
+      keyOf={key}
+      bars={bars}
+      band={{ style: STYLES.pop, bpm: STYLES.pop.bpm, mute: MUTE }}
+      card="free"
+      options={s.options}
+      position={s.position}
+      reference="key"
+      onTake={onTake}
+      auto
     />
   )
 }
