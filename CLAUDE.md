@@ -377,3 +377,8 @@ always come with it.
   - Today: a guitar choice (electric or acoustic) at Start is saved on the session (the technique swap is Phase 7).
     One free-play day a week (Saturday by default, changeable): the band and the recorder, no scoring, with "Run the
     routine anyway". Burst mode waits for Phase 7's licks.
+- **2026-12-11** Phase 6 build notes.
+  - The day's goal is the Solo block's goal. Start works with → as well as Space.
+  - A review card missed in the block comes round again at the end of the queue.
+  - The free-play day uses the Gym's band (the Harmony Lab settings); a saved take counts the day as practiced.
+  - Phase 4's Call and response and Sing to fret saved a wrong mic answer as a miss; they now save it as `unsure`.
