@@ -34,7 +34,6 @@ export function BoardBar() {
           onChange={(labels) => set({ labels })}
         />
         <Select inline label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
-        <p className="ml-auto text-xs leading-tight text-muted">Tap to hear, swipe to move</p>
       </div>
     </>
   )
