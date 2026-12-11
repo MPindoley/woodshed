@@ -1,7 +1,14 @@
 @import 'tailwindcss';
 
 /* Phone layout: narrow (portrait) or short (landscape) screens. `short` hides the tab bar for a header Menu. */
-@custom-variant phone (@media (max-width: 47.99rem), (max-height: 31.25rem));
+@custom-variant phone {
+  @media (max-width: 47.99rem) {
+    @slot;
+  }
+  @media (max-height: 31.25rem) {
+    @slot;
+  }
+}
 @custom-variant short (@media (max-height: 31.25rem));
 
 /* Dark "studio at night" is the default; the light theme follows the system setting. */

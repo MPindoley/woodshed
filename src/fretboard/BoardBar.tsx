@@ -25,7 +25,7 @@ export function BoardBar() {
         <Segmented label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
         <p className="pb-2 text-sm text-muted">Click a note to hear it. Drag across notes to play a path.</p>
       </div>
-      <div className="hidden items-center gap-3 px-2 phone:flex">
+      <div className="hidden items-center gap-3 px-2 phone:flex short:hidden">
         <Select
           inline
           label="Labels"
@@ -34,7 +34,7 @@ export function BoardBar() {
           onChange={(labels) => set({ labels })}
         />
         <Select inline label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
-        <p className="ml-auto text-sm text-muted">Tap to hear · swipe to move</p>
+        <p className="ml-auto text-xs leading-tight text-muted">Tap to hear, swipe to move</p>
       </div>
     </>
   )
