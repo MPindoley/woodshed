@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { DEGREE_SETS, type DegreeSetId } from '../../theory/ear'
 import { EAR_LEVELS } from '../../theory/ear-progressions'
 import { Segmented, Select } from '../../ui/Field'
 import { Controls } from '../../ui/Page'
+import { useTab } from '../../ui/useTab'
 import { KEY_OPTIONS, asKey, numberedFrom } from '../harmony/store'
 import { CallTab } from './CallTab'
 import { DegreesDrill } from './DegreesTab'
@@ -11,18 +12,17 @@ import { ProgressionsTab } from './ProgressionsTab'
 import { SingTab } from './SingTab'
 import { useEar } from './store'
 
-type Tab = 'degrees' | 'intervals' | 'sing' | 'call' | 'progressions'
-const TABS: [Tab, string][] = [
+const TABS = [
   ['degrees', 'Degrees'],
   ['intervals', 'Intervals'],
   ['sing', 'Sing to fret'],
   ['call', 'Call and response'],
   ['progressions', 'Progressions'],
-]
+] as const
 
 /** Ear and audiation: hear it, sing it, play it. */
 export function Ear() {
-  const [tab, setTab] = useState<Tab>('degrees')
+  const [tab, setTab] = useTab(TABS)
   const e = useEar()
   const key = asKey(e.key)
   const keySelect = (

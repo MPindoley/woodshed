@@ -5,33 +5,29 @@ import { DegreeChip } from '../../ui/DegreeChip'
 import { Segmented, Select } from '../../ui/Field'
 import { QUALITY_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
+import { useTab } from '../../ui/useTab'
 import { COLOR_NOTES } from './colorNotes'
 import { EmbellishTab } from './EmbellishTab'
 import { VoiceLeadingTab } from './VoiceLeadingTab'
 import { VoicingsTab } from './VoicingsTab'
 
-type Tab = 'voicings' | 'leading' | 'embellish'
+const TABS = [
+  ['voicings', 'Voicings'],
+  ['leading', 'Voice leading'],
+  ['embellish', 'Embellish'],
+] as const
 
 export function ChordLab() {
   const [root, setRoot] = useState<Root>('C')
   const [quality, setQuality] = useState<QualityId>('maj7')
-  const [tab, setTab] = useState<Tab>('voicings')
+  const [tab, setTab] = useTab(TABS)
   const [picked, setPicked] = useState('')
   const c = chord(root, quality)
 
   const header = (
     <>
       <Controls>
-        <Segmented
-          label="View"
-          value={tab}
-          options={[
-            ['voicings', 'Voicings'],
-            ['leading', 'Voice leading'],
-            ['embellish', 'Embellish'],
-          ]}
-          onChange={setTab}
-        />
+        <Segmented label="View" value={tab} options={TABS} onChange={setTab} />
         {tab !== 'leading' && (
           <>
             <Select label="Root" value={root} options={ROOTS} onChange={setRoot} />
