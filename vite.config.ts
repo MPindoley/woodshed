@@ -4,5 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Parallel dev servers (one per worktree) each need their own dependency cache.
+  cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
   test: { include: ['src/**/*.test.ts'] },
 })
