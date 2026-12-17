@@ -23,7 +23,8 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
   const [id, setId] = useState<ScaleId>(PARENT[quality])
   const [reach, setReach] = useState(2)
   const [voicing, setVoicing] = useState(picked)
-  const [pair, setPair] = useState<Pair>()
+  // The picked double stop, by name: the pairs are rebuilt every render, so arrays never compare equal.
+  const [stop, setStop] = useState<string>()
   const all = useMemo(() => voicings(root, quality, neck).slice(0, 40), [root, quality, neck])
   const v = all.find((x) => chart(x, neck.capo) === voicing) ?? all[0]
   const notes = scale(root, id)
@@ -31,6 +32,7 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
   const stops = v ? doubleStops(v.notes, notes, reach, neck) : []
   const thirds = stops.filter(([a, b]) => a.string - b.string === 1)
   const sixths = stops.filter(([a, b]) => a.string - b.string === 2)
+  const pair = stops.find((p) => pairName(p) === stop)
   const symbol = chord(root, quality).symbol
 
   const list = (title: string, pairs: Pair[]) => (
@@ -43,7 +45,7 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
               type="button"
               aria-pressed={pair === p}
               onClick={() => {
-                setPair(p)
+                setStop(pairName(p))
                 playNotes(
                   p.map((n) => n.midi),
                   0,
@@ -83,7 +85,7 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
           options={all.map((v) => chart(v, neck.capo))}
           onChange={(c) => {
             setVoicing(c)
-            setPair(undefined)
+            setStop(undefined)
           }}
         />
         <Select label="Scale" value={id} options={SCALE_OPTIONS} onChange={setId} />
