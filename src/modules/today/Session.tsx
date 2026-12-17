@@ -15,6 +15,7 @@ import { Tuner } from '../tuner/Tuner'
 import { Page } from '../../ui/Page'
 import { HintContext, type HintLevel } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { Confirm } from './Confirm'
 import { GrooveBlock } from './GrooveBlock'
 import { Reflect, type Reflection } from './Reflect'
 import { useHint, useLadder } from './useAdaptive'
@@ -29,7 +30,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
  * block runs its drill owns Space and the arrows. When time is up the drill gives way to a card that grades a
  * take still waiting for one (→ / ←), then counts down to the next block (→ or Space starts it now, ← holds).
  * The last block (Reflect) ends the session when its time is up. Pause hides the drill, which silences it and
- * stops a take in progress (kept to grade); → resumes.
+ * stops a take in progress (kept to grade); → resumes. Ending the session asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -57,6 +58,7 @@ export function Session(props: {
    * off the next block's card.
    */
   const [last, setLast] = useState<{ block: number; take: TakeNote } | null>(null)
+  const [ending, setEnding] = useState(false)
   /** Seconds left on the time-up card's countdown; null while held or grading. */
   const [count, setCount] = useState<number | null>(null)
   const reflection = useRef<Reflection>({ note: '' })
@@ -181,11 +183,19 @@ export function Session(props: {
               Next block
             </button>
           )}
-          <button type="button" className={button} onClick={() => void end()}>
+          <button type="button" className={button} onClick={() => setEnding(true)}>
             End session
           </button>
         </div>
       </div>
+      {ending && (
+        <Confirm
+          text="End the session now? Blocks so far are saved."
+          leave="End session"
+          onKeep={() => setEnding(false)}
+          onLeave={() => void end()}
+        />
+      )}
       <div className="min-h-0 flex-1">
         {up && next ? (
           <UpNext
