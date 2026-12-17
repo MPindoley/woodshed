@@ -1,4 +1,5 @@
 import { Activity, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useBlocker } from 'react-router'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
@@ -18,6 +19,7 @@ import { useKeys } from '../../ui/useKeys'
 import { Confirm } from './Confirm'
 import { GrooveBlock } from './GrooveBlock'
 import { Reflect, type Reflection } from './Reflect'
+import { useRunning } from './running'
 import { useHint, useLadder } from './useAdaptive'
 
 const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
@@ -30,7 +32,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
  * block runs its drill owns Space and the arrows. When time is up the drill gives way to a card that grades a
  * take still waiting for one (→ / ←), then counts down to the next block (→ or Space starts it now, ← holds).
  * The last block (Reflect) ends the session when its time is up. Pause hides the drill, which silences it and
- * stops a take in progress (kept to grade); → resumes. Ending the session asks first.
+ * stops a take in progress (kept to grade); → resumes. Ending or leaving the session asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -141,6 +143,21 @@ export function Session(props: {
     return () => clearTimeout(t)
   }, [count, grading])
 
+  // While a session runs the shell hides its page links; any other way out (back, a typed URL, closing the
+  // tab) asks first.
+  useEffect(() => {
+    useRunning.setState({ running: true })
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => {
+      useRunning.setState({ running: false })
+      window.removeEventListener('beforeunload', ask)
+    }
+  }, [])
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
+  )
+
   useKeys(
     !up
       ? paused
@@ -194,6 +211,18 @@ export function Session(props: {
           leave="End session"
           onKeep={() => setEnding(false)}
           onLeave={() => void end()}
+        />
+      )}
+      {blocker.state === 'blocked' && (
+        <Confirm
+          text="Leave the session? Blocks so far are saved."
+          leave="End session and leave"
+          onKeep={() => blocker.reset()}
+          onLeave={() => {
+            // Save first (it starts at once), then leave: leaving unmounts the session.
+            void end()
+            blocker.proceed()
+          }}
         />
       )}
       <div className="min-h-0 flex-1">

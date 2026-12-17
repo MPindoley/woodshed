@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import {
+  NavLink,
+  Navigate,
+  Route,
+  RouterProvider,
+  Routes,
+  createBrowserRouter,
+  useLocation,
+} from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
@@ -9,6 +17,7 @@ import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
+import { useRunning } from './modules/today/running'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
 import { useMic } from './audio/mic'
@@ -35,18 +44,19 @@ const TABS = ['/today', '/solo', '/harmony', '/ear']
 
 type PanelId = 'none' | 'neck' | 'mic' | 'pages'
 
+// A data router, so a running session can block navigation (useBlocker); the shell keeps its own <Routes>.
+const router = createBrowserRouter([{ path: '*', element: <Shell /> }])
+
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Shell />
-    </BrowserRouter>
-  )
+  return <RouterProvider router={router} />
 }
 
 function Shell() {
   useWakeLock()
   const [panel, setPanel] = useState<PanelId>('none')
   const micOn = useMic((m) => m.status === 'on')
+  // A running session is the whole app: no page links (leaving it asks first).
+  const running = useRunning((s) => s.running)
   const { pathname } = useLocation()
   const here = MODULES.find((m) => m.path === pathname)
   const toggle = (p: PanelId) => setPanel(panel === p ? 'none' : p)
@@ -54,19 +64,21 @@ function Shell() {
   const headerButton = 'rounded-md border border-line px-3 py-1.5 text-base text-ink hover:border-muted'
   const tab = 'flex min-h-14 flex-1 items-center justify-center px-1 text-sm'
   return (
-    <div className="flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)]">
+    <div
+      className={`flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)] ${running ? '[--nav-h:0px]' : ''}`}
+    >
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-6 py-3 phone:sticky phone:top-0 phone:z-20 phone:h-12 phone:flex-nowrap phone:gap-2 phone:bg-bg phone:px-3 phone:py-0">
         <button
           type="button"
           aria-expanded={panel === 'pages'}
           onClick={() => toggle('pages')}
-          className={`hidden short:block ${headerButton}`}
+          className={`hidden ${running ? '' : 'short:block'} ${headerButton}`}
         >
           Menu
         </button>
         <span className="text-xl font-semibold text-accent phone:hidden">Woodshed</span>
         <span className="hidden truncate text-lg font-semibold phone:block">{here?.name ?? 'Woodshed'}</span>
-        <nav className="flex flex-wrap gap-1 phone:hidden" aria-label="Modules">
+        <nav className={`${running ? 'hidden' : 'flex'} flex-wrap gap-1 phone:hidden`} aria-label="Modules">
           {MODULES.map((m) => (
             <NavLink
               key={m.path}
@@ -112,7 +124,7 @@ function Shell() {
           <MicPanel />
         </Sheet>
       )}
-      {panel === 'pages' && (
+      {panel === 'pages' && !running && (
         <Sheet label="Pages" onClose={close}>
           <nav aria-label="All pages" className="grid grid-cols-2 gap-2 p-4">
             {MODULES.map((m) => (
@@ -140,7 +152,7 @@ function Shell() {
       </main>
       <nav
         aria-label="Main pages"
-        className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] phone:flex short:hidden"
+        className={`fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] short:hidden ${running ? '' : 'phone:flex'}`}
       >
         {TABS.map((path) => {
           const m = MODULES.find((x) => x.path === path)!
