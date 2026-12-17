@@ -51,8 +51,8 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
         <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
       </Controls>
       {error && (
-        <p role="alert" className="text-int-root">
-          {error}
+        <p role="alert" className="text-ink">
+          ✗ {error}
         </p>
       )}
     </>

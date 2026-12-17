@@ -100,8 +100,8 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
         <Select label="Strings" value={set} options={SETS} onChange={setSet} />
       </Controls>
       {result.error ? (
-        <p role="alert" className="text-int-root">
-          {result.error}
+        <p role="alert" className="text-ink">
+          ✗ {result.error}
         </p>
       ) : (
         <>
