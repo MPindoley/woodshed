@@ -112,19 +112,34 @@ always come with it.
 
 ## Display defaults
 
-- Dark "studio at night" theme (charcoal, warm wood, cream text, one amber accent) and a light theme.
+- The look is "Engraved" (chosen 2026-12-17): engraving ink on paper (light theme, "Paper") and white engraving on a
+  black plate (dark theme, "Plate"); a theme setting picks System, Paper or Plate. The interface is ink only: black,
+  two greys, hairline rules, 2 px corners. The only hue anywhere is an interval color. Heavy ink marks where you are,
+  fine diagonal hatching marks what is done, boxed rehearsal letters mark sequence. The session is drawn as one
+  engraved staff (a measure per block, as wide as its minutes). Design record: `PRODUCT.md`, `DESIGN.md` and the
+  surface brief in `.impeccable/surfaces/`.
+- Build pages from the `src/ui` components (Button, IconButton, Chip, Kbd, Segmented, Select, TextInput, Toggle,
+  Panel, Page, Sheet, Staff, Mark, Stepper, Verdict, Readout, Meter, MicOff, Icon) and the tokens in
+  `src/index.css`; no inline copies of a button's look. One primary (black) action per screen, the → action when
+  there is one. Keycaps (`kbd`) show the key or pedal for an action instead of "(Space or →)" text.
+- Type: Atkinson Hyperlegible Next (self-hosted, OFL) for everything, plus a Noto Sans Symbols 2 subset for ♭ ♮ ♯.
+  Display text uses real accidentals via `music()` (`src/ui/music.ts`); the engine keeps ASCII. Icons are our own
+  SVG set (`src/ui/icons.tsx`), never text glyphs.
 - High E on top, like tab. Left-handed mode mirrors the neck.
 - Hint fade has four levels: full labels, dots, ghosted dots, hidden.
 - Tab plus degrees by default; standard notation as a toggle. Tabular numerals for numbers and degrees.
 - Main practice screen: an Android phone in Chrome, portrait. Laptop and iPad still work. Check every phase at phone
   size (Playwright `devices['Pixel 7']`, portrait and landscape).
-- Phone layout (below `md`): the page scrolls as a whole. A sticky header (page name, Mic, gear for neck settings), a
-  bottom tab bar (Today, Solo, Harmony, Ear, More; More lists every page), the neck sticky just above the tab bar,
-  and Mic and neck settings as bottom sheets. Short landscape screens (≤ 500 px tall) hide the tab bar and put a Menu
-  button in the header.
-- Laptop and iPad landscape (`md` and up): module controls on top, the fretboard full width along the bottom.
+- Phone layout (below `md`): the page scrolls as a whole. A sticky black cover band (page name, Mic with a live
+  level, the Neck settings button), a bottom tab bar (Today, Solo, Harmony, Ear, More; More lists every page), the
+  neck sticky just above the tab bar, and Mic and Neck settings as bottom sheets. Short landscape screens (≤ 500 px
+  tall) hide the tab bar and put a Menu button in the band. During a Today session the session owns the screen.
+- Laptop and iPad landscape (`md` and up): the cover band across the top, a page rail on the left (Practice,
+  Fretboard, Tools), the task first and its settings below it, the fretboard full width along the bottom. Sheets open
+  as popovers under the band.
+- Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
 - Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
-- Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, wood) live in one Zustand
+- Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
   behind the capo bar.
@@ -389,3 +404,11 @@ always come with it.
   - String sets are named low string first (3-2-1, 4-3-2, 5-4-3, 6-5-4; SPEC's 1-2-3 … 4-5-6), like every fret list.
   - A page's tab or mode is in the URL (`?tab=`), with the page's last tab as the fallback (`src/ui/useTab.ts`).
   - Errors are ink text with a leading ✗, never an interval color.
+- **2026-12-17** Phase 6 merged (PR 9) at Matt's ask, before the guitar test.
+- **2026-12-17** UI overhaul first. Phase 6.5 is a complete overhaul of the look (Matt asked for "professional and
+  enhanced", an entirely new look). The curriculum, re-entry check, journal, weekly review and progress views move to
+  Phase 6.6. Capstones there pass by a mic pass or Matt's own grade after listening back.
+  - Three directions were sketched (Engraved, Pedalboard, Material 3); Matt picked Engraved (see Display defaults).
+  - Chord function on timelines is shown by the T/S/D letter and rule weight, not hue (Engraved keeps hue for
+    intervals). The old neck default (rosewood) becomes the engraved board; rosewood and maple stay as choices.
+  - Session bugs fixed with it: leaving Today asks first, Pause silences the band and click, End asks first.
