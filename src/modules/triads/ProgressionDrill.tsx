@@ -16,7 +16,7 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
   const neck = useNeck()
   const [key, setKey] = useState<string>('G')
   const [text, setText] = useState('1 5 6- 4')
-  const [set, setSet] = useState<StringSet>('2-3-4')
+  const [set, setSet] = useState<StringSet>('4-3-2')
   const { steps, error } = useMemo((): { steps: Step[]; error?: string } => {
     try {
       const chords = realize(parseNashville(text), key)

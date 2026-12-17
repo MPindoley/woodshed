@@ -46,6 +46,9 @@ src/practice/  pure TS: the daily routine and the consistency calendar (tested l
 
 - **Strings:** string 1 = high E, string 6 = low E. Tunings are listed low to high. Frets are absolute in the
   engine; the UI shows them relative to the capo. 22 frets by default, 24 as an option.
+- **Fret lists** always run from the low string to the high one. A whole chord is a chart (`x32010`); frets on some
+  of the strings name them: `strings 4-3-2: 10 9 8` (`stringFrets` in `theory/voicings.ts`). String sets are named
+  the same way (4-3-2).
 - **Spelling:** a note is always spelled by transposing a root by an interval, never looked up from a pitch class
   when a key or chord is known. F major has Bb, D major has F#. Double accidentals are kept (Cdim7 = C Eb Gb Bbb,
   E7#9 = E G# B D F##). With no key context, name notes with sharps (flats as a toggle).
@@ -70,7 +73,7 @@ src/practice/  pure TS: the daily routine and the consistency calendar (tested l
   Wider stretches only when asked.
 - **Voicing types:** drop 2 and drop 3 (4-note voicings), shell (root + 3rd + 7th or 6th), open (uses open
   strings, frets 0 to 4), triad + extension (triad plus one color tone).
-- **Triads:** close position on 3 adjacent strings: sets 1-2-3, 2-3-4, 3-4-5, 4-5-6. The inversion is named by the
+- **Triads:** close position on 3 adjacent strings: sets 3-2-1, 4-3-2, 5-4-3, 6-5-4. The inversion is named by the
   lowest note. Triads are exempt from the 4-fret voicing limit: root-position diminished triads on sets without
   the B string span 5 frets (C dim 15-13-11), and the SPEC triad target needs every one of them.
 - **Voice leading:** pick the voicing with the least total semitone motion; ties go to the smallest largest single
@@ -382,3 +385,7 @@ always come with it.
   - A review card missed in the block comes round again at the end of the queue.
   - The free-play day uses the Gym's band (the Harmony Lab settings); a saved take counts the day as practiced.
   - Phase 4's Call and response and Sing to fret saved a wrong mic answer as a miss; they now save it as `unsure`.
+- **2026-12-17** Drill fixes.
+  - String sets are named low string first (3-2-1, 4-3-2, 5-4-3, 6-5-4; SPEC's 1-2-3 … 4-5-6), like every fret list.
+  - A page's tab or mode is in the URL (`?tab=`), with the page's last tab as the fallback (`src/ui/useTab.ts`).
+  - Errors are ink text with a leading ✗, never an interval color.

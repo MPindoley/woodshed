@@ -6,20 +6,19 @@ import { PARENT } from '../../theory/solo'
 import { doubleStops, embellishments } from '../../theory/embellish'
 import { SCALES, scale, type ScaleId } from '../../theory/scales'
 import type { FretNote } from '../../theory/types'
-import { chart, voicings } from '../../theory/voicings'
+import { chart, stringFrets, voicings } from '../../theory/voicings'
 import { Segmented, Select } from '../../ui/Field'
 import { SCALE_OPTIONS } from '../../ui/options'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 
 type Pair = [FretNote, FretNote]
-const pairName = ([a, b]: Pair) =>
-  `${a.note}+${b.note} · strings ${a.string}–${b.string} · frets ${a.fret}–${b.fret}`
 
 /** A chord shape with the scale notes around it, for hammer-ons, pull-offs, slides and double stops. */
 export function EmbellishTab(props: { header: ReactNode; root: string; quality: QualityId; picked: string }) {
   const { header, root, quality, picked } = props
   const neck = useNeck()
+  const pairName = (p: Pair) => `${p[0].note}+${p[1].note} · ${stringFrets([p], neck.capo)}`
   const [id, setId] = useState<ScaleId>(PARENT[quality])
   const [reach, setReach] = useState(2)
   const [voicing, setVoicing] = useState(picked)

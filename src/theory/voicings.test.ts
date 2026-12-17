@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { QualityId } from './chords'
-import { chart, voicings, type VoicingType } from './voicings'
+import { chart, stringFrets, voicings, type VoicingType } from './voicings'
 
 const charts = (root: string, q: QualityId, opts?: Parameters<typeof voicings>[2]) =>
   voicings(root, q, opts).map((v) => chart(v))
@@ -84,5 +84,26 @@ describe('voicings', () => {
       const degrees = new Set(v.notes.map((n) => n.degree))
       for (const d of ['1', '3', 'b7', '9']) expect(degrees.has(d)).toBe(true)
     }
+  })
+})
+
+describe('stringFrets', () => {
+  it('names the strings and lists frets low string first, whatever order the notes come in', () => {
+    const notes = [
+      { string: 2, fret: 8 },
+      { string: 4, fret: 10 },
+      { string: 3, fret: 9 },
+    ]
+    expect(stringFrets([notes])).toBe('strings 4-3-2: 10 9 8')
+  })
+
+  it('counts frets from the capo and joins more shapes on the same strings with "or"', () => {
+    const low = [
+      { string: 5, fret: 7 },
+      { string: 4, fret: 5 },
+      { string: 3, fret: 3 },
+    ]
+    const high = low.map((n) => ({ ...n, fret: n.fret + 12 }))
+    expect(stringFrets([low, high], 2)).toBe('strings 5-4-3: 5 3 1 or 17 15 13')
   })
 })
