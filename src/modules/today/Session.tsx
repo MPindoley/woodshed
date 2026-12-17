@@ -50,8 +50,12 @@ export function Session(props: {
   const [since, setSince] = useState<number | null>(() => performance.now())
   const [now, setNow] = useState(() => performance.now())
   const [up, setUp] = useState(false)
-  /** The last take of the block, shown (and graded if it still needs it) on the time-up card. */
-  const [take, setTake] = useState<TakeNote | null>(null)
+  /**
+   * The last take and the block it came from, shown (and graded if it still needs it) on that block's time-up
+   * card. A drill reports its take as it unmounts, after the next block has begun: the block number keeps it
+   * off the next block's card.
+   */
+  const [last, setLast] = useState<{ block: number; take: TakeNote } | null>(null)
   /** Seconds left on the time-up card's countdown; null while held or grading. */
   const [count, setCount] = useState<number | null>(null)
   const reflection = useRef<Reflection>({ note: '' })
@@ -59,6 +63,7 @@ export function Session(props: {
   const saving = useRef(Promise.resolve(props.id))
 
   const block = routine.blocks[i]!
+  const take = last?.block === i ? last.take : null
   const next = routine.blocks[i + 1]
   const total = block.minutes * secondsPerMinute
   // Hint fade: the neck strips its labels as the climb and the solo lane go right. It holds through the
@@ -91,7 +96,6 @@ export function Session(props: {
     setSince(performance.now())
     setNow(performance.now())
     setUp(false)
-    setTake(null)
     setCount(null)
   }
   const pause = () => {
@@ -196,7 +200,7 @@ export function Session(props: {
               routine={routine}
               onReflect={(r) => void end(reflectionOf(r))}
               onReflectChange={(r) => (reflection.current = r)}
-              onTake={setTake}
+              onTake={(t) => setLast({ block: i, take: t })}
             />
           </HintContext>
         )}
