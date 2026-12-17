@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
+
+const LABEL = 'text-sm font-semibold text-muted'
+const BOX = 'h-11 rounded-sm border border-rule bg-bg px-3 text-base text-ink hover:border-ink'
 
 export function Select<T extends string | number>(props: {
   label: string
@@ -10,48 +13,82 @@ export function Select<T extends string | number>(props: {
 }) {
   const pairs = props.options.map((o) => (Array.isArray(o) ? o : [o, String(o)]) as readonly [T, string])
   return (
-    <label className={`flex gap-1 text-sm text-muted ${props.inline ? 'items-center gap-2' : 'flex-col'}`}>
+    <label className={`flex gap-1.5 ${LABEL} ${props.inline ? 'items-center gap-2' : 'flex-col'}`}>
       {props.label}
-      <select
-        className="rounded-md border border-line bg-bg px-2 py-1.5 text-base text-ink"
-        value={String(props.value)}
-        onChange={(e) => props.onChange(pairs.find(([v]) => String(v) === e.target.value)![0])}
-      >
-        {pairs.map(([value, text]) => (
-          <option key={String(value)} value={String(value)}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <span className="relative inline-flex">
+        <select
+          className={`${BOX} w-full appearance-none pr-9 font-semibold`}
+          value={String(props.value)}
+          onChange={(e) => props.onChange(pairs.find(([v]) => String(v) === e.target.value)![0])}
+        >
+          {pairs.map(([value, text]) => (
+            <option key={String(value)} value={String(value)}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-ink"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path d="M3.5 6 8 10.5 12.5 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
     </label>
   )
 }
 
+/** A text field with its label above. */
+export function TextInput({
+  label,
+  className = '',
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
+  return (
+    <label className={`flex flex-col gap-1.5 ${LABEL}`}>
+      {label}
+      <input {...rest} className={`${BOX} font-normal placeholder:text-muted ${className}`} />
+    </label>
+  )
+}
+
+/** A titled section of a page, set off by a ruled line above it (no box). */
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5">
-      <h2 className="text-lg font-semibold text-accent">{title}</h2>
+    <section className="flex flex-col gap-4 border-t border-ink pt-3">
+      <h2 className="text-lg font-extrabold">{title}</h2>
       {children}
     </section>
   )
 }
 
-/** Big toggle buttons for a small set of choices; the pressed one is the value. */
+/**
+ * A small set of choices; the pressed one is the value. `tabs` is the page-level mode switch (an underlined row);
+ * the default is a row of boxes, the chosen one filled.
+ */
 export function Segmented<T extends string | number>(props: {
   label: string
   value: T
   options: readonly T[] | readonly (readonly [T, string])[]
   onChange: (v: T) => void
+  variant?: 'boxes' | 'tabs'
 }) {
+  const tabs = props.variant === 'tabs'
   return (
     <div
       role="group"
       aria-label={props.label}
-      className="flex max-w-full flex-col gap-1 text-sm text-muted phone:w-full"
+      className={`flex max-w-full flex-col gap-1.5 ${LABEL} phone:w-full`}
     >
-      {props.label}
+      <span className={tabs ? 'sr-only' : ''}>{props.label}</span>
       {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. */}
-      <div className="flex flex-wrap gap-1 phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size]">
+      <div
+        className={`flex phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-5 border-b border-line' : 'flex-wrap gap-1.5'}`}
+      >
         {props.options.map((o) => {
           const [value, text] = Array.isArray(o) ? o : [o, String(o)]
           const on = value === props.value
@@ -61,7 +98,11 @@ export function Segmented<T extends string | number>(props: {
               type="button"
               aria-pressed={on}
               onClick={() => props.onChange(value as T)}
-              className={`shrink-0 rounded-md border px-3 py-1.5 text-base whitespace-nowrap ${on ? 'border-accent bg-accent text-bg' : 'border-line text-ink hover:border-muted'}`}
+              className={
+                tabs
+                  ? `-mb-px h-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`
+                  : `h-11 shrink-0 rounded-sm border px-3.5 text-base font-semibold whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink bg-ink text-bg' : 'border-line text-ink hover:border-ink'}`
+              }
             >
               {text}
             </button>
@@ -74,10 +115,10 @@ export function Segmented<T extends string | number>(props: {
 
 export function Toggle(props: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-2 text-base text-ink phone:min-h-11">
+    <label className="flex min-h-11 items-center gap-3 text-base text-ink">
       <input
         type="checkbox"
-        className="size-5 accent-[var(--color-accent)]"
+        className="size-5 rounded-sm"
         checked={props.checked}
         onChange={(e) => props.onChange(e.target.checked)}
       />

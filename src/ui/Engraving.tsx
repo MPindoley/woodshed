@@ -1,0 +1,116 @@
+import type { ReactNode } from 'react'
+import { Check } from './Button'
+
+/** A rehearsal mark: a bold letter (or number) in a thin square box. `filled` marks where you are. */
+export function Mark({
+  children,
+  filled,
+  size = 'md',
+}: {
+  children: ReactNode
+  filled?: boolean
+  size?: 'sm' | 'md'
+}) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-grid shrink-0 place-items-center border border-current leading-none font-extrabold ${size === 'sm' ? 'size-[18px] text-xs' : 'size-6 text-[0.9375rem]'} ${filled ? 'bg-current [&>*]:text-[var(--mark-on)]' : ''}`}
+    >
+      <span>{children}</span>
+    </span>
+  )
+}
+
+export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+/**
+ * The session as one engraved staff system: a measure per block, as wide as its minutes, rehearsal marks above,
+ * finished measures hatched, a playhead in the current one and a final barline. `current` −1 shows the plan only.
+ * Draws in currentColor, so it reads in the black cover band and on paper alike; set `--mark-on` to the ground.
+ */
+export function Staff({
+  blocks,
+  current,
+  progress = 0,
+}: {
+  blocks: readonly { name: string; minutes: number }[]
+  current: number
+  /** How far through the current block, 0–1. */
+  progress?: number
+}) {
+  const done = Math.max(0, current)
+  const label =
+    current < 0
+      ? `Routine: ${blocks.map((b) => `${b.name} ${b.minutes} min`).join(', ')}`
+      : `Block ${current + 1} of ${blocks.length}, ${blocks[current]?.name}; ${done} done`
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="grid pt-7 pl-2.5"
+      style={{ gridTemplateColumns: blocks.map((b) => `${b.minutes}fr`).join(' ') }}
+    >
+      {blocks.map((_, i) => {
+        const state = i < current ? 'done' : i === current ? 'current' : 'todo'
+        return (
+          <div
+            key={i}
+            className="relative h-[25px] border-l border-current bg-[repeating-linear-gradient(currentColor_0_1px,transparent_1px_6px)]"
+          >
+            {state === 'done' && <span className="hatch absolute inset-0" />}
+            {state === 'current' && (
+              <>
+                <span className="hatch absolute inset-y-0 left-0" style={{ width: `${progress * 100}%` }} />
+                <span
+                  className="absolute -top-1.5 -bottom-1.5 w-0.5 bg-current"
+                  style={{ left: `${progress * 100}%` }}
+                />
+              </>
+            )}
+            {i === blocks.length - 1 && (
+              <span className="absolute inset-y-0 right-0 w-[7px] border-r-4 border-l border-current" />
+            )}
+            <span
+              className={`absolute bottom-[calc(100%+6px)] left-1/2 -translate-x-1/2 ${state === 'done' ? 'opacity-60' : ''}`}
+            >
+              <Mark size="sm" filled={state === 'current'}>
+                {LETTERS[i]}
+              </Mark>
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Steps of one exercise (Name → Sing → Play): done steps hatched with a check, the current one filled. */
+export function Stepper({
+  steps,
+  current,
+  label,
+}: {
+  steps: readonly string[]
+  current: number
+  label: string
+}) {
+  return (
+    <ol aria-label={label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+      {steps.map((s, i) => (
+        <li
+          key={s}
+          aria-current={i === current ? 'step' : undefined}
+          className={`flex items-center gap-2 ${i < current ? 'text-muted' : i > current ? 'text-muted' : 'text-ink'}`}
+        >
+          {i > 0 && <span aria-hidden className="h-px w-4 bg-line" />}
+          <span
+            className={`inline-grid size-6 place-items-center border text-xs font-extrabold ${i === current ? 'border-ink bg-ink text-bg' : i < current ? 'hatch border-rule' : 'border-line'}`}
+          >
+            {i < current ? <Check className="size-3 text-ink" /> : i + 1}
+          </span>
+          <span className={i === current ? 'font-extrabold' : ''}>{s}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}

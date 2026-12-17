@@ -14,7 +14,9 @@ export interface Settings {
   capo: number
   frets: 22 | 24
   leftHanded: boolean
-  wood: 'rosewood' | 'maple'
+  wood: 'engraved' | 'rosewood' | 'maple'
+  /** Paper (light), plate (dark), or follow the system. */
+  theme: 'system' | 'light' | 'dark'
   /** Chosen audio input (device id), or the browser default. */
   inputId: string
   /** Measured round trip from the click to the analyser, in ms; null until calibrated on this device. */
@@ -39,7 +41,8 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       capo: 0,
       frets: 22,
       leftHanded: false,
-      wood: 'rosewood',
+      wood: 'engraved',
+      theme: 'system',
       inputId: '',
       latencyMs: null,
       sessionMinutes: 20,
@@ -48,7 +51,17 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       keepAwake: true,
       set: (patch) => set(patch),
     }),
-    { name: 'woodshed-settings', version: 1 },
+    {
+      name: 'woodshed-settings',
+      version: 2,
+      // v2 (the Engraved look): the old default rosewood neck becomes the engraved one; maple stays a choice.
+      migrate: (old, version) => {
+        const s = old as Partial<Settings>
+        return (version < 2 && s.wood === 'rosewood' ? { ...s, wood: 'engraved' } : s) as Settings & {
+          set: (patch: Partial<Settings>) => void
+        }
+      },
+    },
   ),
 )
 
