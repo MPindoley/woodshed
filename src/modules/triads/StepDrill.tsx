@@ -3,6 +3,7 @@ import { playNotes } from '../../audio/pluck'
 import { Fretboard, type MoveLine } from '../../fretboard/Fretboard'
 import type { FretNote } from '../../theory/types'
 import { motion } from '../../theory/voice-leading'
+import { stringFrets } from '../../theory/voicings'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
@@ -46,7 +47,7 @@ export function StepDrill(props: {
   const drill = useDrill(
     () => setI((x) => x + 1),
     () => cur && playNotes(cur.notes.map((n) => n.midi)),
-    { exercise, item: cur ? `${cur.symbol} ${cur.notes.map((n) => n.fret - capo).join('-')}` : '' },
+    { exercise, item: cur ? `${cur.symbol} ${stringFrets([cur.notes], capo)}` : '' },
   )
   const listen = useListen(cur ? [cur.notes] : [], drill.turn, (cents) => drill.pass({ cents }))
   const m = cur && prev ? motion(prev.notes, cur.notes) : undefined
@@ -106,7 +107,7 @@ export function StepDrill(props: {
                 </span>
               </>
             }
-            answer={`Frets ${cur.notes.map((n) => n.fret - capo).join('-')}${m ? `: ${m.total} semitones of motion from ${prev!.symbol}` : ''}`}
+            answer={`Frets on ${stringFrets([cur.notes], capo)}${m ? `. ${m.total} semitones of motion from ${prev!.symbol}` : ''}`}
           />
         </>
       )}

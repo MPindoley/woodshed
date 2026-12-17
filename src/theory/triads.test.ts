@@ -8,8 +8,8 @@ import type { FretNote } from './types'
 const frets = (vs: FretNote[][]) => vs.map((v) => v.map((n) => n.fret).join('-'))
 
 describe('triads', () => {
-  it('C major 2nd inversion on strings 2-3-4 is 5-5-5 and 17-17-17', () => {
-    const vs = triads('C', 'maj', 2, '2-3-4')
+  it('C major 2nd inversion on strings 4-3-2 is 5-5-5 and 17-17-17', () => {
+    const vs = triads('C', 'maj', 2, '4-3-2')
     expect(frets(vs)).toEqual(['5-5-5', '17-17-17'])
     expect(vs[0]).toEqual([
       { string: 4, fret: 5, midi: 55, note: 'G', degree: '5' },
@@ -18,30 +18,30 @@ describe('triads', () => {
     ])
   })
 
-  it('A minor root position on 3-4-5 has only the 12th-fret shape', () => {
-    expect(frets(triads('A', 'min', 0, '3-4-5'))).toEqual(['12-10-9'])
+  it('A minor root position on 5-4-3 has only the 12th-fret shape', () => {
+    expect(frets(triads('A', 'min', 0, '5-4-3'))).toEqual(['12-10-9'])
   })
 
   it.each([
-    ['C', 'maj', 0, '1-2-3', ['5-5-3', '17-17-15']],
-    ['G', 'maj', 1, '4-5-6', ['7-5-5', '19-17-17']],
-    ['B', 'dim', 0, '2-3-4', ['9-7-6', '21-19-18']],
-    ['C', 'aug', 0, '1-2-3', ['5-5-4', '17-17-16']],
-    ['F', 'maj', 1, '1-2-3', ['2-1-1', '14-13-13']],
+    ['C', 'maj', 0, '3-2-1', ['5-5-3', '17-17-15']],
+    ['G', 'maj', 1, '6-5-4', ['7-5-5', '19-17-17']],
+    ['B', 'dim', 0, '4-3-2', ['9-7-6', '21-19-18']],
+    ['C', 'aug', 0, '3-2-1', ['5-5-4', '17-17-16']],
+    ['F', 'maj', 1, '3-2-1', ['2-1-1', '14-13-13']],
   ] as const)('%s %s inversion %s on %s', (root, q, inv, set, expected) => {
     expect(frets(triads(root, q, inv, set))).toEqual(expected)
   })
 
   it('keeps the 5-fret diminished shapes the triad target needs', () => {
-    expect(frets(triads('B', 'dim', 0, '4-5-6'))).toEqual(['7-5-3', '19-17-15'])
+    expect(frets(triads('B', 'dim', 0, '6-5-4'))).toEqual(['7-5-3', '19-17-15'])
   })
 
   it('works in DADGAD', () => {
-    expect(frets(triads('D', 'maj', 0, '1-2-3', { tuning: TUNINGS.dadgad }))).toContain('7-9-7')
+    expect(frets(triads('D', 'maj', 0, '3-2-1', { tuning: TUNINGS.dadgad }))).toContain('7-9-7')
   })
 
   it('respects the capo', () => {
-    expect(frets(triads('C', 'maj', 0, '1-2-3', { capo: 5 }))).toEqual(['17-17-15'])
+    expect(frets(triads('C', 'maj', 0, '3-2-1', { capo: 5 }))).toEqual(['17-17-15'])
   })
 
   it('every triad on every string set is close position with the right bass', () => {
@@ -68,8 +68,8 @@ describe('triads', () => {
 describe('climbing the diatonic triads', () => {
   const f = (v: { fret: number }[]) => v.map((n) => n.fret).join('-')
 
-  it('climbs C major up strings 2-3-4 in root position', () => {
-    expect(climb({ tonic: 'C', mode: 'major' }, '2-3-4', 0).map(f)).toEqual([
+  it('climbs C major up strings 4-3-2 in root position', () => {
+    expect(climb({ tonic: 'C', mode: 'major' }, '4-3-2', 0).map(f)).toEqual([
       '10-9-8',
       '12-10-10',
       '14-12-12',
@@ -81,7 +81,7 @@ describe('climbing the diatonic triads', () => {
   })
 
   it('names the chords of a minor key and keeps the bass rising', () => {
-    const steps = climb({ tonic: 'A', mode: 'minor' }, '4-5-6', 1)
+    const steps = climb({ tonic: 'A', mode: 'minor' }, '6-5-4', 1)
     expect(steps.map((t) => t.map((n) => n.note).join(' '))[0]).toBe('C E A')
     steps.slice(1).forEach((t, i) => expect(t[0]!.midi).toBeGreaterThan(steps[i]![0]!.midi))
   })

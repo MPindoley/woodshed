@@ -12,7 +12,7 @@ export function ClimbDrill(props: { header: ReactNode; initialKey?: string; init
   const { header } = props
   const neck = useNeck()
   const [key, setKey] = useState(props.initialKey ?? 'C')
-  const [set, setSet] = useState(props.initialSet ?? '2-3-4')
+  const [set, setSet] = useState(props.initialSet ?? '4-3-2')
   const [inversion, setInversion] = useState<Inversion>(0)
   const steps = useMemo((): Step[] => {
     const names = chordsInScale(key, 'major')
