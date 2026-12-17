@@ -31,17 +31,18 @@ const randomPrompt = (where: Where, strings: number): Prompt => ({
  * Timed drill: find a named note on one string (or anywhere) in the first 12 frets above the capo.
  * shortcut: the mic hears pitch, not strings, so the same pitch on another string also passes.
  */
-export function FindNote() {
+export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => void } }) {
   const neck = useNeck()
   const [where, setWhere] = useState<Where>('string')
-  const [p, setP] = useState(() => randomPrompt('string', neck.tuning.strings.length))
+  const [p, setP] = useState(() => card ?? randomPrompt('string', neck.tuning.strings.length))
   const [start, setStart] = useState(() => performance.now())
   const answer = positions([{ note: p.note, degree: '1' }], neck).filter(
     (n) => n.fret <= neck.capo + 12 && (p.string === null || n.string === p.string),
   )
   const name = p.string === null ? `${p.note} anywhere` : `${p.note} on string ${p.string}`
   const drill = useDrill(
-    () => {
+    (ok) => {
+      if (card) return card.onNext(ok)
       setP(randomPrompt(where, neck.tuning.strings.length))
       setStart(performance.now())
     },
@@ -67,21 +68,23 @@ export function FindNote() {
         />
       }
     >
-      <Controls>
-        <Segmented
-          label="Where"
-          value={where}
-          options={[
-            ['string', 'On one string'],
-            ['anywhere', 'Anywhere'],
-          ]}
-          onChange={(w) => {
-            setWhere(w)
-            setP(randomPrompt(w, neck.tuning.strings.length))
-            setStart(performance.now())
-          }}
-        />
-      </Controls>
+      {!card && (
+        <Controls>
+          <Segmented
+            label="Where"
+            value={where}
+            options={[
+              ['string', 'On one string'],
+              ['anywhere', 'Anywhere'],
+            ]}
+            onChange={(w) => {
+              setWhere(w)
+              setP(randomPrompt(w, neck.tuning.strings.length))
+              setStart(performance.now())
+            }}
+          />
+        </Controls>
+      )}
       <DrillCard
         drill={drill}
         listen={listen}

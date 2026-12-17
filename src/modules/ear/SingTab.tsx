@@ -71,7 +71,8 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
     saveAttempt({
       exercise: 'ear-sing-play',
       item: notes.map((n) => n.degree).join(' '),
-      result: right === notes.length && got.length === notes.length ? 'pass' : 'miss',
+      // The mic can pass an answer, never fail it.
+      result: right === notes.length && got.length === notes.length ? 'pass' : 'unsure',
       source: 'mic',
     }).catch((err) => console.warn('Could not save the attempt', err))
   }
@@ -92,13 +93,12 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
       if (step === 'sing' && sung.length && t - lastVoice.current > PHRASE_END) setStep('play')
     },
   })
-  useKeys({
-    ' ': () => {
-      if (step === 'idle' || step === 'result') void start()
-      else if (step === 'sing') setStep(sung.length ? 'play' : 'idle')
-      else finish(played)
-    },
-  })
+  const go = () => {
+    if (step === 'idle' || step === 'result') void start()
+    else if (step === 'sing') setStep(sung.length ? 'play' : 'idle')
+    else finish(played)
+  }
+  useKeys({ ' ': go, ArrowRight: go })
 
   const right = played.filter((m, i) => notes[i] && (((m - notes[i]!.midi) % 12) + 12) % 12 === 0).length
   const contour = notes.every(
@@ -186,11 +186,11 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
             disabled={!mic}
             onClick={() => (step === 'sing' ? setStep(sung.length ? 'play' : 'idle') : void start())}
           >
-            {step === 'sing' ? 'Done singing (Space)' : 'Sing a phrase (Space)'}
+            {step === 'sing' ? 'Done singing (Space or →)' : 'Sing a phrase (Space or →)'}
           </button>
           {step === 'play' && (
             <button type="button" className={button} onClick={() => finish(played)}>
-              Done playing (Space)
+              Done playing (Space or →)
             </button>
           )}
         </div>

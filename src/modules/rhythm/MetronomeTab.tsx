@@ -31,6 +31,7 @@ export function MetronomeTab() {
   const { offsets, clear, calibrated } = useOffsets(run, playing && micOn)
   useKeys({
     ' ': () => setPlaying((p) => !p),
+    ArrowRight: () => setPlaying((p) => !p),
     ArrowUp: () => r.set({ bpm: clampBpm(bpm + 1) }),
     ArrowDown: () => r.set({ bpm: clampBpm(bpm - 1) }),
   })

@@ -8,10 +8,14 @@ import { useSettings } from '../../ui/settings'
 
 /**
  * Run `cfg` while it is set (memoize it: a new object restarts the clicks). `click` is the click being heard
- * now, with the speaker's output latency taken off, and changes once per click.
+ * now, with the speaker's output latency taken off, and changes once per click; `onBar` hears each new bar.
  */
-export function useMetronome(cfg: MetronomeConfig | null, volume: number) {
+export function useMetronome(cfg: MetronomeConfig | null, volume: number, onBar?: (bar: number) => void) {
   const vol = useRef(volume)
+  const bar = useRef(onBar)
+  useEffect(() => {
+    bar.current = onBar
+  })
   const run = useRef<RunningMetronome | null>(null)
   const [click, setClick] = useState<Click | null>(null)
   useEffect(() => {
@@ -27,7 +31,10 @@ export function useMetronome(cfg: MetronomeConfig | null, volume: number) {
     const tick = () => {
       const now = ctx.currentTime - (ctx.outputLatency || 0)
       const c = m.clicks.findLast((x) => x.time <= now)
-      if (c && c !== shown) setClick((shown = c))
+      if (c && c !== shown) {
+        if (c.bar !== shown?.bar) bar.current?.(c.bar)
+        setClick((shown = c))
+      }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -47,8 +54,16 @@ export function useMetronome(cfg: MetronomeConfig | null, volume: number) {
  * shortcut: through speakers the mic also hears the click itself and scores it as a hit; the page asks for
  * headphones or an interface until onsets are gated on the click's own echo.
  */
-export function useOffsets(run: { current: RunningMetronome | null }, on: boolean) {
+export function useOffsets(
+  run: { current: RunningMetronome | null },
+  on: boolean,
+  onHit?: (ms: number) => void,
+) {
   const latencyMs = useSettings((s) => s.latencyMs)
+  const hit = useRef(onHit)
+  useEffect(() => {
+    hit.current = onHit
+  })
   const [offsets, setOffsets] = useState<number[]>([])
   useEffect(() => {
     if (!on) return
@@ -62,7 +77,9 @@ export function useOffsets(run: { current: RunningMetronome | null }, on: boolea
         m.clicks.map((c) => c.time),
         latency,
       )
-      if (ms !== undefined) setOffsets((o) => [...o.slice(-63), ms])
+      if (ms === undefined) return
+      hit.current?.(ms)
+      setOffsets((o) => [...o.slice(-63), ms])
     })
   }, [on, latencyMs, run])
   return { offsets, clear: () => setOffsets([]), calibrated: latencyMs !== null }

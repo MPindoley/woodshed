@@ -1,17 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
-import { practicedDates, weekNumbers } from '../../data/db'
-import { formatDay, localDate } from '../../practice/calendar'
-import { todayRoutine, type Routine } from '../../practice/routine'
-import { Panel, Segmented } from '../../ui/Field'
+import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbers } from '../../data/db'
+import { pruneTakes } from '../../data/recordings'
+import { formatDay, localDate, weekday } from '../../practice/calendar'
+import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
+import { Panel, Segmented, Select } from '../../ui/Field'
 import { Controls, Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Calendar } from './Calendar'
+import { FreePlay } from './FreePlay'
 import { Session } from './Session'
 
 const DAY = 24 * 3600 * 1000
+const FREE_DAYS = [
+  [-1, 'None'],
+  ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(
+    (d, i) => [i, d] as const,
+  ),
+] as const
 
 interface Saved {
   practiced: Set<string>
@@ -21,14 +29,18 @@ interface Saved {
 /** Today: the day's routine, one goal and a big Start; then the session runs block by block. */
 export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
+  const guitar = useSettings((s) => s.guitar)
   const inputId = useSettings((s) => s.inputId)
   const set = useSettings((s) => s.set)
   const [params] = useSearchParams()
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
   const secondsPerMinute = params.has('fast') ? 3 : 60
   const [today] = useState(() => localDate(Date.now()))
-  const routine = useMemo(() => todayRoutine(today, length), [today, length])
-  const [run, setRun] = useState<{ started: number; routine: Routine } | null>(null)
+  const [history, setHistory] = useState<History>({})
+  const routine = useMemo(() => todayRoutine(today, length, history), [today, length, history])
+  const freeDay = useSettings((s) => s.freeDay)
+  const [anyway, setAnyway] = useState(false)
+  const [run, setRun] = useState<{ started: number; routine: Routine; id: number | undefined } | null>(null)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
   useEffect(() => {
@@ -36,24 +48,41 @@ export function Today() {
     void Promise.all([practicedDates(Date.now() - 90 * DAY), weekNumbers()]).then(([practiced, week]) => {
       if (live) setSaved({ practiced, week })
     })
+    void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
+    // Yesterday's ear and groove drills: a failing one comes round again.
+    const midnight = new Date().setHours(0, 0, 0, 0)
+    void attemptsBetween(midnight - DAY, midnight).then((a) => {
+      if (live) setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') })
+    })
     return () => {
       live = false
     }
   }, [reads])
 
-  const start = () => {
+  const start = async () => {
+    if (run) return
     if (useMic.getState().status !== 'on') void startMic(inputId || undefined)
-    setRun({ started: Date.now(), routine })
+    const started = Date.now()
+    // The row exists from Start, so every attempt can point to its session.
+    const id = await saveSession({ date: localDate(started), started, length, guitar, blocks: [] }).catch(
+      () => undefined,
+    )
+    attemptContext.session = id
+    setRun({ started, routine, id })
   }
-  useKeys(run ? {} : { ' ': start })
+  const free = !run && !anyway && weekday(today) === freeDay
+  useKeys(run || free ? {} : { ' ': () => void start(), ArrowRight: () => void start() })
 
+  if (free) return <FreePlay onRoutine={() => setAnyway(true)} />
   if (run)
     return (
       <Session
         {...run}
         length={length}
+        guitar={guitar}
         secondsPerMinute={secondsPerMinute}
         onEnd={() => {
+          delete attemptContext.session
           setRun(null)
           setReads((n) => n + 1)
         }}
@@ -90,15 +119,31 @@ export function Today() {
             options={[
               [20, '20 min'],
               [40, '40 min'],
+              [60, '60 min'],
             ]}
             onChange={(v) => set({ sessionMinutes: v })}
           />
+          <Segmented
+            label="Guitar"
+            value={guitar}
+            options={[
+              ['electric', 'Electric'],
+              ['acoustic', 'Acoustic'],
+            ]}
+            onChange={(v) => set({ guitar: v })}
+          />
+          <Select
+            label="Free-play day"
+            value={freeDay}
+            options={FREE_DAYS}
+            onChange={(v) => set({ freeDay: v })}
+          />
           <button
             type="button"
-            onClick={start}
+            onClick={() => void start()}
             className="rounded-lg bg-accent px-10 py-4 text-2xl font-semibold text-bg"
           >
-            Start (Space)
+            Start (Space or →)
           </button>
         </Controls>
       </section>

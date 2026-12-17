@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { Note } from 'tonal'
 import { audio, playNotes, pluck } from '../audio/pluck'
 import { fingers } from '../theory/fingering'
 import { midiAt } from '../theory/fretboard'
 import { intervalName } from '../theory/intervals'
 import type { FretNote } from '../theory/types'
-import { useNeck, useSettings, type LabelMode } from '../ui/settings'
+import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
 import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
 import { neckLayout, scrollToShow } from './geometry'
@@ -47,7 +55,8 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
   })[mode]
 
 export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, label }: FretboardProps) {
-  const { labels, hint, leftHanded, wood } = useSettings()
+  const { labels, hint: chosen, leftHanded, wood } = useSettings()
+  const hint = useContext(HintContext) ?? chosen
   const { tuning, frets, capo } = useNeck()
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])

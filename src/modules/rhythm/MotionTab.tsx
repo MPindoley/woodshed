@@ -24,6 +24,7 @@ export function MotionTab() {
   const step = click ? click.beat * 4 + click.sub : null
   useKeys({
     ' ': () => setPlaying((p) => !p),
+    ArrowRight: () => setPlaying((p) => !p),
     ArrowUp: () => set({ motionBpm: clampBpm(bpm + 1) }),
     ArrowDown: () => set({ motionBpm: clampBpm(bpm - 1) }),
   })

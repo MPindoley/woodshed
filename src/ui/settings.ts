@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { createContext, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { TUNINGS, type NeckOptions } from '../theory/fretboard'
@@ -20,7 +20,11 @@ export interface Settings {
   /** Measured round trip from the click to the analyser, in ms; null until calibrated on this device. */
   latencyMs: number | null
   /** Today's session length in minutes. */
-  sessionMinutes: 20 | 40
+  sessionMinutes: 20 | 40 | 60
+  /** The guitar picked at Today's Start (the technique blocks will follow it). */
+  guitar: 'electric' | 'acoustic'
+  /** Today's free-play day: 0 = Monday … 6 = Sunday, or -1 for none. */
+  freeDay: number
   /** Hold a screen wake lock while the app is open. */
   keepAwake: boolean
 }
@@ -39,12 +43,17 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       inputId: '',
       latencyMs: null,
       sessionMinutes: 20,
+      guitar: 'electric',
+      freeDay: 5,
       keepAwake: true,
       set: (patch) => set(patch),
     }),
     { name: 'woodshed-settings', version: 1 },
   ),
 )
+
+/** A hint level that overrides the setting for the necks inside it (Today's hint fade). */
+export const HintContext = createContext<HintLevel | null>(null)
 
 /** Theory-engine neck options from the settings. */
 export function useNeck(): Required<NeckOptions> {
