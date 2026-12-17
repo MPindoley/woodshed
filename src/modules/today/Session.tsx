@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Activity, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
@@ -28,7 +28,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
  * A running session: a bar with the block, time left and what's next; the block's drill below it. While a
  * block runs its drill owns Space and the arrows. When time is up the drill gives way to a card that grades a
  * take still waiting for one (→ / ←), then counts down to the next block (→ or Space starts it now, ← holds).
- * The last block (Reflect) ends the session when its time is up.
+ * The last block (Reflect) ends the session when its time is up. Pause hides the drill, which silences it and
+ * stops a take in progress (kept to grade); → resumes.
  */
 export function Session(props: {
   routine: Routine
@@ -64,6 +65,7 @@ export function Session(props: {
 
   const block = routine.blocks[i]!
   const take = last?.block === i ? last.take : null
+  const paused = since === null
   const next = routine.blocks[i + 1]
   const total = block.minutes * secondsPerMinute
   // Hint fade: the neck strips its labels as the climb and the solo lane go right. It holds through the
@@ -139,7 +141,9 @@ export function Session(props: {
 
   useKeys(
     !up
-      ? {}
+      ? paused
+        ? { ' ': resume, ArrowRight: resume }
+        : {}
       : grading
         ? { ArrowRight: () => take.grade!(true), ArrowLeft: () => take.grade!(false) }
         : { ' ': advance, ArrowRight: advance, ArrowLeft: () => setCount(count === null ? COUNTDOWN : null) },
@@ -163,13 +167,13 @@ export function Session(props: {
         <p className="text-4xl font-semibold tabular-nums">
           <span className="sr-only">Time left </span>
           {clock(left)}
-          {since === null && <span className="ml-3 text-lg font-normal text-muted">paused</span>}
+          {paused && <span className="ml-3 text-lg font-normal text-muted">paused</span>}
         </p>
         {next && <p className="text-lg text-muted">Next: {next.title}</p>}
         <div className="ml-auto flex gap-2">
           {next && !up && (
-            <button type="button" className={button} onClick={since === null ? resume : pause}>
-              {since === null ? 'Resume' : 'Pause'}
+            <button type="button" className={button} onClick={paused ? resume : pause}>
+              {paused ? 'Resume' : 'Pause'}
             </button>
           )}
           {next && (
@@ -193,16 +197,36 @@ export function Session(props: {
             onHold={() => setCount(count === null ? COUNTDOWN : null)}
           />
         ) : (
-          <HintContext value={hint}>
-            <BlockView
-              key={i}
-              block={block}
-              routine={routine}
-              onReflect={(r) => void end(reflectionOf(r))}
-              onReflectChange={(r) => (reflection.current = r)}
-              onTake={(t) => setLast({ block: i, take: t })}
-            />
-          </HintContext>
+          <>
+            {paused && (
+              <Page title={`${block.title}: paused`}>
+                <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8 phone:p-5">
+                  <p className="text-2xl">Paused. The drill is silent and not listening until you resume.</p>
+                  <button
+                    type="button"
+                    onClick={resume}
+                    className="rounded-lg bg-accent px-8 py-4 text-2xl font-semibold text-bg"
+                  >
+                    Resume (→)
+                  </button>
+                </section>
+              </Page>
+            )}
+            {/* Hidden while paused: the drill keeps its state, but its effects stop (band, click, drone, mic,
+                keys), and a take in progress stops and keeps its readout. */}
+            <Activity mode={paused ? 'hidden' : 'visible'}>
+              <HintContext value={hint}>
+                <BlockView
+                  key={i}
+                  block={block}
+                  routine={routine}
+                  onReflect={(r) => void end(reflectionOf(r))}
+                  onReflectChange={(r) => (reflection.current = r)}
+                  onTake={(t) => setLast({ block: i, take: t })}
+                />
+              </HintContext>
+            </Activity>
+          </>
         )}
       </div>
     </div>
