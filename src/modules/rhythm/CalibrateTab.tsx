@@ -33,7 +33,12 @@ export function CalibrateTab() {
   const [result, setResult] = useState<Result | null>(null)
   const { run, click } = useMetronome(running ? CAL : null, volume)
   const hits = useRef<number[]>([])
-  useKeys({ ' ': () => status === 'on' && setRunning((r) => !r) })
+  const toggle = () => {
+    setResult(null)
+    setRunning((r) => !r)
+  }
+  const key = () => status === 'on' && toggle()
+  useKeys({ ' ': key, ArrowRight: key })
 
   useEffect(() => {
     if (!running) return
@@ -78,13 +83,7 @@ export function CalibrateTab() {
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-6">
-            <PlayButton
-              playing={running}
-              onClick={() => {
-                setResult(null)
-                setRunning((r) => !r)
-              }}
-            />
+            <PlayButton playing={running} onClick={toggle} />
             <BeatLights beats={4} click={click} accent silent={() => false} />
             <p className="text-lg tabular-nums">
               {!click

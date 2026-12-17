@@ -128,7 +128,7 @@ export function MetronomeTab() {
         />
         <p className="text-lg text-muted tabular-nums">
           {!click
-            ? 'Space starts and stops.'
+            ? 'Space or → starts and stops.'
             : `Bar ${click.bar + 1}${cfg.ramp ? ` · ${bpmAt(cfg, click.bar)} bpm` : ''}${gapped ? ' · silent bar: keep playing' : ''}`}
         </p>
       </section>
