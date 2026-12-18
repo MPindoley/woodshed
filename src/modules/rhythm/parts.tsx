@@ -8,8 +8,6 @@ import { Icon } from '../../ui/icons'
 import { Readout } from '../../ui/Verdict'
 import { clampBpm } from './store'
 
-export const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
-
 /** Start and stop. Secondary by default; the page's main action passes `variant="primary"`. */
 export function PlayButton({
   playing,
