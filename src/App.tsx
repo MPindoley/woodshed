@@ -1,5 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import {
+  NavLink,
+  Navigate,
+  Route,
+  RouterProvider,
+  Routes,
+  createBrowserRouter,
+  useLocation,
+} from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
@@ -9,6 +17,7 @@ import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
+import { useRunning } from './modules/today/running'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
 import { useMic } from './audio/mic'
@@ -38,18 +47,19 @@ const TABS = ['/today', '/solo', '/harmony', '/ear']
 
 type PanelId = 'none' | 'neck' | 'mic' | 'pages'
 
+// A data router, so a running session can block navigation (useBlocker); the shell keeps its own <Routes>.
+const router = createBrowserRouter([{ path: '*', element: <Shell /> }])
+
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Shell />
-    </BrowserRouter>
-  )
+  return <RouterProvider router={router} />
 }
 
 function Shell() {
   useWakeLock()
   useTheme()
   const [panel, setPanel] = useState<PanelId>('none')
+  // A running session is the whole app: no page links (leaving it asks first).
+  const running = useRunning((s) => s.running)
   const { pathname } = useLocation()
   const here = MODULES.find((m) => m.path === pathname)
   const toggle = (p: PanelId) => setPanel(panel === p ? 'none' : p)
@@ -57,7 +67,7 @@ function Shell() {
   return (
     <div className="flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)]">
       <header className="band flex h-14 shrink-0 items-center gap-3 px-4 phone:sticky phone:top-0 phone:z-20 phone:gap-2 phone:pr-2">
-        <span className="hidden short:contents">
+        <span className={`hidden ${running ? '' : 'short:contents'}`}>
           <IconButton
             label="All pages"
             aria-expanded={panel === 'pages'}
@@ -93,7 +103,7 @@ function Shell() {
           <MicPanel />
         </Sheet>
       )}
-      {panel === 'pages' && (
+      {panel === 'pages' && !running && (
         <Sheet label="Pages" onClose={close}>
           <PageList onPick={close} />
         </Sheet>
@@ -101,7 +111,7 @@ function Shell() {
       <div className="flex min-h-0 flex-1 phone:block">
         <nav
           aria-label="Pages"
-          className="w-56 shrink-0 overflow-y-auto border-r border-line px-3 py-5 phone:hidden"
+          className={`w-56 shrink-0 overflow-y-auto border-r border-line px-3 py-5 phone:hidden ${running ? 'hidden' : ''}`}
         >
           <PageList />
         </nav>
@@ -116,7 +126,7 @@ function Shell() {
       </div>
       <nav
         aria-label="Main pages"
-        className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-ink bg-bg pb-[env(safe-area-inset-bottom)] phone:flex short:hidden"
+        className={`fixed inset-x-0 bottom-0 z-20 hidden border-t border-ink bg-bg pb-[env(safe-area-inset-bottom)] short:hidden ${running ? '' : 'phone:flex'}`}
       >
         {TABS.map((path) => {
           const m = MODULES.find((x) => x.path === path)!

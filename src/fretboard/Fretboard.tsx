@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   useContext,
   useEffect,
   useMemo,
@@ -13,10 +14,11 @@ import { fingers } from '../theory/fingering'
 import { midiAt } from '../theory/fretboard'
 import { intervalName } from '../theory/intervals'
 import type { FretNote } from '../theory/types'
+import { useRunning } from '../modules/today/running'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
 import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
-import { neckLayout, scrollToShow } from './geometry'
+import { labelSpot, neckLayout, scrollToShow } from './geometry'
 import { NeckArt } from './NeckArt'
 
 export interface Cell {
@@ -41,6 +43,8 @@ export interface FretboardProps {
   window?: [number, number]
   /** What the board shows, for screen readers. */
   label: string
+  /** One line above the board saying what it shows. */
+  caption?: ReactNode
 }
 
 const same = (a: Cell, b: Cell) => a.string === b.string && a.fret === b.fret
@@ -54,9 +58,12 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
     none: '',
   })[mode]
 
-export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, label }: FretboardProps) {
+export function Fretboard(props: FretboardProps) {
+  const { notes, ghosts = [], rings = [], lines = [], window, label, caption } = props
   const { labels, hint: chosen, leftHanded, wood } = useSettings()
-  const hint = useContext(HintContext) ?? chosen
+  // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
+  const routine = useRunning((s) => s.hint)
+  const hint = useContext(HintContext) ?? routine ?? chosen
   const { tuning, frets, capo } = useNeck()
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
@@ -180,14 +187,15 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
 
   const show = hint !== 'hidden'
   const text = hint === 'full' ? labels : 'none'
-  const fade = hint === 'ghost' ? 0.3 : 1
+  const faint = hint === 'ghost'
   const inView = (c: Cell) => !window || (c.fret >= window[0] && c.fret <= window[1])
   const finger = labels === 'fingers' ? fingers(notes, window?.[0], capo) : []
   const at = (c: Cell) => ({ x: n.noteX(c.fret), y: n.stringY(c.string) })
+  const markers = [...notes, ...ghosts].map(at)
 
   return (
     <div className="flex flex-col gap-2">
-      <BoardBar />
+      <BoardBar caption={caption} labels={labels} hint={hint} />
       <div ref={strip} className="phone:overflow-x-auto phone:overscroll-x-contain">
         <svg
           ref={svg}
@@ -196,7 +204,7 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
           aria-roledescription="fretboard"
           aria-label={`${label}. Arrow keys move, Enter plays.`}
           tabIndex={0}
-          className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent phone:h-[clamp(150px,30dvh,220px)] phone:w-auto phone:max-w-none phone:touch-pan-x"
+          className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ink phone:h-[clamp(150px,30dvh,190px)] phone:w-auto phone:max-w-none phone:touch-pan-x"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -212,29 +220,19 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
           {show &&
             lines.map((l) => {
               const [a, b] = [at(l.from), at(l.to)]
+              const ends = {
+                x1: a.x,
+                y1: a.y,
+                x2: b.x,
+                y2: b.y,
+                pathLength: 1,
+                strokeLinecap: 'round',
+              } as const
+              // Cased in the page color, so the move reads apart from the ink string it runs along.
               return (
                 <g key={`${l.from.string}:${l.from.fret}>${l.to.fret}`}>
-                  <line
-                    {...{ x1: a.x, y1: a.y, x2: b.x, y2: b.y }}
-                    pathLength={1}
-                    className="draw"
-                    stroke="var(--color-accent)"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                  />
-                  <text
-                    x={(a.x + b.x) / 2}
-                    y={(a.y + b.y) / 2 - 10}
-                    textAnchor="middle"
-                    fontSize={13}
-                    fontWeight={700}
-                    fill="var(--color-accent)"
-                    stroke="var(--color-bg)"
-                    strokeWidth={4}
-                    paintOrder="stroke"
-                  >
-                    {l.label}
-                  </text>
+                  <line {...ends} className="draw" stroke="var(--color-bg)" strokeWidth={8} />
+                  <line {...ends} className="draw" stroke="var(--color-ink)" strokeWidth={3} />
                 </g>
               )
             })}
@@ -245,8 +243,8 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
                 {...{ cx: at(c).x, cy: at(c).y }}
                 r={R + 5}
                 fill="none"
-                stroke="var(--color-accent)"
-                strokeWidth={3}
+                stroke="var(--color-ink)"
+                strokeWidth={2}
                 strokeDasharray="5 3"
               />
             ))}
@@ -257,7 +255,8 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
                 {...at(g)}
                 degree={g.degree}
                 text={labels === 'fingers' ? '' : labelFor(text, g)}
-                opacity={0.55 * fade * (inView(g) ? 1 : 0.5)}
+                ghost
+                opacity={(faint ? 0.6 : 1) * (inView(g) ? 1 : 0.5)}
               />
             ))}
           {show &&
@@ -267,9 +266,39 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
                 {...at(x)}
                 degree={x.degree}
                 text={labelFor(text, x, finger[i])}
-                opacity={fade * (inView(x) ? 1 : 0.25)}
+                ghost={faint}
+                opacity={inView(x) ? 1 : 0.35}
               />
             ))}
+          {show &&
+            lines.map((l) => {
+              // On a plate in the gap between strings, clear of the strings and (where it can be) the markers.
+              const box = { w: 3 + 4.5 * l.label.length, h: 8 }
+              const p = labelSpot(at(l.from), at(l.to), box, markers, R)
+              return (
+                <g key={`t${l.from.string}:${l.from.fret}>${l.to.fret}`}>
+                  <rect
+                    x={p.x - box.w}
+                    y={p.y - box.h}
+                    width={2 * box.w}
+                    height={2 * box.h}
+                    rx={2}
+                    fill="var(--color-bg)"
+                  />
+                  <text
+                    x={p.x}
+                    y={p.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={13}
+                    fontWeight={800}
+                    fill="var(--color-ink)"
+                  >
+                    {l.label}
+                  </text>
+                </g>
+              )
+            })}
           {path.length > 1 && (
             <polyline
               points={path.map((c) => `${at(c).x},${at(c).y}`).join(' ')}
@@ -297,9 +326,9 @@ export function Fretboard({ notes, ghosts = [], rings = [], lines = [], window, 
               y={at(cursor).y - R - 5}
               width={2 * R + 10}
               height={2 * R + 10}
-              rx={4}
+              rx={2}
               fill="none"
-              stroke="var(--color-accent)"
+              stroke="var(--color-ink)"
               strokeWidth={2}
               strokeDasharray="4 3"
             />
