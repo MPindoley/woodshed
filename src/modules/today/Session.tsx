@@ -1,9 +1,9 @@
-import { Activity, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, Length, Routine } from '../../practice/routine'
+import type { Block, BlockId, Length, Routine } from '../../practice/routine'
 import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
@@ -13,27 +13,47 @@ import type { TakeNote } from '../solo/SoloDrill'
 import { TodayCreate, TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
 import { Tuner } from '../tuner/Tuner'
-import { Button } from '../../ui/Button'
+import { Button, IconButton } from '../../ui/Button'
+import { LETTERS, Mark, Staff } from '../../ui/Engraving'
+import { Icon } from '../../ui/icons'
 import { Page } from '../../ui/Page'
-import { HintContext, type HintLevel } from '../../ui/settings'
+import { HintContext } from '../../ui/settings'
+import { Sheet } from '../../ui/Sheet'
 import { useKeys } from '../../ui/useKeys'
+import { Readout } from '../../ui/Verdict'
 import { Confirm } from './Confirm'
 import { GrooveBlock } from './GrooveBlock'
 import { Reflect, type Reflection } from './Reflect'
-import { useRunning } from './running'
+import { useRunning, type Pedal } from './running'
 import { useHint, useLadder } from './useAdaptive'
 
-const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
 /** Seconds the time-up card counts down before the next block starts by itself. */
 const COUNTDOWN = 5
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
+/** What each foot does in a block when its drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). */
+const PEDAL: Record<BlockId, Pedal> = {
+  tune: {},
+  groove: { right: 'Start / stop' },
+  review: { left: 'Show answer', right: 'Got it' },
+  climb: { left: 'Show answer', right: 'Got it' },
+  ear: { left: 'Not sure / missed', right: 'Replay / got it' },
+  vocab: { right: 'Start / stop' },
+  solo: { left: 'Missed', right: 'Take / got it' },
+  create: { right: 'Start / stop' },
+  reflect: { left: 'Lower', right: 'Higher' },
+}
+const SING: Pedal = { right: 'Start / next' }
+
+/** Sends a pedal key to the drill, as the pedal would. */
+const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+
 /**
- * A running session: a bar with the block, time left and what's next; the block's drill below it. While a
- * block runs its drill owns Space and the arrows. When time is up the drill gives way to a card that grades a
- * take still waiting for one (→ / ←), then counts down to the next block (→ or Space starts it now, ← holds).
- * The last block (Reflect) ends the session when its time is up. Pause hides the drill, which silences it and
- * stops a take in progress (kept to grade); → resumes. Ending or leaving the session asks first.
+ * A running session: a band with the session staff, the block and its time; the block's drill below it; a pedal
+ * bar saying what ← and → do. While a block runs its drill owns Space and the arrows. When time is up the drill
+ * gives way to a card that grades a take still waiting for one (→ / ←), then counts down to the next block (→ or
+ * Space starts it now, ← holds). The last block (Reflect) ends the session when its time is up. Pause hides the
+ * drill, which silences it and stops a take in progress (kept to grade); → resumes. Ending or leaving asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -62,11 +82,13 @@ export function Session(props: {
    */
   const [last, setLast] = useState<{ block: number; take: TakeNote } | null>(null)
   const [ending, setEnding] = useState(false)
+  const [menu, setMenu] = useState(false)
   /** Seconds left on the time-up card's countdown; null while held or grading. */
   const [count, setCount] = useState<number | null>(null)
   const reflection = useRef<Reflection>({ note: '' })
   const played = useRef<PracticeSession['blocks']>([])
   const saving = useRef(Promise.resolve(props.id))
+  const drillPedal = useRunning((s) => s.pedal)
 
   const block = routine.blocks[i]!
   const take = last?.block === i ? last.take : null
@@ -78,7 +100,8 @@ export function Session(props: {
   const hint = useHint(
     block.id === 'climb' ? 'triads-climb' : block.id === 'solo' ? `solo-${routine.solo.card}` : null,
   )
-  const left = up ? 0 : Math.max(0, Math.ceil(total - banked - (since === null ? 0 : (now - since) / 1000)))
+  const ran = banked + (since === null ? 0 : (now - since) / 1000)
+  const left = up ? 0 : Math.max(0, Math.ceil(total - ran))
 
   /** Record this block's time and save the session (saves run one after another, so the row keeps its id). */
   const finishBlock = (extra: Partial<PracticeSession> = {}) => {
@@ -113,6 +136,7 @@ export function Session(props: {
     setSince(performance.now())
     setNow(performance.now())
   }
+  const hold = () => setCount(count === null ? COUNTDOWN : null)
   const end = async (extra?: Partial<PracticeSession>) => {
     if (up) await saving.current
     else await finishBlock(extra)
@@ -171,46 +195,98 @@ export function Session(props: {
         : {}
       : grading
         ? { ArrowRight: () => take.grade!(true), ArrowLeft: () => take.grade!(false) }
-        : { ' ': advance, ArrowRight: advance, ArrowLeft: () => setCount(count === null ? COUNTDOWN : null) },
+        : { ' ': advance, ArrowRight: advance, ArrowLeft: hold },
+  )
+
+  // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
+  const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : PEDAL[block.id]
+  const feet: { left?: Foot; right?: Foot; primary: boolean } = up
+    ? grading
+      ? {
+          left: { label: 'Missed', run: () => take.grade!(false) },
+          right: { label: 'Got it', run: () => take.grade!(true) },
+          primary: true,
+        }
+      : {
+          left: { label: count === null ? 'Count down' : 'Hold', run: hold },
+          right: { label: 'Start now', run: advance },
+          primary: true,
+        }
+    : feetOf(drillPedal ?? fallback, block.id !== 'reflect')
+  /** A session menu choice: close the menu, then act. */
+  const choose = (item: 'pause' | 'next' | 'end') => {
+    setMenu(false)
+    if (item === 'pause') {
+      if (paused) resume()
+      else pause()
+    } else if (item === 'next') advance()
+    else setEnding(true)
+  }
+
+  const menuButton = (className = '') => (
+    <IconButton
+      label="Session menu"
+      aria-expanded={menu}
+      onClick={() => setMenu(!menu)}
+      className={className}
+    >
+      <Icon name="menu" />
+    </IconButton>
   )
 
   return (
-    <div data-session className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-panel px-6 py-3">
-        <div>
-          <p className="text-lg">
-            <span className="text-muted">
-              Block {i + 1} of {routine.blocks.length} ·{' '}
-            </span>
-            <span className="font-semibold">{block.title}</span>
-          </p>
-          <p className="text-base text-muted">
-            {block.goal}
-            {hint && ` · Neck: ${HINT_WORDS[hint]}`}
-          </p>
+    <div
+      data-session
+      className="flex h-full flex-col phone:block phone:pb-[var(--nav-h)] phone:[--nav-h:calc(8rem_+_env(safe-area-inset-bottom))] short:[--nav-h:3.625rem]"
+    >
+      <header className="band grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 px-4 pb-4 phone:sticky phone:top-14 phone:z-10 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto_auto] md:items-center md:gap-x-8 md:px-8 short:static short:gap-x-5 short:pb-2">
+        <div className="col-span-2 min-w-0 pr-1 md:order-2 md:col-span-1">
+          <Staff
+            blocks={routine.blocks.map((b) => ({ name: b.title, minutes: b.minutes }))}
+            current={i}
+            progress={up ? 1 : Math.min(1, ran / total)}
+          />
         </div>
-        <p className="text-4xl font-semibold tabular-nums">
+        <div className="min-w-0 md:order-1">
+          <p className="text-base text-band-muted short:hidden">
+            {i + 1} of {routine.blocks.length} · {block.minutes} min
+          </p>
+          <h2 className="mt-1 flex items-center gap-2.5 text-2xl leading-tight font-extrabold phone:text-xl short:mt-0 short:text-lg">
+            <Mark filled>{LETTERS[i]}</Mark>
+            <span className="min-w-0">{block.title}</span>
+          </h2>
+          <p className="mt-1 hidden text-base text-band-muted md:block short:hidden">{block.goal}</p>
+        </div>
+        <div className="md:order-3 short:[&_p>span:first-child]:text-4xl">
           <span className="sr-only">Time left </span>
-          {clock(left)}
-          {paused && <span className="ml-3 text-lg font-normal text-muted">paused</span>}
-        </p>
-        {next && <p className="text-lg text-muted">Next: {next.title}</p>}
-        <div className="ml-auto flex gap-2">
-          {next && !up && (
-            <button type="button" className={button} onClick={paused ? resume : pause}>
-              {paused ? 'Resume' : 'Pause'}
-            </button>
-          )}
-          {next && (
-            <button type="button" className={button} onClick={advance}>
-              Next block
-            </button>
-          )}
-          <button type="button" className={button} onClick={() => setEnding(true)}>
-            End session
-          </button>
+          <Readout value={clock(left)} unit={paused ? 'paused' : 'left'} />
         </div>
-      </div>
+        {/* On a phone held upright the menu sits in the pedal bar, in thumb's reach. */}
+        <span className="max-md:hidden md:order-4">{menuButton('border-band-line')}</span>
+      </header>
+      {menu && (
+        <Sheet label="Session" onClose={() => setMenu(false)}>
+          <div className="flex flex-col gap-2 p-4">
+            {next && !up && (
+              <Button
+                size="lg"
+                icon={<Icon name={paused ? 'play' : 'pause'} />}
+                onClick={() => choose('pause')}
+              >
+                {paused ? 'Resume' : 'Pause'}
+              </Button>
+            )}
+            {next && (
+              <Button size="lg" icon={<Icon name="skip" />} onClick={() => choose('next')}>
+                Next block
+              </Button>
+            )}
+            <Button size="lg" icon={<Icon name="stop" />} onClick={() => choose('end')}>
+              End session
+            </Button>
+          </div>
+        </Sheet>
+      )}
       {ending && (
         <Confirm
           title="End the session now?"
@@ -233,21 +309,17 @@ export function Session(props: {
       )}
       <div className="min-h-0 flex-1">
         {up && next ? (
-          <UpNext
-            done={block}
-            next={next}
-            onStart={advance}
-            take={take}
-            count={count}
-            onHold={() => setCount(count === null ? COUNTDOWN : null)}
-          />
+          <UpNext done={block} next={next} letter={LETTERS[i + 1]!} take={take} count={count} />
         ) : (
           <>
             {paused && (
               <Page title={`${block.title}: paused`}>
-                <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8 phone:p-5">
-                  <p className="text-2xl">Paused. The drill is silent and not listening until you resume.</p>
-                  <Button variant="primary" size="lg" kbd="ArrowRight" onClick={resume}>
+                <section className="flex flex-col items-start gap-4">
+                  <p className="text-display font-extrabold">Paused</p>
+                  <p className="text-lg text-muted">
+                    The drill is silent and not listening until you resume.
+                  </p>
+                  <Button variant="primary" size="lg" kbd="ArrowRight" kbdAlways onClick={resume}>
                     Resume
                   </Button>
                 </section>
@@ -270,7 +342,77 @@ export function Session(props: {
           </>
         )}
       </div>
+      <PedalBar {...(paused ? { primary: false } : feet)} next={next} letter={LETTERS[i + 1]}>
+        <span className="md:hidden">{menuButton()}</span>
+      </PedalBar>
     </div>
+  )
+}
+
+interface Foot {
+  label: string
+  run: () => void
+}
+
+const feetOf = (p: Pedal, primary: boolean) => ({
+  left: p.left ? { label: p.left, run: press('ArrowLeft') } : undefined,
+  right: p.right ? { label: p.right, run: press('ArrowRight') } : undefined,
+  primary,
+})
+
+/** The bottom bar: what's next, and what each foot of the pedal does right now (tap them too). */
+function PedalBar(props: {
+  left?: Foot
+  right?: Foot
+  primary: boolean
+  next?: Block
+  letter?: string
+  /** The session menu, beside "Next" on a phone. */
+  children: ReactNode
+}) {
+  const { left, right, next } = props
+  return (
+    <footer
+      aria-label="Pedal"
+      className="shrink-0 border-t border-line bg-bg px-4 pt-2 pb-3 phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-20 phone:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex md:items-center md:gap-6 md:px-8 md:py-3 short:py-1.5"
+    >
+      <div className="mb-1.5 flex min-h-11 min-w-0 items-center gap-2 text-base text-muted md:mr-auto md:mb-0">
+        {next ? (
+          <>
+            Next
+            <Mark size="sm">{props.letter}</Mark>
+            <span className="truncate font-semibold text-ink">{next.title}</span>
+            <span className="shrink-0">· {next.minutes} min</span>
+          </>
+        ) : (
+          'Last block: the session ends when its time is up.'
+        )}
+        <span className="ml-auto">{props.children}</span>
+      </div>
+      {(left || right) && (
+        <div className="grid grid-cols-2 gap-2.5 md:flex">
+          {left ? (
+            <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:h-11" onClick={left.run}>
+              {left.label}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {right && (
+            <Button
+              variant={props.primary ? 'primary' : 'secondary'}
+              size="lg"
+              kbd="ArrowRight"
+              kbdAlways
+              className="short:h-11"
+              onClick={right.run}
+            >
+              {right.label}
+            </Button>
+          )}
+        </div>
+      )}
+    </footer>
   )
 }
 
@@ -310,13 +452,6 @@ function BlockView(props: {
   }
 }
 
-const HINT_WORDS: Record<HintLevel, string> = {
-  full: 'full labels',
-  dots: 'dots only',
-  ghost: 'faint dots',
-  hidden: 'hidden',
-}
-
 /** Call and response on the tempo ladder, started by itself. */
 function Vocab({ tonic }: { tonic: string }) {
   const [bpm, set] = useLadder('ear-call-', 100)
@@ -325,53 +460,43 @@ function Vocab({ tonic }: { tonic: string }) {
 
 const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })
 
+/** The time-up card: a take still to grade, then the countdown to the next block. The pedal bar acts. */
 function UpNext(props: {
   done: Block
   next: Block
-  onStart: () => void
-  onHold: () => void
+  letter: string
   take: TakeNote | null
   count: number | null
 }) {
-  const { done, next, onStart, onHold, take, count } = props
+  const { done, next, letter, take, count } = props
   return (
     <Page title={`${done.title}: time`}>
-      <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8 phone:p-5">
+      <section aria-live="polite" className="flex flex-col items-start gap-5">
+        <p className="text-xl font-extrabold">Time. {done.title} is done.</p>
         {take && <p className="text-lg">Last take: {take.summary}</p>}
         {take?.grade ? (
-          <div role="group" aria-label="Grade the last take" className="flex flex-col gap-3">
-            <p className="text-2xl font-semibold">How was that take?</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={`${button} text-lg`} onClick={() => take.grade!(true)}>
-                Got it (→)
-              </button>
-              <button type="button" className={`${button} text-lg`} onClick={() => take.grade!(false)}>
-                Missed (←)
-              </button>
-            </div>
+          <div role="group" aria-label="Grade the last take" className="flex flex-col gap-2">
+            <p className="text-3xl font-extrabold">Waiting for your grade</p>
+            <p className="text-lg text-muted">
+              Got it or missed? The next block counts down once it&rsquo;s graded.
+            </p>
           </div>
         ) : (
-          <>
-            <p className="text-2xl">
-              Next: <span className="font-semibold">{next.title}</span>, {next.minutes} min
+          <div className="flex flex-col gap-3">
+            <p className="text-base font-semibold text-muted">{count === null ? 'Held' : 'Next block in'}</p>
+            {/* The hero of the card: bigger than any Readout size. */}
+            <Readout
+              value={count ?? '–'}
+              unit={count === null ? undefined : 's'}
+              className="[&>span:first-child]:text-[7.5rem] phone:[&>span:first-child]:text-[6rem]"
+            />
+            <p className="mt-2 flex items-center gap-2.5 text-2xl font-extrabold">
+              <Mark>{letter}</Mark>
+              {next.title}
+              <span className="text-lg font-normal text-muted">· {next.minutes} min</span>
             </p>
             <p className="text-lg text-muted">{next.goal}</p>
-            <p className="text-lg tabular-nums" aria-live="polite">
-              {count === null ? 'Held.' : `Starting in ${count} s.`}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={onStart}
-                className="rounded-lg bg-accent px-8 py-4 text-2xl font-semibold text-bg"
-              >
-                Start now (→)
-              </button>
-              <button type="button" className={`${button} text-lg`} onClick={onHold}>
-                {count === null ? 'Count down again (←)' : 'Hold (←)'}
-              </button>
-            </div>
-          </>
+          </div>
         )}
       </section>
     </Page>

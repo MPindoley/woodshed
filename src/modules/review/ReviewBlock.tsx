@@ -4,6 +4,7 @@ import { cardPrompt, reviewQueue } from '../../practice/decks'
 import { NEW_PER_DAY, newToday, review, type Schedule } from '../../practice/review'
 import type { Degree } from '../../theory/types'
 import { Page } from '../../ui/Page'
+import { Verdict } from '../../ui/Verdict'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { FindNote } from '../notes/FindNote'
 import { FormulaCard } from './FormulaCard'
@@ -50,10 +51,14 @@ export function ReviewBlock({ tonic }: { tonic: string }) {
   if (!id)
     return (
       <Page title="Review">
-        <p className="text-2xl">
-          {done ? `Review done for today: ${done} cards.` : 'Nothing due today.'} The next block starts when
-          the time is up.
-        </p>
+        <Verdict
+          size="lg"
+          kind={done ? 'pass' : 'info'}
+          title={
+            done ? `Review done for today: ${done} ${done === 1 ? 'card' : 'cards'}.` : 'Nothing due today.'
+          }
+          detail="The next block starts when the time is up."
+        />
       </Page>
     )
   const onNext = (ok: boolean) => {
