@@ -200,12 +200,8 @@ export function EarDrill(props: {
   const prompt = { name: 'Name it', sing: 'Sing it', play: 'Play it', done: label }[step]
   const hint = {
     name: started ? 'Listen, then pick the answer.' : 'Play it, then pick the answer.',
-    sing: mic
-      ? 'Any octave counts. The mic passes it when you are in tune.'
-      : 'Sing it, then grade yourself.',
-    play: mic
-      ? 'Any octave counts. The mic passes it when it hears the note.'
-      : 'Play it, then grade yourself.',
+    sing: mic ? 'Any octave counts.' : 'Sing it, then grade yourself.',
+    play: mic ? 'Any octave counts.' : 'Play it, then grade yourself.',
     done: music(item.reveal),
   }[step]
   const result: Said | null =

@@ -126,12 +126,17 @@ export function CallTab(props: {
             {playing ? 'Stop' : 'Start'}
           </Button>
         </Actions>
-        <AnswerRow
-          title="Sung"
-          answer={answers.sing}
-          reveal={answers.play?.phrase === answers.sing?.phrase}
-        />
-        <AnswerRow title="Played" answer={answers.play} reveal />
+        {/* Without the mic nothing is scored, so "nothing heard" would only be noise. */}
+        {mic && (
+          <>
+            <AnswerRow
+              title="Sung"
+              answer={answers.sing}
+              reveal={answers.play?.phrase === answers.sing?.phrase}
+            />
+            <AnswerRow title="Played" answer={answers.play} reveal />
+          </>
+        )}
       </section>
       <MicOff>With the mic on, it scores your answers: the notes, any octave, and the timing.</MicOff>
       <Options

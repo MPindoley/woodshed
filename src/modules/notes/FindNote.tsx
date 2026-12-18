@@ -126,11 +126,7 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
         </div>
         <div className="min-h-7">
           {drill.micPass ? (
-            <Verdict
-              kind="pass"
-              title="Heard it"
-              detail={`found in ${seconds(ms)} s${ms <= TARGET_MS ? ', under the 2 s target' : ''} · fret ${frets}`}
-            />
+            <Verdict kind="pass" title="Heard it" detail={`${seconds(ms)} s · fret ${frets}`} />
           ) : drill.revealed ? (
             <Verdict kind="info" title={answer.length === 1 ? `Fret ${frets}` : `Frets ${frets}`} />
           ) : listen.listening ? (

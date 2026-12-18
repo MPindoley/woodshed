@@ -23,7 +23,7 @@ import { Actions, Options } from './Options'
 import { useEar } from './store'
 
 type Step = 'idle' | 'sing' | 'play' | 'result'
-const STEPS = ['Sing', 'Play it back']
+const STEPS = ['Sing', 'Play']
 const AT: Record<Step, number> = { idle: 0, sing: 0, play: 1, result: 2 }
 /** Silence that ends a sung phrase. */
 const PHRASE_END = 1.5
@@ -161,7 +161,7 @@ export function SingTab(props: {
             <Verdict
               kind={right === notes.length && played.length === notes.length ? 'pass' : 'unsure'}
               title={`${right} of ${notes.length} notes`}
-              detail={`contour ${contour ? 'matches' : 'differs'}`}
+              detail={played.length ? `contour ${contour ? 'matches' : 'differs'}` : 'nothing played'}
             />
           )}
         </div>

@@ -82,7 +82,6 @@ export function ProgressionsTab(props: {
             <Verdict
               kind={right === prog.length ? 'pass' : 'miss'}
               title={`${right} of ${prog.length} chords`}
-              detail={right === prog.length ? undefined : 'play it again and listen for the changes'}
             />
           )}
         </div>
