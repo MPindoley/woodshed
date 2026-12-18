@@ -91,11 +91,21 @@ export function EarDrill(props: {
     return true
   }
   const raf = useRef(0)
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+  /** False while hidden (Today's pause) or gone: a prompt still waiting on the mic's floor stays silent. */
+  const shownNow = useRef(false)
+  useEffect(() => {
+    shownNow.current = true
+    return () => {
+      shownNow.current = false
+      cancelAnimationFrame(raf.current)
+      raf.current = 0
+    }
+  }, [])
 
   const label = music(item.answers.find((a) => a.id === item.answer)!.label)
   const playPrompt = async (it: EarItem) => {
     const level = gateAbove(await measureFloor())
+    if (!shownNow.current) return
     setGate({ level, quiet: it.play() + 0.15 })
   }
   const advance = (s: Step) => {
