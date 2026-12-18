@@ -14,6 +14,7 @@ import { fingers } from '../theory/fingering'
 import { midiAt } from '../theory/fretboard'
 import { intervalName } from '../theory/intervals'
 import type { FretNote } from '../theory/types'
+import { useRunning } from '../modules/today/running'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
 import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
@@ -60,7 +61,9 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
 export function Fretboard(props: FretboardProps) {
   const { notes, ghosts = [], rings = [], lines = [], window, label, caption } = props
   const { labels, hint: chosen, leftHanded, wood } = useSettings()
-  const hint = useContext(HintContext) ?? chosen
+  // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
+  const routine = useRunning((s) => s.hint)
+  const hint = useContext(HintContext) ?? routine ?? chosen
   const { tuning, frets, capo } = useNeck()
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
@@ -192,7 +195,7 @@ export function Fretboard(props: FretboardProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <BoardBar caption={caption} />
+      <BoardBar caption={caption} labels={labels} hint={hint} />
       <div ref={strip} className="phone:overflow-x-auto phone:overscroll-x-contain">
         <svg
           ref={svg}
