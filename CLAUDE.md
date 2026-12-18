@@ -133,7 +133,9 @@ always come with it.
 - Phone layout (below `md`): the page scrolls as a whole. A sticky black cover band (page name, Mic with a live
   level, the Neck settings button), a bottom tab bar (Today, Solo, Harmony, Ear, More; More lists every page), the
   neck sticky just above the tab bar, and Mic and Neck settings as bottom sheets. Short landscape screens (≤ 500 px
-  tall) hide the tab bar and put a Menu button in the band. During a Today session the session owns the screen.
+  tall) hide the tab bar and put a Menu button in the band; there the neck scrolls with the page (sticky, it would
+  cover the task), and a Today session's band and pedal bar take one row each. During a Today session the session
+  owns the screen.
 - Laptop and iPad landscape (`md` and up): the cover band across the top, a page rail on the left (Practice,
   Fretboard, Tools), the task first and its settings below it, the fretboard full width along the bottom. Sheets open
   as popovers under the band.

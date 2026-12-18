@@ -239,15 +239,15 @@ export function Session(props: {
       data-session
       className="flex h-full flex-col phone:block phone:pb-[var(--nav-h)] phone:[--nav-h:calc(8rem_+_env(safe-area-inset-bottom))] short:[--nav-h:3.625rem]"
     >
-      <header className="band grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 px-4 pb-4 phone:sticky phone:top-14 phone:z-10 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto_auto] md:items-center md:gap-x-8 md:px-8 short:static short:gap-x-5 short:pb-2">
-        <div className="col-span-2 min-w-0 pr-1 md:order-2 md:col-span-1">
+      <header className="band grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 px-4 pb-4 phone:sticky phone:top-14 phone:z-10 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto_auto] md:items-center md:gap-x-8 md:px-8 short:static short:gap-x-5 short:pb-2 max-md:short:grid-cols-[auto_minmax(0,1fr)_auto] max-md:short:items-center">
+        <div className="col-span-2 min-w-0 pr-1 md:order-2 md:col-span-1 max-md:short:order-2 max-md:short:col-span-1">
           <Staff
             blocks={routine.blocks.map((b) => ({ name: b.title, minutes: b.minutes }))}
             current={i}
             progress={up ? 1 : Math.min(1, ran / total)}
           />
         </div>
-        <div className="min-w-0 md:order-1">
+        <div className="min-w-0 md:order-1 max-md:short:order-1">
           <p className="text-base text-band-muted short:hidden">
             {i + 1} of {routine.blocks.length} · {block.minutes} min
           </p>
@@ -257,7 +257,7 @@ export function Session(props: {
           </h2>
           <p className="mt-1 hidden text-base text-band-muted md:block short:hidden">{block.goal}</p>
         </div>
-        <div className="md:order-3 short:[&_p>span:first-child]:text-4xl">
+        <div className="md:order-3 max-md:short:order-3 short:[&_p>span:first-child]:text-4xl">
           <span className="sr-only">Time left </span>
           <Readout value={clock(left)} unit={paused ? 'paused' : 'left'} />
         </div>
@@ -374,9 +374,9 @@ function PedalBar(props: {
   return (
     <footer
       aria-label="Pedal"
-      className="shrink-0 border-t border-line bg-bg px-4 pt-2 pb-3 phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-20 phone:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex md:items-center md:gap-6 md:px-8 md:py-3 short:py-1.5"
+      className="shrink-0 border-t border-line bg-bg px-4 pt-2 pb-3 phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-20 phone:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex md:items-center md:gap-6 md:px-8 md:py-3 short:flex short:items-center short:gap-4 short:py-1.5"
     >
-      <div className="mb-1.5 flex min-h-11 min-w-0 items-center gap-2 text-base text-muted md:mr-auto md:mb-0">
+      <div className="mb-1.5 flex min-h-11 min-w-0 items-center gap-2 text-base text-muted md:mr-auto md:mb-0 short:mr-auto short:mb-0">
         {next ? (
           <>
             Next
@@ -390,7 +390,7 @@ function PedalBar(props: {
         <span className="ml-auto">{props.children}</span>
       </div>
       {(left || right) && (
-        <div className="grid grid-cols-2 gap-2.5 md:flex">
+        <div className="grid grid-cols-2 gap-2.5 md:flex short:flex">
           {left ? (
             <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:min-h-11" onClick={left.run}>
               {left.label}
