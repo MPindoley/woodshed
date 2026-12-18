@@ -1,6 +1,8 @@
 import { capoOptions, shapeKey } from '../../theory/capo'
 import { parseBars } from '../../theory/numbers'
 import type { Key } from '../../theory/types'
+import { Chip } from '../../ui/Button'
+import { music } from '../../ui/music'
 import { useSettings } from '../../ui/settings'
 import { realizeBars } from './store'
 
@@ -22,35 +24,30 @@ export function CapoLine({ keyOf, text, from }: { keyOf: Key; text: string; from
     // The chart line already shows the parse error.
   }
   const name = (k: Key) => `${k.tonic}${k.mode === 'minor' ? 'm' : ''}`
+  const options = capoOptions(keyOf.tonic, keyOf.mode)
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       {capo > 0 && (
         <p className="text-lg">
-          Capo {capo}: play {name(shape)} shapes{shapes && ` (${shapes})`}
+          <b className="font-extrabold">Capo {capo}:</b> play {music(name(shape))} shapes
+          {shapes && ` (${music(shapes)})`}
         </p>
       )}
-      <div role="group" aria-label="Capo" className="flex flex-wrap items-center gap-2 text-base">
-        <span className="text-muted">Open shapes:</span>
-        {capoOptions(keyOf.tonic, keyOf.mode).map((o) => (
-          <button
+      <div role="group" aria-label="Capo" className="flex flex-wrap items-center gap-1.5 text-base">
+        <span className="mr-1 text-muted">Open shapes</span>
+        {options.map((o) => (
+          <Chip
             key={o.capo}
-            type="button"
+            state={o.capo === capo ? 'selected' : 'idle'}
             aria-pressed={o.capo === capo}
             onClick={() => set({ capo: o.capo })}
-            className={`rounded-md border px-3 py-1 ${o.capo === capo ? 'border-accent bg-accent text-bg' : 'border-line hover:border-muted'}`}
           >
-            {o.capo ? `Capo ${o.capo}` : 'No capo'} · {o.shapes}
+            {o.capo ? `Capo ${o.capo}` : 'No capo'} · {music(o.shapes)}
             {keyOf.mode === 'minor' ? 'm' : ''} shapes
-          </button>
+          </Chip>
         ))}
-        {capo > 0 && !capoOptions(keyOf.tonic, keyOf.mode).some((o) => o.capo === capo) && (
-          <button
-            type="button"
-            onClick={() => set({ capo: 0 })}
-            className="rounded-md border border-line px-3 py-1"
-          >
-            No capo
-          </button>
+        {capo > 0 && !options.some((o) => o.capo === capo) && (
+          <Chip onClick={() => set({ capo: 0 })}>No capo</Chip>
         )}
       </div>
     </div>
