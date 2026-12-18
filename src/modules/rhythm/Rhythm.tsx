@@ -8,13 +8,14 @@ import { MotionTab } from './MotionTab'
 const TABS = [
   ['metronome', 'Metronome'],
   ['motion', 'Constant motion'],
-  ['calibrate', 'Calibrate latency'],
+  ['calibrate', 'Calibrate'],
 ] as const
+
 export function Rhythm() {
   const [tab, setTab] = useTab(TABS)
   return (
     <Page title="Rhythm">
-      <Segmented label="View" value={tab} options={TABS} onChange={setTab} />
+      <Segmented label="View" variant="tabs" value={tab} options={TABS} onChange={setTab} />
       {tab === 'metronome' && <MetronomeTab />}
       {tab === 'motion' && <MotionTab />}
       {tab === 'calibrate' && <CalibrateTab />}
