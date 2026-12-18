@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
 
 const LABEL = 'text-sm font-semibold text-muted'
 const BOX = 'h-11 rounded-sm border border-rule bg-bg px-3 text-base text-ink hover:border-ink'
@@ -78,6 +78,17 @@ export function Segmented<T extends string | number>(props: {
   variant?: 'boxes' | 'tabs'
 }) {
   const tabs = props.variant === 'tabs'
+  const row = useRef<HTMLDivElement>(null)
+  // A tab row that overflows on a phone keeps the chosen tab in view.
+  useEffect(() => {
+    if (!tabs) return
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    row.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: smooth ? 'smooth' : 'auto',
+    })
+  }, [tabs, props.value])
   return (
     <div
       role="group"
@@ -87,6 +98,7 @@ export function Segmented<T extends string | number>(props: {
       <span className={tabs ? 'sr-only' : ''}>{props.label}</span>
       {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. */}
       <div
+        ref={row}
         className={`flex phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-5 border-b border-line' : 'flex-wrap gap-1.5'}`}
       >
         {props.options.map((o) => {
