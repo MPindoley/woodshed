@@ -59,10 +59,17 @@ export function Tuner() {
           aria-label={note ? `Heard ${note.name}${note.oct}` : 'Nothing heard'}
           className="flex min-h-[8rem] items-start font-extrabold md:min-h-[11rem] short:min-h-[5rem]"
         >
-          <span className="text-[8rem] leading-none tracking-tight md:text-[11rem] short:text-[5rem]">
-            {note ? note.name : <span className="text-line">–</span>}
-          </span>
-          {note && <span className="mt-3 text-3xl text-muted short:mt-1 short:text-2xl">{note.oct}</span>}
+          {note ? (
+            <>
+              <span className="text-[8rem] leading-none tracking-tight md:text-[11rem] short:text-[5rem]">
+                {note.name}
+              </span>
+              <span className="mt-3 text-3xl text-muted short:mt-1 short:text-2xl">{note.oct}</span>
+            </>
+          ) : (
+            // Nothing heard: a plain dash in the note's own slot.
+            <span className="self-center text-display">—</span>
+          )}
         </p>
         <div className="w-full max-w-3xl">
           <Meter
@@ -77,7 +84,9 @@ export function Tuner() {
         </div>
         <div className="flex min-h-8 justify-center">
           {!shown ? (
-            <Verdict kind="info" title="Play one string and let it ring" size="lg" />
+            <p role="status" className="text-lg text-muted">
+              Play one string and let it ring.
+            </p>
           ) : inTune ? (
             <Verdict kind="pass" title="In tune" detail={where} size="lg" />
           ) : (

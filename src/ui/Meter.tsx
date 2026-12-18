@@ -36,15 +36,16 @@ export function Meter({
       aria-valuetext={value === null ? 'nothing heard' : `${shown} ${unit}, ${word}`}
       className="flex flex-col gap-2"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      {/* The value sits centred over the scale's 0; the label and the word take the sides. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-3">
         <span className="text-sm font-semibold text-muted">{label}</span>
-        <span className="flex items-baseline gap-2 tabular-nums">
-          <span className={`font-extrabold ${size === 'lg' ? 'text-readout' : 'text-3xl leading-none'}`}>
-            {shown}
-            {value !== null && <span className="text-base font-semibold">{unit}</span>}
-          </span>
-          <span className="min-w-[4.5em] text-right text-base font-semibold">{word}</span>
+        <span
+          className={`font-extrabold tabular-nums ${size === 'lg' ? 'text-readout' : 'text-3xl leading-none'}`}
+        >
+          {shown}
+          {value !== null && <span className="text-base font-semibold">{unit}</span>}
         </span>
+        <span className="text-right text-base font-semibold">{word}</span>
       </div>
       <div className={`relative ${size === 'lg' ? 'h-14' : 'h-10'}`} aria-hidden>
         <span
