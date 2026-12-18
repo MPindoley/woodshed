@@ -42,7 +42,10 @@ export function PlayButton({
   )
 }
 
-/** Tempo in one row: −5 −1, the bpm, +1 +5, and a slider under it (↑ and ↓ keys step by 1 where bound). */
+/**
+ * Tempo in one row: −5 −1, the bpm, +1 +5, and a slider under it (↑ and ↓ keys step by 1 where bound). Where the row
+ * doesn't fit (a 320 px phone, a landscape column), the bpm goes above its four buttons.
+ */
 export function BpmControl({
   bpm,
   onChange,
@@ -66,15 +69,17 @@ export function BpmControl({
     <div
       role="group"
       aria-label="Tempo"
-      className={`flex flex-col gap-2 ${size === 'lg' ? 'w-full max-w-lg' : 'max-w-full'}`}
+      className={`@container flex max-w-full flex-col gap-2 ${size === 'lg' ? 'w-full max-w-lg' : 'w-[20.5rem]'}`}
     >
-      <div className="flex items-center gap-2">
+      <div
+        className={`flex items-center justify-center gap-2 ${size === 'lg' ? '@max-[23rem]:flex-wrap' : '@max-[20.5rem]:flex-wrap'}`}
+      >
         {[-5, -1].map(step)}
         <Readout
           value={bpm}
           unit="bpm"
           size={size}
-          className={`flex-1 justify-center ${size === 'lg' ? 'min-w-[9em]' : 'min-w-[6.5em]'}`}
+          className={`flex-1 justify-center ${size === 'lg' ? 'min-w-[9em] @max-[23rem]:order-first @max-[23rem]:basis-full' : 'min-w-[6.5em] @max-[20.5rem]:order-first @max-[20.5rem]:basis-full'}`}
         />
         {[1, 5].map(step)}
       </div>
