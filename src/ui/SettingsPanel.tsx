@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { exportJson } from '../data/db'
+import { useRunning } from '../modules/today/running'
 import { TUNINGS } from '../theory/fretboard'
 import { Button } from './Button'
 import { Segmented, Select, Toggle } from './Field'
@@ -22,6 +23,8 @@ async function downloadPractice() {
 /** Neck and display settings shared by every module, in the Neck sheet. */
 export function SettingsPanel() {
   const { labels, hint, tuning, capo, frets, leftHanded, wood, theme, keepAwake, set } = useSettings()
+  // While Today's hint fade is in charge, Hints shows the level in use, locked; the stored setting stays.
+  const routine = useRunning((s) => s.hint)
   return (
     <div className="flex flex-col gap-6 px-4 py-5">
       <Group title="Neck">
@@ -31,7 +34,15 @@ export function SettingsPanel() {
           options={LABEL_OPTIONS}
           onChange={(labels) => set({ labels })}
         />
-        <Segmented label="Hints" value={hint} options={HINT_OPTIONS} onChange={(hint) => set({ hint })} />
+        <fieldset disabled={routine !== null} className="flex flex-col gap-1.5 disabled:opacity-60">
+          <Segmented
+            label="Hints"
+            value={routine ?? hint}
+            options={HINT_OPTIONS}
+            onChange={(hint) => set({ hint })}
+          />
+          {routine && <p className="text-sm text-muted">Set by the routine</p>}
+        </fieldset>
         <div className="grid grid-cols-2 gap-3">
           <Select
             label="Tuning"

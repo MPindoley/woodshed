@@ -26,10 +26,14 @@ export function ReviewBlock({ tonic }: { tonic: string }) {
   const [queue, setQueue] = useState<string[] | null>(null)
   const [done, setDone] = useState(0)
   const stored = useRef(new Map<string, Schedule>())
+  // Load once: Today's pause re-runs effects on resume, and the queue (missed cards at its end) must survive it.
+  const loaded = useRef(false)
   useEffect(() => {
+    if (loaded.current) return
     let live = true
     const start = (cards: Schedule[]) => {
       if (!live) return
+      loaded.current = true
       stored.current = new Map(cards.map((c) => [c.id, c]))
       const now = Date.now()
       setQueue(reviewQueue(cards, now, Math.max(0, NEW_PER_DAY - newToday(cards, now))))
