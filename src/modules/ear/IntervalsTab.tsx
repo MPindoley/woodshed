@@ -47,7 +47,12 @@ function intervalItem(ids: IntervalId[], direction: Direction, neck: ReturnType<
 }
 
 /** Intervals: hear two notes, name the interval, then sing and play the second one. */
-export function IntervalsTab({ header }: { header: ReactNode }) {
+export function IntervalsTab(props: {
+  header: ReactNode
+  /** Settings folded under the drill; `summary` names them. */
+  options?: ReactNode
+  summary?: string
+}) {
   const neck = useNeck()
   const { intervals, direction } = useEar()
   const ids = intervals === 'basic' ? BASIC : INTERVALS.map((i) => i.id)
@@ -57,7 +62,7 @@ export function IntervalsTab({ header }: { header: ReactNode }) {
       title="Ear"
       exercise="ear-interval"
       make={() => intervalItem(ids, direction, neck)}
-      header={header}
+      {...props}
     />
   )
 }

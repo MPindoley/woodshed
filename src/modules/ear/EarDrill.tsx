@@ -6,10 +6,16 @@ import { useMic } from '../../audio/mic'
 import { persistStorage, saveAttempt, type Attempt } from '../../data/db'
 import { Fretboard } from '../../fretboard/Fretboard'
 import type { FretNote } from '../../theory/types'
+import { Button, Chip } from '../../ui/Button'
+import { Stepper } from '../../ui/Engraving'
+import { MicOff } from '../../ui/MicOff'
+import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
+import { Verdict } from '../../ui/Verdict'
 import { CentsMeter } from './CentsMeter'
 import { gateAbove, measureFloor, pcDistance, useEarListen, type Gate } from './listen'
+import { Actions, Options } from './Options'
 
 /** One prompt: what to hear, the right name for it, and the pitch to sing and play. */
 export interface EarItem {
@@ -26,8 +32,18 @@ export interface EarItem {
 }
 
 type Step = 'name' | 'sing' | 'play' | 'done'
-const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
+const STEPS = ['Name', 'Sing', 'Play']
+const ORDER: Step[] = ['name', 'sing', 'play', 'done']
 const SILENT: Gate = { level: 0, quiet: Infinity }
+type Said = { kind: 'pass' | 'miss' | 'unsure' | 'info'; title: string; detail?: string }
+/** Right and tried, per step, this session. */
+type Tally = Record<'named' | 'sung' | 'played', [number, number]>
+const NO_TALLY: Tally = { named: [0, 0], sung: [0, 0], played: [0, 0] }
+
+const off = (cents: number) =>
+  Math.round(cents) === 0 ? 'in tune' : `${Math.abs(Math.round(cents))}¢ ${cents < 0 ? 'flat' : 'sharp'}`
+const heard = (midi: number, expected: string) =>
+  `Heard ${music(Note.fromMidiSharps(midi))}, expected ${music(Note.pitchClass(expected))}`
 
 let persistAsked = false
 function save(a: Omit<Attempt, 'id' | 'time'>) {
@@ -46,10 +62,13 @@ export function EarDrill(props: {
   exercise: string
   make: () => EarItem
   header?: ReactNode
+  /** Settings, folded under the drill; `summary` says what they are set to. */
+  options?: ReactNode
+  summary?: string
   /** One item only (a review card): play it on mount, and hand over when done (named right or not). */
   onNext?: (named: boolean) => void
 }) {
-  const { title, exercise, make, header, onNext } = props
+  const { title, exercise, make, header, options, summary, onNext } = props
   const mic = useMic((m) => m.status === 'on')
   const [item, setItem] = useState(make)
   const [step, setStep] = useState<Step>('name')
@@ -57,12 +76,16 @@ export function EarDrill(props: {
   const [gate, setGate] = useState(SILENT)
   const [cents, setCents] = useState<number | null>(null)
   const [message, setMessage] = useState('')
-  const [score, setScore] = useState({ items: 0, named: 0, sung: 0, played: 0 })
+  /** What happened at the last step, and which steps of this item passed. */
+  const [said, setSaid] = useState<Said | null>(null)
+  const [passed, setPassed] = useState<string[]>([])
+  const [items, setItems] = useState(0)
+  const [tally, setTally] = useState(NO_TALLY)
   const shown = useRef<number | null>(null)
   // Mic handlers run every hop, before React re-renders: grade each step once.
   const graded = useRef('')
   const once = (s: Step) => {
-    const key = `${score.items}:${s}`
+    const key = `${items}:${s}`
     if (graded.current === key) return false
     graded.current = key
     return true
@@ -70,6 +93,7 @@ export function EarDrill(props: {
   const raf = useRef(0)
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
+  const label = music(item.answers.find((a) => a.id === item.answer)!.label)
   const playPrompt = async (it: EarItem) => {
     const level = gateAbove(await measureFloor())
     setGate({ level, quiet: it.play() + 0.15 })
@@ -79,11 +103,22 @@ export function EarDrill(props: {
     setCents(null)
     setMessage('')
   }
+  const count = (k: keyof Tally, ok: boolean) =>
+    setTally((t) => ({ ...t, [k]: [t[k][0] + (ok ? 1 : 0), t[k][1] + 1] }))
   const name = (id: string) => {
     if (step !== 'name' || !once('name')) return
     const right = id === item.answer
     save({ exercise: `${exercise}-name`, item: item.item, result: right ? 'pass' : 'miss', source: 'answer' })
-    setScore((s) => ({ ...s, named: s.named + (right ? 1 : 0) }))
+    count('named', right)
+    if (right) setPassed(['named'])
+    const said = item.answers.find((a) => a.id === id)?.label
+    setSaid(
+      right
+        ? { kind: 'pass', title: `Right: ${label}` }
+        : said
+          ? { kind: 'miss', title: `It was ${label}`, detail: `you said ${music(said)}` }
+          : { kind: 'info', title: `It was ${label}` },
+    )
     setNamed(id)
     advance('sing')
   }
@@ -96,7 +131,15 @@ export function EarDrill(props: {
       source,
       ...(c !== undefined && { cents: Math.round(c) }),
     })
-    if (ok) setScore((s) => (step === 'sing' ? { ...s, sung: s.sung + 1 } : { ...s, played: s.played + 1 }))
+    count(step === 'sing' ? 'sung' : 'played', ok)
+    if (ok) setPassed((p) => [...p, step === 'sing' ? 'sung' : 'played'])
+    setSaid(
+      !ok
+        ? { kind: 'miss', title: 'Missed' }
+        : source === 'mic'
+          ? { kind: 'pass', title: 'Heard it', detail: c === undefined ? undefined : off(c) }
+          : { kind: 'pass', title: 'Got it' },
+    )
     advance(step === 'sing' ? 'play' : 'done')
   }
   const next = () => {
@@ -104,7 +147,9 @@ export function EarDrill(props: {
     const it = make()
     setItem(it)
     setNamed(null)
-    setScore((s) => ({ ...s, items: s.items + 1 }))
+    setSaid(null)
+    setPassed([])
+    setItems((n) => n + 1)
     setGate(SILENT)
     advance('name')
     void playPrompt(it)
@@ -116,28 +161,24 @@ export function EarDrill(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
 
-  const off = (heard: number) => pcDistance(heard, item.target.midi)
+  const dist = (pitch: number) => pcDistance(pitch, item.target.midi)
   useEarListen(step === 'sing' || step === 'play', gate, {
     onSung: (s: SungState) => {
       if (step !== 'sing') return
-      const d = off(s.midi + s.cents / 100)
+      const d = dist(s.midi + s.cents / 100)
       shown.current = Math.abs(d) < 0.5 ? d * 100 : null
       raf.current ||= requestAnimationFrame(() => {
         raf.current = 0
         setCents(shown.current)
-        setMessage(shown.current === null ? `Heard ${Note.fromMidiSharps(s.midi)}` : '')
+        setMessage(shown.current === null ? heard(s.midi, item.target.note) : '')
       })
       if (Math.abs(d * 100) <= IN_TUNE_CENTS) grade(true, 'mic', d * 100)
     },
     onPlayed: (n) => {
       if (step !== 'play') return
-      const d = off(n.midi + n.cents / 100)
+      const d = dist(n.midi + n.cents / 100)
       if (Math.abs(d * 100) <= IN_TUNE_CENTS) return grade(true, 'mic', d * 100)
-      setMessage(
-        Math.abs(d) < 0.5
-          ? `Right note, ${Math.round(Math.abs(d * 100))}¢ ${d < 0 ? 'flat' : 'sharp'}`
-          : `Heard ${Note.fromMidiSharps(n.midi)}`,
-      )
+      setMessage(Math.abs(d) < 0.5 ? `Right note, ${off(d * 100)}` : heard(n.midi, item.target.note))
     },
   })
 
@@ -149,7 +190,29 @@ export function EarDrill(props: {
     ...Object.fromEntries(item.answers.filter((a) => a.key).map((a) => [a.key!, () => name(a.id)])),
   })
 
-  const label = item.answers.find((a) => a.id === item.answer)!.label
+  const started = items > 0 || gate !== SILENT
+  const listening = mic && (step === 'sing' || step === 'play')
+  const cols = item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
+  const tallyText = (['named', 'sung', 'played'] as const)
+    .filter((k) => tally[k][1] > 0)
+    .map((k) => `${k} ${tally[k][0]} of ${tally[k][1]}`)
+    .join(' · ')
+  const prompt = { name: 'Name it', sing: 'Sing it', play: 'Play it', done: label }[step]
+  const hint = {
+    name: started ? 'Listen, then pick the answer.' : 'Play it, then pick the answer.',
+    sing: mic ? 'Any octave counts.' : 'Sing it, then grade yourself.',
+    play: mic ? 'Any octave counts.' : 'Play it, then grade yourself.',
+    done: music(item.reveal),
+  }[step]
+  const result: Said | null =
+    step === 'done'
+      ? {
+          kind: passed.length === 3 ? 'pass' : 'info',
+          title: `${passed.length} of 3 steps`,
+          detail: passed.length ? passed.join(', ') : 'the next one is a fresh start',
+        }
+      : said
+
   return (
     <Page
       title={title}
@@ -161,74 +224,77 @@ export function EarDrill(props: {
       }
     >
       {header}
-      <section aria-label="Drill" className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className={button} onClick={() => void playPrompt(item)}>
-            {score.items === 0 && gate === SILENT ? 'Play the first one' : 'Play again'} (Space or →)
-          </button>
-          <span className="ml-auto text-lg tabular-nums text-muted">
-            {score.items} done · named {score.named} · sung {score.sung} · played {score.played}
-          </span>
+      <section aria-label="Drill" className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <Stepper steps={STEPS} current={ORDER.indexOf(step)} label="Steps" />
+          {tallyText && <p className="text-base text-muted first-letter:uppercase">{tallyText}</p>}
         </div>
-        {step === 'name' ? (
-          <div role="group" aria-label="Name it" className="flex flex-col gap-2">
-            <p className="text-2xl font-semibold">Name it</p>
-            <div className="flex flex-wrap gap-2">
-              {item.answers.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  className={`${button} min-w-14 text-lg`}
-                  onClick={() => name(a.id)}
-                >
-                  {a.label}
-                  {a.key && <span className="sr-only"> (key {a.key})</span>}
-                </button>
-              ))}
-              <button type="button" className={button} onClick={() => name('')}>
-                Not sure (←)
-              </button>
-            </div>
+        <div className="flex flex-col gap-3">
+          <div className="min-h-7">{result && <Verdict {...result} />}</div>
+          <div className="flex flex-col gap-2" aria-live="polite">
+            <p className="text-display font-extrabold">{prompt}</p>
+            <p className="text-lg text-muted">{hint}</p>
           </div>
-        ) : (
-          <p className="text-2xl" aria-live="polite">
-            {named === item.answer ? `Right: ${label}` : `It was ${label}`}
-            {named && named !== item.answer && (
-              <span className="text-muted">
-                {' '}
-                (you said {item.answers.find((a) => a.id === named)?.label})
-              </span>
-            )}
-          </p>
-        )}
-        {(step === 'sing' || step === 'play') && (
-          <div className="flex flex-col gap-2">
-            <p className="text-2xl font-semibold">{step === 'sing' ? 'Sing it' : 'Play it on the guitar'}</p>
-            {step === 'sing' && mic && <CentsMeter cents={cents} idle="Listening…" />}
-            <p className="min-h-7 text-lg" aria-live="polite">
-              {mic
-                ? message || (step === 'play' ? 'Listening… any octave counts.' : '')
-                : 'Mic off: grade yourself.'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={button} onClick={() => grade(true, 'self')}>
-                Got it (→)
-              </button>
-              <button type="button" className={button} onClick={() => grade(false, 'self')}>
-                Missed (←)
-              </button>
-            </div>
+        </div>
+        {step === 'name' && (
+          <div
+            role="group"
+            aria-label="Name it"
+            className="grid gap-1.5"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 5rem))` }}
+          >
+            {item.answers.map((a) => (
+              <Chip key={a.id} className="h-14 text-2xl font-extrabold" onClick={() => name(a.id)}>
+                {music(a.label)}
+                {a.key && <span className="sr-only"> (key {a.key})</span>}
+              </Chip>
+            ))}
           </div>
         )}
-        {step === 'done' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-2xl font-semibold">{item.reveal}</p>
-            <button type="button" className={button} onClick={next}>
-              Next (Space or →)
-            </button>
+        {listening && step === 'sing' && <CentsMeter cents={cents} idle="Your pitch" />}
+        {listening && (
+          <div className="min-h-7">
+            {message ? <Verdict kind="unsure" title={message} /> : <Verdict kind="info" title="Listening…" />}
           </div>
         )}
+        <Actions>
+          {step === 'name' && (
+            <>
+              <Button size="lg" kbd="ArrowLeft" onClick={() => name('')}>
+                Not sure
+              </Button>
+              <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => void playPrompt(item)}>
+                {started ? 'Play again' : 'Play it'}
+              </Button>
+            </>
+          )}
+          {(step === 'sing' || step === 'play') && (
+            <>
+              <Button size="lg" kbd="ArrowLeft" onClick={() => grade(false, 'self')}>
+                Missed
+              </Button>
+              <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => grade(true, 'self')}>
+                Got it
+              </Button>
+              <Button
+                variant="ghost"
+                kbd=" "
+                className="phone:col-span-2"
+                onClick={() => void playPrompt(item)}
+              >
+                Play the prompt again
+              </Button>
+            </>
+          )}
+          {step === 'done' && (
+            <Button variant="primary" size="lg" kbd="ArrowRight" className="phone:col-start-2" onClick={next}>
+              Next
+            </Button>
+          )}
+        </Actions>
       </section>
+      <MicOff>With the mic on, it hears you sing and play, and passes those steps for you.</MicOff>
+      {options && <Options summary={summary}>{options}</Options>}
     </Page>
   )
 }
