@@ -41,7 +41,7 @@ export function Meter({
         <span className="flex items-baseline gap-2 tabular-nums">
           <span className={`font-extrabold ${size === 'lg' ? 'text-readout' : 'text-3xl leading-none'}`}>
             {shown}
-            <span className="text-base font-semibold">{unit}</span>
+            {value !== null && <span className="text-base font-semibold">{unit}</span>}
           </span>
           <span className="min-w-[4.5em] text-right text-base font-semibold">{word}</span>
         </span>

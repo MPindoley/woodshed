@@ -29,14 +29,17 @@ export function Verdict({
     info: null,
   }[kind]
   return (
-    <p role="status" className={`flex items-baseline gap-2 ${size === 'lg' ? 'text-xl' : 'text-base'}`}>
+    <p role="status" className={`flex items-start gap-2 ${size === 'lg' ? 'text-xl' : 'text-base'}`}>
+      {/* The glyph centres on the first line; a long detail wraps under the title, never into a column. */}
       {glyph && (
-        <span aria-hidden className="self-center">
+        <span aria-hidden className="flex h-[1lh] shrink-0 items-center">
           {glyph}
         </span>
       )}
-      <span className="font-extrabold">{title}</span>
-      {detail && <span className="text-muted">{detail}</span>}
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="font-extrabold">{title}</span>
+        {detail && <span className="text-muted">{detail}</span>}
+      </span>
     </p>
   )
 }

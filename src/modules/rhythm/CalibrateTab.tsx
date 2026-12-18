@@ -83,12 +83,7 @@ export function CalibrateTab() {
   const counting = click && click.bar === 0
   return (
     <>
-      {result && (
-        // Long reasons wrap under the title on a phone.
-        <div className="[&>p]:flex-wrap [&>p]:gap-y-1">
-          <ResultVerdict result={result} />
-        </div>
-      )}
+      {result && <ResultVerdict result={result} />}
       {status === 'on' && (
         <section aria-label="Play along" className="flex max-w-lg flex-col gap-4">
           <div className="flex min-h-12 items-end justify-between gap-4">
