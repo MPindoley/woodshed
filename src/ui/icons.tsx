@@ -12,12 +12,12 @@ const PATHS = {
   ear: (
     <path d="M7 18.5a2.8 2.8 0 0 0 5.2 1c.9-1.9 1.6-3 3.2-4.6C17 13.4 18.5 11.6 18.5 9A6.5 6.5 0 0 0 5.5 9M9 9.5a3.5 3.5 0 0 1 7 0c0 1.5-.8 2.3-1.8 3M10.5 13.5a1.5 1.5 0 0 1 0 3" />
   ),
+  // Three dots: a menu of actions (the session's Pause, Next block, End), not page navigation.
   more: (
     <>
-      <rect x="4" y="4" width="6" height="6" rx="2" />
-      <rect x="14" y="4" width="6" height="6" rx="2" />
-      <rect x="4" y="14" width="6" height="6" rx="2" />
-      <rect x="14" y="14" width="6" height="6" rx="2" />
+      <circle cx="5" cy="12" r="1.25" fill={F} />
+      <circle cx="12" cy="12" r="1.25" fill={F} />
+      <circle cx="19" cy="12" r="1.25" fill={F} />
     </>
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,

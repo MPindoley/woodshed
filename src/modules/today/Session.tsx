@@ -230,7 +230,7 @@ export function Session(props: {
       onClick={() => setMenu(!menu)}
       className={className}
     >
-      <Icon name="menu" />
+      <Icon name="more" />
     </IconButton>
   )
 
