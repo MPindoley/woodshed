@@ -1,16 +1,19 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { playNotes } from '../../audio/pluck'
-import { Fretboard, type MoveLine } from '../../fretboard/Fretboard'
+import type { MoveLine } from '../../fretboard/Fretboard'
 import { parseNashville, realize, type RealizedChord } from '../../theory/numbers'
 import { MAJOR_KEYS } from '../../theory/scales'
 import type { FretNote } from '../../theory/types'
 import { leadThrough, motion } from '../../theory/voice-leading'
 import { voicings } from '../../theory/voicings'
-import { Select } from '../../ui/Field'
+import { Button, Chip, Cross } from '../../ui/Button'
+import { Panel, Select, TextInput } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { CaptionedNeck } from './parts'
 
 const SETS = [
   ['4-3-2-1', 'Top four (4-3-2-1)'],
@@ -69,70 +72,112 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
     <Page
       title="Chord Lab"
       board={
-        <Fretboard
+        <CaptionedNeck
           notes={cur ?? []}
           ghosts={prev?.filter((p) => !cur!.some((c) => c.string === p.string && c.fret === p.fret))}
           rings={held}
           lines={lines}
           label={
             cur
-              ? `${chordName(chords[i]!)}${prev ? `, moving from ${chordName(chords[i - 1]!)}` : ''}`
+              ? `${chordName(chords[i]!)} on strings ${set}${prev ? ` · faded: ${chordName(chords[i - 1]!)}` : ''}`
               : 'No progression'
           }
         />
       }
     >
       {header}
-      <Controls>
-        <Select label="Key" value={key} options={MAJOR_KEYS} onChange={setKey} />
-        <label className="flex flex-col gap-1 text-sm text-muted">
-          Chords in numbers
-          <input
+      {result.error ? (
+        <p role="alert" className="flex items-center gap-2 text-lg font-semibold">
+          <Cross className="size-4 shrink-0" />
+          {result.error}
+        </p>
+      ) : (
+        <section aria-label="Progression" className="flex flex-col gap-4">
+          <ol className="flex flex-wrap gap-2" aria-label="Chords">
+            {chords.map((c, k) => (
+              <li key={k}>
+                <Chip state={k === i ? 'current' : 'idle'} onClick={() => go(k)} className="min-w-16 py-2">
+                  <span className="text-xl font-extrabold">
+                    <NumberLabel label={c.number} />
+                  </span>
+                  <span className="font-normal text-muted">{music(c.symbol)}</span>
+                </Chip>
+              </li>
+            ))}
+          </ol>
+          <div className="flex gap-3 phone:[&>*]:flex-1">
+            <Button size="lg" kbd="ArrowLeft" kbdAlways onClick={() => go(i - 1)}>
+              Back
+            </Button>
+            <Button size="lg" variant="primary" kbd="ArrowRight" kbdAlways onClick={() => go(i + 1)}>
+              Next chord
+            </Button>
+          </div>
+          {cur && prev && m ? (
+            <div className="flex flex-col gap-2">
+              <table className="w-full max-w-md text-lg tabular-nums" aria-label="How each voice moves">
+                <thead>
+                  <tr className="text-left text-sm text-muted">
+                    <th scope="col" className="pb-1 font-semibold">
+                      String
+                    </th>
+                    <th scope="col" className="pb-1 font-semibold">
+                      From
+                    </th>
+                    <th scope="col" className="pb-1 font-semibold">
+                      To
+                    </th>
+                    <th scope="col" className="pb-1 text-right font-semibold">
+                      Move
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cur.map((to, k) => (
+                    <tr key={to.string} className="border-t border-line">
+                      <td className="h-10 font-semibold">{to.string}</td>
+                      <td className="text-muted">{music(prev[k]!.note)}</td>
+                      <td className="font-semibold">{music(to.note)}</td>
+                      <td className="text-right font-extrabold">
+                        {m.moves[k] ? signed(m.moves[k]!) : <span className="font-semibold">holds</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="text-lg">
+                <span className="font-extrabold">
+                  {m.total} semitone{m.total === 1 ? '' : 's'}
+                </span>{' '}
+                of motion in all.{' '}
+                {held.length
+                  ? `${music(held.map((n) => n.note).join(', '))} ${held.length === 1 ? 'holds' : 'hold'} still (ringed).`
+                  : 'Every voice moves.'}
+              </p>
+            </div>
+          ) : (
+            <p className="text-lg text-muted">
+              Each step plays the chord. The lines on the neck show how far each voice moves.
+            </p>
+          )}
+        </section>
+      )}
+      <Panel title="Progression">
+        <Controls>
+          <Select label="Key" value={key} options={MAJOR_KEYS} onChange={setKey} />
+          <TextInput
+            label="Chords in numbers"
             value={text}
             onChange={(e) => {
               setText(e.target.value)
               setStep(0)
             }}
-            className="w-72 rounded-md border border-line bg-bg px-2 py-1.5 text-base text-ink"
+            className="w-72"
             spellCheck={false}
           />
-        </label>
-        <Select label="Strings" value={set} options={SETS} onChange={setSet} />
-      </Controls>
-      {result.error ? (
-        <p role="alert" className="text-ink">
-          ✗ {result.error}
-        </p>
-      ) : (
-        <>
-          <ol className="flex flex-wrap gap-2" aria-label="Progression">
-            {chords.map((c, k) => (
-              <li key={k}>
-                <button
-                  type="button"
-                  aria-current={k === i ? 'step' : undefined}
-                  onClick={() => go(k)}
-                  className={`flex flex-col items-center rounded-md border px-4 py-2 ${k === i ? 'border-accent' : 'border-line hover:border-muted'}`}
-                >
-                  <span className="text-xl font-semibold">
-                    <NumberLabel label={c.number} />
-                  </span>
-                  <span className="text-muted">{c.symbol}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <p className="text-lg">
-            {m
-              ? `${m.total} semitone${m.total === 1 ? '' : 's'} of motion in all. ${
-                  held.length
-                    ? `Holds still: ${held.map((n) => n.note).join(', ')} (ringed).`
-                    : 'Every voice moves.'
-                } Faded: the chord before.`
-              : 'Space or → steps to the next chord, ← goes back. Each step plays the chord.'}
-          </p>
-        </>
-      )}
+          <Select label="Strings" value={set} options={SETS} onChange={setSet} />
+        </Controls>
+      </Panel>
     </Page>
   )
 }
