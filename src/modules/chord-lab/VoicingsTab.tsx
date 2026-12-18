@@ -109,7 +109,7 @@ export function VoicingsTab(props: {
             <Toggle label="Allow a 5-fret stretch" checked={stretch} onChange={setStretch} />
           </div>
         </Disclosure>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-2">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
           {list.slice(0, SHOWN).map((v) => {
             const c = chart(v, neck.capo)
             const on = v === shown
@@ -127,7 +127,9 @@ export function VoicingsTab(props: {
                   className="size-full gap-1 py-2.5"
                 >
                   <ChordBox notes={v.notes} strings={neck.tuning.strings.length} capo={neck.capo} />
-                  <span className="text-lg font-extrabold tracking-wide">{c}</span>
+                  <span className="text-lg font-extrabold whitespace-nowrap tabular-nums phone:text-base">
+                    {c}
+                  </span>
                   <span className="text-center text-sm leading-tight font-normal text-muted">{words(v)}</span>
                 </Chip>
               </li>
