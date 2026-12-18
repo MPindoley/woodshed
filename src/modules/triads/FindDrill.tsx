@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { playNotes } from '../../audio/pluck'
-import { Fretboard } from '../../fretboard/Fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { STRING_SETS, triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
 import { stringFrets } from '../../theory/voicings'
 import { ROOTS, type Root } from '../../ui/constants'
-import { Toggle } from '../../ui/Field'
+import { Panel, Toggle } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { INVERSION_NAMES } from '../../ui/options'
-import { Controls, Page } from '../../ui/Page'
+import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useListen } from '../../ui/useListen'
+import { CaptionedNeck } from '../chord-lab/parts'
 import { DrillCard } from './DrillCard'
 import { useDrill } from './useDrill'
 
@@ -52,26 +53,33 @@ export function FindDrill({ header }: { header: ReactNode }) {
     <Page
       title="Triad Trainer"
       board={
-        <Fretboard
+        <CaptionedNeck
           notes={drill.revealed ? answer.flat() : []}
           rings={answer.flat().filter((n) => listen.got.includes(n.midi))}
-          label={drill.revealed ? `Answer: ${name}` : `Find ${name}`}
+          label={drill.revealed ? `Answer: ${name}` : 'Answer hidden'}
         />
       }
     >
       {header}
-      <Controls>
-        <Toggle label="Include diminished and augmented" checked={withAltered} onChange={setWithAltered} />
-      </Controls>
       <DrillCard
         drill={drill}
         listen={listen}
-        prompt={name}
+        prompt={`${music(p.root)} ${QUALITIES[p.quality].name}`}
+        detail={`${INVERSION_NAMES[p.inversion]} · strings ${p.set}`}
         answer={
-          bass &&
-          `Bass ${bass.note} (the ${bass.degree}) on string ${bass.string}. Frets on ${stringFrets(answer, neck.capo)}`
+          bass && (
+            <>
+              {stringFrets(answer, neck.capo)}
+              <span className="block text-base text-muted">
+                Bass {music(bass.note)} (the {music(bass.degree)}) on string {bass.string}
+              </span>
+            </>
+          )
         }
       />
+      <Panel title="Options">
+        <Toggle label="Include diminished and augmented" checked={withAltered} onChange={setWithAltered} />
+      </Panel>
     </Page>
   )
 }

@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { MAJOR_KEYS, chordsInScale } from '../../theory/scales'
 import { climb, type Inversion, type StringSet } from '../../theory/triads'
-import { Select } from '../../ui/Field'
+import { Panel, Select } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { INVERSION_NAMES, SET_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
@@ -24,16 +25,23 @@ export function ClimbDrill(props: { header: ReactNode; initialKey?: string; init
   }, [key, set, inversion, neck])
 
   const setup = (
-    <Controls>
-      <Select label="Key" value={key} options={MAJOR_KEYS} onChange={setKey} />
-      <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
-      <Select
-        label="Inversion"
-        value={inversion}
-        options={INVERSION_NAMES.map((n, i) => [i as Inversion, n] as const)}
-        onChange={setInversion}
-      />
-    </Controls>
+    <Panel title="Key and strings">
+      <Controls>
+        <Select
+          label="Key"
+          value={key}
+          options={MAJOR_KEYS.map((k) => [k, music(k)] as const)}
+          onChange={setKey}
+        />
+        <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
+        <Select
+          label="Inversion"
+          value={inversion}
+          options={INVERSION_NAMES.map((n, i) => [i as Inversion, n] as const)}
+          onChange={setInversion}
+        />
+      </Controls>
+    </Panel>
   )
   return (
     <StepDrill
@@ -41,10 +49,11 @@ export function ClimbDrill(props: { header: ReactNode; initialKey?: string; init
       header={header}
       setup={setup}
       steps={steps}
+      detail={`${INVERSION_NAMES[inversion]} · strings ${set}`}
       intro={
         steps.length < 7
           ? `Only ${steps.length} of the 7 chords fit on the neck in this inversion. Try another.`
-          : `Climb ${key} major up strings ${set}, ${INVERSION_NAMES[inversion].toLowerCase()}, one chord at a time.`
+          : `Key of ${music(key)} major, chord by chord up the neck`
       }
     />
   )

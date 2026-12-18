@@ -1,5 +1,4 @@
 import { Segmented } from '../../ui/Field'
-import { Controls } from '../../ui/Page'
 import { useTab } from '../../ui/useTab'
 import { ClimbDrill } from './ClimbDrill'
 import { Explore } from './Explore'
@@ -15,11 +14,7 @@ const MODES = [
 
 export function TriadTrainer() {
   const [mode, setMode] = useTab(MODES)
-  const header = (
-    <Controls>
-      <Segmented label="Mode" value={mode} options={MODES} onChange={setMode} />
-    </Controls>
-  )
+  const header = <Segmented label="Mode" value={mode} options={MODES} onChange={setMode} variant="tabs" />
   if (mode === 'find') return <FindDrill header={header} />
   if (mode === 'progression') return <ProgressionDrill header={header} />
   if (mode === 'climb') return <ClimbDrill header={header} />

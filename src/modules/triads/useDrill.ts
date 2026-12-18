@@ -20,6 +20,8 @@ export function useDrill(
   const [turn, setTurn] = useState(0)
   const [score, setScore] = useState({ right: 0, missed: 0 })
   const [week, setWeek] = useState<{ right: number; total: number } | null>(null)
+  // The item just graded, so the card can say how it went while the next one is up.
+  const [last, setLast] = useState<{ ok: boolean; item: string; mic: boolean } | null>(null)
   useEffect(() => {
     let live = true
     recentAttempts(exercise, 7)
@@ -41,6 +43,7 @@ export function useDrill(
     persistAsked = true
     setScore((s) => (ok ? { ...s, right: s.right + 1 } : { ...s, missed: s.missed + 1 }))
     setWeek((w) => w && { right: w.right + (ok ? 1 : 0), total: w.total + 1 })
+    setLast({ ok, item, mic: !!mic })
     setRevealed(false)
     setMicPass(null)
     setTurn((t) => t + 1)
@@ -57,7 +60,7 @@ export function useDrill(
     setRevealed(true)
   }
   useKeys({ ' ': reveal, ArrowRight: () => mark(true), ArrowLeft: () => (revealed ? mark(false) : reveal()) })
-  return { revealed, micPass, turn, score, week, reveal, mark, pass }
+  return { revealed, micPass, turn, score, week, last, reveal, mark, pass }
 }
 
 export type Drill = ReturnType<typeof useDrill>
