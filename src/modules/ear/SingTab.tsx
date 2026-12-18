@@ -8,7 +8,8 @@ import { degreeOf, homeMidi, snapToScale } from '../../theory/ear'
 import { placePhrase } from '../../theory/fretboard'
 import { SCALES } from '../../theory/scales'
 import type { FretNote, Key } from '../../theory/types'
-import { Button, Check } from '../../ui/Button'
+import { Actions, Button, Check } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Marker } from '../../ui/DegreeChip'
 import { Stepper } from '../../ui/Engraving'
 import { Select, Toggle } from '../../ui/Field'
@@ -19,7 +20,6 @@ import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
 import { gateAbove, measureFloor, useEarListen, type Gate } from './listen'
-import { Actions, Options } from './Options'
 import { useEar } from './store'
 
 type Step = 'idle' | 'sing' | 'play' | 'result'
@@ -225,7 +225,7 @@ export function SingTab(props: {
         </Actions>
       </section>
       <MicOff>Sing to fret listens to your voice and then your guitar.</MicOff>
-      <Options
+      <Disclosure
         summary={[summary, e.snap && 'snap to the scale', e.hideNeck && 'neck hidden', e.singDrone && 'drone']
           .filter(Boolean)
           .join(' · ')}
@@ -255,7 +255,7 @@ export function SingTab(props: {
             onChange={(singDrone) => e.set({ singDrone })}
           />
         </div>
-      </Options>
+      </Disclosure>
     </Page>
   )
 }

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { STYLES } from '../../audio/styles'
 import { CALL_LEVELS } from '../../theory/phrases'
-import { Button, Check } from '../../ui/Button'
+import { Actions, Button, Check } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Marker } from '../../ui/DegreeChip'
 import { Stepper } from '../../ui/Engraving'
 import { Select, Toggle } from '../../ui/Field'
@@ -12,7 +13,6 @@ import { Controls, Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
 import { BpmControl } from '../rhythm/parts'
-import { Actions, Options } from './Options'
 import { useEar, type CallStyle } from './store'
 import { useCall, type Answer } from './useCall'
 
@@ -139,7 +139,7 @@ export function CallTab(props: {
         )}
       </section>
       <MicOff>With the mic on, it scores your answers: the notes, any octave, and the timing.</MicOff>
-      <Options
+      <Disclosure
         summary={[
           summary,
           `level ${e.callLevel}`,
@@ -172,7 +172,7 @@ export function CallTab(props: {
         </Controls>
         <BpmControl bpm={bpm} onChange={tempo?.set ?? ((callBpm) => e.set({ callBpm }))} />
         <Toggle label="Repeat the phrase" checked={e.repeat} onChange={(repeat) => e.set({ repeat })} />
-      </Options>
+      </Disclosure>
     </Page>
   )
 }

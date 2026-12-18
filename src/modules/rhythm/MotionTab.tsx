@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import type { MetronomeConfig } from '../../audio/metronome'
 import { useMic } from '../../audio/mic'
 import { Cross } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { useKeys } from '../../ui/useKeys'
-import { BpmControl, Options, PlayButton, TimingStrip } from './parts'
+import { BpmControl, PlayButton, TimingStrip } from './parts'
 import { clampBpm, useRhythm } from './store'
 import { useMetronome, useOffsets } from './useMetronome'
 
@@ -106,13 +107,13 @@ export function MotionTab() {
         />
       </div>
       {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
-      <Options title="Click options">
+      <Disclosure label="Click options">
         <Toggle
           label="Click on 2 and 4 only"
           checked={backbeat}
           onChange={(v) => set({ motionBackbeat: v })}
         />
-      </Options>
+      </Disclosure>
     </>
   )
 }

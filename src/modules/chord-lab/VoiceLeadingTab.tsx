@@ -6,7 +6,7 @@ import { MAJOR_KEYS } from '../../theory/scales'
 import type { FretNote } from '../../theory/types'
 import { leadThrough, motion } from '../../theory/voice-leading'
 import { voicings } from '../../theory/voicings'
-import { Button, Chip, Cross } from '../../ui/Button'
+import { Actions, Button, Chip, Cross } from '../../ui/Button'
 import { Panel, Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
@@ -105,14 +105,14 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
               </li>
             ))}
           </ol>
-          <div className="flex gap-3 phone:[&>*]:flex-1">
+          <Actions>
             <Button size="lg" kbd="ArrowLeft" kbdAlways onClick={() => go(i - 1)}>
               Back
             </Button>
             <Button size="lg" variant="primary" kbd="ArrowRight" kbdAlways onClick={() => go(i + 1)}>
               Next chord
             </Button>
-          </div>
+          </Actions>
           {cur && prev && m ? (
             <div className="flex flex-col gap-2">
               <table className="w-full max-w-md text-lg tabular-nums" aria-label="How each voice moves">

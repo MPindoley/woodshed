@@ -3,11 +3,12 @@ import { playNotes } from '../../audio/pluck'
 import { chord, type QualityId } from '../../theory/chords'
 import { chart, voicings, type VoicingType } from '../../theory/voicings'
 import { Chip } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { ChordBox } from './ChordBox'
-import { CaptionedNeck, Disclosure } from './parts'
+import { CaptionedNeck } from './parts'
 
 const TYPES: [VoicingType | 'any', string][] = [
   ['any', 'Any'],
@@ -84,13 +85,7 @@ export function VoicingsTab(props: {
               : 'None match these filters'}
           </p>
         </div>
-        <Disclosure
-          summary={
-            <>
-              Filters <span className="font-normal text-muted">· {filters}</span>
-            </>
-          }
-        >
+        <Disclosure label="Filters" summary={filters}>
           <Segmented label="Type" value={type} options={TYPES} onChange={setType} />
           <Controls>
             <Select

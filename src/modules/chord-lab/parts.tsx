@@ -1,31 +1,12 @@
-import type { ReactNode } from 'react'
 import { Fretboard, type FretboardProps } from '../../fretboard/Fretboard'
 import type { SpelledNote } from '../../theory/types'
 import { Marker } from '../../ui/DegreeChip'
-import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { intervalWords } from './intervalWords'
 
 /** The neck with what it shows written above it (the same words its screen-reader label uses). */
 export function CaptionedNeck(props: FretboardProps) {
   return <Fretboard {...props} caption={music(props.label)} />
-}
-
-/** A folded section: a ruled summary line with a chevron; the contents show when it opens. */
-export function Disclosure({ summary, children }: { summary: ReactNode; children: ReactNode }) {
-  return (
-    <details className="group border-t border-line">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
-        <Icon
-          name="chevron-right"
-          size={18}
-          className="shrink-0 motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-90"
-        />
-        {summary}
-      </summary>
-      <div className="flex flex-col gap-4 pt-1 pb-3">{children}</div>
-    </details>
-  )
 }
 
 /** A chord's or scale's tones as an aligned table: interval marker, degree, note and the interval in words. */

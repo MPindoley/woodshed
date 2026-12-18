@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { bpmAt, type MetronomeConfig } from '../../audio/metronome'
 import { useMic } from '../../audio/mic'
+import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Controls } from '../../ui/Page'
 import { Readout } from '../../ui/Verdict'
 import { useKeys } from '../../ui/useKeys'
-import { BeatLights, BpmControl, Options, PlayButton, TimingStrip } from './parts'
+import { BeatLights, BpmControl, PlayButton, TimingStrip } from './parts'
 import { clampBpm, useRhythm } from './store'
 import { useMetronome, useOffsets } from './useMetronome'
 
@@ -79,7 +80,7 @@ export function MetronomeTab() {
         />
       </div>
       {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
-      <Options title="Click options">
+      <Disclosure label="Click options">
         <Controls>
           <Select
             label="Beats per bar"
@@ -161,7 +162,7 @@ export function MetronomeTab() {
             </div>
           )}
         </div>
-      </Options>
+      </Disclosure>
     </>
   )
 }

@@ -6,7 +6,8 @@ import { useMic } from '../../audio/mic'
 import { persistStorage, saveAttempt, type Attempt } from '../../data/db'
 import { Fretboard } from '../../fretboard/Fretboard'
 import type { FretNote } from '../../theory/types'
-import { Button, Chip } from '../../ui/Button'
+import { Actions, Button, Chip } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Stepper } from '../../ui/Engraving'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
@@ -15,7 +16,6 @@ import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
 import { CentsMeter } from './CentsMeter'
 import { gateAbove, measureFloor, pcDistance, useEarListen, type Gate } from './listen'
-import { Actions, Options } from './Options'
 
 /** One prompt: what to hear, the right name for it, and the pitch to sing and play. */
 export interface EarItem {
@@ -294,7 +294,7 @@ export function EarDrill(props: {
         </Actions>
       </section>
       <MicOff>With the mic on, it hears you sing and play, and passes those steps for you.</MicOff>
-      {options && <Options summary={summary}>{options}</Options>}
+      {options && <Disclosure summary={summary}>{options}</Disclosure>}
     </Page>
   )
 }

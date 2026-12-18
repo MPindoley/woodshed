@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { QUALITIES, chord, type QualityId } from '../../theory/chords'
 import { ROOTS, type Root } from '../../ui/constants'
 import { DegreeChip } from '../../ui/DegreeChip'
+import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { QUALITY_OPTIONS } from '../../ui/options'
 import { useTab } from '../../ui/useTab'
 import { COLOR_NOTES } from './colorNotes'
 import { EmbellishTab } from './EmbellishTab'
-import { Disclosure, FormulaTable } from './parts'
+import { FormulaTable } from './parts'
 import { VoiceLeadingTab } from './VoiceLeadingTab'
 import { VoicingsTab } from './VoicingsTab'
 
@@ -46,7 +47,7 @@ export function ChordLab() {
             </div>
           </div>
           <FormulaTable notes={c.notes} label={`${c.symbol}: tones`} />
-          <Disclosure summary="What each tone does">
+          <Disclosure label="What each tone does">
             <ul className="flex max-w-2xl flex-col gap-3 text-base">
               {c.notes.map((n) => (
                 <li key={n.degree} className="flex items-baseline gap-3">

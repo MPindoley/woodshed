@@ -3,7 +3,8 @@ import { STYLES } from '../../audio/styles'
 import { saveAttempt } from '../../data/db'
 import { earPool, earProgression, sameChord } from '../../theory/ear-progressions'
 import { formatBars, realize, type NumberChord } from '../../theory/numbers'
-import { Button, Check, Chip } from '../../ui/Button'
+import { Actions, Button, Check, Chip } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Stepper } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
@@ -12,7 +13,6 @@ import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
 import { useBacking } from '../harmony/useBacking'
-import { Actions, Options } from './Options'
 
 const ON = { drums: false, bass: false, keys: false }
 const STEPS = ['Listen', 'Pick the chords', 'Check']
@@ -164,7 +164,7 @@ export function ProgressionsTab(props: {
           )}
         </Actions>
       </section>
-      {options && <Options summary={summary}>{options}</Options>}
+      {options && <Disclosure summary={summary}>{options}</Disclosure>}
     </Page>
   )
 }

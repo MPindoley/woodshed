@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { Link } from 'react-router'
 import type { Click } from '../../audio/metronome'
 import { summarize } from '../../audio/timing'
@@ -123,19 +123,6 @@ export function BeatLights({
         )
       })}
     </div>
-  )
-}
-
-/** Options folded under a ruled title, below the task. */
-export function Options({ title = 'Options', children }: { title?: string; children: ReactNode }) {
-  return (
-    <details className="group border-t border-ink pt-1">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-extrabold [&::-webkit-details-marker]:hidden">
-        <Icon name="chevron-down" className="motion-safe:transition-transform group-open:rotate-180" />
-        {title}
-      </summary>
-      <div className="flex flex-col gap-4 pt-3 pb-2">{children}</div>
-    </details>
   )
 }
 

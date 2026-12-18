@@ -7,13 +7,13 @@ import { formatDay, localDate, weekday } from '../../practice/calendar'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
 import { Button } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
+import { Disclosure } from '../../ui/Disclosure'
 import { Panel, Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
-import { Adjust } from './Adjust'
 import { Calendar } from './Calendar'
 import { FreePlay } from './FreePlay'
 import { Session } from './Session'
@@ -171,7 +171,7 @@ export function Today() {
           </Panel>
         </>
       )}
-      <Adjust label="Practice settings">
+      <Disclosure label="Practice settings">
         <Select
           label="Free-play day"
           value={freeDay}
@@ -179,7 +179,7 @@ export function Today() {
           onChange={(v) => set({ freeDay: v })}
         />
         <p className="text-base text-muted">One day a week the band and the recorder replace the routine.</p>
-      </Adjust>
+      </Disclosure>
     </Page>
   )
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Button } from '../../ui/Button'
+import { Actions, Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
@@ -47,7 +47,7 @@ export function DrillCard(props: {
         {detail && <p className="mt-2 text-xl">{detail}</p>}
       </div>
       {/* The buttons stay put; the answer appears under them. */}
-      <div className="flex gap-3 phone:[&>*]:flex-1">
+      <Actions>
         {revealed ? (
           <Button size="lg" kbd="ArrowLeft" kbdAlways onClick={() => mark(false)}>
             Missed
@@ -60,7 +60,7 @@ export function DrillCard(props: {
         <Button size="lg" variant="primary" kbd="ArrowRight" kbdAlways onClick={() => mark(true)}>
           Got it
         </Button>
-      </div>
+      </Actions>
       <div
         className="flex min-h-16 flex-col justify-center gap-1.5 border-y border-line py-3"
         aria-live="polite"

@@ -41,6 +41,14 @@ export function Button({
   )
 }
 
+/**
+ * A drill's buttons. On a phone they sit in two columns like the pedal: the ← action on the left, the → action on
+ * the right (a lone → button takes `phone:col-start-2`).
+ */
+export function Actions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-2 phone:grid phone:grid-cols-2">{children}</div>
+}
+
 /** A square 44 px button holding one icon; `label` is its accessible name. */
 export function IconButton({
   label,

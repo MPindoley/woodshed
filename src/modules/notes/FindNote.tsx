@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { pluck } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { positions } from '../../theory/fretboard'
-import { Button } from '../../ui/Button'
+import { Actions, Button } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Segmented } from '../../ui/Field'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
@@ -10,7 +11,6 @@ import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useListen } from '../../ui/useListen'
 import { Readout, Verdict } from '../../ui/Verdict'
-import { Actions, Options } from '../ear/Options'
 import { useDrill } from '../triads/useDrill'
 
 // With no key in play, notes are named with sharps.
@@ -161,7 +161,7 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
       </section>
       <MicOff>With the mic on, it hears the note and times you.</MicOff>
       {!card && (
-        <Options summary={where === 'string' ? 'on one string' : 'anywhere'}>
+        <Disclosure summary={where === 'string' ? 'on one string' : 'anywhere'}>
           <Segmented
             label="Where"
             value={where}
@@ -175,7 +175,7 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
               setStart(performance.now())
             }}
           />
-        </Options>
+        </Disclosure>
       )}
     </Page>
   )

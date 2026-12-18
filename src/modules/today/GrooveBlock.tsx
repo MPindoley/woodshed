@@ -6,6 +6,7 @@ import { saveAttempt } from '../../data/db'
 import { REP_BARS, grooveRep } from '../../practice/adaptive'
 import { ROTATIONS, type GrooveDrill } from '../../practice/routine'
 import { Panel } from '../../ui/Field'
+import { Disclosure } from '../../ui/Disclosure'
 import { MicOff } from '../../ui/MicOff'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -14,7 +15,6 @@ import { Readout, Verdict } from '../../ui/Verdict'
 import { BeatLights, BpmControl, TimingStrip } from '../rhythm/parts'
 import { useRhythm } from '../rhythm/store'
 import { useMetronome, useOffsets } from '../rhythm/useMetronome'
-import { Adjust } from './Adjust'
 import { usePedal } from './running'
 import { useLadder } from './useAdaptive'
 
@@ -126,9 +126,9 @@ export function GrooveBlock({ drill }: { drill: GrooveDrill }) {
         </Panel>
       )}
       {bpm !== null && (
-        <Adjust>
+        <Disclosure label="Adjust tempo">
           <BpmControl bpm={bpm} onChange={setBpm} />
-        </Adjust>
+        </Disclosure>
       )}
     </Page>
   )
