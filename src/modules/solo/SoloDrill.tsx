@@ -268,7 +268,7 @@ export function SoloDrill(props: {
     else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
   }
 
-  // Today ends a block by unmounting the drill: finish the take so its readout still shows.
+  // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows.
   const stopRef = useRef(stop)
   useEffect(() => {
     stopRef.current = playing ? stop : () => {}
@@ -287,8 +287,13 @@ export function SoloDrill(props: {
   useEffect(() => {
     startRef.current = start
   })
+  // Once per mount: Today's pause hides the drill (stopping the take), and on resume the take waits to be
+  // graded or retaken.
+  const autoStarted = useRef(false)
   useEffect(() => {
-    if (props.auto) startRef.current()
+    if (!props.auto || autoStarted.current) return
+    autoStarted.current = true
+    startRef.current()
   }, [props.auto])
 
   const index = spot?.index ?? -1

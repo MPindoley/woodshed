@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { neckLayout, scrollToShow, wire } from './geometry'
+import { GAP, labelSpot, neckLayout, scrollToShow, wire } from './geometry'
 
 describe('neck geometry', () => {
   it('puts the 12th fret at half the scale length and the 24th at three quarters', () => {
@@ -50,5 +50,32 @@ describe('scrolling the phone strip to the notes', () => {
 
   it('leaves the strip where it is when the notes span more than a screen', () => {
     expect(scrollToShow(0, 1300, 400, 250)).toBeNull()
+  })
+})
+
+describe('placing a move label', () => {
+  const box = { w: 11, h: 8 }
+  const [from, to] = [
+    { x: 100, y: 68 },
+    { x: 200, y: 68 },
+  ]
+
+  it('goes in the gap above the string, halfway along the move', () => {
+    expect(labelSpot(from, to, box, [from, to], 14)).toEqual({ x: 150, y: 68 - GAP / 2 })
+  })
+
+  it('goes below when a marker on the string above is in the way', () => {
+    expect(labelSpot(from, to, box, [from, to, { x: 150, y: 68 - GAP }], 14)).toEqual({
+      x: 150,
+      y: 68 + GAP / 2,
+    })
+  })
+
+  it('stays above when both gaps are as crowded', () => {
+    const crowd = [
+      { x: 150, y: 68 - GAP },
+      { x: 150, y: 68 + GAP },
+    ]
+    expect(labelSpot(from, to, box, crowd, 14).y).toBe(68 - GAP / 2)
   })
 })

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "**/src/modules/ear/ProgressionsTab.tsx"
+        ],
+        "createdAt": "2026-12-18T03:40:04.967Z",
+        "reason": "last:border-r-4 is the chart's final barline in ink (engraved notation), not a colored card accent"
+      }
+    ]
+  }
+}
