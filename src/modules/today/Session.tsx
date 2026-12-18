@@ -392,7 +392,7 @@ function PedalBar(props: {
       {(left || right) && (
         <div className="grid grid-cols-2 gap-2.5 md:flex">
           {left ? (
-            <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:h-11" onClick={left.run}>
+            <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:min-h-11" onClick={left.run}>
               {left.label}
             </Button>
           ) : (
@@ -404,7 +404,7 @@ function PedalBar(props: {
               size="lg"
               kbd="ArrowRight"
               kbdAlways
-              className="short:h-11"
+              className="short:min-h-11"
               onClick={right.run}
             >
               {right.label}
@@ -484,12 +484,7 @@ function UpNext(props: {
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-base font-semibold text-muted">{count === null ? 'Held' : 'Next block in'}</p>
-            {/* The hero of the card: bigger than any Readout size. */}
-            <Readout
-              value={count ?? '–'}
-              unit={count === null ? undefined : 's'}
-              className="[&>span:first-child]:text-[7.5rem] phone:[&>span:first-child]:text-[6rem]"
-            />
+            <Readout value={count ?? '–'} unit={count === null ? undefined : 's'} size="xl" />
             <p className="mt-2 flex items-center gap-2.5 text-2xl font-extrabold">
               <Mark>{letter}</Mark>
               {next.title}

@@ -53,14 +53,18 @@ export function Readout({
 }: {
   value: ReactNode
   unit?: ReactNode
-  size?: 'md' | 'lg'
+  /** xl: the hero of a screen (the session's countdown to the next block). */
+  size?: 'md' | 'lg' | 'xl'
   className?: string
 }) {
+  const type = {
+    md: 'text-4xl leading-none',
+    lg: 'text-readout',
+    xl: 'text-[7.5rem] leading-[0.85] tracking-[-0.02em] phone:text-[6rem]',
+  }[size]
   return (
     <p className={`flex items-baseline gap-1.5 tabular-nums ${className}`}>
-      <span className={`font-extrabold ${size === 'lg' ? 'text-readout' : 'text-4xl leading-none'}`}>
-        {value}
-      </span>
+      <span className={`font-extrabold ${type}`}>{value}</span>
       {unit && <span className="text-base font-normal opacity-70">{unit}</span>}
     </p>
   )

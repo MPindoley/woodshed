@@ -12,9 +12,14 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode
 }
 
+// Heights are minimums: on a narrow screen a long label wraps instead of overflowing.
 const BASE =
-  'inline-flex items-center justify-center gap-2.5 rounded-sm font-bold whitespace-nowrap select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40'
-const SIZE = { sm: 'h-9 px-3 text-sm', md: 'h-11 px-4 text-base', lg: 'h-14 px-5 text-lg font-extrabold' }
+  'inline-flex items-center justify-center gap-2.5 rounded-sm py-1.5 font-bold whitespace-nowrap select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 phone:whitespace-normal'
+const SIZE = {
+  sm: 'min-h-9 px-3 text-sm',
+  md: 'min-h-11 px-4 text-base',
+  lg: 'min-h-14 px-5 text-lg font-extrabold',
+}
 const VARIANT = {
   primary: 'border-[1.5px] border-ink bg-ink text-bg hover:bg-ink/85',
   secondary: 'border-[1.5px] border-ink text-ink hover:bg-ink/[0.07]',

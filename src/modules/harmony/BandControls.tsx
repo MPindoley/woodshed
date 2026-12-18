@@ -77,7 +77,7 @@ export function BandButton() {
         aria-label={`Band settings: ${summary}`}
         icon={<Icon name="sliders" />}
         onClick={() => setOpen(true)}
-        className="h-auto! min-h-11 max-w-full py-2 text-left whitespace-normal!"
+        className="max-w-full text-left"
       >
         {music(summary)}
       </Button>

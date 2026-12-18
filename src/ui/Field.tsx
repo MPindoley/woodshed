@@ -1,7 +1,8 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
 
 const LABEL = 'text-sm font-semibold text-muted'
-const BOX = 'h-11 rounded-sm border border-rule bg-bg px-3 text-base text-ink hover:border-ink'
+const FRAME = 'rounded-sm border border-rule bg-bg px-3 text-ink hover:border-ink'
+const BOX = `h-11 text-base ${FRAME}`
 
 export function Select<T extends string | number>(props: {
   label: string
@@ -42,16 +43,18 @@ export function Select<T extends string | number>(props: {
   )
 }
 
-/** A text field with its label above. */
+/** A text field with its label above; `lg` for a field that is the task itself (the Harmony chart). */
 export function TextInput({
   label,
+  size = 'md',
   className = '',
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { label: ReactNode; size?: 'md' | 'lg' }) {
+  const box = size === 'lg' ? `h-14 text-2xl font-bold ${FRAME}` : `${BOX} font-normal`
   return (
     <label className={`flex flex-col gap-1.5 ${LABEL}`}>
       {label}
-      <input {...rest} className={`${BOX} font-normal placeholder:text-muted ${className}`} />
+      <input {...rest} className={`${box} placeholder:text-muted ${className}`} />
     </label>
   )
 }

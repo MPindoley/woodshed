@@ -73,7 +73,8 @@ export function Harmony() {
           autoCapitalize="off"
           autoComplete="off"
           onChange={(e) => h.set({ text: e.target.value })}
-          className="h-14! text-2xl! font-bold! tracking-wide"
+          size="lg"
+          className="tracking-wide"
         />
         {/* The error takes the help line's place, so the chart below doesn't jump as you type. */}
         {!error && (
