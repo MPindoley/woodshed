@@ -33,8 +33,9 @@ export function MotionTab() {
   useKeys({
     ' ': toggle,
     ArrowRight: toggle,
-    ArrowUp: () => set({ motionBpm: clampBpm(bpm + 1) }),
-    ArrowDown: () => set({ motionBpm: clampBpm(bpm - 1) }),
+    // From the store, not this render: two quick presses both count.
+    ArrowUp: () => useRhythm.setState((s) => ({ motionBpm: clampBpm(s.motionBpm + 1) })),
+    ArrowDown: () => useRhythm.setState((s) => ({ motionBpm: clampBpm(s.motionBpm - 1) })),
   })
   const flip = (i: number) => set({ pattern: pattern.map((hit, j) => (j === i ? !hit : hit)) })
 

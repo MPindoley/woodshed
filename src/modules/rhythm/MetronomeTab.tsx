@@ -35,8 +35,9 @@ export function MetronomeTab() {
   useKeys({
     ' ': toggle,
     ArrowRight: toggle,
-    ArrowUp: () => r.set({ bpm: clampBpm(bpm + 1) }),
-    ArrowDown: () => r.set({ bpm: clampBpm(bpm - 1) }),
+    // From the store, not this render: two quick presses both count.
+    ArrowUp: () => useRhythm.setState((s) => ({ bpm: clampBpm(s.bpm + 1) })),
+    ArrowDown: () => useRhythm.setState((s) => ({ bpm: clampBpm(s.bpm - 1) })),
   })
   const gapped = !!click && useGap && click.bar % (gap.on + gap.off) >= gap.on
 
