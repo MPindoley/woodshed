@@ -31,16 +31,13 @@ import { useHint, useLadder } from './useAdaptive'
 const COUNTDOWN = 5
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-/** What each foot does in a block when its drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). */
-const PEDAL: Record<BlockId, Pedal> = {
+/**
+ * What each foot does in a block whose drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). The other drills
+ * (groove, the useDrill cards, the ear drills, solo and create) publish their live actions with usePedal.
+ */
+const PEDAL: Partial<Record<BlockId, Pedal>> = {
   tune: { right: 'Tuned' },
-  groove: { right: 'Start / stop' },
-  review: { left: 'Show answer', right: 'Got it' },
-  climb: { left: 'Show answer', right: 'Got it' },
-  ear: { left: 'Not sure / missed', right: 'Replay / got it' },
   vocab: { right: 'Start / stop' },
-  solo: { left: 'Missed', right: 'Take / got it' },
-  create: { right: 'Start / stop' },
   reflect: { left: 'Lower', right: 'Higher' },
 }
 const SING: Pedal = { right: 'Start / next' }
@@ -53,7 +50,8 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  * bar saying what ← and → do. While a block runs its drill owns Space and the arrows. When time is up the drill
  * gives way to a card that grades a take still waiting for one (→ / ←), then counts down to the next block (→ or
  * Space starts it now, ← holds). The last block (Reflect) ends the session when its time is up. Pause hides the
- * drill, which silences it and stops a take in progress (kept to grade); → resumes. Ending or leaving asks first.
+ * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. Ending
+ * or leaving asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -121,6 +119,7 @@ export function Session(props: {
   const advance = () => {
     if (!next) return
     if (!up) void finishBlock()
+    useRunning.setState({ paused: false })
     setI(i + 1)
     setBanked(0)
     setSince(performance.now())
@@ -129,17 +128,26 @@ export function Session(props: {
     setCount(null)
   }
   const pause = () => {
+    // Set now, before the drill hides: a take that hiding stops is cut short, not graded.
+    useRunning.setState({ paused: true })
     setBanked(banked + (performance.now() - since!) / 1000)
     setSince(null)
   }
   const resume = () => {
+    useRunning.setState({ paused: false })
     setSince(performance.now())
     setNow(performance.now())
   }
   const hold = () => setCount(count === null ? COUNTDOWN : null)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
+  )
   const end = async (extra?: Partial<PracticeSession>) => {
-    if (up) await saving.current
-    else await finishBlock(extra)
+    const saved = up ? saving.current : finishBlock(extra)
+    // Save first (it starts at once), then leave if the Leave dialog is holding a way out: Leave was chosen,
+    // or the session ended by itself while the dialog was open.
+    if (blocker.state === 'blocked') blocker.proceed()
+    await saved
     onEnd()
   }
   const timeUp = useEffectEvent(() => {
@@ -175,7 +183,7 @@ export function Session(props: {
     const ask = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', ask)
     return () => {
-      useRunning.setState({ running: false })
+      useRunning.setState({ running: false, paused: false })
       window.removeEventListener('beforeunload', ask)
     }
   }, [])
@@ -184,10 +192,6 @@ export function Session(props: {
     useRunning.setState({ hint })
     return () => useRunning.setState({ hint: null })
   }, [hint])
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
-  )
-
   useKeys(
     !up
       ? paused
@@ -202,7 +206,7 @@ export function Session(props: {
   )
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
-  const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : PEDAL[block.id]
+  const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : (PEDAL[block.id] ?? {})
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
     ? grading
       ? {
@@ -303,11 +307,7 @@ export function Session(props: {
           title="Leave the session?"
           leave="End session and leave"
           onKeep={() => blocker.reset()}
-          onLeave={() => {
-            // Save first (it starts at once), then leave: leaving unmounts the session.
-            void end()
-            blocker.proceed()
-          }}
+          onLeave={() => void end()}
         />
       )}
       <div className="min-h-0 flex-1">

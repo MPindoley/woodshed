@@ -34,6 +34,7 @@ import { Verdict } from '../../ui/Verdict'
 import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
 import { BeatLights, PlayButton } from '../rhythm/parts'
+import { usePedal, useRunning } from '../today/running'
 import { lane, positionsFor, type Reference } from './lane'
 import { PianoRoll } from './PianoRoll'
 import { ReadoutView } from './Readout'
@@ -55,6 +56,8 @@ interface Done {
   rec: Recording | null
   result: CardResult | null
   graded: 'pass' | 'miss' | null
+  /** Cut short by Today's pause: shown, never graded (no attempt saved, no tempo move). */
+  cut: boolean
   /** One line for Today's time-up card. */
   summary: string
   /** The saved recording's id, once saved (none without the mic). */
@@ -211,6 +214,7 @@ export function SoloDrill(props: {
   }
 
   const stop = () => {
+    const cut = useRunning.getState().paused
     run.current++
     setPlaying(false)
     setFrozen(null)
@@ -242,6 +246,7 @@ export function SoloDrill(props: {
       rec,
       result,
       graded: null,
+      cut,
       summary: !r
         ? 'The mic heard no notes in this take.'
         : result
@@ -263,12 +268,14 @@ export function SoloDrill(props: {
       })
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
+    if (cut) return
     if (card === 'free') onTake?.({ summary: d.summary })
     else if (result?.pass) grade(d, 'pass', 'mic')
     else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
   }
 
-  // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows.
+  // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows
+  // (cut short by a pause, it isn't graded).
   const stopRef = useRef(stop)
   useEffect(() => {
     stopRef.current = playing ? stop : () => {}
@@ -276,19 +283,19 @@ export function SoloDrill(props: {
   useEffect(() => () => stopRef.current(), [])
 
   const latest = takes[0]
-  const waiting = !playing && latest && !latest.graded && latest.card !== 'free'
+  const waiting = !playing && latest && !latest.graded && !latest.cut && latest.card !== 'free'
   // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
     ' ': () => (playing ? stop() : start()),
     ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
     ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
   })
+  usePedal(waiting ? 'Missed' : undefined, playing ? 'Stop' : waiting ? 'Got it' : 'Start')
   const startRef = useRef(start)
   useEffect(() => {
     startRef.current = start
   })
-  // Once per mount: Today's pause hides the drill (stopping the take), and on resume the take waits to be
-  // graded or retaken.
+  // Once per mount: Today's pause hides the drill (cutting the take short), and on resume → starts a new one.
   const autoStarted = useRef(false)
   useEffect(() => {
     if (!props.auto || autoStarted.current) return
@@ -449,7 +456,9 @@ function Review(props: {
         )}
       </div>
       <div className="flex flex-col gap-4">
-        {d.card === 'free' ? null : d.graded ? (
+        {d.card === 'free' ? null : d.cut ? (
+          <Verdict kind="info" size="lg" title="Cut short by the pause" detail="Not graded" />
+        ) : d.graded ? (
           <Verdict
             kind={d.graded}
             size="lg"

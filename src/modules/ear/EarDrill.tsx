@@ -14,6 +14,7 @@ import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
+import { usePedal } from '../today/running'
 import { CentsMeter } from './CentsMeter'
 import { gateAbove, measureFloor, pcDistance, useEarListen, type Gate } from './listen'
 
@@ -91,11 +92,21 @@ export function EarDrill(props: {
     return true
   }
   const raf = useRef(0)
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+  /** False while hidden (Today's pause) or gone: a prompt still waiting on the mic's floor stays silent. */
+  const shownNow = useRef(false)
+  useEffect(() => {
+    shownNow.current = true
+    return () => {
+      shownNow.current = false
+      cancelAnimationFrame(raf.current)
+      raf.current = 0
+    }
+  }, [])
 
   const label = music(item.answers.find((a) => a.id === item.answer)!.label)
   const playPrompt = async (it: EarItem) => {
     const level = gateAbove(await measureFloor())
+    if (!shownNow.current) return
     setGate({ level, quiet: it.play() + 0.15 })
   }
   const advance = (s: Step) => {
@@ -191,6 +202,10 @@ export function EarDrill(props: {
   })
 
   const started = items > 0 || gate !== SILENT
+  usePedal(
+    step === 'name' ? 'Not sure' : step === 'done' ? undefined : 'Missed',
+    step === 'name' ? (started ? 'Play again' : 'Play it') : step === 'done' ? 'Next' : 'Got it',
+  )
   const listening = mic && (step === 'sing' || step === 'play')
   const cols = item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
   const tallyText = (['named', 'sung', 'played'] as const)

@@ -89,7 +89,16 @@ export function PianoRoll(props: { take: Take; placed: PlacedNote[]; rec: Record
     setPlay(null)
     setT(null)
   }
-  useEffect(() => () => handle.current?.stop(), [])
+  // Hidden (Today's pause) or gone: the playback stops, and so does its playhead.
+  useEffect(
+    () => () => {
+      handle.current?.stop()
+      handle.current = null
+      setPlay(null)
+      setT(null)
+    },
+    [],
+  )
   useEffect(() => {
     if (!play) return
     const { ctx } = audio()
