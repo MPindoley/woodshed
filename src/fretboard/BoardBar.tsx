@@ -1,40 +1,16 @@
-import { Segmented, Select } from '../ui/Field'
-import { useSettings, type HintLevel, type LabelMode } from '../ui/settings'
+import type { ReactNode } from 'react'
 
-const LABELS: [LabelMode, string][] = [
-  ['notes', 'Notes'],
-  ['degrees', 'Degrees'],
-  ['intervals', 'Intervals'],
-  ['fingers', 'Fingers'],
-  ['none', 'None'],
-]
-const HINTS: [HintLevel, string][] = [
-  ['full', 'Labels'],
-  ['dots', 'Dots'],
-  ['ghost', 'Ghosted'],
-  ['hidden', 'Hidden'],
-]
-
-/** Label mode and hint fade for the neck, shared by every module. On a phone: two compact selects. */
-export function BoardBar() {
-  const { labels, hint, set } = useSettings()
+/**
+ * One quiet line above the neck: the page's caption for it and, on wide screens, how to play it. Label mode and hint
+ * level live in the Neck sheet. On a phone the line shows only when there is a caption.
+ */
+export function BoardBar({ caption }: { caption?: ReactNode }) {
   return (
-    <>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 phone:hidden">
-        <Segmented label="Labels" value={labels} options={LABELS} onChange={(labels) => set({ labels })} />
-        <Segmented label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
-        <p className="pb-2 text-sm text-muted">Click a note to hear it. Drag across notes to play a path.</p>
-      </div>
-      <div className="hidden items-center gap-3 px-2 phone:flex short:hidden">
-        <Select
-          inline
-          label="Labels"
-          value={labels}
-          options={LABELS}
-          onChange={(labels) => set({ labels })}
-        />
-        <Select inline label="Hints" value={hint} options={HINTS} onChange={(hint) => set({ hint })} />
-      </div>
-    </>
+    <div
+      className={`flex items-baseline gap-4 text-sm phone:px-4 phone:pt-2 ${caption ? '' : 'phone:hidden'}`}
+    >
+      {caption && <p className="min-w-0 flex-1 truncate font-semibold text-ink">{caption}</p>}
+      <p className="shrink-0 text-muted phone:hidden">Tap a note to hear it · drag to play a path</p>
+    </div>
   )
 }
