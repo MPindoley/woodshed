@@ -292,7 +292,7 @@ always come with it.
 - **2026-12-11** Phase 4 merged (PR 6) before the guitar test, like the earlier phases.
 - **2026-12-11** Phone first (Phase 4.5), before Phase 5. Matt practices mainly on an Android phone in Chrome, with an
   acoustic or an amp heard through the phone mic and Bluetooth headphones.
-  - The neck on a phone is a sideways strip drawn about 1:1 (markers about 26 px), 150–220 px tall; swipe to move along
+  - The neck on a phone is a sideways strip drawn about 1:1 (markers about 26 px), 150–190 px tall; swipe to move along
     it. It scrolls itself to the notes in play (or the drill's window) when they fit on screen, and stays where you
     left it when they span more (whole-neck views).
   - Touch: tap a note to hear it, drag across strings to play a path, swipe sideways to scroll. A swipe never plucks.
