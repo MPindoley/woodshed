@@ -99,11 +99,11 @@ export function Today() {
     <Page title="Today">
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
+          <Goal text={routine.goal} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
           </p>
-          <Goal text={routine.goal} />
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <Segmented
