@@ -53,7 +53,8 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  * bar saying what ← and → do. While a block runs its drill owns Space and the arrows. When time is up the drill
  * gives way to a card that grades a take still waiting for one (→ / ←), then counts down to the next block (→ or
  * Space starts it now, ← holds). The last block (Reflect) ends the session when its time is up. Pause hides the
- * drill, which silences it and stops a take in progress (kept to grade); → resumes. Ending or leaving asks first.
+ * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. Ending
+ * or leaving asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -121,6 +122,7 @@ export function Session(props: {
   const advance = () => {
     if (!next) return
     if (!up) void finishBlock()
+    useRunning.setState({ paused: false })
     setI(i + 1)
     setBanked(0)
     setSince(performance.now())
@@ -129,10 +131,13 @@ export function Session(props: {
     setCount(null)
   }
   const pause = () => {
+    // Set now, before the drill hides: a take that hiding stops is cut short, not graded.
+    useRunning.setState({ paused: true })
     setBanked(banked + (performance.now() - since!) / 1000)
     setSince(null)
   }
   const resume = () => {
+    useRunning.setState({ paused: false })
     setSince(performance.now())
     setNow(performance.now())
   }
@@ -181,7 +186,7 @@ export function Session(props: {
     const ask = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', ask)
     return () => {
-      useRunning.setState({ running: false })
+      useRunning.setState({ running: false, paused: false })
       window.removeEventListener('beforeunload', ask)
     }
   }, [])
