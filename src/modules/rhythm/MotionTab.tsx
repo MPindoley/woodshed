@@ -58,7 +58,7 @@ export function MotionTab() {
                     aria-pressed={hit}
                     aria-label={`${COUNT[i]}: ${i % 2 ? 'up' : 'down'}, ${hit ? 'strum' : 'muted'}`}
                     onClick={() => flip(i)}
-                    className={`flex flex-col items-center gap-1 rounded-sm pt-1.5 pb-2 transition-colors duration-150 ${now ? 'border-[3px] border-ink' : 'border border-line hover:border-ink'}`}
+                    className={`flex flex-col items-center gap-1 rounded-sm pt-1.5 pb-2 ${now ? 'border-[3px] border-ink' : 'border border-line hover:border-ink'}`}
                   >
                     <span className={`text-base ${k === 0 ? 'font-extrabold' : 'text-muted'}`}>
                       {COUNT[i]}
@@ -94,15 +94,17 @@ export function MotionTab() {
           )}
         </p>
       </section>
-      <BpmControl size="lg" bpm={bpm} onChange={(v) => set({ motionBpm: v })} />
-      <PlayButton
-        variant="primary"
-        size="lg"
-        kbd="ArrowRight"
-        playing={playing}
-        onClick={toggle}
-        className="self-start phone:self-stretch"
-      />
+      <div className="flex flex-col gap-6 short:grid short:grid-cols-2 short:items-center short:gap-x-8">
+        <BpmControl size="lg" bpm={bpm} onChange={(v) => set({ motionBpm: v })} />
+        <PlayButton
+          variant="primary"
+          size="lg"
+          kbd="ArrowRight"
+          playing={playing}
+          onClick={toggle}
+          className="self-start phone:self-stretch"
+        />
+      </div>
       {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
       <Options title="Click options">
         <Toggle

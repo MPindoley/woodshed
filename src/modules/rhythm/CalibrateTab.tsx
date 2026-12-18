@@ -90,7 +90,7 @@ export function CalibrateTab() {
         </div>
       )}
       {status === 'on' && (
-        <section aria-label="Play along" className="flex flex-col gap-4">
+        <section aria-label="Play along" className="flex max-w-lg flex-col gap-4">
           <div className="flex min-h-12 items-end justify-between gap-4">
             {click ? (
               <Readout

@@ -60,7 +60,11 @@ export function BpmControl({
     </Button>
   )
   return (
-    <div role="group" aria-label="Tempo" className="flex max-w-full flex-col gap-2">
+    <div
+      role="group"
+      aria-label="Tempo"
+      className={`flex flex-col gap-2 ${size === 'lg' ? 'w-full max-w-lg' : 'max-w-full'}`}
+    >
       <div className="flex items-center gap-2">
         {[-5, -1].map(step)}
         <Readout

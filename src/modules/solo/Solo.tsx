@@ -109,7 +109,7 @@ export function Solo() {
             )}
           </Panel>
           <Panel title="Band and neck">
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col items-start gap-2">
               <BandButton />
               <p className="text-base text-muted">
                 Chart <b className="font-extrabold text-ink">{music(h.text)}</b> ·{' '}

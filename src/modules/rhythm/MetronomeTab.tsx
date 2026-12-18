@@ -41,40 +41,43 @@ export function MetronomeTab() {
 
   return (
     <>
-      <section aria-label="Beat" className="flex flex-col gap-4">
-        <div className="flex min-h-12 items-end justify-between gap-4">
-          {click ? (
-            <Readout value={click.beat + 1} unit={`of ${beats}`} />
-          ) : (
-            <p className="text-lg text-muted">
-              {beats} beats a bar · start the click and the beat shows here.
-            </p>
-          )}
-          <p className="text-right text-lg tabular-nums" aria-live="polite">
-            {click && <span className="text-muted">Bar {click.bar + 1}</span>}
-            {click && cfg.ramp && (
-              <span className="block font-extrabold">Now {bpmAt(cfg, click.bar)} bpm</span>
+      {/* On a short landscape screen the beat sits beside the tempo and Start. */}
+      <div className="flex flex-col gap-6 short:grid short:grid-cols-2 short:items-start short:gap-x-8 short:gap-y-4">
+        <section aria-label="Beat" className="flex max-w-lg flex-col gap-4 short:row-span-2">
+          <div className="flex min-h-12 items-end justify-between gap-4">
+            {click ? (
+              <Readout value={click.beat + 1} unit={`of ${beats}`} />
+            ) : (
+              <p className="text-lg text-muted">
+                {beats} beats a bar · start the click and the beat shows here.
+              </p>
             )}
-            {gapped && <span className="block font-extrabold">Silent bar: keep playing</span>}
-          </p>
-        </div>
-        <BeatLights
+            <p className="text-right text-lg tabular-nums" aria-live="polite">
+              {click && <span className="text-muted">Bar {click.bar + 1}</span>}
+              {click && cfg.ramp && (
+                <span className="block font-extrabold">Now {bpmAt(cfg, click.bar)} bpm</span>
+              )}
+              {gapped && <span className="block font-extrabold">Silent bar: keep playing</span>}
+            </p>
+          </div>
+          <BeatLights
+            size="lg"
+            beats={beats}
+            click={click}
+            accent={accent && !backbeat}
+            silent={(b) => backbeat && b % 2 === 0}
+          />
+        </section>
+        <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
+        <PlayButton
+          variant="primary"
           size="lg"
-          beats={beats}
-          click={click}
-          accent={accent && !backbeat}
-          silent={(b) => backbeat && b % 2 === 0}
+          kbd="ArrowRight"
+          playing={playing}
+          onClick={toggle}
+          className="self-start phone:self-stretch"
         />
-      </section>
-      <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
-      <PlayButton
-        variant="primary"
-        size="lg"
-        kbd="ArrowRight"
-        playing={playing}
-        onClick={toggle}
-        className="self-start phone:self-stretch"
-      />
+      </div>
       {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
       <Options title="Click options">
         <Controls>
