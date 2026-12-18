@@ -32,15 +32,25 @@ export function LiveReadout(props: {
   const match = p && notes.find((n) => n.midi === p.midi)
   return (
     <div className="flex items-center gap-5 pb-2 phone:px-4 phone:pt-2">
-      <div className="w-28 shrink-0" aria-live="polite">
-        <p className="text-4xl leading-none font-extrabold">
+      <div
+        className="w-28 shrink-0 short:flex short:w-auto short:items-baseline short:gap-3"
+        aria-live="polite"
+      >
+        <p className="text-4xl leading-none font-extrabold short:text-2xl">
           {!p ? '–' : music(match ? spelledWithOctave(match.note, match.midi) : Note.fromMidiSharps(p.midi))}
         </p>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="mt-1.5 text-sm text-muted short:mt-0">
           {!p ? 'Play a note' : match ? `the ${music(match.degree)}` : `not in ${music(text)}`}
+          {/* A short landscape screen has no room for the meter: the cents go here instead. */}
+          {p && (
+            <span className="hidden short:inline">
+              {' '}
+              · {`${p.cents > 0 ? '+' : ''}${Math.round(p.cents)}¢`}
+            </span>
+          )}
         </p>
       </div>
-      <div className="min-w-0 flex-1 md:max-w-md">
+      <div className="min-w-0 flex-1 short:hidden md:max-w-md">
         <Meter
           value={p ? p.cents : null}
           range={50}
