@@ -44,44 +44,44 @@ colors:
   maple: '#d8b47e'
 typography:
   readout-hero:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '7.5rem'
     fontWeight: 800
     lineHeight: 0.85
     letterSpacing: '-0.02em'
     fontFeature: 'tnum'
   readout:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '3.5rem'
     fontWeight: 800
     lineHeight: 0.85
     letterSpacing: '-0.02em'
     fontFeature: 'tnum'
   display:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '3.25rem'
     fontWeight: 800
     lineHeight: 1
     letterSpacing: '-0.015em'
     fontFeature: 'tnum'
   headline:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '1.5rem'
     fontWeight: 800
     lineHeight: 1.25
   title:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '1.125rem'
     fontWeight: 800
     lineHeight: 1.55
   body:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '1rem'
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: 'tnum'
   label:
-    fontFamily: 'Atkinson Hyperlegible Next, system-ui, sans-serif'
+    fontFamily: 'Woodshed Accidentals, Atkinson Hyperlegible Next, system-ui, sans-serif'
     fontSize: '0.875rem'
     fontWeight: 600
     lineHeight: 1.43
