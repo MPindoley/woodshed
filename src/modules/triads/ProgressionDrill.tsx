@@ -7,6 +7,7 @@ import { Cross } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
+import { ChartLabel } from '../../ui/NumberLabel'
 import { SET_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
@@ -46,7 +47,14 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
           {error}
         </p>
       )}
-      <Disclosure label="Progression" summary={`${music(key)} · ${text} · strings ${set}`}>
+      <Disclosure
+        label="Progression"
+        summary={
+          <>
+            {music(key)} · <ChartLabel text={text} /> · strings {set}
+          </>
+        }
+      >
         <Controls>
           <Select
             label="Key"

@@ -4,6 +4,7 @@ import { parseNashville, realize } from '../../theory/numbers'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
+import { ChartLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useBacking } from '../harmony/useBacking'
 import { DrillCard } from '../triads/DrillCard'
@@ -30,7 +31,12 @@ export function ProgressionCard(props: { tonic: string; text: string; onNext: (o
       <DrillCard
         drill={drill}
         prompt={`Four bars in ${music(props.tonic)}, from 1: what are the numbers?`}
-        answer={music(`${chords.map((c) => c.number).join(' ')} · ${chords.map((c) => c.symbol).join(' ')}`)}
+        answer={
+          <>
+            <ChartLabel text={chords.map((c) => c.number).join(' ')} /> ·{' '}
+            {music(chords.map((c) => c.symbol).join(' '))}
+          </>
+        }
       />
       <div>
         <Button icon={<Icon name={playing ? 'stop' : 'play'} />} onClick={() => setPlaying(!playing)}>

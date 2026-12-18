@@ -6,6 +6,7 @@ import { parseBars } from '../../theory/numbers'
 import { Chip } from '../../ui/Button'
 import { Panel, Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
+import { ChartLabel } from '../../ui/NumberLabel'
 import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { BandButton } from '../harmony/BandControls'
@@ -112,7 +113,11 @@ export function Solo() {
             <div className="flex flex-col items-start gap-2">
               <BandButton />
               <p className="text-base text-muted">
-                Chart <b className="font-extrabold text-ink">{music(h.text)}</b> ·{' '}
+                Chart{' '}
+                <b className="font-extrabold text-ink">
+                  <ChartLabel text={h.text} />
+                </b>{' '}
+                ·{' '}
                 <Link to="/harmony" className="font-semibold text-ink underline">
                   Edit it in the Harmony Lab
                 </Link>

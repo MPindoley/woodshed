@@ -418,3 +418,5 @@ always come with it.
   - Session bugs fixed with it: leaving Today asks first, Pause silences the band and click, End asks first.
 - **2026-12-18** Overhaul review fixes.
   - Today's Tune block: → (Tuned) goes to the next block; ← does nothing there.
+  - Nashville numbers on screen go through `NumberLabel` (a chart through `ChartLabel`): the minor sign is a raised
+    minus (6⁻), qualities are raised (5⁷). Typed chart text and plain-text places (select options) stay ASCII.
