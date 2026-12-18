@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Fretboard } from '../../fretboard/Fretboard'
 import { cagedShapes } from '../../theory/caged'
 import { midiAt } from '../../theory/fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { SCALES } from '../../theory/scales'
 import { ROOTS, type Root } from '../../ui/constants'
-import { Segmented, Select, Toggle } from '../../ui/Field'
-import { Controls, Page } from '../../ui/Page'
+import { Panel, Segmented, Select, Toggle } from '../../ui/Field'
+import { music } from '../../ui/music'
+import { Page } from '../../ui/Page'
 import { standardIntervals, useNeck, useSettings } from '../../ui/settings'
+import { CaptionedNeck } from '../chord-lab/parts'
 import { LiveReadout } from './LiveReadout'
 import { DEFAULT_OVERLAY, buildOverlay, type Overlay } from './overlays'
 import { OverlayPicker } from './OverlayPicker'
@@ -66,29 +67,37 @@ export function Studio() {
     <Page
       title="Fretboard Studio"
       board={
-        <Fretboard
-          notes={a.notes}
-          rings={[...(b?.notes ?? []), ...heardCells]}
-          window={window}
-          label={a.text + (b ? `, with ${b.text} ringed` : '')}
-        />
+        <>
+          {live && <LiveReadout notes={a.notes} text={a.text} onMidi={setHeard} />}
+          <CaptionedNeck
+            notes={a.notes}
+            rings={[...(b?.notes ?? []), ...heardCells]}
+            window={window}
+            label={a.text + (b ? ` · ringed: ${b.text}` : '')}
+          />
+        </>
       }
     >
-      <Controls>
-        <Select label="Root" value={root} options={ROOTS} onChange={setRoot} />
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+        <Select
+          label="Root"
+          value={root}
+          options={ROOTS.map((r) => [r, music(r)] as const)}
+          onChange={setRoot}
+        />
         <OverlayPicker label="Show" root={root} value={main} onChange={setMain} />
-      </Controls>
-      <p className="text-lg">{a.text}</p>
+      </div>
       {!caged && (
-        <p className="text-muted">CAGED shapes assume standard tuning, so they are hidden in this tuning.</p>
+        <p className="text-base text-muted">
+          CAGED shapes assume standard tuning, so they are hidden in this tuning.
+        </p>
       )}
-      <Controls>
-        <Toggle label="Overlap view: ring a second shape" checked={overlap} onChange={setOverlap} />
+      <div className="flex flex-wrap gap-x-6">
         <Toggle label="Live: ring the note I play" checked={live} onChange={setLive} />
-      </Controls>
-      {live && <LiveReadout notes={a.notes} text={a.text} onMidi={setHeard} />}
+        <Toggle label="Overlap: ring a second shape" checked={overlap} onChange={setOverlap} />
+      </div>
       {overlap && (
-        <div className="rounded-lg border border-line p-4">
+        <Panel title="Second shape (dashed rings)">
           <OverlayPicker
             label="Ring"
             root={root}
@@ -96,39 +105,41 @@ export function Studio() {
             onChange={setOther}
             kinds={['scale', 'triads', 'caged', 'arpeggio']}
           />
-          {b && <p className="mt-3 text-muted">Dashed rings: {b.text}</p>}
-        </div>
+          {b && <p className="text-base text-muted">Ringed: {music(b.text)}</p>}
+        </Panel>
       )}
-      <Controls>
-        <Segmented
-          label="Spotlight"
-          value={spot}
-          options={[
-            ['off', 'Off'],
-            ['window', '5 frets'],
-            ['shape', 'CAGED shape'],
-          ]}
-          onChange={setSpot}
-        />
-        {spot === 'window' && (
-          <Select
-            label="From fret"
-            value={from}
-            options={starts.map((f) => [f, String(f - neck.capo)] as const)}
-            onChange={setFrom}
+      <Panel title="Spotlight">
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          <Segmented
+            label="Light up"
+            value={spot}
+            options={[
+              ['off', 'Whole neck'],
+              ['window', '5 frets'],
+              ['shape', 'CAGED shape'],
+            ]}
+            onChange={setSpot}
           />
-        )}
-        {spot === 'shape' && shapes.length > 0 && (
-          <Select
-            label="Shape"
-            value={Math.min(shapeIndex, shapes.length - 1)}
-            options={shapes.map(
-              (s, i) => [i, `${s.letter} shape · from fret ${startOf(s) - neck.capo}`] as const,
-            )}
-            onChange={setShapeIndex}
-          />
-        )}
-      </Controls>
+          {spot === 'window' && (
+            <Select
+              label="From fret"
+              value={from}
+              options={starts.map((f) => [f, String(f - neck.capo)] as const)}
+              onChange={setFrom}
+            />
+          )}
+          {spot === 'shape' && shapes.length > 0 && (
+            <Select
+              label="Shape"
+              value={Math.min(shapeIndex, shapes.length - 1)}
+              options={shapes.map(
+                (s, i) => [i, `${s.letter} shape · from fret ${startOf(s) - neck.capo}`] as const,
+              )}
+              onChange={setShapeIndex}
+            />
+          )}
+        </div>
+      </Panel>
     </Page>
   )
 }

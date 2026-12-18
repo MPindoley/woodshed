@@ -67,19 +67,22 @@ export function OverlayPicker(props: {
       )}
       {o.kind === 'triads' && (
         <>
-          <Select
+          <Segmented
             label="Quality"
             value={o.triad}
             options={TRIAD_OPTIONS}
             onChange={(triad) => set({ triad })}
           />
-          <Select
+          <Segmented
             label="Inversion"
             value={o.inversion}
-            options={[['all', 'All'], ...INVERSION_NAMES.map((n, i) => [i as 0 | 1 | 2, n] as const)]}
+            options={[
+              ['all', 'All'],
+              ...INVERSION_NAMES.map((n, i) => [i as 0 | 1 | 2, n.replace(' inversion', '')] as const),
+            ]}
             onChange={(inversion) => set({ inversion })}
           />
-          <Select label="Strings" value={o.set} options={SET_OPTIONS} onChange={(s) => set({ set: s })} />
+          <Segmented label="Strings" value={o.set} options={SET_OPTIONS} onChange={(s) => set({ set: s })} />
         </>
       )}
       {o.kind === 'caged' && (
