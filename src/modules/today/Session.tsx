@@ -1,4 +1,4 @@
-import { Activity, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
@@ -17,7 +17,7 @@ import { Button, IconButton } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
 import { Page } from '../../ui/Page'
-import { HintContext, type HintLevel } from '../../ui/settings'
+import { HintContext } from '../../ui/settings'
 import { Sheet } from '../../ui/Sheet'
 import { useKeys } from '../../ui/useKeys'
 import { Readout } from '../../ui/Verdict'
@@ -223,42 +223,46 @@ export function Session(props: {
     else setEnding(true)
   }
 
+  const menuButton = (className = '') => (
+    <IconButton
+      label="Session menu"
+      aria-expanded={menu}
+      onClick={() => setMenu(!menu)}
+      className={className}
+    >
+      <Icon name="menu" />
+    </IconButton>
+  )
+
   return (
     <div
       data-session
-      className={`flex h-full flex-col phone:block ${paused ? '' : 'phone:pb-[var(--nav-h)] phone:[--nav-h:calc(7rem_+_env(safe-area-inset-bottom))] short:[--nav-h:4.25rem]'}`}
+      className="flex h-full flex-col phone:block phone:pb-[var(--nav-h)] phone:[--nav-h:calc(8rem_+_env(safe-area-inset-bottom))] short:[--nav-h:3.625rem]"
     >
-      <header className="band grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 px-4 pb-4 phone:sticky phone:top-14 phone:z-10 md:px-8 short:static short:grid-cols-[auto_minmax(0,1fr)_auto_auto] short:items-center short:pb-2">
-        <div className="min-w-0 pr-1 short:order-2">
+      <header className="band grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 px-4 pb-4 phone:sticky phone:top-14 phone:z-10 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto_auto] md:items-center md:gap-x-8 md:px-8 short:static short:gap-x-5 short:pb-2">
+        <div className="col-span-2 min-w-0 pr-1 md:order-2 md:col-span-1">
           <Staff
             blocks={routine.blocks.map((b) => ({ name: b.title, minutes: b.minutes }))}
             current={i}
             progress={up ? 1 : Math.min(1, ran / total)}
           />
         </div>
-        <IconButton
-          label="Session menu"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-          className="border-band-line short:order-4"
-        >
-          <Icon name="menu" />
-        </IconButton>
-        <div className="min-w-0 short:order-1">
+        <div className="min-w-0 md:order-1">
           <p className="text-base text-band-muted short:hidden">
             {i + 1} of {routine.blocks.length} · {block.minutes} min
-            {hint && ` · Neck: ${HINT_WORDS[hint]}`}
           </p>
-          <h2 className="mt-1 flex items-center gap-2.5 text-2xl leading-tight font-extrabold short:mt-0 short:text-lg">
+          <h2 className="mt-1 flex items-center gap-2.5 text-2xl leading-tight font-extrabold phone:text-xl short:mt-0 short:text-lg">
             <Mark filled>{LETTERS[i]}</Mark>
-            <span className="truncate">{block.title}</span>
+            <span className="min-w-0">{block.title}</span>
           </h2>
+          <p className="mt-1 hidden text-base text-band-muted md:block short:hidden">{block.goal}</p>
         </div>
-        <div className="short:order-3 short:[&_p>span:first-child]:text-4xl">
+        <div className="md:order-3 short:[&_p>span:first-child]:text-4xl">
           <span className="sr-only">Time left </span>
           <Readout value={clock(left)} unit={paused ? 'paused' : 'left'} />
         </div>
-        <p className="col-span-2 hidden text-base text-band-muted md:block short:hidden">{block.goal}</p>
+        {/* On a phone held upright the menu sits in the pedal bar, in thumb's reach. */}
+        <span className="max-md:hidden md:order-4">{menuButton('border-band-line')}</span>
       </header>
       {menu && (
         <Sheet label="Session" onClose={() => setMenu(false)}>
@@ -315,14 +319,7 @@ export function Session(props: {
                   <p className="text-lg text-muted">
                     The drill is silent and not listening until you resume.
                   </p>
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    kbd="ArrowRight"
-                    kbdAlways
-                    icon={<Icon name="play" />}
-                    onClick={resume}
-                  >
+                  <Button variant="primary" size="lg" kbd="ArrowRight" kbdAlways onClick={resume}>
                     Resume
                   </Button>
                 </section>
@@ -345,7 +342,9 @@ export function Session(props: {
           </>
         )}
       </div>
-      {!paused && <PedalBar {...feet} next={next} letter={LETTERS[i + 1]} />}
+      <PedalBar {...(paused ? { primary: false } : feet)} next={next} letter={LETTERS[i + 1]}>
+        <span className="md:hidden">{menuButton()}</span>
+      </PedalBar>
     </div>
   )
 }
@@ -362,14 +361,22 @@ const feetOf = (p: Pedal, primary: boolean) => ({
 })
 
 /** The bottom bar: what's next, and what each foot of the pedal does right now (tap them too). */
-function PedalBar(props: { left?: Foot; right?: Foot; primary: boolean; next?: Block; letter?: string }) {
+function PedalBar(props: {
+  left?: Foot
+  right?: Foot
+  primary: boolean
+  next?: Block
+  letter?: string
+  /** The session menu, beside "Next" on a phone. */
+  children: ReactNode
+}) {
   const { left, right, next } = props
   return (
     <footer
       aria-label="Pedal"
-      className="shrink-0 border-t border-line bg-bg px-4 pt-2.5 pb-3 phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-20 phone:h-[var(--nav-h)] phone:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex md:items-center md:gap-6 md:px-8 md:py-3 short:py-2"
+      className="shrink-0 border-t border-line bg-bg px-4 pt-2 pb-3 phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-20 phone:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex md:items-center md:gap-6 md:px-8 md:py-3 short:py-1.5"
     >
-      <p className="mb-2 flex min-w-0 items-center gap-2 text-base text-muted md:mr-auto md:mb-0">
+      <div className="mb-1.5 flex min-h-11 min-w-0 items-center gap-2 text-base text-muted md:mr-auto md:mb-0">
         {next ? (
           <>
             Next
@@ -380,28 +387,31 @@ function PedalBar(props: { left?: Foot; right?: Foot; primary: boolean; next?: B
         ) : (
           'Last block: the session ends when its time is up.'
         )}
-      </p>
-      <div className="grid grid-cols-2 gap-2.5 md:flex">
-        {left ? (
-          <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:h-12" onClick={left.run}>
-            {left.label}
-          </Button>
-        ) : (
-          <span />
-        )}
-        {right && (
-          <Button
-            variant={props.primary ? 'primary' : 'secondary'}
-            size="lg"
-            kbd="ArrowRight"
-            kbdAlways
-            className="short:h-12"
-            onClick={right.run}
-          >
-            {right.label}
-          </Button>
-        )}
+        <span className="ml-auto">{props.children}</span>
       </div>
+      {(left || right) && (
+        <div className="grid grid-cols-2 gap-2.5 md:flex">
+          {left ? (
+            <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:h-11" onClick={left.run}>
+              {left.label}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {right && (
+            <Button
+              variant={props.primary ? 'primary' : 'secondary'}
+              size="lg"
+              kbd="ArrowRight"
+              kbdAlways
+              className="short:h-11"
+              onClick={right.run}
+            >
+              {right.label}
+            </Button>
+          )}
+        </div>
+      )}
     </footer>
   )
 }
@@ -442,13 +452,6 @@ function BlockView(props: {
   }
 }
 
-const HINT_WORDS: Record<HintLevel, string> = {
-  full: 'full labels',
-  dots: 'dots only',
-  ghost: 'faint dots',
-  hidden: 'hidden',
-}
-
 /** Call and response on the tempo ladder, started by itself. */
 function Vocab({ tonic }: { tonic: string }) {
   const [bpm, set] = useLadder('ear-call-', 100)
@@ -481,7 +484,12 @@ function UpNext(props: {
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-base font-semibold text-muted">{count === null ? 'Held' : 'Next block in'}</p>
-            <Readout value={count ?? '–'} unit={count === null ? undefined : 's'} />
+            {/* The hero of the card: bigger than any Readout size. */}
+            <Readout
+              value={count ?? '–'}
+              unit={count === null ? undefined : 's'}
+              className="[&>span:first-child]:text-[7.5rem] phone:[&>span:first-child]:text-[6rem]"
+            />
             <p className="mt-2 flex items-center gap-2.5 text-2xl font-extrabold">
               <Mark>{letter}</Mark>
               {next.title}
