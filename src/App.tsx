@@ -165,7 +165,7 @@ function PageList({ onPick }: { onPick?: () => void }) {
               to={m.path}
               onClick={onPick}
               className={({ isActive }) =>
-                `flex min-h-11 items-center rounded-sm px-3 text-base transition-colors duration-150 ${isActive ? 'bg-ink font-extrabold text-bg' : 'font-semibold text-ink hover:bg-ink/[0.07]'}`
+                `flex min-h-11 items-center rounded-sm border-2 px-3 text-base transition-colors duration-150 ${isActive ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-ink hover:bg-ink/[0.07]'}`
               }
             >
               {m.name}
