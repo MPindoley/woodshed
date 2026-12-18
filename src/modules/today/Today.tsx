@@ -5,10 +5,14 @@ import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbe
 import { pruneTakes } from '../../data/recordings'
 import { formatDay, localDate, weekday } from '../../practice/calendar'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
+import { Button } from '../../ui/Button'
+import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Panel, Segmented, Select } from '../../ui/Field'
-import { Controls, Page } from '../../ui/Page'
+import { music } from '../../ui/music'
+import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { Adjust } from './Adjust'
 import { Calendar } from './Calendar'
 import { FreePlay } from './FreePlay'
 import { Session } from './Session'
@@ -26,7 +30,7 @@ interface Saved {
   week: Awaited<ReturnType<typeof weekNumbers>>
 }
 
-/** Today: the day's routine, one goal and a big Start; then the session runs block by block. */
+/** Today: the day's goal and routine and one Start; then the session runs block by block. */
 export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
   const guitar = useSettings((s) => s.guitar)
@@ -89,30 +93,18 @@ export function Today() {
       />
     )
 
+  const { notes, triads } = saved?.week ?? {}
   return (
     <Page title="Today">
-      <p className="text-lg text-muted">
-        {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · This week&rsquo;s key:{' '}
-        {routine.key} major
-      </p>
-      <section
-        aria-label="Today's session"
-        className="flex flex-col gap-5 rounded-xl border border-line bg-panel p-6 phone:p-4"
-      >
-        <div>
-          <p className="text-base text-muted">Today&rsquo;s goal</p>
-          <p className="text-3xl font-semibold">{routine.goal}</p>
+      <section aria-label="Today's session" className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <p className="text-base text-muted">
+            {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
+            <span className="font-extrabold text-ink">{music(routine.key)} major</span>
+          </p>
+          <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">{music(routine.goal)}</p>
         </div>
-        <ol className="flex flex-col gap-2 phone:order-last">
-          {routine.blocks.map((b) => (
-            <li key={b.id} className="flex flex-wrap gap-x-4 text-lg">
-              <span className="w-16 text-muted tabular-nums">{b.minutes} min</span>
-              <span className="w-40 font-semibold">{b.title}</span>
-              <span className="text-muted">{b.goal}</span>
-            </li>
-          ))}
-        </ol>
-        <Controls>
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
           <Segmented
             label="Length"
             value={length}
@@ -132,42 +124,61 @@ export function Today() {
             ]}
             onChange={(v) => set({ guitar: v })}
           />
-          <Select
-            label="Free-play day"
-            value={freeDay}
-            options={FREE_DAYS}
-            onChange={(v) => set({ freeDay: v })}
-          />
-          <button
-            type="button"
-            onClick={() => void start()}
-            className="rounded-lg bg-accent px-10 py-4 text-2xl font-semibold text-bg"
-          >
-            Start (Space or →)
-          </button>
-        </Controls>
+        </div>
+        <div className="flex flex-col gap-4">
+          <Staff blocks={routine.blocks.map((b) => ({ name: b.title, minutes: b.minutes }))} current={-1} />
+          <ol className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
+            {routine.blocks.map((b, i) => (
+              <li key={b.id} className="flex items-center gap-2.5 text-base">
+                <Mark size="sm">{LETTERS[i]}</Mark>
+                <span className="font-semibold">{b.title}</span>
+                <span className="text-muted">{b.minutes} min</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
+      {/* On a phone Start stays in reach at the bottom while the page scrolls. */}
+      <div className="phone:sticky phone:bottom-[var(--nav-h)] phone:z-10 phone:order-last phone:-mx-4 phone:-mb-4 phone:border-t phone:border-line phone:bg-bg phone:px-4 phone:py-3">
+        <Button
+          variant="primary"
+          size="lg"
+          kbd="ArrowRight"
+          kbdAlways
+          className="min-w-48 phone:w-full"
+          onClick={() => void start()}
+        >
+          Start
+        </Button>
+      </div>
       {saved && (
         <>
+          <Calendar practiced={saved.practiced} today={today} />
           <Panel title="This week">
             <ul className="flex flex-col gap-1 text-lg">
               <li>
                 Find the note:{' '}
-                {saved.week.notes.found
-                  ? `${saved.week.notes.found} found${saved.week.notes.medianMs === null ? '' : `, median ${(saved.week.notes.medianMs / 1000).toFixed(1)} s`}`
+                {notes?.found
+                  ? `${notes.found} found${notes.medianMs === null ? '' : `, median ${(notes.medianMs / 1000).toFixed(1)} s`}`
                   : 'nothing saved yet'}
               </li>
               <li>
                 Triad drills:{' '}
-                {saved.week.triads.total
-                  ? `${saved.week.triads.right} of ${saved.week.triads.total} right`
-                  : 'nothing saved yet'}
+                {triads?.total ? `${triads.right} of ${triads.total} right` : 'nothing saved yet'}
               </li>
             </ul>
           </Panel>
-          <Calendar practiced={saved.practiced} today={today} />
         </>
       )}
+      <Adjust label="Practice settings">
+        <Select
+          label="Free-play day"
+          value={freeDay}
+          options={FREE_DAYS}
+          onChange={(v) => set({ freeDay: v })}
+        />
+        <p className="text-base text-muted">One day a week the band and the recorder replace the routine.</p>
+      </Adjust>
     </Page>
   )
 }
