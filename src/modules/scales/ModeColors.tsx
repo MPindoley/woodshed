@@ -49,13 +49,14 @@ export function ModeColors(props: { mode: Mode; from?: Mode; onStep: (to: Mode) 
               <button
                 type="button"
                 aria-pressed={on}
-                aria-label={`${short(m)}: ${SCALES[m].formula.join(' ')}${flat.length ? `, flattens the ${flat.join(', ')}` : ''}`}
+                aria-label={`${short(m)}: ${music(SCALES[m].formula.join(' '))}${flat.length ? `, flattens the ${music(flat.join(', '))}` : ''}`}
                 onClick={() => onStep(m)}
                 className={`grid min-h-11 w-full grid-cols-[6rem_repeat(7,minmax(0,1fr))] items-center rounded-sm px-1.5 text-left text-base tabular-nums transition-colors duration-150 ${on ? 'font-extrabold ring-[2.5px] ring-ink ring-inset' : 'hover:bg-ink/[0.06]'}`}
               >
                 <span className={on ? '' : 'font-semibold'}>{short(m)}</span>
                 {SCALES[m].formula.map((d) => (
                   <span key={d} className="grid place-items-center">
+                    {/* A word space for the button's name; a grid doesn't render it. */}{' '}
                     <span
                       className={`grid size-8 place-items-center ${flat.includes(d) ? 'rounded-full border-[1.5px] border-current' : ''}`}
                     >

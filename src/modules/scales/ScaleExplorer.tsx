@@ -70,11 +70,11 @@ export function ScaleExplorer() {
       key={s.name}
       state={view === i ? 'selected' : 'idle'}
       aria-pressed={view === i}
-      aria-label={s.name}
+      aria-label={`${s.short}, fret ${s.window[0] - neck.capo}`}
       onClick={() => setView(i)}
       className="leading-tight"
     >
-      <span className="font-extrabold">{s.short}</span>
+      <span className="font-extrabold">{s.short}</span>{' '}
       <span className="text-sm font-normal">fret {s.window[0] - neck.capo}</span>
     </Chip>
   )

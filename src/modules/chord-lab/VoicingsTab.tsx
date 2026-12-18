@@ -119,7 +119,6 @@ export function VoicingsTab(props: {
                   state={on ? 'current' : 'idle'}
                   aria-current={undefined}
                   aria-pressed={on}
-                  aria-label={`${c}: ${v.notes.map((n) => n.note).join(' ')}`}
                   onClick={() => {
                     onPick(c)
                     playNotes(v.notes.map((n) => n.midi))
@@ -129,8 +128,9 @@ export function VoicingsTab(props: {
                   <ChordBox notes={v.notes} strings={neck.tuning.strings.length} capo={neck.capo} />
                   <span className="text-lg font-extrabold whitespace-nowrap tabular-nums phone:text-base">
                     {c}
-                  </span>
+                  </span>{' '}
                   <span className="text-center text-sm leading-tight font-normal text-muted">{words(v)}</span>
+                  <span className="sr-only">: {v.notes.map((n) => n.note).join(' ')}</span>
                 </Chip>
               </li>
             )

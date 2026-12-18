@@ -95,14 +95,14 @@ export function StepDrill(props: {
                 <li key={k}>
                   <Chip
                     state={k === at ? 'current' : k < at ? 'done' : 'idle'}
-                    aria-label={`${s.symbol}${k < at ? ', done' : ''}`}
                     onClick={() => setI(k)}
                     className="w-full gap-0.5 px-1 py-1.5"
                   >
                     <span className="text-lg font-extrabold">
                       <NumberLabel label={s.number} />
-                    </span>
+                    </span>{' '}
                     <span className="text-sm font-normal">{music(s.symbol)}</span>
+                    {k < at && <span className="sr-only">, done</span>}
                   </Chip>
                 </li>
               ))}

@@ -132,15 +132,10 @@ export function ProgressionsTab(props: {
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 6rem))` }}
           >
             {realized.map((c, i) => (
-              <Chip
-                key={c.symbol}
-                className="h-16"
-                onClick={() => pick(pool[i]!)}
-                aria-label={`${c.number}, ${c.symbol}`}
-              >
+              <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
                 <span className="text-2xl font-extrabold">
                   <NumberLabel label={c.number} />
-                </span>
+                </span>{' '}
                 <span className="text-sm font-normal text-muted">{music(c.symbol)}</span>
               </Chip>
             ))}

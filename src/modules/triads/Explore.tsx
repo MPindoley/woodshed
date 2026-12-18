@@ -46,16 +46,13 @@ export function Explore({ header }: { header: ReactNode }) {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-2">
           {shapes.map(({ inv, notes }) => (
             <li key={notes.map((n) => n.fret).join()}>
-              <Chip
-                onClick={() => playNotes(notes.map((n) => n.midi))}
-                aria-label={`${INVERSION_NAMES[inv]}, frets ${notes.map((n) => n.fret - neck.capo).join(' ')}`}
-                className="size-full gap-1 py-2.5"
-              >
+              <Chip onClick={() => playNotes(notes.map((n) => n.midi))} className="size-full gap-1 py-2.5">
                 <ChordBox notes={notes} strings={neck.tuning.strings.length} capo={neck.capo} />
                 {/* An en space between frets, so 10 9 8 never reads as 1 0 9 8. */}
                 <span className="text-lg font-extrabold">
                   {notes.map((n) => n.fret - neck.capo).join('\u2002')}
                 </span>
+                <span className="sr-only">, </span>
                 <span className="text-center text-sm leading-tight font-normal text-muted">
                   {INVERSION_NAMES[inv]} · bass {music(notes[0]!.note)}
                 </span>
