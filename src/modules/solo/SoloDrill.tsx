@@ -34,7 +34,7 @@ import { Verdict } from '../../ui/Verdict'
 import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
 import { BeatLights, PlayButton } from '../rhythm/parts'
-import { useRunning } from '../today/running'
+import { usePedal, useRunning } from '../today/running'
 import { lane, positionsFor, type Reference } from './lane'
 import { PianoRoll } from './PianoRoll'
 import { ReadoutView } from './Readout'
@@ -290,6 +290,7 @@ export function SoloDrill(props: {
     ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
     ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
   })
+  usePedal(waiting ? 'Missed' : undefined, playing ? 'Stop' : waiting ? 'Got it' : 'Start')
   const startRef = useRef(start)
   useEffect(() => {
     startRef.current = start

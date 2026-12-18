@@ -14,6 +14,7 @@ import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
+import { usePedal } from '../today/running'
 import { CentsMeter } from './CentsMeter'
 import { gateAbove, measureFloor, pcDistance, useEarListen, type Gate } from './listen'
 
@@ -201,6 +202,10 @@ export function EarDrill(props: {
   })
 
   const started = items > 0 || gate !== SILENT
+  usePedal(
+    step === 'name' ? 'Not sure' : step === 'done' ? undefined : 'Missed',
+    step === 'name' ? (started ? 'Play again' : 'Play it') : step === 'done' ? 'Next' : 'Got it',
+  )
   const listening = mic && (step === 'sing' || step === 'play')
   const cols = item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
   const tallyText = (['named', 'sung', 'played'] as const)

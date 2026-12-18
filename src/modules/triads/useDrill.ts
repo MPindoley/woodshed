@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { persistStorage, recentAttempts, saveAttempt } from '../../data/db'
 import { useKeys } from '../../ui/useKeys'
+import { usePedal } from '../today/running'
 
 let persistAsked = false
 
@@ -60,6 +61,7 @@ export function useDrill(
     setRevealed(true)
   }
   useKeys({ ' ': reveal, ArrowRight: () => mark(true), ArrowLeft: () => (revealed ? mark(false) : reveal()) })
+  usePedal(revealed ? 'Missed' : 'Show answer', 'Got it')
   return { revealed, micPass, turn, score, week, last, reveal, mark, pass }
 }
 

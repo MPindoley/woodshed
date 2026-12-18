@@ -31,16 +31,13 @@ import { useHint, useLadder } from './useAdaptive'
 const COUNTDOWN = 5
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-/** What each foot does in a block when its drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). */
-const PEDAL: Record<BlockId, Pedal> = {
+/**
+ * What each foot does in a block whose drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). The other drills
+ * (groove, the useDrill cards, the ear drills, solo and create) publish their live actions with usePedal.
+ */
+const PEDAL: Partial<Record<BlockId, Pedal>> = {
   tune: { right: 'Tuned' },
-  groove: { right: 'Start / stop' },
-  review: { left: 'Show answer', right: 'Got it' },
-  climb: { left: 'Show answer', right: 'Got it' },
-  ear: { left: 'Not sure / missed', right: 'Replay / got it' },
   vocab: { right: 'Start / stop' },
-  solo: { left: 'Missed', right: 'Take / got it' },
-  create: { right: 'Start / stop' },
   reflect: { left: 'Lower', right: 'Higher' },
 }
 const SING: Pedal = { right: 'Start / next' }
@@ -209,7 +206,7 @@ export function Session(props: {
   )
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
-  const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : PEDAL[block.id]
+  const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : (PEDAL[block.id] ?? {})
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
     ? grading
       ? {
