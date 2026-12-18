@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Note } from 'tonal'
 import type { BackingConfig } from '../../audio/player'
 import { audio } from '../../audio/pluck'
@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { INTERVAL_STYLE } from '../../ui/interval-colors'
 import { music } from '../../ui/music'
+import { usePhone } from '../../ui/usePhone'
 
 const BAR_W = 160
 const ROW = 18
@@ -19,15 +20,6 @@ const LEFT = 14
 const RIGHT = 10
 const GUTTER = 40
 const r = 6.5
-
-// The phone draws the whole roll larger (markers, names and degrees), so it reads at arm's length.
-const PHONE = '(max-width: 47.99rem), (max-height: 31.25rem)'
-const onResize = (cb: () => void) => {
-  const m = matchMedia(PHONE)
-  m.addEventListener('change', cb)
-  return () => m.removeEventListener('change', cb)
-}
-const usePhone = () => useSyncExternalStore(onResize, () => matchMedia(PHONE).matches)
 
 /** A note's start: its interval shape and color; chord tones filled, scale tones hollow, outside notes ringed. */
 function RollMarker({ x, y, note }: { x: number; y: number; note: PlacedNote }) {
@@ -56,6 +48,7 @@ export function PianoRoll(props: { take: Take; placed: PlacedNote[]; rec: Record
   const handle = useRef<{ stop: () => void } | null>(null)
   const [play, setPlay] = useState<{ start: number; from: number } | null>(null)
   const [t, setT] = useState<number | null>(null)
+  // The phone draws the whole roll larger (markers, names and degrees), so it reads at arm's length.
   const k = usePhone() ? 1.35 : 1
 
   const best = bestMoment(take, placed)
