@@ -145,7 +145,6 @@ export function Today() {
           variant="primary"
           size="lg"
           kbd="ArrowRight"
-          kbdAlways
           className="min-w-48 phone:w-full"
           onClick={() => void start()}
         >

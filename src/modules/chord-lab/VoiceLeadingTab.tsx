@@ -106,10 +106,10 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
             ))}
           </ol>
           <Actions>
-            <Button size="lg" kbd="ArrowLeft" kbdAlways onClick={() => go(i - 1)}>
+            <Button size="lg" kbd="ArrowLeft" onClick={() => go(i - 1)}>
               Back
             </Button>
-            <Button size="lg" variant="primary" kbd="ArrowRight" kbdAlways onClick={() => go(i + 1)}>
+            <Button size="lg" variant="primary" kbd="ArrowRight" onClick={() => go(i + 1)}>
               Next chord
             </Button>
           </Actions>

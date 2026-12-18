@@ -8,7 +8,10 @@ import { Icon } from '../../ui/icons'
 import { Readout } from '../../ui/Verdict'
 import { clampBpm } from './store'
 
-/** Start and stop. Secondary by default; the page's main action passes `variant="primary"`. */
+/**
+ * Start and stop. Secondary by default; the page's main action passes `variant="primary"` and its keycap stands in
+ * for the play icon.
+ */
 export function PlayButton({
   playing,
   onClick,
@@ -30,7 +33,7 @@ export function PlayButton({
       variant={variant}
       size={size}
       kbd={kbd}
-      icon={<Icon name={playing ? 'stop' : 'play'} />}
+      icon={variant === 'primary' ? undefined : <Icon name={playing ? 'stop' : 'play'} />}
       onClick={onClick}
       className={`min-w-36 ${className}`}
     >

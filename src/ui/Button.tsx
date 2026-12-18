@@ -7,8 +7,6 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: 'sm' | 'md' | 'lg'
   /** The key or pedal that also does this (`ArrowRight`, `ArrowLeft`, `' '`, `1`…), shown as a keycap. */
   kbd?: string
-  /** Show the keycap on touch screens too (for pedal actions). */
-  kbdAlways?: boolean
   icon?: ReactNode
 }
 
@@ -31,7 +29,6 @@ export function Button({
   variant = 'secondary',
   size = 'md',
   kbd,
-  kbdAlways,
   icon,
   className = '',
   children,
@@ -39,7 +36,7 @@ export function Button({
 }: Props) {
   return (
     <button type="button" {...rest} className={`${BASE} ${SIZE[size]} ${VARIANT[variant]} ${className}`}>
-      {kbd && <Kbd k={kbd} always={kbdAlways} />}
+      {kbd && <Kbd k={kbd} />}
       {icon}
       {children}
     </button>

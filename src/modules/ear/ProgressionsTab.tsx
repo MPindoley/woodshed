@@ -66,7 +66,7 @@ export function ProgressionsTab(props: {
       variant={primary ? 'primary' : 'secondary'}
       size="lg"
       kbd=" "
-      icon={<Icon name={playing ? 'stop' : 'play'} />}
+      icon={primary ? undefined : <Icon name={playing ? 'stop' : 'play'} />}
       onClick={() => setPlaying(!playing)}
     >
       {playing ? 'Stop' : 'Play it'}

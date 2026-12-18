@@ -49,15 +49,15 @@ export function DrillCard(props: {
       {/* The buttons stay put; the answer appears under them. */}
       <Actions>
         {revealed ? (
-          <Button size="lg" kbd="ArrowLeft" kbdAlways onClick={() => mark(false)}>
+          <Button size="lg" kbd="ArrowLeft" onClick={() => mark(false)}>
             Missed
           </Button>
         ) : (
-          <Button size="lg" kbd="ArrowLeft" kbdAlways onClick={reveal}>
+          <Button size="lg" kbd="ArrowLeft" onClick={reveal}>
             Show answer
           </Button>
         )}
-        <Button size="lg" variant="primary" kbd="ArrowRight" kbdAlways onClick={() => mark(true)}>
+        <Button size="lg" variant="primary" kbd="ArrowRight" onClick={() => mark(true)}>
           Got it
         </Button>
       </Actions>

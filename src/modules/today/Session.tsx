@@ -322,7 +322,7 @@ export function Session(props: {
                   <p className="text-lg text-muted">
                     The drill is silent and not listening until you resume.
                   </p>
-                  <Button variant="primary" size="lg" kbd="ArrowRight" kbdAlways onClick={resume}>
+                  <Button variant="primary" size="lg" kbd="ArrowRight" onClick={resume}>
                     Resume
                   </Button>
                 </section>
@@ -395,7 +395,7 @@ function PedalBar(props: {
       {(left || right) && (
         <div className="grid grid-cols-2 gap-2.5 md:flex short:flex">
           {left ? (
-            <Button size="lg" kbd="ArrowLeft" kbdAlways className="short:min-h-11" onClick={left.run}>
+            <Button size="lg" kbd="ArrowLeft" className="short:min-h-11" onClick={left.run}>
               {left.label}
             </Button>
           ) : (
@@ -406,7 +406,6 @@ function PedalBar(props: {
               variant={props.primary ? 'primary' : 'secondary'}
               size="lg"
               kbd="ArrowRight"
-              kbdAlways
               className="short:min-h-11"
               onClick={right.run}
             >

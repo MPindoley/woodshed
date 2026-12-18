@@ -420,3 +420,5 @@ always come with it.
   - Today's Tune block: → (Tuned) goes to the next block; ← does nothing there.
   - Nashville numbers on screen go through `NumberLabel` (a chart through `ChartLabel`): the minor sign is a raised
     minus (6⁻), qualities are raised (5⁷). Typed chart text and plain-text places (select options) stay ASCII.
+  - Every drill's → and ← buttons carry their keycap, on touch screens too (it names the pedal). A primary button
+    with a keycap has no play icon.

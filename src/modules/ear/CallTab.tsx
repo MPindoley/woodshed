@@ -6,7 +6,6 @@ import { Disclosure } from '../../ui/Disclosure'
 import { Marker } from '../../ui/DegreeChip'
 import { Stepper } from '../../ui/Engraving'
 import { Select, Toggle } from '../../ui/Field'
-import { Icon } from '../../ui/icons'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
@@ -119,7 +118,6 @@ export function CallTab(props: {
             variant="primary"
             size="lg"
             kbd="ArrowRight"
-            icon={<Icon name={playing ? 'stop' : 'play'} />}
             className="phone:col-start-2"
             onClick={() => setPlaying(!playing)}
           >

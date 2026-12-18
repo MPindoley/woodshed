@@ -22,7 +22,7 @@ import { placeNotes, readout, type Played, type Take } from '../../practice/take
 import type { RealizedChord } from '../../theory/numbers'
 import { guideToneLine } from '../../theory/solo'
 import type { Key } from '../../theory/types'
-import { Actions, Button, Check, Chip, Cross } from '../../ui/Button'
+import { Actions, Button, Chip, Cross } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { Meter } from '../../ui/Meter'
 import { MicOff } from '../../ui/MicOff'
@@ -461,10 +461,10 @@ function Review(props: {
             {d.result && <Verdict kind="unsure" size="lg" title="Not sure" detail={d.result.detail} />}
             <p className="text-lg">How did it go?</p>
             <Actions>
-              <Button kbd="ArrowLeft" icon={<Cross />} onClick={() => onGrade('miss')}>
+              <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
                 Missed
               </Button>
-              <Button variant="primary" kbd="ArrowRight" icon={<Check />} onClick={() => onGrade('pass')}>
+              <Button variant="primary" kbd="ArrowRight" onClick={() => onGrade('pass')}>
                 Got it
               </Button>
             </Actions>

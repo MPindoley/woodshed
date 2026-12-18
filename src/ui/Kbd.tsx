@@ -4,15 +4,15 @@ const NAMES: Record<string, string> = { ArrowRight: 'Right arrow', ArrowLeft: 'L
 const CAPS: Record<string, string> = { ' ': 'Space', Backspace: 'Bksp', Escape: 'Esc' }
 
 /**
- * A keycap for the key (or pedal) that does this. Hidden on touch screens unless `always` (the pedal bar shows
- * its arrows everywhere, since the pedal sends them).
+ * A keycap for the key (or pedal) that does this. The arrows show everywhere, since a page-turner pedal sends them
+ * to a phone too; other keys hide on touch screens.
  */
-export function Kbd({ k, always }: { k: string; always?: boolean }) {
+export function Kbd({ k }: { k: string }) {
   const path = ARROW[k as keyof typeof ARROW]
   return (
     <kbd
       title={NAMES[k] ?? k}
-      className={`inline-grid h-7 min-w-7 shrink-0 place-items-center rounded-sm border border-b-[2.5px] border-current px-1.5 font-sans text-sm leading-none font-bold ${always ? '' : 'pointer-coarse:hidden'}`}
+      className={`inline-grid h-7 min-w-7 shrink-0 place-items-center rounded-sm border border-b-[2.5px] border-current px-1.5 font-sans text-sm leading-none font-bold ${path ? '' : 'pointer-coarse:hidden'}`}
     >
       {path ? (
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.25}>
