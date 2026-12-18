@@ -122,7 +122,7 @@ always come with it.
   Panel, Page, Sheet, Staff, Mark, Stepper, Verdict, Readout, Meter, MicOff, Icon) and the tokens in
   `src/index.css`; no inline copies of a button's look. One primary (black) action per screen, the → action when
   there is one. Keycaps (`kbd`) show the key or pedal for an action instead of "(Space or →)" text.
-- Type: Atkinson Hyperlegible Next (self-hosted, OFL) for everything, plus a Noto Sans Symbols 2 subset for ♭ ♮ ♯.
+- Type: Atkinson Hyperlegible Next (self-hosted, OFL) for everything, plus a Noto Music subset for ♭ ♮ ♯.
   Display text uses real accidentals via `music()` (`src/ui/music.ts`); the engine keeps ASCII. Icons are our own
   SVG set (`src/ui/icons.tsx`), never text glyphs.
 - High E on top, like tab. Left-handed mode mirrors the neck.

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
-/* Self-hosted so the app works offline. Atkinson Hyperlegible Next (OFL) for every word and number; a 2 KB Noto
-   Sans Symbols 2 subset (OFL) supplies ♭ ♮ ♯, which Atkinson lacks. Licenses sit beside the files. */
+/* Self-hosted so the app works offline. Atkinson Hyperlegible Next (OFL) for every word and number; a 3 KB Noto
+   Music subset (OFL) supplies ♭ ♮ ♯, which Atkinson lacks. Licenses sit beside the files. */
 @font-face {
   font-family: 'Atkinson Hyperlegible Next';
   src: url('/fonts/atkinson-hyperlegible-next.woff2') format('woff2');
@@ -10,7 +10,7 @@
 }
 @font-face {
   font-family: 'Woodshed Accidentals';
-  src: url('/fonts/noto-sans-symbols-2-accidentals.woff2') format('woff2');
+  src: url('/fonts/noto-music-accidentals.woff2') format('woff2');
   unicode-range: U+266D-266F;
   font-display: swap;
 }
@@ -57,9 +57,9 @@
   --color-int-third: #c98200;
   --color-int-fifth: #2f6fc4;
   --color-int-seventh: #7d4fc6;
-  --color-int-ninth: #138a7d;
-  --color-int-eleventh: #3c8f38;
-  --color-int-thirteenth: #c94b8b;
+  --color-int-ninth: #128377;
+  --color-int-eleventh: #378434;
+  --color-int-thirteenth: #c14885;
   --color-int-altered: #141414;
   /* Label ink inside filled markers; amber needs dark ink on paper. */
   --color-marker-ink: #ffffff;
@@ -162,6 +162,14 @@
 }
 :root:has([data-session]) {
   --nav-h: 0px;
+}
+
+/* Keyboard focus scrolls clear of the sticky band above and the neck and tab bar below (WCAG 2.4.11). */
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-top: 3.5rem;
+    scroll-padding-bottom: calc(var(--nav-h) + 15rem);
+  }
 }
 
 /* A pull at the top must not reload the page mid-session. */
