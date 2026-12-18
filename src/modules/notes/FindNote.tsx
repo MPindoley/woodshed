@@ -97,15 +97,10 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
     >
       <section aria-label="Drill" className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <p className="flex flex-wrap items-baseline gap-x-4" aria-live="polite">
-            <span className="text-display font-extrabold">{music(p.note)}</span>
-            <span className="text-2xl font-extrabold">
-              {p.string === null ? 'anywhere' : `on string ${p.string}`}
-            </span>
+          <p className="text-display font-extrabold" aria-live="polite">
+            {music(p.note)} · {p.string === null ? 'anywhere' : `string ${p.string}`}
           </p>
-          <div className="flex flex-col items-end gap-2">
-            <Readout value={seconds(ms)} unit="s" />
-          </div>
+          <Readout value={seconds(ms)} unit="s" size="md" className="ml-auto" />
         </div>
         <div
           role="progressbar"
