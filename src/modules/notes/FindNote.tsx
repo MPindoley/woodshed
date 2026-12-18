@@ -65,6 +65,13 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
     () => answer[0] && pluck(answer[0].midi),
     { exercise: 'notes-find', item: name },
   )
+  // Effects re-run when Today's pause shows the drill again: an open item's clock restarts (on the first frame
+  // shown), so the pause isn't timed.
+  useEffect(() => {
+    if (drill.revealed) return
+    const f = requestAnimationFrame(() => setStart(performance.now()))
+    return () => cancelAnimationFrame(f)
+  }, [drill.revealed])
   // Each pitch once: one sounding of it answers the prompt.
   const pitches = [...new Map(answer.map((n) => [n.midi, [n]])).values()]
   const listen = useListen(pitches, drill.turn, (cents) =>
