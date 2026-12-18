@@ -4,7 +4,8 @@ import { QUALITIES } from '../../theory/chords'
 import { STRING_SETS, triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
 import { stringFrets } from '../../theory/voicings'
 import { ROOTS, type Root } from '../../ui/constants'
-import { Panel, Toggle } from '../../ui/Field'
+import { Disclosure } from '../../ui/Disclosure'
+import { Toggle } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { INVERSION_NAMES } from '../../ui/options'
 import { Page } from '../../ui/Page'
@@ -77,9 +78,9 @@ export function FindDrill({ header }: { header: ReactNode }) {
           )
         }
       />
-      <Panel title="Options">
+      <Disclosure summary={withAltered ? 'with diminished and augmented' : 'major and minor'}>
         <Toggle label="Include diminished and augmented" checked={withAltered} onChange={setWithAltered} />
-      </Panel>
+      </Disclosure>
     </Page>
   )
 }

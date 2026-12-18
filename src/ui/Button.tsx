@@ -18,7 +18,7 @@ const BASE =
 const SIZE = {
   sm: 'min-h-9 px-3 text-sm',
   md: 'min-h-11 px-4 text-base',
-  lg: 'min-h-14 px-5 text-lg font-extrabold',
+  lg: 'min-h-14 px-5 text-lg font-extrabold phone:px-3',
 }
 const VARIANT = {
   primary: 'border-[1.5px] border-ink bg-ink text-bg hover:bg-ink/85',
@@ -51,7 +51,11 @@ export function Button({
  * the right (a lone → button takes `phone:col-start-2`).
  */
 export function Actions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-2 phone:grid phone:grid-cols-2">{children}</div>
+  return (
+    <div className="flex flex-wrap items-center gap-2 phone:grid phone:grid-cols-2 phone:items-stretch">
+      {children}
+    </div>
+  )
 }
 
 /** A square 44 px button holding one icon; `label` is its accessible name. */

@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { MAJOR_KEYS, chordsInScale } from '../../theory/scales'
 import { climb, type Inversion, type StringSet } from '../../theory/triads'
-import { Panel, Select } from '../../ui/Field'
+import { Disclosure } from '../../ui/Disclosure'
+import { Select } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { INVERSION_NAMES, SET_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
@@ -25,7 +26,10 @@ export function ClimbDrill(props: { header: ReactNode; initialKey?: string; init
   }, [key, set, inversion, neck])
 
   const setup = (
-    <Panel title="Key and strings">
+    <Disclosure
+      label="Key and strings"
+      summary={`${music(key)} major · strings ${set} · ${INVERSION_NAMES[inversion].toLowerCase()}`}
+    >
       <Controls>
         <Select
           label="Key"
@@ -41,7 +45,7 @@ export function ClimbDrill(props: { header: ReactNode; initialKey?: string; init
           onChange={setInversion}
         />
       </Controls>
-    </Panel>
+    </Disclosure>
   )
   return (
     <StepDrill

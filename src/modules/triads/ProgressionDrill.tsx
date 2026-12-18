@@ -4,7 +4,8 @@ import { MAJOR_KEYS } from '../../theory/scales'
 import { TRIAD_QUALITIES, type StringSet, type TriadQuality } from '../../theory/triads'
 import { voiceLead } from '../../theory/voice-leading'
 import { Cross } from '../../ui/Button'
-import { Panel, Select, TextInput } from '../../ui/Field'
+import { Disclosure } from '../../ui/Disclosure'
+import { Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { SET_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
@@ -38,30 +39,32 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
   }, [text, key, set, neck])
 
   const setup = (
-    <Panel title="Progression">
+    <>
       {error && (
         <p role="alert" className="flex items-center gap-2 text-lg font-semibold">
           <Cross className="size-4 shrink-0" />
           {error}
         </p>
       )}
-      <Controls>
-        <Select
-          label="Key"
-          value={key}
-          options={MAJOR_KEYS.map((k) => [k, music(k)] as const)}
-          onChange={setKey}
-        />
-        <TextInput
-          label="Chords in numbers"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          spellCheck={false}
-          className="w-72"
-        />
-        <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
-      </Controls>
-    </Panel>
+      <Disclosure label="Progression" summary={`${music(key)} · ${text} · strings ${set}`}>
+        <Controls>
+          <Select
+            label="Key"
+            value={key}
+            options={MAJOR_KEYS.map((k) => [k, music(k)] as const)}
+            onChange={setKey}
+          />
+          <TextInput
+            label="Chords in numbers"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            spellCheck={false}
+            className="w-72"
+          />
+          <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
+        </Controls>
+      </Disclosure>
+    </>
   )
   return (
     <StepDrill
