@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { Check, Cross } from './Button'
 
 /**
  * What happened to the last answer: a glyph, a bold headline and a quiet detail. The mic can pass (`pass`) or be
- * unsure (`unsure`); only the player marks a miss (`miss`). Announced politely to screen readers.
+ * unsure (`unsure`); only the player marks a miss (`miss`). Put it inside a `Status` (or another role="status"
+ * element that stays on the page), so screen readers announce it.
  */
 export function Verdict({
   kind,
@@ -29,7 +30,7 @@ export function Verdict({
     info: null,
   }[kind]
   return (
-    <p role="status" className={`flex items-start gap-2 ${size === 'lg' ? 'text-xl' : 'text-base'}`}>
+    <p className={`flex items-start gap-2 ${size === 'lg' ? 'text-xl' : 'text-base'}`}>
       {/* The glyph centres on the first line; a long detail wraps under the title, never into a column. */}
       {glyph && (
         <span aria-hidden className="flex h-[1lh] shrink-0 items-center">
@@ -42,6 +43,15 @@ export function Verdict({
       </span>
     </p>
   )
+}
+
+/**
+ * A polite live region that stays on the page for a verdict that comes and goes: a region inserted together with its
+ * text may never be announced. It reads out whole (`aria-atomic={false}` reads only what changed). While empty it is
+ * out of the flow, so it adds no gap.
+ */
+export function Status({ className = '', ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return <div role="status" {...rest} className={`empty:absolute ${className}`} />
 }
 
 /** A big tabular number (a timer, bpm, a time, cents) with a small unit after it. */

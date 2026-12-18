@@ -448,7 +448,7 @@ function Review(props: {
           </Button>
         )}
       </div>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" role="status">
         {d.card === 'free' ? null : d.graded ? (
           <Verdict
             kind={d.graded}

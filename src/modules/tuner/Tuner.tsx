@@ -82,11 +82,9 @@ export function Tuner() {
             size="lg"
           />
         </div>
-        <div className="flex min-h-8 justify-center">
+        <div className="flex min-h-8 justify-center" role="status">
           {!shown ? (
-            <p role="status" className="text-lg text-muted">
-              Play one string and let it ring.
-            </p>
+            <p className="text-lg text-muted">Play one string and let it ring.</p>
           ) : inTune ? (
             <Verdict kind="pass" title="In tune" detail={where} size="lg" />
           ) : (

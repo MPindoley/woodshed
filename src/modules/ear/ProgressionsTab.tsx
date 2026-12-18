@@ -77,7 +77,7 @@ export function ProgressionsTab(props: {
       {header}
       <section aria-label="Progression ear" className="flex flex-col gap-5">
         <Stepper steps={STEPS} current={done ? 2 : answer.length ? 1 : 0} label="Steps" />
-        <div className="min-h-7">
+        <div className="min-h-7" role="status">
           {done && (
             <Verdict
               kind={right === prog.length ? 'pass' : 'miss'}

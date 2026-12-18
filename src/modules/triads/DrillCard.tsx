@@ -4,7 +4,7 @@ import { Icon } from '../../ui/icons'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import type { Listen } from '../../ui/useListen'
-import { Verdict } from '../../ui/Verdict'
+import { Status, Verdict } from '../../ui/Verdict'
 import type { Drill } from './useDrill'
 
 /**
@@ -35,13 +35,15 @@ export function DrillCard(props: {
   const heard = listen?.message
   return (
     <section aria-label="Drill" className="flex flex-col gap-4">
-      {last && (
-        <Verdict
-          kind={last.ok ? 'pass' : 'miss'}
-          title={last.ok ? (last.mic ? 'Heard it' : 'Got it') : 'Missed'}
-          detail={music(last.item)}
-        />
-      )}
+      <Status>
+        {last && (
+          <Verdict
+            kind={last.ok ? 'pass' : 'miss'}
+            title={last.ok ? (last.mic ? 'Heard it' : 'Got it') : 'Missed'}
+            detail={music(last.item)}
+          />
+        )}
+      </Status>
       <div aria-live="polite">
         <p className="text-display font-extrabold text-balance">{prompt}</p>
         {detail && <p className="mt-2 text-xl">{detail}</p>}

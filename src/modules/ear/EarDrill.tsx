@@ -230,7 +230,9 @@ export function EarDrill(props: {
           {tallyText && <p className="text-base text-muted first-letter:uppercase">{tallyText}</p>}
         </div>
         <div className="flex flex-col gap-3">
-          <div className="min-h-7">{result && <Verdict {...result} />}</div>
+          <div className="min-h-7" role="status">
+            {result && <Verdict {...result} />}
+          </div>
           <div className="flex flex-col gap-2" aria-live="polite">
             <p className="text-display font-extrabold">{prompt}</p>
             <p className="text-lg text-muted">{hint}</p>
@@ -253,7 +255,7 @@ export function EarDrill(props: {
         )}
         {listening && step === 'sing' && <CentsMeter cents={cents} idle="Your pitch" />}
         {listening && (
-          <div className="min-h-7">
+          <div className="min-h-7" role="status">
             {message ? <Verdict kind="unsure" title={message} /> : <Verdict kind="info" title="Listening…" />}
           </div>
         )}

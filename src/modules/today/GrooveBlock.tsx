@@ -11,7 +11,7 @@ import { MicOff } from '../../ui/MicOff'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
-import { Readout, Verdict } from '../../ui/Verdict'
+import { Readout, Status, Verdict } from '../../ui/Verdict'
 import { BeatLights, BpmControl, TimingStrip } from '../rhythm/parts'
 import { useRhythm } from '../rhythm/store'
 import { useMetronome, useOffsets } from '../rhythm/useMetronome'
@@ -107,24 +107,26 @@ export function GrooveBlock({ drill }: { drill: GrooveDrill }) {
       ) : (
         <MicOff>Turn the mic on to score the reps. The click runs without it.</MicOff>
       )}
-      {latest && (
-        <Panel title="Reps">
-          <Verdict
-            kind={latest.clean ? 'pass' : 'unsure'}
-            title={`Rep ${latest.n} at ${latest.bpm} bpm`}
-            detail={latest.line}
-          />
-          {older.length > 0 && (
-            <ul className="flex flex-col gap-1 text-base text-muted">
-              {older.map((r) => (
-                <li key={r.n}>
-                  Rep {r.n} at {r.bpm} bpm: {r.line}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      )}
+      <Status aria-atomic={false}>
+        {latest && (
+          <Panel title="Reps">
+            <Verdict
+              kind={latest.clean ? 'pass' : 'unsure'}
+              title={`Rep ${latest.n} at ${latest.bpm} bpm`}
+              detail={latest.line}
+            />
+            {older.length > 0 && (
+              <ul className="flex flex-col gap-1 text-base text-muted">
+                {older.map((r) => (
+                  <li key={r.n}>
+                    Rep {r.n} at {r.bpm} bpm: {r.line}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+      </Status>
       {bpm !== null && (
         <Disclosure label="Adjust tempo">
           <BpmControl bpm={bpm} onChange={setBpm} />
