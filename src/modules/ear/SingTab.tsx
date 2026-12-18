@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Note } from 'tonal'
 import { startDrone } from '../../audio/drone'
 import { useMic } from '../../audio/mic'
 import { saveAttempt } from '../../data/db'
@@ -7,15 +8,23 @@ import { degreeOf, homeMidi, snapToScale } from '../../theory/ear'
 import { placePhrase } from '../../theory/fretboard'
 import { SCALES } from '../../theory/scales'
 import type { FretNote, Key } from '../../theory/types'
+import { Button, Check } from '../../ui/Button'
+import { Marker } from '../../ui/DegreeChip'
+import { Stepper } from '../../ui/Engraving'
 import { Select, Toggle } from '../../ui/Field'
+import { MicOff } from '../../ui/MicOff'
+import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { Verdict } from '../../ui/Verdict'
 import { gateAbove, measureFloor, useEarListen, type Gate } from './listen'
+import { Actions, Options } from './Options'
 import { useEar } from './store'
 
 type Step = 'idle' | 'sing' | 'play' | 'result'
-const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
+const STEPS = ['Sing', 'Play it back']
+const AT: Record<Step, number> = { idle: 0, sing: 0, play: 1, result: 2 }
 /** Silence that ends a sung phrase. */
 const PHRASE_END = 1.5
 
@@ -27,9 +36,17 @@ function label(key: Key, pitch: number, snap: boolean) {
 }
 
 const sign = (x: number) => Math.sign(x)
+const samePc = (a: number, b: number) => (((a - b) % 12) + 12) % 12 === 0
 
 /** Sing a phrase and see it on the neck as degrees, then play it back. */
-export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
+export function SingTab(props: {
+  keyOf: Key
+  header: ReactNode
+  /** The page's own settings (the key), folded under the drill with these; `summary` names them. */
+  options?: ReactNode
+  summary?: string
+}) {
+  const { keyOf, header, options, summary } = props
   const neck = useNeck()
   const mic = useMic((m) => m.status === 'on')
   const e = useEar()
@@ -67,7 +84,7 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
   }
   const finish = (got: number[]) => {
     setStep('result')
-    const right = got.filter((m, i) => notes[i] && (((m - notes[i]!.midi) % 12) + 12) % 12 === 0).length
+    const right = got.filter((m, i) => notes[i] && samePc(m, notes[i]!.midi)).length
     saveAttempt({
       exercise: 'ear-sing-play',
       item: notes.map((n) => n.degree).join(' '),
@@ -100,7 +117,7 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
   }
   useKeys({ ' ': go, ArrowRight: go })
 
-  const right = played.filter((m, i) => notes[i] && (((m - notes[i]!.midi) % 12) + 12) % 12 === 0).length
+  const right = played.filter((m, i) => notes[i] && samePc(m, notes[i]!.midi)).length
   const contour = notes.every(
     (n, i) =>
       i === 0 ||
@@ -108,6 +125,18 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
       sign(n.midi - notes[i - 1]!.midi) === sign(played[i]! - played[i - 1]!),
   )
   const hidden = e.hideNeck && step !== 'result'
+  const prompt = {
+    idle: 'Sing a phrase',
+    sing: sung.length ? 'Keep going' : 'Listening…',
+    play: 'Play it back',
+    result: 'Your phrase',
+  }[step]
+  const hint = {
+    idle: mic ? 'Sing or hum a few notes; a pause ends the phrase.' : 'This drill needs the mic.',
+    sing: sung.length ? 'Stop for a moment to finish.' : 'Sing or hum a short phrase.',
+    play: `On the guitar, note by note: ${played.length} of ${notes.length}.`,
+    result: 'Sing another, or try the same idea in a new position.',
+  }[step]
   return (
     <Page
       title="Ear"
@@ -125,17 +154,95 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
       }
     >
       {header}
-      <Controls>
-        <Select
-          label="Position"
-          value={e.singFrom}
-          options={Array.from(
-            { length: neck.frets - neck.capo - 3 },
-            (_, f) => [f, `Frets ${f}–${f + 4}`] as const,
+      <section aria-label="Sing to fret" className="flex flex-col gap-5">
+        <Stepper steps={STEPS} current={AT[step]} label="Steps" />
+        <div className="min-h-7">
+          {step === 'result' && (
+            <Verdict
+              kind={right === notes.length && played.length === notes.length ? 'pass' : 'unsure'}
+              title={`${right} of ${notes.length} notes`}
+              detail={`contour ${contour ? 'matches' : 'differs'}`}
+            />
           )}
-          onChange={(singFrom) => e.set({ singFrom })}
-        />
-        <div className="flex flex-col gap-2">
+        </div>
+        <div className="flex flex-col gap-2" aria-live="polite">
+          <p className="text-display font-extrabold">{prompt}</p>
+          <p className="text-lg text-muted">{hint}</p>
+        </div>
+        <ol
+          aria-label="Sung notes"
+          className="flex min-h-20 flex-wrap gap-x-5 gap-y-3 border-y border-line py-3"
+        >
+          {notes.map((n, i) => {
+            const out = !scale.includes(n.degree)
+            const p = step === 'sing' ? undefined : played[i]
+            return (
+              <li key={i} className="flex min-w-12 flex-col items-center gap-0.5">
+                <span className="flex items-center gap-1.5 text-3xl font-extrabold">
+                  {!hidden && <Marker degree={n.degree} />}
+                  {hidden ? '?' : music(n.degree)}
+                </span>
+                <span className="text-base text-muted">{hidden ? '' : music(n.note)}</span>
+                {!hidden && out && <span className="text-sm text-muted">outside</span>}
+                {p !== undefined &&
+                  (samePc(p, n.midi) ? (
+                    <Check className="size-4" />
+                  ) : (
+                    <span className="text-sm text-muted">
+                      heard {music(Note.pitchClass(Note.fromMidiSharps(p)))}
+                    </span>
+                  ))}
+              </li>
+            )
+          })}
+          {!notes.length && (
+            <li className="self-center text-base text-muted">The notes you sing show here.</li>
+          )}
+        </ol>
+        <Actions>
+          {step === 'play' ? (
+            <Button
+              variant="primary"
+              size="lg"
+              kbd="ArrowRight"
+              className="phone:col-start-2"
+              onClick={() => finish(played)}
+            >
+              Done playing
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="lg"
+              kbd="ArrowRight"
+              className="phone:col-start-2"
+              disabled={!mic}
+              onClick={go}
+            >
+              {step === 'sing' ? 'Done singing' : step === 'result' ? 'Sing another' : 'Start'}
+            </Button>
+          )}
+        </Actions>
+      </section>
+      <MicOff>Sing to fret listens to your voice and then your guitar.</MicOff>
+      <Options
+        summary={[summary, e.snap && 'snap to the scale', e.hideNeck && 'neck hidden', e.singDrone && 'drone']
+          .filter(Boolean)
+          .join(' · ')}
+      >
+        <Controls>
+          {options}
+          <Select
+            label="Position"
+            value={e.singFrom}
+            options={Array.from(
+              { length: neck.frets - neck.capo - 3 },
+              (_, f) => [f, `Frets ${f}–${f + 4}`] as const,
+            )}
+            onChange={(singFrom) => e.set({ singFrom })}
+          />
+        </Controls>
+        <div className="flex flex-col">
           <Toggle label="Snap to the scale" checked={e.snap} onChange={(snap) => e.set({ snap })} />
           <Toggle
             label="Hide the neck until I've played it"
@@ -143,58 +250,12 @@ export function SingTab({ keyOf, header }: { keyOf: Key; header: ReactNode }) {
             onChange={(hideNeck) => e.set({ hideNeck })}
           />
           <Toggle
-            label={`Drone on ${keyOf.tonic}`}
+            label={`Drone on ${music(keyOf.tonic)}`}
             checked={e.singDrone}
             onChange={(singDrone) => e.set({ singDrone })}
           />
         </div>
-      </Controls>
-      <section
-        aria-label="Sing to fret"
-        className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5"
-      >
-        <p className="text-2xl font-semibold" aria-live="polite">
-          {!mic
-            ? 'Turn the mic on (top right) to sing a phrase.'
-            : {
-                idle: 'Press Space, then sing or hum a short phrase.',
-                sing: sung.length
-                  ? 'Keep going, or stop for a moment to finish.'
-                  : 'Listening… sing a phrase.',
-                play: `Now play it on the guitar (${played.length} of ${notes.length}).`,
-                result: `${right} of ${notes.length} notes · contour ${contour ? 'matches' : 'differs'}`,
-              }[step]}
-        </p>
-        <ol aria-label="Sung notes" className="flex min-h-14 flex-wrap gap-2">
-          {notes.map((n, i) => (
-            <li
-              key={i}
-              className={`flex flex-col items-center rounded-md border px-3 py-1 ${scale.includes(n.degree) ? 'border-line' : 'border-dashed border-accent'}`}
-            >
-              <span className="text-2xl font-semibold tabular-nums">{hidden ? '?' : n.degree}</span>
-              <span className="text-sm text-muted">{hidden ? '' : n.note}</span>
-              {step !== 'sing' && played[i] !== undefined && (
-                <span className="text-sm">{(((played[i]! - n.midi) % 12) + 12) % 12 === 0 ? '✓' : '✗'}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={button}
-            disabled={!mic}
-            onClick={() => (step === 'sing' ? setStep(sung.length ? 'play' : 'idle') : void start())}
-          >
-            {step === 'sing' ? 'Done singing (Space or →)' : 'Sing a phrase (Space or →)'}
-          </button>
-          {step === 'play' && (
-            <button type="button" className={button} onClick={() => finish(played)}>
-              Done playing (Space or →)
-            </button>
-          )}
-        </div>
-      </section>
+      </Options>
     </Page>
   )
 }

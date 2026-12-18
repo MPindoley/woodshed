@@ -4,6 +4,8 @@ import { audio, pluck } from '../../audio/pluck'
 import { CHROMATIC, DEGREE_SETS, degreeNote, homeMidi, type DegreeSetId } from '../../theory/ear'
 import { positions } from '../../theory/fretboard'
 import type { Degree } from '../../theory/types'
+import { Toggle } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { useNeck } from '../../ui/settings'
 import { EarDrill, type EarItem } from './EarDrill'
 
@@ -42,10 +44,13 @@ export function DegreesDrill(props: {
   set: DegreeSetId
   title?: string
   header?: ReactNode
+  /** The page's own settings (key, degree set), folded under the drill with the drone; `summary` names them. */
+  options?: ReactNode
+  summary?: string
   /** A review card: this degree only, then hand over (named right or not). */
   card?: { degree: Degree; onNext: (named: boolean) => void }
 }) {
-  const { tonic, set, title = 'Ear', header, card } = props
+  const { tonic, set, title = 'Ear', header, options, summary, card } = props
   const neck = useNeck()
   const [drone, setDrone] = useState(true)
   useEffect(() => (drone ? startDrone(homeMidi(tonic) - 12) : undefined), [tonic, drone])
@@ -56,18 +61,16 @@ export function DegreesDrill(props: {
       exercise={card ? 'review-degree' : 'ear-degree'}
       make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree)}
       onNext={card?.onNext}
-      header={
+      header={header}
+      summary={[summary, `drone ${drone ? 'on' : 'off'}`].filter(Boolean).join(' · ')}
+      options={
         <>
-          {header}
-          <label className="flex items-center gap-2 text-base">
-            <input
-              type="checkbox"
-              className="size-5 accent-[var(--color-accent)]"
-              checked={drone}
-              onChange={(e) => setDrone(e.target.checked)}
-            />
-            Drone on {tonic} (use headphones if the mic is on)
-          </label>
+          {options}
+          <Toggle
+            label={`Drone on ${music(tonic)} (use headphones with the mic on)`}
+            checked={drone}
+            onChange={setDrone}
+          />
         </>
       }
     />
