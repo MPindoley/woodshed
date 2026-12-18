@@ -422,3 +422,7 @@ always come with it.
     minus (6⁻), qualities are raised (5⁷). Typed chart text and plain-text places (select options) stay ASCII.
   - Every drill's → and ← buttons carry their keycap, on touch screens too (it names the pedal). A primary button
     with a keycap has no play icon.
+  - Pause cuts a take in progress short: its readout and recording stay, but it is never graded (no attempt saved,
+    no tempo move), and → after resume starts a new take.
+  - The pedal bar names what each foot does right now: a drill publishes its live actions (`usePedal`), and the
+    Session's own table covers only the blocks that publish none.
