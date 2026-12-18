@@ -1,5 +1,7 @@
 const ARROW = { ArrowRight: 'M4 12h15M13 6l6 6-6 6', ArrowLeft: 'M20 12H5M11 6l-6 6 6 6' }
 const NAMES: Record<string, string> = { ArrowRight: 'Right arrow', ArrowLeft: 'Left arrow', ' ': 'Space' }
+/** What the cap prints, short enough to sit in a button. */
+const CAPS: Record<string, string> = { ' ': 'Space', Backspace: 'Bksp', Escape: 'Esc' }
 
 /**
  * A keycap for the key (or pedal) that does this. Hidden on touch screens unless `always` (the pedal bar shows
@@ -17,7 +19,7 @@ export function Kbd({ k, always }: { k: string; always?: boolean }) {
           <path d={path} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ) : (
-        (NAMES[k] ?? k)
+        (CAPS[k] ?? k)
       )}
     </kbd>
   )
