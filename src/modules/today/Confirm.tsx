@@ -5,7 +5,8 @@ const KEEP_KEYS = new Set(['Escape', 'ArrowRight', 'PageDown'])
 
 /**
  * A modal question over a running session. "Keep practicing" is the default: it has the focus, and Esc, → and
- * Page Down choose it. While open the dialog takes every key, so the drill behind it hears none.
+ * Page Down choose it. While open the dialog takes every key, so the drill behind it hears none. Closing it puts
+ * focus back where it was.
  */
 export function Confirm(props: { title: string; leave: string; onKeep: () => void; onLeave: () => void }) {
   const { title, leave, onKeep, onLeave } = props
@@ -16,6 +17,8 @@ export function Confirm(props: { title: string; leave: string; onKeep: () => voi
   })
   useEffect(() => {
     const dialog = ref.current!
+    // React detaches the dialog before this cleanup runs, so the browser can't put focus back by itself.
+    const back = document.activeElement as HTMLElement | null
     dialog.showModal()
     // Capture on window runs before every useKeys listener; stopping it there keeps the drill out of it.
     const onKey = (e: KeyboardEvent) => {
@@ -28,6 +31,7 @@ export function Confirm(props: { title: string; leave: string; onKeep: () => voi
     return () => {
       window.removeEventListener('keydown', onKey, true)
       dialog.close()
+      back?.focus()
     }
   }, [])
   return (
