@@ -71,7 +71,7 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
 
 /**
  * A small set of choices; the pressed one is the value. `tabs` is the page-level mode switch (an underlined row);
- * the default is a row of boxes, the chosen one filled.
+ * the default is a row of boxes, the chosen one in a 2 px ink box with extrabold text.
  */
 export function Segmented<T extends string | number>(props: {
   label: string
@@ -116,7 +116,7 @@ export function Segmented<T extends string | number>(props: {
               className={
                 tabs
                   ? `-mb-px h-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`
-                  : `h-11 shrink-0 rounded-sm border px-3.5 text-base font-semibold whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink bg-ink text-bg' : 'border-line text-ink hover:border-ink'}`
+                  : `h-11 shrink-0 rounded-sm px-3.5 text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-2 border-ink font-extrabold text-ink' : 'border border-line font-semibold text-ink hover:border-ink'}`
               }
             >
               {text}

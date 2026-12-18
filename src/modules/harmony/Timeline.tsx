@@ -43,7 +43,7 @@ export function Timeline(props: {
                 aria-pressed={picked}
                 aria-label={`Bar ${b + 1}: ${c.symbol}, ${labels === 'roman' ? c.roman : c.number}, ${fn.name}${resolves ? ', resolves to the next chord' : ''}`}
                 onClick={() => onSelect({ bar: b, chord: i })}
-                className={`flex min-h-20 min-w-0 flex-1 flex-col gap-1 rounded-sm px-2 pt-2 pb-1.5 text-left transition-colors duration-150 ${now ? 'border-[3px] border-ink' : picked ? 'border border-ink bg-ink text-bg' : 'border border-line hover:border-ink'}`}
+                className={`flex min-h-20 min-w-0 flex-1 flex-col gap-1 rounded-sm px-2 pt-2 pb-1.5 text-left transition-colors duration-150 ${now || picked ? 'border-[3px] border-ink' : 'border border-line hover:border-ink'}`}
               >
                 <span aria-hidden className={`block w-full ${fn.rule}`} />
                 <span className="flex w-full items-baseline justify-between gap-1">

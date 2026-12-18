@@ -80,7 +80,8 @@ export function IconButton({
 
 /**
  * A boxed choice: a chord in a progression, a card, a tile. `current` is boxed in heavy ink (where you are),
- * `selected` is filled (the chosen value), `done` is quieter with a check.
+ * `selected` has a 2 px ink box and extrabold text (the chosen value; only the primary Button is filled),
+ * `done` is quieter with a check.
  */
 export function Chip({
   state = 'idle',
@@ -89,17 +90,17 @@ export function Chip({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { state?: 'idle' | 'current' | 'selected' | 'done' }) {
   const look = {
-    idle: 'border border-line text-ink hover:border-ink',
-    current: 'border-[2.5px] border-ink text-ink',
-    selected: 'border border-ink bg-ink text-bg',
-    done: 'border border-line text-muted hover:border-ink',
+    idle: 'border border-line font-semibold text-ink hover:border-ink',
+    current: 'border-[2.5px] border-ink font-semibold text-ink',
+    selected: 'border-2 border-ink font-extrabold text-ink',
+    done: 'border border-line font-semibold text-muted hover:border-ink',
   }[state]
   return (
     <button
       type="button"
       aria-current={state === 'current' ? 'step' : undefined}
       {...rest}
-      className={`relative inline-flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm px-2.5 py-1 font-semibold transition-colors duration-150 ${look} ${className}`}
+      className={`relative inline-flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm px-2.5 py-1 transition-colors duration-150 ${look} ${className}`}
     >
       {state === 'done' && <Check className="absolute top-1 left-1 size-2.5" />}
       {children}

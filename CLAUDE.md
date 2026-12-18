@@ -119,9 +119,11 @@ always come with it.
   engraved staff (a measure per block, as wide as its minutes). Design record: `PRODUCT.md`, `DESIGN.md` and the
   surface brief in `.impeccable/surfaces/`.
 - Build pages from the `src/ui` components (Button, IconButton, Chip, Kbd, Segmented, Select, TextInput, Toggle,
-  Panel, Page, Sheet, Staff, Mark, Stepper, Verdict, Readout, Meter, MicOff, Icon) and the tokens in
-  `src/index.css`; no inline copies of a button's look. One primary (black) action per screen, the → action when
-  there is one. Keycaps (`kbd`) show the key or pedal for an action instead of "(Space or →)" text.
+  Panel, Page, Sheet, Staff, Mark, Stepper, Verdict, Readout, Meter, MicOff, Icon, Disclosure, Actions) and the
+  tokens in `src/index.css`; no inline copies of a button's look. One primary (black) action per screen, the →
+  action when there is one. Only the primary button and the cover band are filled black; a selected choice (chip,
+  segment, bar) is a 2 px ink box with extrabold text. Keycaps (`kbd`) show the key or pedal for an action instead
+  of "(Space or →)" text. Drill settings fold below the drill in a `Disclosure` that names their current values.
 - Type: Atkinson Hyperlegible Next (self-hosted, OFL) for everything, plus a Noto Music subset for ♭ ♮ ♯.
   Display text uses real accidentals via `music()` (`src/ui/music.ts`); the engine keeps ASCII. Icons are our own
   SVG set (`src/ui/icons.tsx`), never text glyphs.
