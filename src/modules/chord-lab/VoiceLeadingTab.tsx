@@ -13,9 +13,9 @@ import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 
 const SETS = [
-  ['4 3 2 1', 'Top four (4 3 2 1)'],
-  ['5 4 3 2', 'Middle four (5 4 3 2)'],
-  ['6 5 4 3', 'Low four (6 5 4 3)'],
+  ['4-3-2-1', 'Top four (4-3-2-1)'],
+  ['5-4-3-2', 'Middle four (5-4-3-2)'],
+  ['6-5-4-3', 'Low four (6-5-4-3)'],
 ] as const
 type SetId = (typeof SETS)[number][0]
 
@@ -24,7 +24,7 @@ const signed = (m: number) => (m > 0 ? `+${m}` : m < 0 ? `−${-m}` : '0')
 function lead(text: string, key: string, set: SetId, neck: ReturnType<typeof useNeck>) {
   try {
     const chords = realize(parseNashville(text), key)
-    const strings = set.split(' ').map(Number)
+    const strings = set.split('-').map(Number)
     const options = chords.map((c) => voicings(c.root, c.quality, { ...neck, strings, rootInBass: false }))
     const missing = options.findIndex((o) => !o.length)
     if (missing >= 0) return { error: `No ${chords[missing]!.symbol} voicing fits on strings ${set}.` }
@@ -40,7 +40,7 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
   const neck = useNeck()
   const [key, setKey] = useState<string>('C')
   const [text, setText] = useState('2-7 57 1maj7')
-  const [set, setSet] = useState<SetId>('4 3 2 1')
+  const [set, setSet] = useState<SetId>('4-3-2-1')
   const [step, setStep] = useState(0)
   const result = useMemo(() => lead(text, key, set, neck), [text, key, set, neck])
   const path: FretNote[][] = result.path ?? []
@@ -100,8 +100,8 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
         <Select label="Strings" value={set} options={SETS} onChange={setSet} />
       </Controls>
       {result.error ? (
-        <p role="alert" className="text-int-root">
-          {result.error}
+        <p role="alert" className="text-ink">
+          ✗ {result.error}
         </p>
       ) : (
         <>

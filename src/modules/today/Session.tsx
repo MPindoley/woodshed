@@ -13,6 +13,7 @@ import type { TakeNote } from '../solo/SoloDrill'
 import { TodayCreate, TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
 import { Tuner } from '../tuner/Tuner'
+import { Button } from '../../ui/Button'
 import { Page } from '../../ui/Page'
 import { HintContext, type HintLevel } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
@@ -154,6 +155,11 @@ export function Session(props: {
       window.removeEventListener('beforeunload', ask)
     }
   }, [])
+  // The routine's hint level, shown locked in the Neck sheet (outside this session's HintContext).
+  useEffect(() => {
+    useRunning.setState({ hint })
+    return () => useRunning.setState({ hint: null })
+  }, [hint])
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
   )
@@ -169,7 +175,7 @@ export function Session(props: {
   )
 
   return (
-    <div className="flex h-full flex-col">
+    <div data-session className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-panel px-6 py-3">
         <div>
           <p className="text-lg">
@@ -207,7 +213,7 @@ export function Session(props: {
       </div>
       {ending && (
         <Confirm
-          text="End the session now? Blocks so far are saved."
+          title="End the session now?"
           leave="End session"
           onKeep={() => setEnding(false)}
           onLeave={() => void end()}
@@ -215,7 +221,7 @@ export function Session(props: {
       )}
       {blocker.state === 'blocked' && (
         <Confirm
-          text="Leave the session? Blocks so far are saved."
+          title="Leave the session?"
           leave="End session and leave"
           onKeep={() => blocker.reset()}
           onLeave={() => {
@@ -241,13 +247,9 @@ export function Session(props: {
               <Page title={`${block.title}: paused`}>
                 <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-panel p-8 phone:p-5">
                   <p className="text-2xl">Paused. The drill is silent and not listening until you resume.</p>
-                  <button
-                    type="button"
-                    onClick={resume}
-                    className="rounded-lg bg-accent px-8 py-4 text-2xl font-semibold text-bg"
-                  >
-                    Resume (→)
-                  </button>
+                  <Button variant="primary" size="lg" kbd="ArrowRight" onClick={resume}>
+                    Resume
+                  </Button>
                 </section>
               </Page>
             )}

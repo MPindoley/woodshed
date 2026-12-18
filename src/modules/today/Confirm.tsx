@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Button } from '../../ui/Button'
 
 const KEEP_KEYS = new Set(['Escape', 'ArrowRight', 'PageDown'])
 
@@ -6,8 +7,8 @@ const KEEP_KEYS = new Set(['Escape', 'ArrowRight', 'PageDown'])
  * A modal question over a running session. "Keep practicing" is the default: it has the focus, and Esc, → and
  * Page Down choose it. While open the dialog takes every key, so the drill behind it hears none.
  */
-export function Confirm(props: { text: string; leave: string; onKeep: () => void; onLeave: () => void }) {
-  const { text, leave, onKeep, onLeave } = props
+export function Confirm(props: { title: string; leave: string; onKeep: () => void; onLeave: () => void }) {
+  const { title, leave, onKeep, onLeave } = props
   const ref = useRef<HTMLDialogElement>(null)
   const keep = useRef(onKeep)
   useEffect(() => {
@@ -32,30 +33,23 @@ export function Confirm(props: { text: string; leave: string; onKeep: () => void
   return (
     <dialog
       ref={ref}
-      aria-label={text}
+      aria-label={title}
       // Esc or Android's back gesture.
       onCancel={(e) => {
         e.preventDefault()
         onKeep()
       }}
-      className="m-auto max-w-md rounded-xl border border-line bg-panel p-6 text-ink backdrop:bg-black/60"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-sm border border-line bg-panel p-6 text-ink shadow-sheet backdrop:bg-black/50"
     >
-      <p className="text-2xl">{text}</p>
+      <p className="text-xl font-extrabold">{title}</p>
+      <p className="mt-1 text-base text-muted">Blocks so far are saved.</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onKeep}
-          className="rounded-lg bg-accent px-6 py-3 text-xl font-semibold text-bg"
-        >
-          Keep practicing (→)
-        </button>
-        <button
-          type="button"
-          onClick={onLeave}
-          className="rounded-md border border-line px-4 py-3 text-lg hover:border-muted"
-        >
+        <Button variant="primary" size="lg" kbd="ArrowRight" onClick={onKeep}>
+          Keep practicing
+        </Button>
+        <Button size="lg" onClick={onLeave}>
           {leave}
-        </button>
+        </Button>
       </div>
     </dialog>
   )

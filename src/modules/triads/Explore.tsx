@@ -3,6 +3,7 @@ import { playNotes } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
+import { stringFrets } from '../../theory/voicings'
 import { ROOTS, type Root } from '../../ui/constants'
 import { Select } from '../../ui/Field'
 import { INVERSION_NAMES, SET_OPTIONS, TRIAD_OPTIONS } from '../../ui/options'
@@ -15,7 +16,7 @@ export function Explore({ header }: { header: ReactNode }) {
   const [root, setRoot] = useState<Root>('C')
   const [quality, setQuality] = useState<TriadQuality>('maj')
   const [inversion, setInversion] = useState<Inversion | 'all'>('all')
-  const [set, setSet] = useState<StringSet>('2-3-4')
+  const [set, setSet] = useState<StringSet>('4-3-2')
   const shapes = (inversion === 'all' ? ([0, 1, 2] as const) : [inversion])
     .flatMap((inv) => triads(root, quality, inv, set, neck).map((notes) => ({ inv, notes })))
     .sort((a, b) => a.notes[0]!.fret - b.notes[0]!.fret)
@@ -44,7 +45,7 @@ export function Explore({ header }: { header: ReactNode }) {
               onClick={() => playNotes(notes.map((n) => n.midi))}
               className="flex flex-col items-start rounded-md border border-line px-3 py-2 hover:border-muted"
             >
-              <span className="font-mono text-lg">{notes.map((n) => n.fret - neck.capo).join('-')}</span>
+              <span className="font-mono text-lg">{stringFrets([notes], neck.capo)}</span>
               <span className="text-sm text-muted">
                 {INVERSION_NAMES[inv]} · bass {notes[0]!.note}
               </span>

@@ -3,6 +3,7 @@ import { playNotes } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { STRING_SETS, triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
+import { stringFrets } from '../../theory/voicings'
 import { ROOTS, type Root } from '../../ui/constants'
 import { Toggle } from '../../ui/Field'
 import { INVERSION_NAMES } from '../../ui/options'
@@ -68,9 +69,7 @@ export function FindDrill({ header }: { header: ReactNode }) {
         prompt={name}
         answer={
           bass &&
-          `Bass ${bass.note} (the ${bass.degree}) on string ${bass.string}. Frets: ${answer
-            .map((v) => v.map((n) => n.fret - neck.capo).join('-'))
-            .join(', ')}`
+          `Bass ${bass.note} (the ${bass.degree}) on string ${bass.string}. Frets on ${stringFrets(answer, neck.capo)}`
         }
       />
     </Page>

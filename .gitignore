@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# design sketches (local only)
+.impeccable/mocks/
+.claude/worktrees/
+.impeccable/hook.cache.json

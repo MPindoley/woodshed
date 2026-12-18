@@ -48,9 +48,9 @@ describe('todayRoutine', () => {
 
   it('changes the string set every day, on the climb block', () => {
     const sets = [0, 1, 2, 3, 4].map((d) => todayRoutine(addDays('2026-12-07', d), 40).set)
-    expect(sets).toEqual(['1-2-3', '2-3-4', '3-4-5', '4-5-6', '1-2-3'])
+    expect(sets).toEqual(['3-2-1', '4-3-2', '5-4-3', '6-5-4', '3-2-1'])
     expect(todayRoutine('2026-12-10', 40).blocks.find((b) => b.id === 'climb')!.goal).toBe(
-      'Climb C major triads on strings 4-5-6',
+      'Climb C major triads on strings 6-5-4',
     )
   })
 

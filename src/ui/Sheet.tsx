@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
+import { IconButton } from './Button'
 import { useKeys } from './useKeys'
 
-/** A panel: a bottom sheet over the page on a phone (backdrop, ✕ and Esc close it), inline on wider screens. */
+/**
+ * A panel over the page: a bottom sheet on a phone, a popover under the header on wider screens. The backdrop,
+ * ✕ and Esc close it.
+ */
 export function Sheet({
   label,
   onClose,
@@ -19,18 +23,27 @@ export function Sheet({
         tabIndex={-1}
         aria-label={`Close ${label}`}
         onClick={onClose}
-        className="hidden phone:fixed phone:inset-0 phone:z-30 phone:block phone:bg-black/50"
+        className="fixed inset-0 z-30 cursor-default phone:bg-black/50"
       />
       <div
         role="dialog"
         aria-label={label}
-        className="phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-40 phone:max-h-[85dvh] phone:overflow-y-auto phone:rounded-t-xl phone:border-t phone:border-line phone:bg-panel phone:pb-[env(safe-area-inset-bottom)]"
+        className="sheet-in fixed top-[3.75rem] right-4 z-40 max-h-[calc(100dvh-5rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto border border-line bg-panel shadow-sheet phone:top-auto phone:right-0 phone:bottom-0 phone:left-0 phone:max-h-[85dvh] phone:w-auto phone:border-x-0 phone:border-b-0 phone:border-t-ink phone:pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="hidden items-center justify-between px-4 pt-2 phone:flex">
-          <span className="text-lg font-semibold">{label}</span>
-          <button type="button" aria-label={`Close ${label}`} onClick={onClose} className="px-3 text-2xl">
-            ✕
-          </button>
+        <div className="flex items-center justify-between gap-3 border-b border-line py-1 pr-1 pl-4">
+          <span className="text-lg font-extrabold">{label}</span>
+          <IconButton label={`Close ${label}`} onClick={onClose} className="border-transparent">
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" strokeLinecap="round" />
+            </svg>
+          </IconButton>
         </div>
         {children}
       </div>

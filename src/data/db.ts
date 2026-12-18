@@ -10,7 +10,7 @@ export interface Attempt {
   id?: number
   /** Which drill, e.g. 'triads-find', 'notes-find'. */
   exercise: string
-  /** What was asked, in words, e.g. 'C major, root position, strings 2-3-4'. */
+  /** What was asked, in words, e.g. 'C major, root position, strings 4-3-2'. */
   item: string
   /** Date.now() when graded. */
   time: number

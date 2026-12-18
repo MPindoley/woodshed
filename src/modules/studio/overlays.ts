@@ -31,7 +31,7 @@ export const DEFAULT_OVERLAY: Overlay = {
   voicing: '',
   triad: 'maj',
   inversion: 'all',
-  set: '2-3-4',
+  set: '4-3-2',
   caged: 'major',
   letter: 'all',
   interval: '5',

@@ -37,7 +37,7 @@ export function VoicingsTab(props: {
     () => voicings(root, quality, { ...neck, rootInBass, maxSpan: stretch ? 4 : 3 }),
     [root, quality, neck, rootInBass, stretch],
   )
-  const playedStrings = (v: (typeof all)[number]) => v.notes.map((n) => n.string).join(' ')
+  const playedStrings = (v: (typeof all)[number]) => v.notes.map((n) => n.string).join('-')
   const sets = [...new Set(all.map(playedStrings))].sort((a, b) => b.localeCompare(a))
   const list = all.filter(
     (v) =>

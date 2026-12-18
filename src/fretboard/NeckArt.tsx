@@ -6,6 +6,8 @@ const GAUGE = [1, 1.3, 1.7, 2.3, 2.9, 3.5]
 
 // Full variable names, so Tailwind sees them and keeps the tokens.
 const WOOD = {
+  // Flat, theme-following board: the Engraved look's default.
+  engraved: { base: 'var(--color-board)', grain: 'var(--color-board)', inlay: 'var(--color-board-inlay)' },
   rosewood: {
     base: 'var(--color-rosewood)',
     grain: 'var(--color-rosewood-grain)',
@@ -22,7 +24,7 @@ export function NeckArt(props: {
   frets: number
   strings: number
   capo: number
-  wood: 'rosewood' | 'maple'
+  wood: keyof typeof WOOD
   window?: [number, number]
 }) {
   const { n, frets, strings, capo, wood, window } = props
