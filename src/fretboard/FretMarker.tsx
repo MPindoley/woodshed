@@ -51,23 +51,22 @@ export function FretMarker(props: {
         stroke: 'var(--color-bg)',
         strokeWidth: HALO + (ring ? RING : 0),
       })}
-      <g opacity={opacity}>
-        {outline(shape, x, y, mark)}
-        {label && (
-          <text
-            x={x}
-            y={y}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={label.length > 2 ? 13 : 17}
-            fontWeight={800}
-            fill={ghost ? 'var(--color-ink)' : ink}
-            className="pointer-events-none select-none tabular-nums"
-          >
-            {label}
-          </text>
-        )}
-      </g>
+      <g opacity={opacity}>{outline(shape, x, y, mark)}</g>
+      {/* The label stays at full strength; on a faded or ghost marker it is ink on the pale tint. */}
+      {label && (
+        <text
+          x={x}
+          y={y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={label.length > 2 ? 13 : 17}
+          fontWeight={800}
+          fill={ghost || opacity < 1 ? 'var(--color-ink)' : ink}
+          className="pointer-events-none select-none tabular-nums"
+        >
+          {label}
+        </text>
+      )}
     </g>
   )
 }
