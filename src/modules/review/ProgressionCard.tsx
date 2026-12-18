@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { STYLES } from '../../audio/styles'
 import { parseNashville, realize } from '../../theory/numbers'
-import { Controls, Page } from '../../ui/Page'
+import { Button } from '../../ui/Button'
+import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
+import { Page } from '../../ui/Page'
 import { useBacking } from '../harmony/useBacking'
-import { PlayButton } from '../rhythm/parts'
 import { DrillCard } from '../triads/DrillCard'
 import { useDrill } from '../triads/useDrill'
 
@@ -25,14 +27,16 @@ export function ProgressionCard(props: { tonic: string; text: string; onNext: (o
   })
   return (
     <Page title="Review">
-      <Controls>
-        <PlayButton playing={playing} onClick={() => setPlaying(!playing)} />
-      </Controls>
       <DrillCard
         drill={drill}
-        prompt={`Four bars in ${props.tonic}, from 1: what are the numbers?`}
-        answer={`${chords.map((c) => c.number).join(' ')} · ${chords.map((c) => c.symbol).join(' ')}`}
+        prompt={`Four bars in ${music(props.tonic)}, from 1: what are the numbers?`}
+        answer={music(`${chords.map((c) => c.number).join(' ')} · ${chords.map((c) => c.symbol).join(' ')}`)}
       />
+      <div>
+        <Button icon={<Icon name={playing ? 'stop' : 'play'} />} onClick={() => setPlaying(!playing)}>
+          {playing ? 'Stop the band' : 'Play it again'}
+        </Button>
+      </div>
     </Page>
   )
 }
