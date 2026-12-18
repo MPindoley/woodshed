@@ -2,20 +2,25 @@ import { useEffect, useState } from 'react'
 import { Interval, Note } from 'tonal'
 import { startDrone } from '../../audio/drone'
 import { playNotes } from '../../audio/pluck'
-import { Fretboard } from '../../fretboard/Fretboard'
 import { positions } from '../../theory/fretboard'
 import { degreeToInterval } from '../../theory/intervals'
 import { SCALES, isMode, scale, type ScaleId } from '../../theory/scales'
 import { ROOTS, type Root } from '../../ui/constants'
-import { Select, Toggle } from '../../ui/Field'
+import { Button, Chip } from '../../ui/Button'
+import { Panel, Select, Toggle } from '../../ui/Field'
+import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
 import { SCALE_OPTIONS } from '../../ui/options'
-import { Controls, Page } from '../../ui/Page'
+import { Page } from '../../ui/Page'
 import { standardIntervals, useNeck, useSettings } from '../../ui/settings'
+import { CaptionedNeck } from '../chord-lab/parts'
 import { ModeColors } from './ModeColors'
 import { ScaleInfo } from './ScaleInfo'
-import { mixPartner, shapesFor } from './shapes'
+import { mixPartner, scaleName, shapesFor, type Shape } from './shapes'
 
-const button = 'rounded-md border border-line px-4 py-2 text-base hover:border-muted'
+// On a phone a row of shape chips scrolls sideways instead of wrapping into a wall.
+const CHIP_ROW =
+  'flex flex-wrap gap-1.5 phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] phone:[&>*]:shrink-0'
 
 export function ScaleExplorer() {
   const neck = useNeck()
@@ -47,7 +52,9 @@ export function ScaleExplorer() {
   const changed =
     from && from !== id ? SCALES[id].formula.filter((d) => !SCALES[from].formula.includes(d)) : []
   const rings = notes.filter((n) => changed.includes(n.degree))
-  const name = `${root} ${SCALES[id].name}`
+  const name = scaleName(root, id)
+  // "Blues (minor pentatonic + b5)": the plain name big, the gloss quiet.
+  const [, title, gloss] = /^(.*?)\s*(?:\((.*)\))?$/.exec(name)!
 
   const playScale = () => {
     const base = Note.midi(`${root}3`)!
@@ -55,53 +62,91 @@ export function ScaleExplorer() {
     playNotes([...up, base + 12], 0.3)
   }
 
+  const chip = (s: Shape, i: number) => (
+    <Chip
+      key={s.name}
+      state={view === i ? 'selected' : 'idle'}
+      aria-pressed={view === i}
+      aria-label={s.name}
+      onClick={() => setView(i)}
+      className="leading-tight"
+    >
+      <span className="font-extrabold">{s.short}</span>
+      <span className="text-sm font-normal">fret {s.window[0] - neck.capo}</span>
+    </Chip>
+  )
+
   return (
     <Page
       title="Scale and Mode Explorer"
       board={
-        <Fretboard
+        <CaptionedNeck
           notes={notes}
           ghosts={ghosts}
           rings={rings}
           window={shape?.window}
-          label={`${name}${shape ? `, ${shape.name}` : ' across the neck'}`}
+          label={`${name} · ${shape ? shape.name : 'across the neck'}${ghosts ? ` · faded: ${SCALES[partner!].name}` : ''}`}
         />
       }
     >
-      <Controls>
-        <Select label="Root" value={root} options={ROOTS} onChange={setRoot} />
-        <Select
-          label="Scale"
-          value={id}
-          options={SCALE_OPTIONS}
-          onChange={(s) => {
-            setId(s)
-            setFrom(undefined)
-            setView(-1)
-          }}
-        />
-        <Select
-          label="Show"
-          value={shape ? view : -1}
-          options={[[-1, 'Whole neck'], ...shapes.map((s, i) => [i, s.name] as const)]}
-          onChange={setView}
-        />
-        {partner && (
-          <Toggle
-            label={`Mix in the ${SCALES[partner].name.toLowerCase()} (faded)`}
-            checked={mix}
-            onChange={setMix}
-          />
-        )}
-        <button type="button" className={button} onClick={playScale}>
-          Play the scale
-        </button>
-        <button type="button" aria-pressed={drone} className={button} onClick={() => setDrone(!drone)}>
-          {drone ? 'Stop drone' : `Drone on ${root}`}
-        </button>
-      </Controls>
-      {!caged && (
-        <p className="text-muted">Positions assume standard tuning, so only the whole neck is shown.</p>
+      <section aria-label="Scale" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-5xl leading-none font-extrabold md:text-display">{music(title!)}</span>
+            {gloss && <span className="text-xl text-muted">{music(gloss)}</span>}
+          </h2>
+          <div className="flex gap-3">
+            <Select
+              label="Root"
+              value={root}
+              options={ROOTS.map((r) => [r, music(r)] as const)}
+              onChange={setRoot}
+            />
+            <Select
+              label="Scale"
+              value={id}
+              options={SCALE_OPTIONS}
+              onChange={(s) => {
+                setId(s)
+                setFrom(undefined)
+                setView(-1)
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button icon={<Icon name="play" size={18} />} onClick={playScale}>
+            Play the scale
+          </Button>
+          <Button
+            aria-pressed={drone}
+            icon={<Icon name={drone ? 'stop' : 'volume'} size={18} />}
+            onClick={() => setDrone(!drone)}
+          >
+            {drone ? 'Stop the drone' : `Drone on ${music(root)}`}
+          </Button>
+        </div>
+      </section>
+      {caged ? (
+        <section aria-label="Shapes" className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-muted">{nps.length ? 'CAGED positions' : 'Boxes'}</h3>
+          <div className={CHIP_ROW}>
+            <Chip state={shape ? 'idle' : 'selected'} aria-pressed={!shape} onClick={() => setView(-1)}>
+              Whole neck
+            </Chip>
+            {pos.map((s, i) => chip(s, i))}
+          </div>
+          {nps.length > 0 && (
+            <>
+              <h3 className="pt-2 text-sm font-semibold text-muted">3 notes per string</h3>
+              <div className={CHIP_ROW}>{nps.map((s, i) => chip(s, pos.length + i))}</div>
+            </>
+          )}
+        </section>
+      ) : (
+        <p className="text-base text-muted">
+          Positions assume standard tuning, so only the whole neck is shown.
+        </p>
       )}
       {isMode(id) && (
         <ModeColors
@@ -114,6 +159,15 @@ export function ScaleExplorer() {
         />
       )}
       <ScaleInfo root={root} id={id} />
+      {partner && (
+        <Panel title="Mix">
+          <Toggle
+            label={`Mix in the ${SCALES[partner].name.toLowerCase()} (faded)`}
+            checked={mix}
+            onChange={setMix}
+          />
+        </Panel>
+      )}
     </Page>
   )
 }
