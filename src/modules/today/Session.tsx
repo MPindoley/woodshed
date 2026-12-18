@@ -33,7 +33,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 /** What each foot does in a block when its drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). */
 const PEDAL: Record<BlockId, Pedal> = {
-  tune: {},
+  tune: { right: 'Tuned' },
   groove: { right: 'Start / stop' },
   review: { left: 'Show answer', right: 'Got it' },
   climb: { left: 'Show answer', right: 'Got it' },
@@ -192,7 +192,10 @@ export function Session(props: {
     !up
       ? paused
         ? { ' ': resume, ArrowRight: resume }
-        : {}
+        : // The tuner has no keys of its own: → (Tuned) moves on to the next block.
+          block.id === 'tune'
+          ? { ' ': advance, ArrowRight: advance }
+          : {}
       : grading
         ? { ArrowRight: () => take.grade!(true), ArrowLeft: () => take.grade!(false) }
         : { ' ': advance, ArrowRight: advance, ArrowLeft: hold },

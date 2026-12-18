@@ -416,3 +416,5 @@ always come with it.
   - Chord function on timelines is shown by the T/S/D letter and rule weight, not hue (Engraved keeps hue for
     intervals). The old neck default (rosewood) becomes the engraved board; rosewood and maple stay as choices.
   - Session bugs fixed with it: leaving Today asks first, Pause silences the band and click, End asks first.
+- **2026-12-18** Overhaul review fixes.
+  - Today's Tune block: → (Tuned) goes to the next block; ← does nothing there.
