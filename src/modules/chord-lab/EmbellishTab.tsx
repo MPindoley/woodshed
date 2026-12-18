@@ -79,7 +79,7 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
           rings={pair}
           label={
             v
-              ? `${symbol} · ${chart(v, neck.capo)} · faded: ${SCALES[id].name}${pair ? ` · ringed: ${pair[0].note}+${pair[1].note}` : ''}`
+              ? `${symbol} · ${chart(v, neck.capo)}${pair ? ` · ringed: ${pair[0].note}+${pair[1].note}` : ''} · faded: ${SCALES[id].name}`
               : `No ${symbol} voicing`
           }
         />

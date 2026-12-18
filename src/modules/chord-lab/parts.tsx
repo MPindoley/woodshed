@@ -8,12 +8,7 @@ import { intervalWords } from './intervalWords'
 
 /** The neck with what it shows written above it (the same words its screen-reader label uses). */
 export function CaptionedNeck(props: FretboardProps) {
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="text-base font-semibold text-pretty phone:px-4 phone:pt-2">{music(props.label)}</p>
-      <Fretboard {...props} />
-    </div>
-  )
+  return <Fretboard {...props} caption={music(props.label)} />
 }
 
 /** A folded section: a ruled summary line with a chevron; the contents show when it opens. */
