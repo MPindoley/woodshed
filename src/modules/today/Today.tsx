@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbers } from '../../data/db'
@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Panel, Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
+import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
@@ -102,7 +103,7 @@ export function Today() {
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
           </p>
-          <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">{music(routine.goal)}</p>
+          <Goal text={routine.goal} />
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <Segmented
@@ -180,5 +181,26 @@ export function Today() {
         <p className="text-base text-muted">One day a week the band and the recorder replace the routine.</p>
       </Adjust>
     </Page>
+  )
+}
+
+/** The day's goal, its chart (1 5 6- 4) drawn as Nashville numbers and kept on one line. */
+function Goal({ text }: { text: string }) {
+  const [before, chart, after] = text.split(/((?:[1-7]-? )+[1-7]-?)/)
+  return (
+    <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">
+      {music(before!)}
+      {chart && (
+        <span className="whitespace-nowrap">
+          {chart.split(' ').map((n, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <NumberLabel label={n} />
+            </Fragment>
+          ))}
+        </span>
+      )}
+      {after && music(after)}
+    </p>
   )
 }
