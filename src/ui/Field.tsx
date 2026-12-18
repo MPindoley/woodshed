@@ -96,13 +96,19 @@ export function Segmented<T extends string | number>(props: {
     <div
       role="group"
       aria-label={props.label}
-      className={`flex max-w-full flex-col gap-1.5 ${LABEL} phone:w-full`}
+      className={`flex max-w-full flex-col gap-1.5 ${LABEL} phone:w-full ${tabs ? 'border-b border-line' : ''}`}
     >
       <span className={tabs ? 'sr-only' : ''}>{props.label}</span>
-      {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. */}
+      {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. Its padding, taken
+          back by a negative margin, is room for the focus ring, which the scroller would otherwise clip. Keyboard
+          focus brings a choice half-hidden at the edge fully into view (a tap never scrolls). */}
       <div
         ref={row}
-        className={`flex phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-5 border-b border-line' : 'flex-wrap gap-1.5'}`}
+        onFocus={(e) =>
+          e.target.matches(':focus-visible') &&
+          e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+        className={`flex phone:-m-1.5 phone:flex-nowrap phone:scroll-px-1.5 phone:overflow-x-auto phone:p-1.5 phone:[contain:inline-size] ${tabs ? 'gap-5' : 'flex-wrap gap-1.5'}`}
       >
         {props.options.map((o) => {
           const [value, text] = Array.isArray(o) ? o : [o, String(o)]
