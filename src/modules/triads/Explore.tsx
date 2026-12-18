@@ -52,8 +52,9 @@ export function Explore({ header }: { header: ReactNode }) {
                 className="size-full gap-1 py-2.5"
               >
                 <ChordBox notes={notes} strings={neck.tuning.strings.length} capo={neck.capo} />
-                <span className="text-lg font-extrabold tracking-wide">
-                  {notes.map((n) => n.fret - neck.capo).join(' ')}
+                {/* An en space between frets, so 10 9 8 never reads as 1 0 9 8. */}
+                <span className="text-lg font-extrabold">
+                  {notes.map((n) => n.fret - neck.capo).join('\u2002')}
                 </span>
                 <span className="text-center text-sm leading-tight font-normal text-muted">
                   {INVERSION_NAMES[inv]} · bass {music(notes[0]!.note)}
