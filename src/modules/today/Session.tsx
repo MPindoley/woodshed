@@ -137,9 +137,15 @@ export function Session(props: {
     setNow(performance.now())
   }
   const hold = () => setCount(count === null ? COUNTDOWN : null)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
+  )
   const end = async (extra?: Partial<PracticeSession>) => {
-    if (up) await saving.current
-    else await finishBlock(extra)
+    const saved = up ? saving.current : finishBlock(extra)
+    // Save first (it starts at once), then leave if the Leave dialog is holding a way out: Leave was chosen,
+    // or the session ended by itself while the dialog was open.
+    if (blocker.state === 'blocked') blocker.proceed()
+    await saved
     onEnd()
   }
   const timeUp = useEffectEvent(() => {
@@ -184,10 +190,6 @@ export function Session(props: {
     useRunning.setState({ hint })
     return () => useRunning.setState({ hint: null })
   }, [hint])
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
-  )
-
   useKeys(
     !up
       ? paused
@@ -303,11 +305,7 @@ export function Session(props: {
           title="Leave the session?"
           leave="End session and leave"
           onKeep={() => blocker.reset()}
-          onLeave={() => {
-            // Save first (it starts at once), then leave: leaving unmounts the session.
-            void end()
-            blocker.proceed()
-          }}
+          onLeave={() => void end()}
         />
       )}
       <div className="min-h-0 flex-1">
