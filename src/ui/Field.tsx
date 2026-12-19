@@ -122,7 +122,7 @@ export function Segmented<T extends string | number>(props: {
               className={
                 tabs
                   ? `-mb-px h-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`
-                  : `h-11 shrink-0 rounded-sm px-3.5 text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-2 border-ink font-extrabold text-ink' : 'border border-line font-semibold text-ink hover:border-ink'}`
+                  : `h-11 shrink-0 rounded-sm px-3.5 text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-2 border-ink font-extrabold text-ink' : 'border border-rule font-semibold text-ink hover:border-ink'}`
               }
             >
               {text}
