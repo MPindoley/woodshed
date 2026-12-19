@@ -82,11 +82,9 @@ export function Tuner() {
             size="lg"
           />
         </div>
-        <div className="flex min-h-8 justify-center">
+        <div className="flex min-h-8 justify-center" role="status">
           {!shown ? (
-            <p role="status" className="text-lg text-muted">
-              Play one string and let it ring.
-            </p>
+            <p className="text-lg text-muted">Play one string and let it ring.</p>
           ) : inTune ? (
             <Verdict kind="pass" title="In tune" detail={where} size="lg" />
           ) : (
@@ -107,13 +105,13 @@ export function Tuner() {
                 key={s}
                 state={s === string ? 'current' : 'idle'}
                 className="h-18"
-                aria-label={`String ${s}, ${p.name}${p.oct}: hear it`}
+                aria-label={`${p.name}${p.oct}, ${s} string: hear it`}
                 onClick={() => pluck(midiAt(tuning, s, 0))}
               >
                 <span className="text-2xl font-extrabold">
                   {p.name}
                   <span className="text-sm text-muted">{p.oct}</span>
-                </span>
+                </span>{' '}
                 <span className="text-sm font-normal text-muted">{s}</span>
               </Chip>
             )

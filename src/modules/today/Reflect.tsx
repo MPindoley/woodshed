@@ -60,7 +60,7 @@ export function Reflect(props: { onFinish: (r: Reflection) => void; onChange: (r
                 onClick={() => setRating(r)}
                 className="h-16 flex-1 sm:w-20 sm:flex-none"
               >
-                <span className="text-2xl leading-none font-extrabold">{r}</span>
+                <span className="text-2xl leading-none font-extrabold">{r}</span>{' '}
                 <span className="h-4 text-xs font-semibold">{word}</span>
               </Chip>
             ))}

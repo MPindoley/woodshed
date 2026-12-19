@@ -87,7 +87,7 @@ export function Chip({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { state?: 'idle' | 'current' | 'selected' | 'done' }) {
   const look = {
-    idle: 'border border-line font-semibold text-ink hover:border-ink',
+    idle: 'border border-rule font-semibold text-ink hover:border-ink',
     current: 'border-[2.5px] border-ink font-semibold text-ink',
     selected: 'border-2 border-ink font-extrabold text-ink',
     done: 'border border-line font-semibold text-muted hover:border-ink',

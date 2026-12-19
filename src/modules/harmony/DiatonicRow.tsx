@@ -22,7 +22,6 @@ export function DiatonicRow(props: {
             key={c.symbol}
             type="button"
             onClick={() => props.onPick(c)}
-            aria-label={`Add ${c.symbol} (${props.labels === 'roman' ? c.roman : c.number}, ${fn.name})`}
             className="flex min-w-22 flex-col gap-1 rounded-sm border border-line px-2.5 pt-2 pb-1.5 text-left transition-colors duration-150 hover:border-ink phone:min-w-0"
           >
             <span aria-hidden className={`block w-full ${fn.rule}`} />
@@ -31,8 +30,9 @@ export function DiatonicRow(props: {
               <span aria-hidden className="text-sm font-bold">
                 {fn.letter}
               </span>
-            </span>
+            </span>{' '}
             <span className="truncate text-base font-semibold">{music(c.symbol)}</span>
+            <span className="sr-only">, {fn.name}: add to the chart</span>
           </button>
         )
       })}

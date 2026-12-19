@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FocusEvent } from 'react'
 import { Interval, Note } from 'tonal'
 import { startDrone } from '../../audio/drone'
 import { playNotes } from '../../audio/pluck'
@@ -18,9 +18,12 @@ import { ModeColors } from './ModeColors'
 import { ScaleInfo } from './ScaleInfo'
 import { mixPartner, scaleName, shapesFor, type Shape } from './shapes'
 
-// On a phone a row of shape chips scrolls sideways instead of wrapping into a wall.
+// On a phone a row of shape chips scrolls sideways instead of wrapping into a wall (padded for the focus ring).
 const CHIP_ROW =
-  'flex flex-wrap gap-1.5 phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] phone:[&>*]:shrink-0'
+  'flex flex-wrap gap-1.5 phone:-m-1.5 phone:flex-nowrap phone:scroll-px-1.5 phone:overflow-x-auto phone:p-1.5 phone:[contain:inline-size] phone:[&>*]:shrink-0'
+// Keyboard focus brings a chip half-hidden at the row's edge fully into view (a tap never scrolls).
+const reveal = (e: FocusEvent<HTMLElement>) =>
+  e.target.matches(':focus-visible') && e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 
 export function ScaleExplorer() {
   const neck = useNeck()
@@ -67,11 +70,11 @@ export function ScaleExplorer() {
       key={s.name}
       state={view === i ? 'selected' : 'idle'}
       aria-pressed={view === i}
-      aria-label={s.name}
+      aria-label={`${s.short}, fret ${s.window[0] - neck.capo}`}
       onClick={() => setView(i)}
       className="leading-tight"
     >
-      <span className="font-extrabold">{s.short}</span>
+      <span className="font-extrabold">{s.short}</span>{' '}
       <span className="text-sm font-normal">fret {s.window[0] - neck.capo}</span>
     </Chip>
   )
@@ -130,7 +133,7 @@ export function ScaleExplorer() {
       {caged ? (
         <section aria-label="Shapes" className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-muted">{nps.length ? 'CAGED positions' : 'Boxes'}</h3>
-          <div className={CHIP_ROW}>
+          <div className={CHIP_ROW} onFocus={reveal}>
             <Chip state={shape ? 'idle' : 'selected'} aria-pressed={!shape} onClick={() => setView(-1)}>
               Whole neck
             </Chip>
@@ -139,7 +142,9 @@ export function ScaleExplorer() {
           {nps.length > 0 && (
             <>
               <h3 className="pt-2 text-sm font-semibold text-muted">3 notes per string</h3>
-              <div className={CHIP_ROW}>{nps.map((s, i) => chip(s, pos.length + i))}</div>
+              <div className={CHIP_ROW} onFocus={reveal}>
+                {nps.map((s, i) => chip(s, pos.length + i))}
+              </div>
             </>
           )}
         </section>

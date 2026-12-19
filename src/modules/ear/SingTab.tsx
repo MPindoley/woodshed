@@ -156,7 +156,7 @@ export function SingTab(props: {
       {header}
       <section aria-label="Sing to fret" className="flex flex-col gap-5">
         <Stepper steps={STEPS} current={AT[step]} label="Steps" />
-        <div className="min-h-7">
+        <div className="min-h-7" role="status">
           {step === 'result' && (
             <Verdict
               kind={right === notes.length && played.length === notes.length ? 'pass' : 'unsure'}

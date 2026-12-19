@@ -18,7 +18,7 @@ export function Calendar({ practiced, today }: { practiced: Set<string>; today: 
           ? `Played ${last7} of the last 7 days · ${last30} of the last 30`
           : 'Your first session starts the calendar.'}
       </p>
-      <div className="flex gap-1 overflow-x-auto">
+      <div className="relative flex gap-1 overflow-x-auto">
         <div aria-hidden className="flex flex-col gap-1 pr-1 text-xs font-semibold text-muted">
           <span className="h-5" />
           {DAYS.map((d, i) => (

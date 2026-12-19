@@ -5,7 +5,7 @@ import { calibrate, offsetsMs } from '../../audio/timing'
 import { Panel } from '../../ui/Field'
 import { MicOff } from '../../ui/MicOff'
 import { useSettings } from '../../ui/settings'
-import { Readout, Verdict } from '../../ui/Verdict'
+import { Readout, Status, Verdict } from '../../ui/Verdict'
 import { useKeys } from '../../ui/useKeys'
 import { BeatLights, PlayButton } from './parts'
 import { useRhythm } from './store'
@@ -83,7 +83,7 @@ export function CalibrateTab() {
   const counting = click && click.bar === 0
   return (
     <>
-      {result && <ResultVerdict result={result} />}
+      <Status>{result && <ResultVerdict result={result} />}</Status>
       {status === 'on' && (
         <section aria-label="Play along" className="flex max-w-lg flex-col gap-4">
           <div className="flex min-h-12 items-end justify-between gap-4">

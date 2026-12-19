@@ -10,7 +10,7 @@ import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
-import { Verdict } from '../../ui/Verdict'
+import { Status, Verdict } from '../../ui/Verdict'
 import { BpmControl } from '../rhythm/parts'
 import { useEar, type CallStyle } from './store'
 import { useCall, type Answer } from './useCall'
@@ -126,14 +126,14 @@ export function CallTab(props: {
         </Actions>
         {/* Without the mic nothing is scored, so "nothing heard" would only be noise. */}
         {mic && (
-          <>
+          <Status aria-atomic={false} className="flex flex-col gap-5">
             <AnswerRow
               title="Sung"
               answer={answers.sing}
               reveal={answers.play?.phrase === answers.sing?.phrase}
             />
             <AnswerRow title="Played" answer={answers.play} reveal />
-          </>
+          </Status>
         )}
       </section>
       <MicOff>With the mic on, it scores your answers: the notes, any octave, and the timing.</MicOff>

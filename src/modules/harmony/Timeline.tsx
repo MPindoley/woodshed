@@ -41,7 +41,6 @@ export function Timeline(props: {
                 type="button"
                 aria-current={now || undefined}
                 aria-pressed={picked}
-                aria-label={`Bar ${b + 1}: ${c.symbol}, ${labels === 'roman' ? c.roman : c.number}, ${fn.name}${resolves ? ', resolves to the next chord' : ''}`}
                 onClick={() => onSelect({ bar: b, chord: i })}
                 className={`flex min-h-20 min-w-0 flex-1 flex-col gap-1 rounded-sm px-2 pt-2 pb-1.5 text-left transition-colors duration-150 ${now || picked ? 'border-[3px] border-ink' : 'border border-line hover:border-ink'}`}
               >
@@ -54,8 +53,13 @@ export function Timeline(props: {
                     {fn.letter}
                     {resolves && <Icon name="arrow-right" size={14} strokeWidth={2.25} />}
                   </span>
-                </span>
+                </span>{' '}
                 <span className="truncate text-base font-semibold">{music(c.symbol)}</span>
+                {/* Named by what it shows, then the rest in words. */}
+                <span className="sr-only">
+                  , bar {b + 1}, {fn.name}
+                  {resolves && ', resolves to the next chord'}
+                </span>
               </button>
             )
           })}

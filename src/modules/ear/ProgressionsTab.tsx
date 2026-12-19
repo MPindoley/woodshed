@@ -77,7 +77,7 @@ export function ProgressionsTab(props: {
       {header}
       <section aria-label="Progression ear" className="flex flex-col gap-5">
         <Stepper steps={STEPS} current={done ? 2 : answer.length ? 1 : 0} label="Steps" />
-        <div className="min-h-7">
+        <div className="min-h-7" role="status">
           {done && (
             <Verdict
               kind={right === prog.length ? 'pass' : 'miss'}
@@ -132,15 +132,10 @@ export function ProgressionsTab(props: {
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 6rem))` }}
           >
             {realized.map((c, i) => (
-              <Chip
-                key={c.symbol}
-                className="h-16"
-                onClick={() => pick(pool[i]!)}
-                aria-label={`${c.number}, ${c.symbol}`}
-              >
+              <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
                 <span className="text-2xl font-extrabold">
                   <NumberLabel label={c.number} />
-                </span>
+                </span>{' '}
                 <span className="text-sm font-normal text-muted">{music(c.symbol)}</span>
               </Chip>
             ))}
