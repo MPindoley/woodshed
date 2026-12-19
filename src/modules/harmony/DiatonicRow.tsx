@@ -22,7 +22,7 @@ export function DiatonicRow(props: {
             key={c.symbol}
             type="button"
             onClick={() => props.onPick(c)}
-            className="flex min-w-22 flex-col gap-1 rounded-sm border border-line px-2.5 pt-2 pb-1.5 text-left transition-colors duration-150 hover:border-ink phone:min-w-0"
+            className="flex min-w-22 flex-col gap-1 rounded-sm border border-rule px-2.5 pt-2 pb-1.5 text-left transition-colors duration-150 hover:border-ink phone:min-w-0"
           >
             <span aria-hidden className={`block w-full ${fn.rule}`} />
             <span className="flex w-full items-baseline justify-between gap-2 text-xl font-extrabold">
