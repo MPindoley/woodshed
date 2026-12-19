@@ -426,3 +426,5 @@ always come with it.
     no tempo move), and → after resume starts a new take.
   - The pedal bar names what each foot does right now: a drill publishes its live actions (`usePedal`), and the
     Session's own table covers only the blocks that publish none.
+- **2026-12-19** Phase 6.5 merged (PR 10) at Matt's ask, before the guitar test. Phase 6.6 (curriculum stages and
+  capstones, the re-entry check, journal, weekly review, progress views) is next, planned with Matt first.
