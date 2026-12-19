@@ -3,7 +3,8 @@ import { cagedShapes, type CagedLetter } from '../../theory/caged'
 import { QUALITIES, chord, type QualityId } from '../../theory/chords'
 import { positions, type NeckOptions } from '../../theory/fretboard'
 import { degreeToInterval } from '../../theory/intervals'
-import { SCALES, scale, type ScaleId } from '../../theory/scales'
+import { scale, type ScaleId } from '../../theory/scales'
+import { scaleName } from '../scales/shapes'
 import { triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
 import type { Degree, FretNote } from '../../theory/types'
 import { chart, voicings } from '../../theory/voicings'
@@ -31,7 +32,7 @@ export const DEFAULT_OVERLAY: Overlay = {
   voicing: '',
   triad: 'maj',
   inversion: 'all',
-  set: '2-3-4',
+  set: '4-3-2',
   caged: 'major',
   letter: 'all',
   interval: '5',
@@ -48,7 +49,7 @@ export function buildOverlay(
 ): { notes: FretNote[]; text: string } {
   switch (o.kind) {
     case 'scale':
-      return { notes: positions(scale(root, o.scale), neck), text: `${root} ${SCALES[o.scale].name}` }
+      return { notes: positions(scale(root, o.scale), neck), text: scaleName(root, o.scale) }
     case 'chord': {
       const all = voicings(root, o.quality, neck)
       const v = all.find((x) => chart(x, neck.capo ?? 0) === o.voicing) ?? all[0]

@@ -1,8 +1,13 @@
+import { useState } from 'react'
 import type { Mix } from '../../audio/player'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { formatBars, parseBars, renumber } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
+import { Button } from '../../ui/Button'
 import { Select, Toggle } from '../../ui/Field'
+import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
+import { Sheet } from '../../ui/Sheet'
 import { BpmControl } from '../rhythm/parts'
 import { KEY_OPTIONS, asKey, numberedFrom, useHarmony } from './store'
 
@@ -41,7 +46,7 @@ export function BandControls() {
         }}
       />
       <BpmControl bpm={h.bpm} onChange={(bpm) => h.set({ bpm })} />
-      <div role="group" aria-label="Band" className="flex flex-col gap-2">
+      <div role="group" aria-label="Band" className="flex flex-wrap gap-x-5">
         {MIXES.map(([m, name]) => (
           <Toggle
             key={m}
@@ -51,6 +56,38 @@ export function BandControls() {
           />
         ))}
       </div>
+    </>
+  )
+}
+
+/** The band in one line (key, style, tempo, muted parts); opens the band settings in a sheet. */
+export function BandButton() {
+  const h = useHarmony()
+  const [open, setOpen] = useState(false)
+  const key = asKey(h.key)
+  const muted = MIXES.filter(([m]) => h.mute[m]).map(([, name]) => name.toLowerCase())
+  const summary =
+    `${key.tonic} ${key.mode} · ${STYLES[h.style].name} · ${h.bpm} bpm` +
+    (muted.length ? ` · no ${muted.join(' or ')}` : '')
+  return (
+    <>
+      <Button
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Band settings: ${summary}`}
+        icon={<Icon name="sliders" />}
+        onClick={() => setOpen(true)}
+        className="max-w-full text-left"
+      >
+        {music(summary)}
+      </Button>
+      {open && (
+        <Sheet label="Band" onClose={() => setOpen(false)}>
+          <div className="flex flex-col gap-5 p-4">
+            <BandControls />
+          </div>
+        </Sheet>
+      )}
     </>
   )
 }

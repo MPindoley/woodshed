@@ -38,6 +38,16 @@ export function chart(v: Pick<Voicing, 'frets'>, capo = 0): string {
     .join(frets.some((f) => f !== null && f > 9) ? '-' : '')
 }
 
+/**
+ * Frets of a shape on some of the strings, low string first, with the strings named: "strings 4-3-2: 10 9 8".
+ * More shapes on the same strings follow with "or". Frets count from the capo.
+ */
+export function stringFrets(shapes: Pick<FretNote, 'string' | 'fret'>[][], capo = 0): string {
+  const low = shapes.map((s) => [...s].sort((a, b) => b.string - a.string))
+  const strings = (low[0] ?? []).map((n) => n.string).join('-')
+  return `strings ${strings}: ${low.map((s) => s.map((n) => n.fret - capo).join(' ')).join(' or ')}`
+}
+
 function classify(notes: FretNote[], quality: QualityId, capo: number): VoicingType[] {
   const types: VoicingType[] = []
   const midis = notes.map((n) => n.midi)

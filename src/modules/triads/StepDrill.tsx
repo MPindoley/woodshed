@@ -1,12 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { playNotes } from '../../audio/pluck'
-import { Fretboard, type MoveLine } from '../../fretboard/Fretboard'
+import type { MoveLine } from '../../fretboard/Fretboard'
 import type { FretNote } from '../../theory/types'
 import { motion } from '../../theory/voice-leading'
+import { stringFrets } from '../../theory/voicings'
+import { Chip } from '../../ui/Button'
+import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useListen } from '../../ui/useListen'
+import { CaptionedNeck } from '../chord-lab/parts'
 import { DrillCard } from './DrillCard'
 import { useDrill } from './useDrill'
 
@@ -28,9 +32,11 @@ export function StepDrill(props: {
   header: ReactNode
   setup: ReactNode
   intro: ReactNode
+  /** The line under the prompt: the inversion and strings. */
+  detail?: ReactNode
   steps: Step[]
 }) {
-  const { exercise, header, setup, intro, steps } = props
+  const { exercise, header, setup, intro, detail, steps } = props
   const { capo } = useNeck()
   const [i, setI] = useState(0)
   // Start over when the chords change (new key, progression or string set).
@@ -46,7 +52,7 @@ export function StepDrill(props: {
   const drill = useDrill(
     () => setI((x) => x + 1),
     () => cur && playNotes(cur.notes.map((n) => n.midi)),
-    { exercise, item: cur ? `${cur.symbol} ${cur.notes.map((n) => n.fret - capo).join('-')}` : '' },
+    { exercise, item: cur ? `${cur.symbol} ${stringFrets([cur.notes], capo)}` : '' },
   )
   const listen = useListen(cur ? [cur.notes] : [], drill.turn, (cents) => drill.pass({ cents }))
   const m = cur && prev ? motion(prev.notes, cur.notes) : undefined
@@ -62,7 +68,7 @@ export function StepDrill(props: {
     <Page
       title="Triad Trainer"
       board={
-        <Fretboard
+        <CaptionedNeck
           notes={shown ? (cur?.notes ?? []) : (prev?.notes ?? [])}
           ghosts={shown ? prev?.notes : undefined}
           lines={shown ? lines : undefined}
@@ -71,45 +77,63 @@ export function StepDrill(props: {
             !cur
               ? 'No chords'
               : shown
-                ? cur.symbol
+                ? `${cur.symbol} · ${stringFrets([cur.notes], capo)}${prev ? ` · faded: ${prev.symbol}` : ''}`
                 : prev
                   ? `Your hand is on ${prev.symbol}`
-                  : `Find ${cur.symbol}`
+                  : 'Answer hidden'
           }
         />
       }
     >
       {header}
-      {setup}
       {cur && (
         <>
-          <p className="text-lg">{intro}</p>
-          <ol className="flex flex-wrap gap-2" aria-label="Chords">
-            {steps.map((s, k) => (
-              <li
-                key={k}
-                aria-current={k === at ? 'step' : undefined}
-                className={`rounded-md border px-3 py-1.5 text-lg ${k === at ? 'border-accent' : 'border-line text-muted'}`}
-              >
-                <NumberLabel label={s.number} />
-              </li>
-            ))}
-          </ol>
+          <div className="flex flex-col gap-3">
+            <p className="text-base text-muted">{intro}</p>
+            <ol className="grid max-w-xl grid-cols-7 gap-1.5" aria-label="Chords">
+              {steps.map((s, k) => (
+                <li key={k}>
+                  <Chip
+                    state={k === at ? 'current' : k < at ? 'done' : 'idle'}
+                    onClick={() => setI(k)}
+                    className="w-full gap-0.5 px-1 py-1.5"
+                  >
+                    <span className="text-lg font-extrabold">
+                      <NumberLabel label={s.number} />
+                    </span>{' '}
+                    <span className="text-sm font-normal">{music(s.symbol)}</span>
+                    {k < at && <span className="sr-only">, done</span>}
+                  </Chip>
+                </li>
+              ))}
+            </ol>
+          </div>
           <DrillCard
             drill={drill}
             listen={listen}
             prompt={
               <>
-                {cur.symbol}{' '}
-                <span className="text-muted">
-                  (<NumberLabel label={cur.number} />)
+                {music(cur.symbol)}{' '}
+                <span className="font-semibold text-muted">
+                  <NumberLabel label={cur.number} />
                 </span>
               </>
             }
-            answer={`Frets ${cur.notes.map((n) => n.fret - capo).join('-')}${m ? `: ${m.total} semitones of motion from ${prev!.symbol}` : ''}`}
+            detail={detail}
+            answer={
+              <>
+                {stringFrets([cur.notes], capo)}
+                {m && (
+                  <span className="block text-base text-muted">
+                    {m.total} semitone{m.total === 1 ? '' : 's'} of motion from {music(prev!.symbol)}
+                  </span>
+                )}
+              </>
+            }
           />
         </>
       )}
+      {setup}
     </Page>
   )
 }

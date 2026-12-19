@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { playNotes } from '../../audio/pluck'
-import { Fretboard } from '../../fretboard/Fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
+import { Chip } from '../../ui/Button'
 import { ROOTS, type Root } from '../../ui/constants'
-import { Select } from '../../ui/Field'
+import { Panel, Select } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { INVERSION_NAMES, SET_OPTIONS, TRIAD_OPTIONS } from '../../ui/options'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { ChordBox } from '../chord-lab/ChordBox'
+import { CaptionedNeck } from '../chord-lab/parts'
 
 /** Every place a triad sits on one string set. */
 export function Explore({ header }: { header: ReactNode }) {
@@ -15,43 +18,67 @@ export function Explore({ header }: { header: ReactNode }) {
   const [root, setRoot] = useState<Root>('C')
   const [quality, setQuality] = useState<TriadQuality>('maj')
   const [inversion, setInversion] = useState<Inversion | 'all'>('all')
-  const [set, setSet] = useState<StringSet>('2-3-4')
+  const [set, setSet] = useState<StringSet>('4-3-2')
   const shapes = (inversion === 'all' ? ([0, 1, 2] as const) : [inversion])
     .flatMap((inv) => triads(root, quality, inv, set, neck).map((notes) => ({ inv, notes })))
     .sort((a, b) => a.notes[0]!.fret - b.notes[0]!.fret)
-  const name = `${root} ${QUALITIES[quality].name} triads on strings ${set}`
+  const which = inversion === 'all' ? 'every inversion' : INVERSION_NAMES[inversion].toLowerCase()
+  const name = `${root} ${QUALITIES[quality].name}`
 
   return (
-    <Page title="Triad Trainer" board={<Fretboard notes={shapes.flatMap((s) => s.notes)} label={name} />}>
+    <Page
+      title="Triad Trainer"
+      board={
+        <CaptionedNeck notes={shapes.flatMap((s) => s.notes)} label={`${name} · strings ${set} · ${which}`} />
+      }
+    >
       {header}
-      <Controls>
-        <Select label="Root" value={root} options={ROOTS} onChange={setRoot} />
-        <Select label="Quality" value={quality} options={TRIAD_OPTIONS} onChange={setQuality} />
-        <Select
-          label="Inversion"
-          value={inversion}
-          options={[['all', 'All'], ...INVERSION_NAMES.map((n, i) => [i as Inversion, n] as const)]}
-          onChange={setInversion}
-        />
-        <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
-      </Controls>
-      <p className="text-lg">{name}. The inversion is named by the lowest note.</p>
-      <ul className="flex flex-wrap gap-2">
-        {shapes.map(({ inv, notes }) => (
-          <li key={notes.map((n) => n.fret).join()}>
-            <button
-              type="button"
-              onClick={() => playNotes(notes.map((n) => n.midi))}
-              className="flex flex-col items-start rounded-md border border-line px-3 py-2 hover:border-muted"
-            >
-              <span className="font-mono text-lg">{notes.map((n) => n.fret - neck.capo).join('-')}</span>
-              <span className="text-sm text-muted">
-                {INVERSION_NAMES[inv]} · bass {notes[0]!.note}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <section aria-label="Triad shapes" className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-display font-extrabold">{music(name)}</h2>
+          <p className="mt-2 text-xl">
+            Strings {set} · {which}
+          </p>
+        </div>
+        <p className="text-base text-muted">
+          The inversion is named by the lowest note. Choose a shape to hear it.
+        </p>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-2">
+          {shapes.map(({ inv, notes }) => (
+            <li key={notes.map((n) => n.fret).join()}>
+              <Chip onClick={() => playNotes(notes.map((n) => n.midi))} className="size-full gap-1 py-2.5">
+                <ChordBox notes={notes} strings={neck.tuning.strings.length} capo={neck.capo} />
+                {/* An en space between frets, so 10 9 8 never reads as 1 0 9 8. */}
+                <span className="text-lg font-extrabold">
+                  {notes.map((n) => n.fret - neck.capo).join('\u2002')}
+                </span>
+                <span className="sr-only">, </span>
+                <span className="text-center text-sm leading-tight font-normal text-muted">
+                  {INVERSION_NAMES[inv]} · bass {music(notes[0]!.note)}
+                </span>
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Panel title="Triad and strings">
+        <Controls>
+          <Select
+            label="Root"
+            value={root}
+            options={ROOTS.map((r) => [r, music(r)] as const)}
+            onChange={setRoot}
+          />
+          <Select label="Quality" value={quality} options={TRIAD_OPTIONS} onChange={setQuality} />
+          <Select
+            label="Inversion"
+            value={inversion}
+            options={[['all', 'All'], ...INVERSION_NAMES.map((n, i) => [i as Inversion, n] as const)]}
+            onChange={setInversion}
+          />
+          <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
+        </Controls>
+      </Panel>
     </Page>
   )
 }

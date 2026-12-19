@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "**/src/modules/ear/ProgressionsTab.tsx"
+        ],
+        "createdAt": "2026-12-18T03:40:04.967Z",
+        "reason": "last:border-r-4 is the chart's final barline in ink (engraved notation), not a colored card accent"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "noto sans symbols 2",
+        "createdAt": "2026-12-18T20:07:32.500Z",
+        "reason": "Only in the 2026-12-17 direction mock (a decision record); the app replaced it with the Noto Music subset"
+      }
+    ]
+  }
+}

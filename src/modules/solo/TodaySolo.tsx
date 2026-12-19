@@ -3,7 +3,8 @@ import { STYLES } from '../../audio/styles'
 import type { Routine } from '../../practice/routine'
 import { parseBars } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
-import { Controls } from '../../ui/Page'
+import { Disclosure } from '../../ui/Disclosure'
+import { Readout } from '../../ui/Verdict'
 import { realizeBars } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
 import { SoloDrill, type TakeNote } from './SoloDrill'
@@ -36,9 +37,12 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
       onTake={onTake}
       auto
       controls={
-        <Controls>
-          <BpmControl bpm={bpm} onChange={setBpm} />
-        </Controls>
+        <div className="flex flex-col gap-2">
+          <Readout size="md" value={bpm} unit="bpm, from the tempo ladder" />
+          <Disclosure label="Adjust tempo">
+            <BpmControl bpm={bpm} onChange={setBpm} />
+          </Disclosure>
+        </div>
       }
     />
   )

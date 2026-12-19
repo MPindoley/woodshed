@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { pluck } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { positions } from '../../theory/fretboard'
+import { Actions, Button } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Segmented } from '../../ui/Field'
-import { Controls, Page } from '../../ui/Page'
+import { MicOff } from '../../ui/MicOff'
+import { music } from '../../ui/music'
+import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useListen } from '../../ui/useListen'
-import { DrillCard } from '../triads/DrillCard'
+import { Readout, Verdict } from '../../ui/Verdict'
 import { useDrill } from '../triads/useDrill'
 
 // With no key in play, notes are named with sharps.
@@ -26,6 +30,18 @@ const randomPrompt = (where: Where, strings: number): Prompt => ({
   note: pick(NAMES),
   string: where === 'string' ? 1 + Math.floor(Math.random() * strings) : null,
 })
+const seconds = (ms: number) => (Math.max(0, ms) / 1000).toFixed(1)
+
+/** performance.now(), ticking every 100 ms while `running`; it holds still when stopped. */
+function useNow(running: boolean) {
+  const [now, setNow] = useState(() => performance.now())
+  useEffect(() => {
+    if (!running) return
+    const t = setInterval(() => setNow(performance.now()), 100)
+    return () => clearInterval(t)
+  }, [running])
+  return now
+}
 
 /**
  * Timed drill: find a named note on one string (or anywhere) in the first 12 frets above the capo.
@@ -49,12 +65,30 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
     () => answer[0] && pluck(answer[0].midi),
     { exercise: 'notes-find', item: name },
   )
+  // Effects re-run when Today's pause shows the drill again: an open item's clock restarts (on the first frame
+  // shown), so the pause isn't timed.
+  useEffect(() => {
+    if (drill.revealed) return
+    const f = requestAnimationFrame(() => setStart(performance.now()))
+    return () => cancelAnimationFrame(f)
+  }, [drill.revealed])
   // Each pitch once: one sounding of it answers the prompt.
   const pitches = [...new Map(answer.map((n) => [n.midi, [n]])).values()]
   const listen = useListen(pitches, drill.turn, (cents) =>
     drill.pass({ cents, ms: performance.now() - start }),
   )
-  const ms = drill.micPass?.ms
+  const now = useNow(!drill.revealed)
+  const ms = drill.micPass?.ms ?? now - start
+  const frets = answer
+    .map((n) => `${n.fret - neck.capo}${p.string === null ? ` (string ${n.string})` : ''}`)
+    .join(', ')
+  const { score, week } = drill
+  const tally = [
+    score.right + score.missed > 0 && `${score.right} of ${score.right + score.missed} right`,
+    week && week.total > 0 && `last 7 days ${week.right} of ${week.total}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <Page
@@ -68,8 +102,68 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
         />
       }
     >
+      <section aria-label="Drill" className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <p className="text-display font-extrabold" aria-live="polite">
+            {music(p.note)} · {p.string === null ? 'anywhere' : `string ${p.string}`}
+          </p>
+          <Readout value={seconds(ms)} unit="s" size="md" className="ml-auto" />
+        </div>
+        <div
+          role="progressbar"
+          aria-label={`Time, aiming for under ${TARGET_MS / 1000} seconds`}
+          aria-valuemin={0}
+          aria-valuemax={TARGET_MS / 1000}
+          aria-valuenow={Math.min(TARGET_MS, Math.max(0, ms)) / 1000}
+          className="flex flex-col gap-1"
+        >
+          <span className="relative h-3 border-b border-line">
+            <span
+              className="absolute bottom-0 left-0 h-[3px] bg-ink"
+              style={{ width: `${Math.min(1, Math.max(0, ms) / TARGET_MS) * 100}%` }}
+            />
+            <span className="absolute right-0 bottom-0 h-3 w-px bg-ink" />
+          </span>
+          <span className="self-end text-sm text-muted">target {TARGET_MS / 1000} s</span>
+        </div>
+        <div className="min-h-7" role="status">
+          {drill.micPass ? (
+            <Verdict kind="pass" title="Heard it" detail={`${seconds(ms)} s · fret ${frets}`} />
+          ) : drill.revealed ? (
+            <Verdict kind="info" title={answer.length === 1 ? `Fret ${frets}` : `Frets ${frets}`} />
+          ) : listen.listening ? (
+            listen.message ? (
+              <Verdict kind="unsure" title={listen.message} />
+            ) : (
+              <Verdict
+                kind="info"
+                title="Listening…"
+                detail={`play it as soon as you find it, under ${TARGET_MS / 1000} seconds`}
+              />
+            )
+          ) : (
+            <p className="text-lg text-muted">Find it on your guitar, then show the answer.</p>
+          )}
+        </div>
+        <Actions>
+          {drill.revealed ? (
+            <Button size="lg" kbd="ArrowLeft" onClick={() => drill.mark(false)}>
+              Missed
+            </Button>
+          ) : (
+            <Button size="lg" kbd="ArrowLeft" onClick={drill.reveal}>
+              Show answer
+            </Button>
+          )}
+          <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => drill.mark(true)}>
+            Got it
+          </Button>
+        </Actions>
+        {tally && <p className="text-base text-muted first-letter:uppercase">{tally}</p>}
+      </section>
+      <MicOff>With the mic on, it hears the note and times you.</MicOff>
       {!card && (
-        <Controls>
+        <Disclosure summary={where === 'string' ? 'on one string' : 'anywhere'}>
           <Segmented
             label="Where"
             value={where}
@@ -83,24 +177,8 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
               setStart(performance.now())
             }}
           />
-        </Controls>
+        </Disclosure>
       )}
-      <DrillCard
-        drill={drill}
-        listen={listen}
-        playHint={`Play it as soon as you find it. Aim for under ${TARGET_MS / 1000} seconds.`}
-        prompt={name}
-        answer={
-          <>
-            {ms !== undefined &&
-              `Found in ${(ms / 1000).toFixed(1)} s${ms <= TARGET_MS ? ', under the 2 s target' : ''}. `}
-            {answer.length === 1 ? 'Fret' : 'Frets'}{' '}
-            {answer
-              .map((n) => `${n.fret - neck.capo}${p.string === null ? ` (string ${n.string})` : ''}`)
-              .join(', ')}
-          </>
-        }
-      />
     </Page>
   )
 }

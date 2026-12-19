@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Note } from 'tonal'
+import { IN_TUNE_CENTS } from '../../audio/check'
 import { useHeldPitch, useMic } from '../../audio/mic'
 import type { BackingConfig, ScheduledBar } from '../../audio/player'
 import { audio } from '../../audio/pluck'
@@ -21,13 +22,19 @@ import { placeNotes, readout, type Played, type Take } from '../../practice/take
 import type { RealizedChord } from '../../theory/numbers'
 import { guideToneLine } from '../../theory/solo'
 import type { Key } from '../../theory/types'
+import { Actions, Button, Chip, Cross } from '../../ui/Button'
+import { Icon } from '../../ui/icons'
+import { Meter } from '../../ui/Meter'
+import { MicOff } from '../../ui/MicOff'
+import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useNeck, useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
-import { CentsMeter } from '../ear/CentsMeter'
+import { Verdict } from '../../ui/Verdict'
 import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
-import { PlayButton, button } from '../rhythm/parts'
+import { BeatLights, PlayButton } from '../rhythm/parts'
+import { usePedal, useRunning } from '../today/running'
 import { lane, positionsFor, type Reference } from './lane'
 import { PianoRoll } from './PianoRoll'
 import { ReadoutView } from './Readout'
@@ -49,6 +56,8 @@ interface Done {
   rec: Recording | null
   result: CardResult | null
   graded: 'pass' | 'miss' | null
+  /** Cut short by Today's pause: shown, never graded (no attempt saved, no tempo move). */
+  cut: boolean
   /** One line for Today's time-up card. */
   summary: string
   /** The saved recording's id, once saved (none without the mic). */
@@ -69,11 +78,19 @@ function BendMeter({ chord, keyOf }: { chord: RealizedChord; keyOf: Key }) {
   const held = useHeldPitch()
   const target = held && bendTarget(held.midi + held.cents / 100, chord, keyOf)
   return (
-    <div className="min-w-56 flex-1">
-      <p className="text-sm text-muted">
-        {target ? `Bend to ${Note.pitchClass(Note.fromMidiSharps(target.midi))}` : 'Bend to a chord tone'}
-      </p>
-      <CentsMeter cents={target?.cents ?? null} idle="Pick a note and bend it up to a chord tone." />
+    <div className="max-w-md">
+      <Meter
+        value={target?.cents ?? null}
+        range={50}
+        zone={IN_TUNE_CENTS}
+        unit="¢"
+        label={
+          target
+            ? `Bend to ${music(Note.pitchClass(Note.fromMidiSharps(target.midi)))}`
+            : 'Pick a note and bend it up to a chord tone'
+        }
+        words={['flat', 'in tune', 'sharp']}
+      />
     </div>
   )
 }
@@ -197,6 +214,7 @@ export function SoloDrill(props: {
   }
 
   const stop = () => {
+    const cut = useRunning.getState().paused
     run.current++
     setPlaying(false)
     setFrozen(null)
@@ -228,6 +246,7 @@ export function SoloDrill(props: {
       rec,
       result,
       graded: null,
+      cut,
       summary: !r
         ? 'The mic heard no notes in this take.'
         : result
@@ -249,12 +268,14 @@ export function SoloDrill(props: {
       })
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
+    if (cut) return
     if (card === 'free') onTake?.({ summary: d.summary })
     else if (result?.pass) grade(d, 'pass', 'mic')
     else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
   }
 
-  // Today ends a block by unmounting the drill: finish the take so its readout still shows.
+  // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows
+  // (cut short by a pause, it isn't graded).
   const stopRef = useRef(stop)
   useEffect(() => {
     stopRef.current = playing ? stop : () => {}
@@ -262,19 +283,24 @@ export function SoloDrill(props: {
   useEffect(() => () => stopRef.current(), [])
 
   const latest = takes[0]
-  const waiting = !playing && latest && !latest.graded && latest.card !== 'free'
+  const waiting = !playing && latest && !latest.graded && !latest.cut && latest.card !== 'free'
   // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
     ' ': () => (playing ? stop() : start()),
     ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
     ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
   })
+  usePedal(waiting ? 'Missed' : undefined, playing ? 'Stop' : waiting ? 'Got it' : 'Start')
   const startRef = useRef(start)
   useEffect(() => {
     startRef.current = start
   })
+  // Once per mount: Today's pause hides the drill (cutting the take short), and on resume → starts a new one.
+  const autoStarted = useRef(false)
   useEffect(() => {
-    if (props.auto) startRef.current()
+    if (!props.auto || autoStarted.current) return
+    autoStarted.current = true
+    startRef.current()
   }, [props.auto])
 
   const index = spot?.index ?? -1
@@ -326,50 +352,64 @@ export function SoloDrill(props: {
       }
     >
       {props.header}
-      <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <PlayButton playing={playing} onClick={playing ? stop : start} />
-          <div>
-            <p className="text-sm text-muted">{heard?.index === -1 ? 'Count-in' : 'Now'}</p>
-            <p className="text-5xl font-semibold">{now?.symbol ?? '–'}</p>
+      <section aria-label="Now playing" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+          <div className="min-w-24">
+            <p className="text-sm font-semibold text-muted">{heard?.index === -1 ? 'Count-in' : 'Now'}</p>
+            <p className="text-display font-extrabold">{now ? music(now.symbol) : '–'}</p>
           </div>
-          <div>
-            <p className="text-sm text-muted">Next</p>
-            <p className="text-3xl text-muted">{next?.symbol ?? '–'}</p>
+          <div className="min-w-20">
+            <p className="text-sm font-semibold text-muted">Next</p>
+            <p className="text-3xl font-extrabold text-muted">{next ? music(next.symbol) : '–'}</p>
           </div>
-          <div className="flex items-center gap-2" aria-hidden>
-            {Array.from({ length: beats }, (_, b) => (
-              <span
-                key={b}
-                className={`size-5 rounded-full border-2 ${heard?.beat === b ? 'border-accent bg-accent' : 'border-line'}`}
-              />
-            ))}
-          </div>
-          {cue && (
-            <p className="text-4xl font-bold tracking-wide text-accent" aria-live="polite">
-              {cue}
-            </p>
-          )}
+          <BeatLights beats={beats} click={heard} accent={false} silent={() => false} />
         </div>
+        {cue && (
+          <p className="text-4xl font-extrabold" aria-live="polite">
+            {cue}
+          </p>
+        )}
         <p className="text-lg">
           {card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options)}
         </p>
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
-        {!micOn ? (
-          <p className="text-base text-muted">
-            Turn the mic on for the readout and review. The band and the neck run without it.
+        <PlayButton
+          variant={waiting ? 'secondary' : 'primary'}
+          size="lg"
+          kbd={waiting ? ' ' : 'ArrowRight'}
+          playing={playing}
+          onClick={playing ? stop : start}
+          className="self-start phone:self-stretch"
+        />
+        {!chart.length && (
+          <p className="flex items-center gap-2 text-base font-semibold">
+            <Cross className="size-4 shrink-0" />
+            The chart doesn’t read: fix it on the Harmony page.
           </p>
-        ) : (
+        )}
+        <MicOff>Turn the mic on for the readout and review. The band and the neck run without it.</MicOff>
+        {micOn && (
           <p className="text-base text-muted">
             Headphones help: through the speaker the mic also hears the band.
           </p>
         )}
-        {!chart.length && (
-          <p className="text-base text-accent">The chart doesn’t read: fix it on the Harmony page.</p>
-        )}
         {liveTake && <ReadoutView r={readout(liveTake, placeNotes(liveTake))} timed={liveTake.timed} />}
       </section>
 
+      {!playing && takes.length > 1 && (
+        <div role="group" aria-label="Takes" className="flex flex-wrap gap-1.5">
+          {takes.map((d, i) => (
+            <Chip
+              key={d.n}
+              state={i === shown ? 'selected' : 'idle'}
+              aria-pressed={i === shown}
+              onClick={() => setShown(i)}
+            >
+              Take {d.n}
+            </Chip>
+          ))}
+        </div>
+      )}
       {!playing && view && (
         <Review
           d={view}
@@ -381,21 +421,6 @@ export function SoloDrill(props: {
             })
           }}
         />
-      )}
-      {!playing && takes.length > 1 && (
-        <div role="group" aria-label="Takes" className="flex flex-wrap gap-2">
-          {takes.map((d, i) => (
-            <button
-              key={d.n}
-              type="button"
-              aria-pressed={i === shown}
-              onClick={() => setShown(i)}
-              className={`${button} ${i === shown ? 'border-accent' : ''}`}
-            >
-              Take {d.n}
-            </button>
-          ))}
-        </div>
       )}
       {props.controls}
     </Page>
@@ -414,41 +439,52 @@ function Review(props: {
   const levels = d.card === 'dynamics' && d.take ? barLevels(d.take).slice(0, 8) : []
   const softest = Math.min(...levels.filter(Number.isFinite))
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">
+    <section aria-label={`Take ${d.n}`} className="flex flex-col gap-4 border-t border-ink pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold">
           Take {d.n} · {title}
         </h2>
         {d.saved && (
-          <button
-            type="button"
+          <Button
+            size="sm"
             aria-pressed={d.starred}
-            className={`${button} ${d.starred ? 'border-accent text-accent' : ''}`}
+            icon={<Icon name={d.starred ? 'star-filled' : 'star'} />}
             onClick={() => props.onStar(!d.starred)}
           >
-            <span aria-hidden>{d.starred ? '★' : '☆'} </span>
             {d.starred ? 'Starred: kept' : 'Star to keep'}
-          </button>
+          </Button>
         )}
       </div>
-      {d.result && <p className="text-lg">{d.result.detail}</p>}
-      {d.card === 'free' ? null : d.graded ? (
-        <p className="text-lg text-muted">
-          Saved: {d.graded === 'pass' ? 'got it' : 'missed'}
-          {d.result?.pass ? ' (the mic heard it)' : ''}.
+      <div className="flex flex-col gap-4" role="status">
+        {d.card === 'free' ? null : d.cut ? (
+          <Verdict kind="info" size="lg" title="Cut short by the pause" detail="Not graded" />
+        ) : d.graded ? (
+          <Verdict
+            kind={d.graded}
+            size="lg"
+            title={d.result?.pass ? 'Heard it' : d.graded === 'pass' ? 'Got it' : 'Missed'}
+            detail={d.result ? `${d.result.detail} · saved` : 'Saved'}
+          />
+        ) : (
+          <>
+            {d.result && <Verdict kind="unsure" size="lg" title="Not sure" detail={d.result.detail} />}
+            <p className="text-lg">How did it go?</p>
+            <Actions>
+              <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
+                Missed
+              </Button>
+              <Button variant="primary" kbd="ArrowRight" onClick={() => onGrade('pass')}>
+                Got it
+              </Button>
+            </Actions>
+          </>
+        )}
+      </div>
+      {motif.length > 0 && (
+        <p className="text-lg">
+          Your motif: <b className="font-extrabold">{music(motif.map((p) => p.keyDegree).join(' '))}</b>
         </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-lg">How did it go?</p>
-          <button type="button" className={button} onClick={() => onGrade('pass')}>
-            Got it (→)
-          </button>
-          <button type="button" className={button} onClick={() => onGrade('miss')}>
-            Missed (←)
-          </button>
-        </div>
       )}
-      {motif.length > 0 && <p className="text-lg">Your motif: {motif.map((p) => p.keyDegree).join(' ')}</p>}
       {levels.length > 0 && (
         <p className="text-lg tabular-nums">
           Level by bar, dB over your softest:{' '}

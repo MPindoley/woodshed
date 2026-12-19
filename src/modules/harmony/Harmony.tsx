@@ -7,12 +7,14 @@ import { chord } from '../../theory/chords'
 import { positions } from '../../theory/fretboard'
 import { diatonicChords, formatBars, parseBars, renumber, type RealizedChord } from '../../theory/numbers'
 import type { Key } from '../../theory/types'
-import { Segmented, Toggle } from '../../ui/Field'
+import { Cross } from '../../ui/Button'
+import { Panel, Segmented, TextInput, Toggle } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { PlayButton } from '../rhythm/parts'
-import { BandControls } from './BandControls'
+import { BandButton } from './BandControls'
 import { CapoLine } from './CapoLine'
 import { DiatonicRow } from './DiatonicRow'
 import { asKey, numberedFrom, realizeBars, useHarmony } from './store'
@@ -39,7 +41,8 @@ export function Harmony() {
   const { bars: numbers, error } = useMemo(() => tryParse(h.text), [h.text])
   const bars = realizeBars(numbers, from(key))
   const heard = useBacking(playing, { bars, style: STYLES[h.style], bpm: h.bpm, mute: h.mute })
-  useKeys({ ' ': () => setPlaying((p) => !p) })
+  const toggle = () => setPlaying((p) => !p)
+  useKeys({ ' ': toggle, ArrowRight: toggle })
 
   const spot = heard && heard.bar >= 0 ? heard : selected
   const shown = bars[spot.bar]?.[spot.chord] ?? bars[0]?.[0]
@@ -61,24 +64,33 @@ export function Harmony() {
         />
       }
     >
-      <Controls>
-        <PlayButton playing={playing} onClick={() => setPlaying(!playing)} />
-        <BandControls />
-      </Controls>
-
-      <label className="flex flex-col gap-1 text-sm text-muted">
-        Chart in Nashville numbers: one number per bar, (2- 5) shares a bar. - minor, 7 dominant, maj7, /3
-        slash bass.
-        <input
-          className="rounded-md border border-line bg-bg px-3 py-2 font-mono text-xl text-ink"
+      <section aria-label="Chart" className="flex flex-col gap-1.5">
+        <TextInput
+          label="Chart in Nashville numbers"
+          aria-describedby="chart-help"
           value={h.text}
           spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
           onChange={(e) => h.set({ text: e.target.value })}
+          size="lg"
+          className="tracking-wide"
         />
-      </label>
-      <p role="alert" className="min-h-6 text-base text-accent">
-        {error && `${error}. The band keeps the last chart that read.`}
-      </p>
+        {/* The error takes the help line's place, so the chart below doesn't jump as you type. */}
+        {!error && (
+          <p id="chart-help" className="text-sm text-muted">
+            One number per bar; (2- 5) shares a bar. - minor, 7 dominant, maj7, /3 slash bass.
+          </p>
+        )}
+        <p role="alert" className="flex items-center gap-2 text-base font-semibold">
+          {error && (
+            <>
+              <Cross className="size-4 shrink-0" />
+              {error}. The band keeps the last chart that read.
+            </>
+          )}
+        </p>
+      </section>
 
       <Timeline
         bars={bars}
@@ -90,40 +102,59 @@ export function Harmony() {
           if (!playing) hear(bars[s.bar]![s.chord]!)
         }}
       />
-      {heard?.index === -1 && <p className="text-lg text-muted">Count-in…</p>}
 
-      <Controls>
-        <Segmented
-          label="Labels"
-          value={h.labels}
-          options={[
-            ['nashville', 'Numbers'],
-            ['roman', 'Roman'],
-          ]}
-          onChange={(labels) => h.set({ labels })}
+      <div className="flex flex-wrap items-center gap-3">
+        <PlayButton
+          variant="primary"
+          size="lg"
+          kbd="ArrowRight"
+          playing={playing}
+          onClick={toggle}
+          className="phone:w-full"
         />
-        {key.mode === 'minor' && (
+        <BandButton />
+        <p className="text-lg text-muted tabular-nums" aria-live="polite">
+          {!heard ? '' : heard.index === -1 ? 'Count-in…' : `Bar ${heard.bar + 1} of ${bars.length}`}
+        </p>
+      </div>
+
+      <Panel title="Chords in the key">
+        <DiatonicRow
+          chords={diatonicChords(from(key), h.sevenths)}
+          labels={h.labels}
+          onPick={(c) => {
+            hear(c)
+            h.set({ text: `${h.text.trim()} ${c.number}`.trim() })
+          }}
+        />
+        <Controls>
           <Segmented
-            label="Number a minor key from"
-            value={h.numbering}
+            label="Labels"
+            value={h.labels}
             options={[
-              ['relative', `Relative major (${relative(key).tonic} = 1)`],
-              ['tonic', `Its own tonic (${key.tonic} = 1)`],
+              ['nashville', 'Numbers'],
+              ['roman', 'Roman'],
             ]}
-            onChange={setNumbering}
+            onChange={(labels) => h.set({ labels })}
           />
-        )}
-        <Toggle label="Sevenths" checked={h.sevenths} onChange={(sevenths) => h.set({ sevenths })} />
-      </Controls>
-      <DiatonicRow
-        chords={diatonicChords(from(key), h.sevenths)}
-        labels={h.labels}
-        onPick={(c) => {
-          hear(c)
-          h.set({ text: `${h.text.trim()} ${c.number}`.trim() })
-        }}
-      />
-      <CapoLine keyOf={key} text={h.text} from={from} />
+          {key.mode === 'minor' && (
+            <Segmented
+              label="Number a minor key from"
+              value={h.numbering}
+              options={[
+                ['relative', music(`Relative major (${relative(key).tonic} = 1)`)],
+                ['tonic', music(`Its own tonic (${key.tonic} = 1)`)],
+              ]}
+              onChange={setNumbering}
+            />
+          )}
+          <Toggle label="Sevenths" checked={h.sevenths} onChange={(sevenths) => h.set({ sevenths })} />
+        </Controls>
+      </Panel>
+
+      <Panel title="Capo">
+        <CapoLine keyOf={key} text={h.text} from={from} />
+      </Panel>
     </Page>
   )
 }

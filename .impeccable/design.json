@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T20:04:24+00:00",
+  "title": "Design System: Woodshed",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Engraving Ink",
+        "canonical": "#141414"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fbfbf9"
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate",
+        "canonical": "#0f0f0e"
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "Hairline Grey",
+        "canonical": "#d4d4cf"
+      },
+      "paper-rule": {
+        "role": "neutral",
+        "displayName": "Rule Grey",
+        "canonical": "#8d8d88"
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "#5c5c59"
+      },
+      "hatch": {
+        "role": "neutral",
+        "displayName": "Hatch Grey",
+        "canonical": "#8b8b86"
+      },
+      "band": {
+        "role": "neutral",
+        "displayName": "Cover Band",
+        "canonical": "#141414"
+      },
+      "int-root": {
+        "role": "interval",
+        "displayName": "Root red (square)",
+        "canonical": "#c93a33"
+      },
+      "int-third": {
+        "role": "interval",
+        "displayName": "3rd amber (circle)",
+        "canonical": "#c98200"
+      },
+      "int-fifth": {
+        "role": "interval",
+        "displayName": "5th blue (circle)",
+        "canonical": "#2f6fc4"
+      },
+      "int-seventh": {
+        "role": "interval",
+        "displayName": "7th purple (circle)",
+        "canonical": "#7d4fc6"
+      },
+      "int-ninth": {
+        "role": "interval",
+        "displayName": "9th teal (diamond)",
+        "canonical": "#128377"
+      },
+      "int-eleventh": {
+        "role": "interval",
+        "displayName": "11th green (diamond)",
+        "canonical": "#378434"
+      },
+      "int-thirteenth": {
+        "role": "interval",
+        "displayName": "13th pink (diamond)",
+        "canonical": "#c14885"
+      }
+    },
+    "typographyMeta": {
+      "readout-hero": {
+        "displayName": "Hero readout",
+        "purpose": "The session's countdown to the next block; one per screen at most."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Timers, bpm, cents and times, with a small unit."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "The drill prompt, the largest type on a page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Session block title; the chart text field."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel, sheet and disclosure titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions and details."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and rail group names, sentence case."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet",
+        "value": "0 16px 40px -12px rgb(20 20 20 / 0.32), 0 2px 6px rgb(20 20 20 / 0.12)",
+        "purpose": "Sheets, popovers and dialogs only (Paper)."
+      },
+      {
+        "name": "sheet-plate",
+        "value": "0 16px 40px -12px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.5)",
+        "purpose": "The same on the Plate."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Sheet entrance."
+      },
+      {
+        "name": "sheet-in",
+        "value": "220ms, translateY(12px) and fade",
+        "purpose": "A sheet opening."
+      },
+      {
+        "name": "pulse",
+        "value": "450ms ease-out, scale 0.7 to 1.6 and fade",
+        "purpose": "A heard note on the neck."
+      },
+      {
+        "name": "draw",
+        "value": "500ms ease-out stroke draw",
+        "purpose": "A path line on the neck."
+      },
+      {
+        "name": "state",
+        "value": "150ms color transitions",
+        "purpose": "Hover and pressed states; the meter needle; the disclosure chevron."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 47.99rem, or max-height: 31.25rem"
+      },
+      {
+        "name": "short",
+        "value": "max-height: 31.25rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen, the → action, with its keycap.",
+      "html": "<button class=\"ds-btn-primary\"><kbd class=\"ds-kbd\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\"><path d=\"M4 12h15M13 6l6 6-6 6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></kbd>Got it</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; min-height: 44px; padding: 6px 16px; border-radius: 2px; border: 1.5px solid var(--color-ink); display: inline-flex; align-items: center; gap: 10px; transition: background-color 150ms; background: var(--color-ink); color: var(--color-bg); } .ds-btn-primary:hover { background: color-mix(in srgb, var(--color-ink) 85%, transparent); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; } .ds-kbd { display: inline-grid; place-items: center; height: 28px; min-width: 28px; padding: 0 6px; border: 1px solid currentColor; border-bottom-width: 2.5px; border-radius: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action; the ← pedal action.",
+      "html": "<button class=\"ds-btn-secondary\"><kbd class=\"ds-kbd\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\"><path d=\"M20 12H5M11 6l-6 6 6 6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></kbd>Show answer</button>",
+      "css": ".ds-btn-secondary { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; min-height: 44px; padding: 6px 16px; border-radius: 2px; border: 1.5px solid var(--color-ink); display: inline-flex; align-items: center; gap: 10px; transition: background-color 150ms; background: transparent; color: var(--color-ink); } .ds-btn-secondary:hover { background: color-mix(in srgb, var(--color-ink) 7%, transparent); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; } .ds-kbd { display: inline-grid; place-items: center; height: 28px; min-width: 28px; padding: 0 6px; border: 1px solid currentColor; border-bottom-width: 2.5px; border-radius: 2px; }"
+    },
+    {
+      "name": "Segmented (boxes)",
+      "kind": "chip",
+      "refersTo": "segmented-option",
+      "description": "A small set of choices; the chosen one is a 2 px ink box with extrabold text.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">20 min</button><button aria-pressed=\"false\">40 min</button><button aria-pressed=\"false\">60 min</button></div>",
+      "css": ".ds-seg { display: flex; gap: 6px; font-family: var(--font-sans); } .ds-seg button { height: 44px; padding: 0 14px; border-radius: 2px; background: transparent; color: var(--color-ink); font-size: 1rem; font-weight: 600; border: 1px solid var(--color-line); transition: border-color 150ms; } .ds-seg button:hover { border-color: var(--color-ink); } .ds-seg button[aria-pressed=true] { border: 2px solid var(--color-ink); font-weight: 800; } .ds-seg button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "segmented-option",
+      "description": "The page-level mode switch: an underlined row.",
+      "html": "<div class=\"ds-tabs\"><button>Explore</button><button>Find it</button><button aria-pressed=\"true\">Climb the key</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--color-line); font-family: var(--font-sans); } .ds-tabs button { height: 44px; margin-bottom: -1px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: 1rem; font-weight: 600; } .ds-tabs button:hover { color: var(--color-ink); } .ds-tabs button[aria-pressed=true] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 800; } .ds-tabs button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A labelled select with its own chevron.",
+      "html": "<label class=\"ds-field\">Key<select><option>G major</option><option>D major</option></select></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 600; color: var(--color-muted); } .ds-field select { height: 44px; padding: 0 12px; border: 1px solid var(--color-rule); border-radius: 2px; background: var(--color-bg); color: var(--color-ink); font: inherit; font-size: 1rem; } .ds-field select:hover { border-color: var(--color-ink); } .ds-field select:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Cover band",
+      "kind": "nav",
+      "refersTo": "cover-band",
+      "description": "The black strip across the top: page name, Mic with a live level, Neck settings.",
+      "html": "<header class=\"ds-band\"><strong>Triad Trainer</strong><button class=\"ds-mic\"><span class=\"ds-lvl\"><i style=\"height:4px\"></i><i style=\"height:7px\"></i><i style=\"height:10px\"></i><i style=\"height:13px\"></i><i style=\"height:16px\"></i></span>Mic off</button></header>",
+      "css": ".ds-band { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; background: var(--color-band); color: var(--color-band-ink); font-family: var(--font-sans); font-size: 1.125rem; } .ds-band strong { font-weight: 800; } .ds-mic { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 1px solid var(--color-band-line); border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 600; } .ds-mic:hover { border-color: var(--color-band-ink); } .ds-mic:focus-visible { outline: 2px solid var(--color-band-ink); outline-offset: 2px; } .ds-lvl { display: flex; align-items: flex-end; gap: 2px; height: 16px; } .ds-lvl i { width: 3px; background: var(--color-band-line); }"
+    },
+    {
+      "name": "Staff",
+      "kind": "custom",
+      "refersTo": "rehearsal-mark",
+      "description": "The session as one engraved staff: a measure per block, hatched when done, a playhead in the current one.",
+      "html": "<div class=\"ds-staff\"><div style=\"flex:1\" class=\"done\"><b>A</b></div><div style=\"flex:4\" class=\"cur\"><b class=\"on\">B</b><i></i></div><div style=\"flex:3\"><b>C</b></div><div style=\"flex:2\" class=\"end\"><b>D</b></div></div>",
+      "css": ".ds-staff { display: flex; padding-top: 28px; color: var(--color-ink); font-family: var(--font-sans); } .ds-staff > div { position: relative; height: 25px; border-left: 1px solid currentColor; background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 6px); } .ds-staff .done::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, var(--color-hatch) 0 1px, transparent 1px 5px); } .ds-staff .cur i { position: absolute; top: -6px; bottom: -6px; left: 40%; width: 2px; background: currentColor; } .ds-staff .end { border-right: 4px double currentColor; } .ds-staff b { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid currentColor; font-size: 0.75rem; font-weight: 800; } .ds-staff .done b { opacity: 0.6; } .ds-staff b.on { background: currentColor; color: var(--color-bg); }"
+    },
+    {
+      "name": "Verdict",
+      "kind": "custom",
+      "description": "What happened to the last answer: glyph, bold title, muted detail; never color.",
+      "html": "<p class=\"ds-verdict\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><path d=\"M2.5 8.5 6.2 12 13.5 3.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><b>Right note</b><span>12¢ sharp</span></p>",
+      "css": ".ds-verdict { display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 1rem; color: var(--color-ink); } .ds-verdict b { font-weight: 800; } .ds-verdict span { color: var(--color-muted); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Engraved Method Book",
+    "overview": "Woodshed looks like a page from an engraved method book: black ink on near-white paper by day (\"Paper\"), white engraving on a black plate at night (\"Plate\"). A theme setting picks System, Paper or Plate. The interface is ink and nothing else: one ink, two greys, hairline rules and sharp 2 px corners. Hue appears in exactly one place: an interval color, on the neck and in the small markers that stand for a degree. Because the chrome never uses color, color always means \"this is the 3rd\" (or the 5th, or the root), and nothing else.\n\nThe book's own devices carry the state that a dashboard would carry with accent colors. Heavy ink (a thicker box, a filled mark) says where you are. Fine 45° hatching says what is done. Boxed rehearsal letters (A, B, C…) give a sequence its order. A daily session is drawn as one engraved staff: a measure per block, each as wide as its minutes, hatched as it is finished, with a playhead in the current measure and a final double barline. A solid black cover band across the top holds the page name, the mic and the neck settings, like the title strip of a printed part.\n\nThe density is for arm's length. The player is on a phone stand with both hands on a guitar, driving the app with a two-button pedal, so the drill's prompt is the largest type on the page, buttons are 44 to 56 px tall and name their pedal with a keycap, and settings fold away below the task.",
+    "keyCharacteristics": [
+      "Ink only: black, two greys, hairline rules; the only hue on screen is an interval color.",
+      "One face (Atkinson Hyperlegible Next) at many sizes and weights, tabular figures everywhere.",
+      "Sharp corners (2 px); circles only where a shape means something (markers, the unsure glyph).",
+      "Heavy ink = here, hatching = done, boxed letters = sequence.",
+      "Flat paper; the only shadow belongs to sheets that float over the page.",
+      "Phone first: sticky cover band, bottom tab bar, the neck pinned just above it."
+    ],
+    "rules": [
+      {
+        "name": "The One Meaning Rule",
+        "body": "Hue means an interval, and nothing else. No accent color, no colored buttons, no red error, no green success. Errors are ink text with a leading cross; a pass is ink with a check.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Alone Rule",
+        "body": "An interval color always travels with its marker shape and its label (degree, interval or note). A degree in text gets its small shaped marker beside it, never a colored word.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-Weight Function Rule",
+        "body": "Chord function on progression timelines (tonic, subdominant, dominant) is shown by the T/S/D letter and the weight of the rule above the bar (`fn-*` tokens are ink and greys), never by hue, and never on fretboard markers.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Accidentals Rule",
+        "body": "Display text runs through `music()` so b and # become ♭ and ♯; the engine and typed input stay ASCII. Nashville numbers on screen go through `NumberLabel`: qualities are raised (5⁷) and the minor sign is a raised minus (6⁻).",
+        "section": "typography"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Never add a second family or a system display face; hierarchy comes from size and weight.",
+        "section": "typography"
+      },
+      {
+        "name": "The Task First Rule",
+        "body": "The drill, prompt or readout leads every page; settings fold below it in a Disclosure, one tap away. Neck settings live in their own sheet, and the board shows only a caption.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Nothing on the page casts a shadow. Panels are separated by a rule, not lifted onto a card.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the chrome to ink, two greys and hairlines; the only hue is an interval color from the tokens.",
+      "**Do** pair every interval color with its marker shape and a label.",
+      "**Do** mark where you are with heavy ink, what is done with hatching, and sequence with boxed rehearsal letters.",
+      "**Do** keep one primary (filled) button per screen, the → action when there is one, with its keycap.",
+      "**Do** show selected choices as a 2 px ink box with 800 text.",
+      "**Do** use 2 px corners and 44 px minimum targets on touch.",
+      "**Do** set the drill prompt at display size, the largest thing on the page, with real accidentals via `music()`.",
+      "**Do** put settings below the task (Disclosure) or in the Neck sheet.",
+      "**Do** use the app's own SVG icon set (24 px grid, outline strokes in current color)."
+    ],
+    "donts": [
+      "**Don't** use hue for buttons, links, focus, errors, success or chord function.",
+      "**Don't** fill a selected option or a current tab with ink; filled is only the primary button, the current mark and the current step.",
+      "**Don't** put cards with shadows on the page; only sheets cast a shadow.",
+      "**Don't** round corners beyond 2 px, or use circles where the circle means nothing.",
+      "**Don't** use text glyphs as icons (▶ ★ ✓) or emoji; draw them from `src/ui/icons.tsx`.",
+      "**Don't** add small uppercase labels or eyebrow lines above headings; labels are sentence case at 0.875rem.",
+      "**Don't** add a second typeface or letter-spaced capitals.",
+      "**Don't** show streaks, broken chains, red \"missed\" states or celebration effects."
+    ]
+  }
+}

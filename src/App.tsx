@@ -1,5 +1,13 @@
-import { useState } from 'react'
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import {
+  NavLink,
+  Navigate,
+  Route,
+  RouterProvider,
+  Routes,
+  createBrowserRouter,
+  useLocation,
+} from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
@@ -9,97 +17,80 @@ import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
+import { useRunning } from './modules/today/running'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
 import { useMic } from './audio/mic'
+import { IconButton } from './ui/Button'
 import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { Sheet } from './ui/Sheet'
+import { useTheme } from './ui/useTheme'
 import { useWakeLock } from './ui/useWakeLock'
 
 const MODULES = [
-  { path: '/today', name: 'Today', element: <Today /> },
-  { path: '/solo', name: 'Soloing Gym', tab: 'Solo', element: <Solo /> },
-  { path: '/studio', name: 'Fretboard Studio', element: <Studio /> },
-  { path: '/chords', name: 'Chord Lab', element: <ChordLab /> },
-  { path: '/triads', name: 'Triad Trainer', element: <TriadTrainer /> },
-  { path: '/scales', name: 'Scales and Modes', element: <ScaleExplorer /> },
-  { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', element: <Harmony /> },
-  { path: '/ear', name: 'Ear', element: <Ear /> },
-  { path: '/tuner', name: 'Tuner', element: <Tuner /> },
-  { path: '/rhythm', name: 'Rhythm', element: <Rhythm /> },
-  { path: '/notes', name: 'Find the note', element: <FindNote /> },
+  { path: '/today', name: 'Today', group: 'Practice', element: <Today /> },
+  { path: '/solo', name: 'Soloing Gym', tab: 'Solo', group: 'Practice', element: <Solo /> },
+  { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
+  { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },
+  { path: '/studio', name: 'Fretboard Studio', group: 'Fretboard', element: <Studio /> },
+  { path: '/chords', name: 'Chord Lab', group: 'Fretboard', element: <ChordLab /> },
+  { path: '/triads', name: 'Triad Trainer', group: 'Fretboard', element: <TriadTrainer /> },
+  { path: '/scales', name: 'Scales and Modes', group: 'Fretboard', element: <ScaleExplorer /> },
+  { path: '/notes', name: 'Find the note', group: 'Fretboard', element: <FindNote /> },
+  { path: '/tuner', name: 'Tuner', group: 'Tools', element: <Tuner /> },
+  { path: '/rhythm', name: 'Rhythm', group: 'Tools', element: <Rhythm /> },
 ]
+const GROUPS = ['Practice', 'Fretboard', 'Tools'] as const
 // The phone tab bar; every other page is one tap away under More.
 const TABS = ['/today', '/solo', '/harmony', '/ear']
 
 type PanelId = 'none' | 'neck' | 'mic' | 'pages'
 
+// A data router, so a running session can block navigation (useBlocker); the shell keeps its own <Routes>.
+const router = createBrowserRouter([{ path: '*', element: <Shell /> }])
+
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Shell />
-    </BrowserRouter>
-  )
+  return <RouterProvider router={router} />
 }
 
 function Shell() {
   useWakeLock()
+  useTheme()
   const [panel, setPanel] = useState<PanelId>('none')
-  const micOn = useMic((m) => m.status === 'on')
+  // A running session is the whole app: no page links (leaving it asks first).
+  const running = useRunning((s) => s.running)
   const { pathname } = useLocation()
   const here = MODULES.find((m) => m.path === pathname)
   const toggle = (p: PanelId) => setPanel(panel === p ? 'none' : p)
   const close = () => setPanel('none')
-  const headerButton = 'rounded-md border border-line px-3 py-1.5 text-base text-ink hover:border-muted'
-  const tab = 'flex min-h-14 flex-1 items-center justify-center px-1 text-sm'
   return (
     <div className="flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)]">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-6 py-3 phone:sticky phone:top-0 phone:z-20 phone:h-12 phone:flex-nowrap phone:gap-2 phone:bg-bg phone:px-3 phone:py-0">
-        <button
-          type="button"
-          aria-expanded={panel === 'pages'}
-          onClick={() => toggle('pages')}
-          className={`hidden short:block ${headerButton}`}
-        >
-          Menu
-        </button>
-        <span className="text-xl font-semibold text-accent phone:hidden">Woodshed</span>
-        <span className="hidden truncate text-lg font-semibold phone:block">{here?.name ?? 'Woodshed'}</span>
-        <nav className="flex flex-wrap gap-1 phone:hidden" aria-label="Modules">
-          {MODULES.map((m) => (
-            <NavLink
-              key={m.path}
-              to={m.path}
-              className={({ isActive }) =>
-                `rounded-md px-3 py-1.5 text-base ${isActive ? 'bg-line text-ink' : 'text-muted hover:text-ink'}`
-              }
-            >
-              {m.name}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="ml-auto flex shrink-0 gap-2">
-          <button
-            type="button"
-            aria-expanded={panel === 'mic'}
-            onClick={() => toggle('mic')}
-            className={headerButton}
+      <header className="band flex h-14 shrink-0 items-center gap-3 px-4 phone:sticky phone:top-0 phone:z-20 phone:gap-2 phone:pr-2">
+        <span className={`hidden ${running ? '' : 'short:contents'}`}>
+          <IconButton
+            label="All pages"
+            aria-expanded={panel === 'pages'}
+            onClick={() => toggle('pages')}
+            className="border-band-line"
           >
-            <span aria-hidden className={micOn ? 'text-accent' : 'text-muted'}>
-              ●{' '}
-            </span>
-            {micOn ? 'Mic on' : 'Mic off'}
-          </button>
-          <button
-            type="button"
-            aria-label="Neck settings"
+            <MenuGlyph />
+          </IconButton>
+        </span>
+        <span className="text-xl font-extrabold tracking-tight phone:hidden">Woodshed</span>
+        <span className="hidden min-w-0 truncate text-lg font-extrabold phone:block">
+          {here?.name ?? 'Woodshed'}
+        </span>
+        <div className="ml-auto flex shrink-0 gap-2">
+          <MicButton open={panel === 'mic'} onClick={() => toggle('mic')} />
+          <IconButton
+            label="Neck settings"
             aria-expanded={panel === 'neck'}
             onClick={() => toggle('neck')}
-            className={headerButton}
+            className="border-band-line"
           >
-            Neck<span className="phone:hidden"> settings</span>
-          </button>
+            <NeckGlyph />
+          </IconButton>
         </div>
       </header>
       {panel === 'neck' && (
@@ -112,45 +103,35 @@ function Shell() {
           <MicPanel />
         </Sheet>
       )}
-      {panel === 'pages' && (
+      {panel === 'pages' && !running && (
         <Sheet label="Pages" onClose={close}>
-          <nav aria-label="All pages" className="grid grid-cols-2 gap-2 p-4">
-            {MODULES.map((m) => (
-              <NavLink
-                key={m.path}
-                to={m.path}
-                onClick={close}
-                className={({ isActive }) =>
-                  `flex min-h-14 items-center rounded-md border px-4 text-base ${isActive ? 'border-accent text-accent' : 'border-line text-ink'}`
-                }
-              >
-                {m.name}
-              </NavLink>
-            ))}
-          </nav>
+          <PageList onPick={close} />
         </Sheet>
       )}
-      <main className="min-h-0 flex-1">
-        <Routes>
-          {MODULES.map((m) => (
-            <Route key={m.path} path={m.path} element={m.element} />
-          ))}
-          <Route path="*" element={<Navigate to="/today" replace />} />
-        </Routes>
-      </main>
+      <div className="flex min-h-0 flex-1 phone:block">
+        <nav
+          aria-label="Pages"
+          className={`w-56 shrink-0 overflow-y-auto border-r border-line px-3 py-5 phone:hidden ${running ? 'hidden' : ''}`}
+        >
+          <PageList />
+        </nav>
+        <main className="min-w-0 flex-1">
+          <Routes>
+            {MODULES.map((m) => (
+              <Route key={m.path} path={m.path} element={m.element} />
+            ))}
+            <Route path="*" element={<Navigate to="/today" replace />} />
+          </Routes>
+        </main>
+      </div>
       <nav
         aria-label="Main pages"
-        className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] phone:flex short:hidden"
+        className={`fixed inset-x-0 bottom-0 z-20 hidden border-t border-ink bg-bg pb-[env(safe-area-inset-bottom)] short:hidden ${running ? '' : 'phone:flex'}`}
       >
         {TABS.map((path) => {
           const m = MODULES.find((x) => x.path === path)!
           return (
-            <NavLink
-              key={path}
-              to={path}
-              onClick={close}
-              className={({ isActive }) => `${tab} ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}
-            >
+            <NavLink key={path} to={path} onClick={close} className={tabClass}>
               {m.tab ?? m.name}
             </NavLink>
           )
@@ -159,7 +140,7 @@ function Shell() {
           type="button"
           aria-expanded={panel === 'pages'}
           onClick={() => toggle('pages')}
-          className={`${tab} ${panel === 'pages' ? 'font-semibold text-accent' : 'text-muted'}`}
+          className={tabClass({ isActive: panel === 'pages' })}
         >
           More
         </button>
@@ -167,3 +148,83 @@ function Shell() {
     </div>
   )
 }
+
+const tabClass = ({ isActive }: { isActive: boolean }) =>
+  `relative flex min-h-15 flex-1 items-center justify-center px-1 text-sm ${isActive ? 'font-extrabold text-ink before:absolute before:inset-x-3 before:top-0 before:h-[3px] before:bg-ink' : 'font-semibold text-muted'}`
+
+/** Every page, grouped; the rail on wide screens and the Pages sheet on a phone. */
+function PageList({ onPick }: { onPick?: () => void }) {
+  return (
+    <div className={`flex flex-col gap-5 ${onPick ? 'p-4' : ''}`}>
+      {GROUPS.map((g) => (
+        <section key={g} aria-label={g} className="flex flex-col gap-0.5">
+          <h2 className="px-3 pb-1 text-sm font-semibold text-muted">{g}</h2>
+          {MODULES.filter((m) => m.group === g).map((m) => (
+            <NavLink
+              key={m.path}
+              to={m.path}
+              onClick={onPick}
+              className={({ isActive }) =>
+                `flex min-h-11 items-center rounded-sm border-2 px-3 text-base transition-colors duration-150 ${isActive ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-ink hover:bg-ink/[0.07]'}`
+              }
+            >
+              {m.name}
+            </NavLink>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** Mic on/off with a live five-bar level; its own component so the level doesn't re-render the shell. */
+function MicButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const on = useMic((m) => m.status === 'on')
+  const rms = useMic((m) => m.rms)
+  const db = 20 * Math.log10(rms + 1e-9)
+  const lit = on ? Math.round(Math.max(0, Math.min(5, (db + 60) / 10))) : 0
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onClick}
+      className="flex h-11 items-center gap-2.5 rounded-sm border border-band-line px-3 font-semibold transition-colors duration-150 hover:border-band-ink aria-expanded:border-band-ink"
+    >
+      <span aria-hidden className="flex h-4 items-end gap-0.5">
+        {[4, 7, 10, 13, 16].map((h, i) => (
+          <i
+            key={h}
+            className={`w-[3px] ${i < lit ? 'bg-band-ink' : 'bg-band-line'}`}
+            style={{ height: h }}
+          />
+        ))}
+      </span>
+      {on ? 'Mic' : 'Mic off'}
+    </button>
+  )
+}
+
+function Glyph({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+    >
+      {children}
+    </svg>
+  )
+}
+const MenuGlyph = () => (
+  <Glyph>
+    <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+  </Glyph>
+)
+const NeckGlyph = () => (
+  <Glyph>
+    <path d="M3 8h18M3 12h18M3 16h18M8 6v12M14 6v12M19 6v12" strokeLinecap="round" />
+  </Glyph>
+)

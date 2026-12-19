@@ -3,7 +3,11 @@ import { parseNashville, realize } from '../../theory/numbers'
 import { MAJOR_KEYS } from '../../theory/scales'
 import { TRIAD_QUALITIES, type StringSet, type TriadQuality } from '../../theory/triads'
 import { voiceLead } from '../../theory/voice-leading'
-import { Select } from '../../ui/Field'
+import { Cross } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
+import { Select, TextInput } from '../../ui/Field'
+import { music } from '../../ui/music'
+import { ChartLabel } from '../../ui/NumberLabel'
 import { SET_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
@@ -16,7 +20,7 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
   const neck = useNeck()
   const [key, setKey] = useState<string>('G')
   const [text, setText] = useState('1 5 6- 4')
-  const [set, setSet] = useState<StringSet>('2-3-4')
+  const [set, setSet] = useState<StringSet>('4-3-2')
   const { steps, error } = useMemo((): { steps: Step[]; error?: string } => {
     try {
       const chords = realize(parseNashville(text), key)
@@ -37,24 +41,37 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
 
   const setup = (
     <>
-      <Controls>
-        <Select label="Key" value={key} options={MAJOR_KEYS} onChange={setKey} />
-        <label className="flex flex-col gap-1 text-sm text-muted">
-          Chords in numbers
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            spellCheck={false}
-            className="w-72 rounded-md border border-line bg-bg px-2 py-1.5 text-base text-ink"
-          />
-        </label>
-        <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
-      </Controls>
       {error && (
-        <p role="alert" className="text-int-root">
+        <p role="alert" className="flex items-center gap-2 text-lg font-semibold">
+          <Cross className="size-4 shrink-0" />
           {error}
         </p>
       )}
+      <Disclosure
+        label="Progression"
+        summary={
+          <>
+            {music(key)} · <ChartLabel text={text} /> · strings {set}
+          </>
+        }
+      >
+        <Controls>
+          <Select
+            label="Key"
+            value={key}
+            options={MAJOR_KEYS.map((k) => [k, music(k)] as const)}
+            onChange={setKey}
+          />
+          <TextInput
+            label="Chords in numbers"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            spellCheck={false}
+            className="w-72"
+          />
+          <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
+        </Controls>
+      </Disclosure>
     </>
   )
   return (
@@ -63,7 +80,8 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
       header={header}
       setup={setup}
       steps={steps}
-      intro={`Play each chord on strings ${set} with the least movement from the one before.`}
+      detail={`Strings ${set}`}
+      intro={`Key of ${music(key)} · each chord the closest shape to the one before`}
     />
   )
 }

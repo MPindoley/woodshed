@@ -4,12 +4,12 @@ import { midiAt, neck, type NeckOptions } from './fretboard'
 import { chordsInScale } from './scales'
 import type { FretNote, Key } from './types'
 
-/** Adjacent string sets, strings listed from low (bass) to high. */
+/** Adjacent string sets, named and listed from the low (bass) string to the high one. */
 export const STRING_SETS = {
-  '1-2-3': [3, 2, 1],
-  '2-3-4': [4, 3, 2],
-  '3-4-5': [5, 4, 3],
-  '4-5-6': [6, 5, 4],
+  '3-2-1': [3, 2, 1],
+  '4-3-2': [4, 3, 2],
+  '5-4-3': [5, 4, 3],
+  '6-5-4': [6, 5, 4],
 } as const
 
 export type StringSet = keyof typeof STRING_SETS

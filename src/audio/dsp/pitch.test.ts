@@ -7,6 +7,8 @@ const size = windowSize(rate)
 const cents = (a: number, b: number) => 1200 * Math.log2(a / b)
 const sine = (freq: number, n = size) =>
   Float32Array.from({ length: n }, (_, i) => 0.5 * Math.sin((2 * Math.PI * freq * i) / rate))
+/** A seeded stand-in for Math.random: the same plucks every run, so the test can't flake. */
+const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 
 describe('pitch detection (McLeod)', () => {
   const detect = pitchDetector(size)
@@ -25,7 +27,7 @@ describe('pitch detection (McLeod)', () => {
   it('names every plucked note from E2 to D6 and lands within 3 cents of it', () => {
     for (let midi = 40; midi <= 86; midi++) {
       const target = 440 * 2 ** ((midi - 69) / 12)
-      const { data, freq } = ksBuffer(target, rate)
+      const { data, freq } = ksBuffer(target, rate, seeded(midi))
       const start = Math.round(0.08 * rate) // past the noisy attack
       const p = detect(data.subarray(start, start + size), rate)
       expect(p, `MIDI ${midi}`).not.toBeNull()

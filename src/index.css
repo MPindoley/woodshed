@@ -1,5 +1,20 @@
 @import 'tailwindcss';
 
+/* Self-hosted so the app works offline. Atkinson Hyperlegible Next (OFL) for every word and number; a 3 KB Noto
+   Music subset (OFL) supplies ♭ ♮ ♯, which Atkinson lacks. Licenses sit beside the files. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fonts/atkinson-hyperlegible-next.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Woodshed Accidentals';
+  src: url('/fonts/noto-music-accidentals.woff2') format('woff2');
+  unicode-range: U+266D-266F;
+  font-display: swap;
+}
+
 /* Phone layout: narrow (portrait) or short (landscape) screens. `short` hides the tab bar for a header Menu. */
 @custom-variant phone {
   @media (max-width: 47.99rem) {
@@ -10,33 +25,56 @@
   }
 }
 @custom-variant short (@media (max-height: 31.25rem));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Dark "studio at night" is the default; the light theme follows the system setting. */
+/*
+ * Engraved: engraving ink on paper by day, white engraving on a black plate at night. The interface is ink only;
+ * the one place hue appears is an interval (CLAUDE.md, Color by interval). `accent` is ink, kept as a name so
+ * filled and pressed states read as black (or white on the plate).
+ */
 @theme {
-  --color-bg: #1c1a18;
-  --color-panel: #26231f;
-  --color-line: #3a352f;
-  --color-ink: #f1e8d6;
-  --color-muted: #a89f8e;
-  --color-accent: #f0a73a;
+  --font-sans: 'Woodshed Accidentals', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  /* Paper (light). The plate (dark) overrides these under [data-theme='dark']. */
+  --color-bg: #fbfbf9;
+  --color-panel: #ffffff;
+  --color-sunk: #f0f0ec;
+  --color-line: #d4d4cf;
+  --color-rule: #8d8d88;
+  --color-ink: #141414;
+  --color-muted: #5c5c59;
+  --color-accent: #141414;
+  /* The cover band: the black band across the top of every page. */
+  --color-band: #141414;
+  --color-band-ink: #ffffff;
+  --color-band-muted: #a9a9a5;
+  --color-band-line: #45453f;
+  /* Fine diagonal hatching marks what is done. */
+  --color-hatch: #8b8b86;
 
   /* Color by interval (CLAUDE.md). */
-  --color-int-root: #e5534b;
-  --color-int-third: #f2a93b;
-  --color-int-fifth: #4c8fe6;
-  --color-int-seventh: #a374e8;
-  --color-int-ninth: #2fb5a5;
-  --color-int-eleventh: #5fbf5a;
-  --color-int-thirteenth: #ec6fae;
-  --color-int-altered: #f7f1e4;
+  --color-int-root: #c93a33;
+  --color-int-third: #c98200;
+  --color-int-fifth: #2f6fc4;
+  --color-int-seventh: #7d4fc6;
+  --color-int-ninth: #128377;
+  --color-int-eleventh: #378434;
+  --color-int-thirteenth: #c14885;
+  --color-int-altered: #141414;
+  /* Label ink inside filled markers; amber needs dark ink on paper. */
+  --color-marker-ink: #ffffff;
+  --color-marker-ink-third: #141414;
 
-  /* Chord function: muted, never on fretboard markers. */
-  --color-fn-tonic: #6f8a6b;
-  --color-fn-subdominant: #8c7a5c;
-  --color-fn-dominant: #9a6461;
-  --color-fn-other: #6b665e;
+  /* Chord function: ink weights, never hue (the letter T/S/D carries it too). Timelines only. */
+  --color-fn-tonic: #141414;
+  --color-fn-subdominant: #5c5c59;
+  --color-fn-dominant: #141414;
+  --color-fn-other: #a9a9a5;
 
-  /* The neck: same in both themes (it is an instrument, not page chrome). */
+  /* The neck. "Engraved" follows the theme; rosewood and maple are the same in both. */
+  --color-board: #cdcac3;
+  --color-board-line: #141414;
+  --color-board-inlay: #141414;
   --color-rosewood: #3d2619;
   --color-rosewood-grain: #4a2f1f;
   --color-maple: #d8b47e;
@@ -47,37 +85,90 @@
   --color-nut: #efe6d2;
   --color-string: #ddd6c8;
   --color-wound: #b8a585;
-  /* Text inside filled markers. */
-  --color-marker-ink: #1c1a18;
+
+  /* Engraving has sharp corners: every radius is a hairline 2 px (circles stay rounded-full). */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+
+  /* Type: one face, steps by size and weight. display = the drill prompt, readout = timers and big numbers. */
+  --text-display: 3.25rem;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.015em;
+  --text-readout: 3.5rem;
+  --text-readout--line-height: 0.85;
+  --text-readout--letter-spacing: -0.02em;
+
+  /* Depth only for things that float over the page: sheets, menus, dialogs. */
+  --shadow-sheet: 0 16px 40px -12px rgb(20 20 20 / 0.32), 0 2px 6px rgb(20 20 20 / 0.12);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --color-bg: #f6f1e7;
-    --color-panel: #ffffff;
-    --color-line: #ddd3c2;
-    --color-ink: #24211d;
-    --color-muted: #6b6356;
-    --color-accent: #b36b00;
-    --color-int-root: #c93a33;
-    --color-int-third: #c98200;
-    --color-int-fifth: #2f6fc4;
-    --color-int-seventh: #7d4fc6;
-    --color-int-ninth: #138a7d;
-    --color-int-eleventh: #3c8f38;
-    --color-int-thirteenth: #c94b8b;
-    --color-int-altered: #24211d;
-    --color-marker-ink: #ffffff;
-  }
+:root[data-theme='dark'] {
+  --color-bg: #0f0f0e;
+  --color-panel: #1a1a18;
+  --color-sunk: #161614;
+  --color-line: #2f2f2c;
+  --color-rule: #6b6b66;
+  --color-ink: #f4f4f1;
+  --color-muted: #a3a39e;
+  --color-accent: #f4f4f1;
+  --color-band: #1e1e1c;
+  --color-band-ink: #f4f4f1;
+  --color-band-muted: #a3a39e;
+  --color-band-line: #4a4a45;
+  --color-hatch: #7c7c77;
+  --color-int-root: #e5534b;
+  --color-int-third: #f2a93b;
+  --color-int-fifth: #4c8fe6;
+  --color-int-seventh: #a374e8;
+  --color-int-ninth: #2fb5a5;
+  --color-int-eleventh: #5fbf5a;
+  --color-int-thirteenth: #ec6fae;
+  --color-int-altered: #f4f4f1;
+  --color-marker-ink: #0f0f0e;
+  --color-marker-ink-third: #0f0f0e;
+  --color-fn-tonic: #f4f4f1;
+  --color-fn-subdominant: #a3a39e;
+  --color-fn-dominant: #f4f4f1;
+  --color-fn-other: #4a4a45;
+  --color-board: #3a3935;
+  --color-board-line: #d6d5cf;
+  --color-board-inlay: #d6d5cf;
+  --shadow-sheet: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* Fine engraving hatch (45°), for finished measures and finished blocks. */
+@utility hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--color-hatch) 0 1px, transparent 1px 5px);
 }
 
 /* Height of the phone tab bar, so the page and the sticky neck sit above it. */
 :root {
   --nav-h: 0px;
+  --focus: var(--color-ink);
+  /* The letter inside a filled rehearsal mark: the ground it sits on. */
+  --mark-on: var(--color-bg);
 }
 @media (max-width: 47.99rem) and (min-height: 31.26rem) {
   :root {
-    --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+    --nav-h: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}
+:root:has([data-session]) {
+  --nav-h: 0px;
+}
+
+/* Keyboard focus scrolls clear of the sticky band above and the neck and tab bar below (WCAG 2.4.11). */
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-top: 3.5rem;
+    scroll-padding-bottom: calc(var(--nav-h) + 15rem);
   }
 }
 
@@ -99,8 +190,34 @@ body {
   -webkit-tap-highlight-color: transparent;
   background: var(--color-bg);
   color: var(--color-ink);
-  font-family: system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  caret-color: var(--color-ink);
+  accent-color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The browser's own surfaces carry the design too. */
+::selection {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Inside the black cover band, focus and selection invert. */
+.band {
+  --focus: var(--color-band-ink);
+  --mark-on: var(--color-band);
+  background: var(--color-band);
+  color: var(--color-band-ink);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rule) transparent;
+}
+a {
+  text-underline-offset: 0.2em;
 }
 
 /* Motion only where it explains something, and never with reduced motion. */
@@ -113,6 +230,9 @@ body {
   .draw {
     stroke-dasharray: 1;
     animation: draw 500ms ease-out both;
+  }
+  .sheet-in {
+    animation: sheet-in 220ms var(--ease-out) both;
   }
 }
 
@@ -133,5 +253,12 @@ body {
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
   }
 }

@@ -1,0 +1,46 @@
+import { Fretboard, type FretboardProps } from '../../fretboard/Fretboard'
+import type { SpelledNote } from '../../theory/types'
+import { Marker } from '../../ui/DegreeChip'
+import { music } from '../../ui/music'
+import { intervalWords } from './intervalWords'
+
+/** The neck with what it shows written above it (the same words its screen-reader label uses). */
+export function CaptionedNeck(props: FretboardProps) {
+  return <Fretboard {...props} caption={music(props.label)} />
+}
+
+/** A chord's or scale's tones as an aligned table: interval marker, degree, note and the interval in words. */
+export function FormulaTable({ notes, label }: { notes: SpelledNote[]; label: string }) {
+  return (
+    <table aria-label={label} className="w-full max-w-md text-lg tabular-nums">
+      <thead>
+        <tr className="text-left text-sm text-muted">
+          <th scope="col" className="w-9 pb-1">
+            <span className="sr-only">Marker</span>
+          </th>
+          <th scope="col" className="w-20 pb-1 font-semibold">
+            Degree
+          </th>
+          <th scope="col" className="w-20 pb-1 font-semibold">
+            Note
+          </th>
+          <th scope="col" className="pb-1 font-semibold">
+            Interval
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {notes.map((n) => (
+          <tr key={n.degree} className="border-t border-line">
+            <td className="h-10">
+              <Marker degree={n.degree} />
+            </td>
+            <td className="font-extrabold">{music(n.degree)}</td>
+            <td className="font-semibold">{music(n.note)}</td>
+            <td className="text-muted">{intervalWords(n.degree)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

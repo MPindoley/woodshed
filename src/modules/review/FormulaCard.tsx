@@ -3,6 +3,7 @@ import { playNotes } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { QUALITIES, chord, type QualityId } from '../../theory/chords'
 import { positions } from '../../theory/fretboard'
+import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { DrillCard } from '../triads/DrillCard'
@@ -25,16 +26,16 @@ export function FormulaCard(props: { root: string; quality: QualityId; onNext: (
         <Fretboard
           notes={drill.revealed ? shown : []}
           window={[neck.capo, neck.capo + 4]}
-          label={
-            drill.revealed ? `${c.symbol}: ${c.notes.map((n) => n.note).join(' ')}` : `Spell ${c.symbol}`
-          }
+          label={music(
+            drill.revealed ? `${c.symbol}: ${c.notes.map((n) => n.note).join(' ')}` : `Spell ${c.symbol}`,
+          )}
         />
       }
     >
       <DrillCard
         drill={drill}
-        prompt={`Spell ${c.symbol} (${QUALITIES[props.quality].name})`}
-        answer={`${c.notes.map((n) => n.degree).join(' ')} · ${c.notes.map((n) => n.note).join(' ')}`}
+        prompt={`Spell ${music(c.symbol)} (${QUALITIES[props.quality].name})`}
+        answer={music(`${c.notes.map((n) => n.degree).join(' ')} · ${c.notes.map((n) => n.note).join(' ')}`)}
       />
     </Page>
   )

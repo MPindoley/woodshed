@@ -1,5 +1,6 @@
 import { intervalRole } from '../theory/intervals'
 import { INTERVAL_STYLE } from './interval-colors'
+import { music } from './music'
 
 const SHAPE_CLASS = {
   square: 'rounded-[2px]',
@@ -8,7 +9,7 @@ const SHAPE_CLASS = {
   ring: 'rounded-full border-2',
 }
 
-/** Colored marker in its interval shape; decorative, the chip's text carries the meaning. */
+/** Colored marker in its interval shape; decorative, the text beside it carries the meaning. */
 export function Marker({ degree }: { degree: string }) {
   const s = INTERVAL_STYLE[intervalRole(degree)]
   return (
@@ -20,15 +21,16 @@ export function Marker({ degree }: { degree: string }) {
   )
 }
 
+/** A degree with its marker (and its note), set as text: ♭3 E♭. */
 export function DegreeChip({ degree, note }: { degree: string; note?: string }) {
   return (
     <span
       title={INTERVAL_STYLE[intervalRole(degree)].label}
-      className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
     >
       <Marker degree={degree} />
-      <span className="font-semibold">{degree}</span>
-      {note && <span className="text-muted">{note}</span>}
+      <span className="font-extrabold">{music(degree)}</span>
+      {note && <span className="text-muted">{music(note)}</span>}
     </span>
   )
 }

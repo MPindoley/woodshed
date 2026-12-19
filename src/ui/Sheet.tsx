@@ -1,7 +1,12 @@
-import type { ReactNode } from 'react'
-import { useKeys } from './useKeys'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { IconButton } from './Button'
+import { Icon } from './icons'
 
-/** A panel: a bottom sheet over the page on a phone (backdrop, ✕ and Esc close it), inline on wider screens. */
+/**
+ * A panel over the page: a bottom sheet on a phone, a popover under the header on wider screens. A modal
+ * <dialog>, so focus moves in, stays in, and goes back to where it was when it closes. Esc, ✕ and a tap outside
+ * close it.
+ */
 export function Sheet({
   label,
   onClose,
@@ -11,29 +16,36 @@ export function Sheet({
   onClose: () => void
   children: ReactNode
 }) {
-  useKeys({ Escape: onClose })
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    // React detaches the dialog before this cleanup runs, so the browser can't put focus back by itself.
+    const back = document.activeElement as HTMLElement | null
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      back?.focus()
+    }
+  }, [])
   return (
-    <>
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={`Close ${label}`}
-        onClick={onClose}
-        className="hidden phone:fixed phone:inset-0 phone:z-30 phone:block phone:bg-black/50"
-      />
-      <div
-        role="dialog"
-        aria-label={label}
-        className="phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-40 phone:max-h-[85dvh] phone:overflow-y-auto phone:rounded-t-xl phone:border-t phone:border-line phone:bg-panel phone:pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="hidden items-center justify-between px-4 pt-2 phone:flex">
-          <span className="text-lg font-semibold">{label}</span>
-          <button type="button" aria-label={`Close ${label}`} onClick={onClose} className="px-3 text-2xl">
-            ✕
-          </button>
-        </div>
-        {children}
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      // A click on the dialog itself (not its content) is a click on the backdrop.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="sheet-in fixed top-[3.75rem] right-4 bottom-auto left-auto m-0 max-h-[calc(100dvh-5rem)] w-[min(28rem,calc(100vw-2rem))] max-w-none overflow-y-auto border border-line bg-panel text-ink shadow-sheet backdrop:bg-transparent phone:top-auto phone:right-0 phone:bottom-0 phone:left-0 phone:max-h-[85dvh] phone:w-auto phone:border-x-0 phone:border-b-0 phone:border-t-ink phone:pb-[env(safe-area-inset-bottom)] phone:backdrop:bg-black/50"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-line py-1 pr-1 pl-4">
+        <span className="text-lg font-extrabold">{label}</span>
+        <IconButton label={`Close ${label}`} onClick={onClose} className="border-transparent">
+          <Icon name="close" />
+        </IconButton>
       </div>
-    </>
+      {children}
+    </dialog>
   )
 }

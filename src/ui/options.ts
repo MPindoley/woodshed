@@ -18,3 +18,18 @@ export const INTERVAL_OPTIONS = ['b2', '2', 'b3', '3', '4', 'b5', '5', '#5', '6'
   (d) => [d, `${d} · ${intervalName(d)}`] as const,
 )
 export const LETTER_OPTIONS: CagedLetter[] = ['C', 'A', 'G', 'E', 'D']
+
+/** Neck label modes and hint levels (the Neck sheet and the board bar). */
+export const LABEL_OPTIONS = [
+  ['notes', 'Notes'],
+  ['degrees', 'Degrees'],
+  ['intervals', 'Intervals'],
+  ['fingers', 'Fingers'],
+  ['none', 'None'],
+] as const
+export const HINT_OPTIONS = [
+  ['full', 'Labels'],
+  ['dots', 'Dots'],
+  ['ghost', 'Ghosted'],
+  ['hidden', 'Hidden'],
+] as const
