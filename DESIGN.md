@@ -235,9 +235,9 @@ An achromatic ink-and-paper system with eight reserved interval hues that never 
   fill of ring (altered) markers, so they read on any board.
 - **Panel White** (`paper-panel`) / **Plate Panel** (`plate-panel`): sheets and popovers only.
 - **Sunk Paper** (`paper-sunk`) / **Plate Sunk** (`plate-sunk`): a recessed well (tracks, empty bars).
-- **Hairline Grey** (`paper-line`) / (`plate-line`): 1 px dividers, idle chip and option boxes, the tab row's base
-  line.
-- **Rule Grey** (`paper-rule`) / (`plate-rule`): input frames, scrollbars, the meter's zone edges, done steps.
+- **Hairline Grey** (`paper-line`) / (`plate-line`): 1 px dividers, done chips, the tab row's base line.
+- **Rule Grey** (`paper-rule`) / (`plate-rule`): idle chip, option and tile boxes (3:1 against the page, so a
+  control's edge reads), input frames, scrollbars, the meter's zone edges, done steps.
 - **Quiet Ink** (`ink-muted`) / (`plate-muted`): labels, detail text, the inactive tab, done chips.
 - **Hatch Grey** (`hatch`) / (`plate-hatch`): the 1 px diagonal hatch lines (every 5 px at −45°).
 - **Cover Band** (`band`, `band-ink`, `band-muted`, `band-line`): the black strip across the top. Inside it focus and
@@ -350,7 +350,8 @@ the round "?" of an unsure verdict.
 
 Lines do the structural work:
 
-- **Hairline** (1 px Hairline Grey): idle boxes, dividers, the tab row's base line.
+- **Hairline** (1 px Hairline Grey): dividers, done boxes, the tab row's base line. Idle controls take the 1 px Rule
+  Grey box.
 - **Section rule** (1 px ink): above a Panel and the phone tab bar.
 - **Heavy ink box** (2 px for selected, 2.5 px for current): where you are and what you chose.
 - **Underline** (3 px ink): the current tab, the active phone tab (a bar across its top).
@@ -378,8 +379,8 @@ Build every page from `src/ui` and the tokens in `src/index.css`; never inline a
 
 ### Chips and choices
 
-- **Chip** (a chord in a progression, a card, a tile; 44 px min, may stack a number over a name): idle is a hairline
-  box with 600 text; **current** is a 2.5 px ink box (where you are); **selected** is a 2 px ink box with 800 text (the
+- **Chip** (a chord in a progression, a card, a tile; 44 px min, may stack a number over a name): idle is a 1 px rule
+  grey box with 600 text; **current** is a 2.5 px ink box (where you are); **selected** is a 2 px ink box with 800 text (the
   chosen value); **done** is a hairline box, muted text and a small check in the corner.
 - **Segmented, boxes:** a row of 44 px options; the pressed one is the 2 px ink box with 800 text. Only the primary
   button is ever filled.
