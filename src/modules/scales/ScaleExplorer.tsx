@@ -1,4 +1,4 @@
-import { useEffect, useState, type FocusEvent } from 'react'
+import { useEffect, useState, type FocusEvent, type ReactNode } from 'react'
 import { Interval, Note } from 'tonal'
 import { startDrone } from '../../audio/drone'
 import { playNotes } from '../../audio/pluck'
@@ -7,13 +7,15 @@ import { degreeToInterval } from '../../theory/intervals'
 import { SCALES, isMode, scale, type ScaleId } from '../../theory/scales'
 import { ROOTS, type Root } from '../../ui/constants'
 import { Button, Chip } from '../../ui/Button'
-import { Panel, Select, Toggle } from '../../ui/Field'
+import { Panel, Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { SCALE_OPTIONS } from '../../ui/options'
 import { Page } from '../../ui/Page'
 import { standardIntervals, useNeck, useSettings } from '../../ui/settings'
+import { useTab } from '../../ui/useTab'
 import { CaptionedNeck } from '../chord-lab/parts'
+import { BoxClimb } from './BoxDrill'
 import { ModeColors } from './ModeColors'
 import { ScaleInfo } from './ScaleInfo'
 import { mixPartner, scaleName, shapesFor, type Shape } from './shapes'
@@ -25,7 +27,18 @@ const CHIP_ROW =
 const reveal = (e: FocusEvent<HTMLElement>) =>
   e.target.matches(':focus-visible') && e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 
+const MODES = [
+  ['explore', 'Explore'],
+  ['box', 'Climb a box'],
+] as const
+
 export function ScaleExplorer() {
+  const [mode, setMode] = useTab(MODES)
+  const header = <Segmented label="Mode" value={mode} options={MODES} onChange={setMode} variant="tabs" />
+  return mode === 'box' ? <BoxClimb header={header} /> : <Explore header={header} />
+}
+
+function Explore({ header }: { header: ReactNode }) {
   const neck = useNeck()
   const caged = standardIntervals(useSettings((s) => s.tuning))
   const [root, setRoot] = useState<Root>('A')
@@ -92,6 +105,7 @@ export function ScaleExplorer() {
         />
       }
     >
+      {header}
       <section aria-label="Scale" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
