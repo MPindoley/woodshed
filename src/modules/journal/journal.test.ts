@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import type { TakeRecording } from '../../data/db'
+import { at, attempt, attempts, session } from '../../practice/progress.fixture'
+import { drillLine, drillName, journalWeeks, listenPlan, sessionBlocks, takesByDrill } from './journal'
+
+const take = (exercise: string, date: string, over: Partial<TakeRecording> = {}): TakeRecording => ({
+  exercise,
+  time: at(date),
+  starred: false,
+  summary: '',
+  ...over,
+})
+
+describe('drillName', () => {
+  it('names drills, their steps, solo cards and capstones', () => {
+    expect(drillName('rhythm-gap')).toBe('Gap click')
+    expect(drillName('ear-degree-name')).toBe('Drone degrees, named')
+    expect(drillName('ear-call-sing')).toBe('Call and response, sung')
+    expect(drillName('ear-sing-play')).toBe('Sing to fret')
+    expect(drillName('solo-thirds')).toBe('Solo: Chord tones, 3rd on beat 1')
+    expect(drillName('capstone-3')).toMatch(/^Capstone 3: /)
+    expect(drillName('create')).toBe('Create')
+    expect(drillName('something-new')).toBe('something-new')
+  })
+})
+
+describe('drillLine', () => {
+  it('counts right of tried', () => {
+    expect(drillLine('review-formula', attempts('review-formula', '2026-12-14', 4, 3))).toBe(
+      'Chord formulas: 3 of 4 right',
+    )
+  })
+  it('calls groove reps clean, unsure untimed ones not sure, and gives the tempo', () => {
+    const reps = [
+      attempt('rhythm-gap', { bpm: 64, ms: 4 }),
+      attempt('rhythm-gap', { bpm: 64, result: 'unsure', ms: 20 }),
+      attempt('rhythm-gap', { bpm: 68, result: 'unsure' }),
+    ]
+    expect(drillLine('rhythm-gap', reps)).toBe('Gap click: 1 of 2 clean, 1 not sure · 64–68 bpm')
+    expect(drillLine('rhythm-gap', [reps[2]!])).toBe('Gap click: 1 not sure · 68 bpm')
+  })
+  it('gives the median time of the timed finds', () => {
+    const finds = [
+      attempt('notes-find', { ms: 2000 }),
+      attempt('notes-find', { ms: 3000 }),
+      attempt('notes-find', { result: 'miss' }),
+    ]
+    expect(drillLine('notes-find', finds)).toBe('Find the note: 2 of 3 right · median 2.5 s')
+  })
+  it('says passed for solo takes', () => {
+    expect(drillLine('solo-space', attempts('solo-space', '2026-12-14', 2, 1))).toBe(
+      'Solo: Space: 1 of 2 passed',
+    )
+  })
+})
+
+describe('sessionBlocks', () => {
+  it('puts what was saved under the block that saved it', () => {
+    const s = session('2026-12-14', { tune: 1, groove: 4, review: 3, ear: 4, solo: 6, reflect: 2 })
+    const saved = [
+      ...attempts('rhythm-motion', '2026-12-14', 2, 2, { bpm: 70 }),
+      ...attempts('notes-find', '2026-12-14', 2, 1),
+      ...attempts('ear-degree-name', '2026-12-14', 3, 2),
+      ...attempts('solo-guide', '2026-12-14', 1, 1),
+    ]
+    const blocks = sessionBlocks(s, saved)
+    expect(blocks.map((b) => [b.title, b.seconds])).toEqual([
+      ['Tune', 60],
+      ['Groove', 240],
+      ['Review', 180],
+      ['Ear and voice', 240],
+      ['Application', 360],
+      ['Reflect', 120],
+    ])
+    expect(blocks[1]!.lines).toEqual(['Constant motion: 2 of 2 clean · 70 bpm'])
+    expect(blocks[2]!.lines).toEqual(['Find the note: 1 of 2 right']) // the fret cards
+    expect(blocks[4]!.lines).toEqual(['Solo: Guide tones: 1 of 1 passed'])
+  })
+  it('names the check blocks as the check does, and finds go to its own block', () => {
+    const s = { ...session('2026-12-14', { notes: 2, climb: 2, box: 2, vocab: 1 }), kind: 'check' as const }
+    const blocks = sessionBlocks(s, [
+      ...attempts('notes-find', '2026-12-14', 1, 1),
+      ...attempts('scales-box', '2026-12-14', 1, 1),
+    ])
+    expect(blocks.map((b) => b.title)).toEqual(['Find the note', 'Triads', 'Pentatonic box', 'Sing-match'])
+    expect(blocks[0]!.lines).toHaveLength(1)
+    expect(blocks[2]!.lines).toEqual(['Pentatonic box: 1 of 1 right'])
+  })
+  it('adds the block that was stopped before it ended, and keeps unknown drills last', () => {
+    const s = session('2026-12-14', { tune: 1 })
+    const blocks = sessionBlocks(s, [attempt('rhythm-gap', { bpm: 60 }), attempt('mystery')])
+    expect(blocks.map((b) => [b.title, b.seconds])).toEqual([
+      ['Tune', 60],
+      ['Groove', undefined],
+      ['Other drills', undefined],
+    ])
+  })
+})
+
+describe('journalWeeks', () => {
+  it('is empty with nothing saved', () => {
+    expect(journalWeeks({ sessions: [], attempts: [], takes: [] }, '2026-12-20')).toEqual([])
+  })
+  it('groups sessions by Monday–Sunday week, newest first, and always has this week', () => {
+    const a = { ...session('2026-12-07', { tune: 1 }), id: 1 }
+    const b = { ...session('2026-12-13', { tune: 1 }), id: 2 }
+    const c = { ...session('2026-12-08', { tune: 1 }), id: 3 }
+    const empty = { ...session('2026-12-09', {}), id: 4 } // started and ended at once: left out
+    const weeks = journalWeeks({ sessions: [a, b, c, empty], attempts: [], takes: [] }, '2026-12-22')
+    expect(weeks.map((w) => [w.monday, w.sessions.map((s) => s.id)])).toEqual([
+      ['2026-12-21', []],
+      ['2026-12-07', [2, 3, 1]],
+    ])
+  })
+  it('keeps a session with only attempts or takes, and a week with only free play', () => {
+    const s = { ...session('2026-12-14', {}), id: 5 }
+    const weeks = journalWeeks(
+      {
+        sessions: [s],
+        attempts: [attempt('notes-find', { session: 5 })],
+        takes: [take('create', '2026-11-30')],
+      },
+      '2026-12-14',
+    )
+    expect(weeks.map((w) => [w.monday, w.sessions.length])).toEqual([
+      ['2026-12-14', 1],
+      ['2026-11-30', 0],
+    ])
+  })
+})
+
+describe('takesByDrill', () => {
+  it('groups takes by drill, the latest drill first and the newest take first', () => {
+    const groups = takesByDrill([
+      take('solo-space', '2026-12-01', { id: 1 }),
+      take('create', '2026-12-05', { id: 2 }),
+      take('solo-space', '2026-12-10', { id: 3 }),
+    ])
+    expect(groups.map((g) => [g.name, g.takes.map((t) => t.id)])).toEqual([
+      ['Solo: Space', [3, 1]],
+      ['Create', [2]],
+    ])
+  })
+})
+
+describe('listenPlan', () => {
+  it('plays a solo take with its band from its first bar', () => {
+    const band = { bars: [[]], style: {}, bpm: 80, mute: {} }
+    const plan = listenPlan({ take: { bars: [{ index: 0, time: 12.5 }] }, band, latency: 0.02 })
+    expect(plan).toEqual({ latency: 0.02, band, from: { index: 0, time: 12.5 } })
+  })
+  it('plays the audio alone when the take holds no band', () => {
+    expect(listenPlan({ heard: [true] })).toEqual({ latency: 0 })
+    expect(listenPlan(null)).toEqual({ latency: 0 })
+    expect(listenPlan({ band: { bars: [] }, take: { bars: [{ index: 0, time: 1 }] } })).toEqual({
+      latency: 0,
+    })
+  })
+})
