@@ -5,12 +5,14 @@ import { TRIAD_QUALITIES, type StringSet, type TriadQuality } from '../../theory
 import { voiceLead } from '../../theory/voice-leading'
 import { Cross } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
-import { Select, TextInput } from '../../ui/Field'
+import { Select, TextInput, Toggle } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { ChartLabel } from '../../ui/NumberLabel'
 import { SET_OPTIONS } from '../../ui/options'
 import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { TimedSteps } from '../capstone/TimedSteps'
+import { BpmControl } from '../rhythm/parts'
 import { StepDrill, type Step } from './StepDrill'
 
 const isTriad = (q: string): q is TriadQuality => (TRIAD_QUALITIES as readonly string[]).includes(q)
@@ -21,6 +23,8 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
   const [key, setKey] = useState<string>('G')
   const [text, setText] = useState('1 5 6- 4')
   const [set, setSet] = useState<StringSet>('4-3-2')
+  const [atTempo, setAtTempo] = useState(false)
+  const [bpm, setBpm] = useState(80)
   const { steps, error } = useMemo((): { steps: Step[]; error?: string } => {
     try {
       const chords = realize(parseNashville(text), key)
@@ -47,11 +51,14 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
           {error}
         </p>
       )}
+      {/* Outside the fold: switching swaps the whole drill, which would close it. */}
+      <Toggle label="At tempo: one chord a bar over a click" checked={atTempo} onChange={setAtTempo} />
       <Disclosure
         label="Progression"
         summary={
           <>
             {music(key)} · <ChartLabel text={text} /> · strings {set}
+            {atTempo && ` · at ${bpm} bpm`}
           </>
         }
       >
@@ -71,9 +78,12 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
           />
           <Select label="Strings" value={set} options={SET_OPTIONS} onChange={setSet} />
         </Controls>
+        {atTempo && <BpmControl bpm={bpm} onChange={setBpm} />}
       </Disclosure>
     </>
   )
+  if (atTempo)
+    return <TimedSteps title="Triad Trainer" steps={steps} bpm={bpm} header={header} setup={setup} />
   return (
     <StepDrill
       exercise="triads-progression"
