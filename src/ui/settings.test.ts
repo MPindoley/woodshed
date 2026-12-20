@@ -1,0 +1,23 @@
+import { expect, it, vi } from 'vitest'
+
+it('keeps every stored setting when it moves to version 3, and fills the new ones with defaults', async () => {
+  const v2 = { labels: 'notes', capo: 3, wood: 'maple', latencyMs: 42, sessionMinutes: 40, freeDay: 6 }
+  const store = new Map([['woodshed-settings', JSON.stringify({ state: v2, version: 2 })]])
+  const localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  }
+  vi.stubGlobal('window', { localStorage })
+  const { useSettings } = await import('./settings')
+  expect(useSettings.getState()).toMatchObject({
+    ...v2,
+    hint: 'full',
+    stage: null,
+    placed: null,
+    focus: null,
+    capstoneDay: 4,
+  })
+  expect(JSON.parse(store.get('woodshed-settings')!).version).toBe(3)
+  vi.unstubAllGlobals()
+})

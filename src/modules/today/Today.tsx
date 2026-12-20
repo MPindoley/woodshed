@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbers } from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
-import { formatDay, localDate, weekday } from '../../practice/calendar'
+import { addDays, formatDay, localDate, weekday } from '../../practice/calendar'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
 import { Button } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
@@ -42,7 +42,14 @@ export function Today() {
   const secondsPerMinute = params.has('fast') ? 3 : 60
   const [today] = useState(() => localDate(Date.now()))
   const [history, setHistory] = useState<History>({})
-  const routine = useMemo(() => todayRoutine(today, length, history), [today, length, history])
+  const stage = useSettings((s) => s.stage) ?? 2
+  const focus = useSettings((s) => s.focus)
+  // The focus set for this week (its Monday) leans the routine toward one drill.
+  const lean = focus?.week === addDays(today, -weekday(today)) ? focus.lean : undefined
+  const routine = useMemo(
+    () => todayRoutine(today, length, history, { stage, lean }),
+    [today, length, history, stage, lean],
+  )
   const freeDay = useSettings((s) => s.freeDay)
   const [anyway, setAnyway] = useState(false)
   const [run, setRun] = useState<{ started: number; routine: Routine; id: number | undefined } | null>(null)
