@@ -46,7 +46,7 @@ const SOLO = ['thirds', 'guide', 'three', 'space']
 
 /**
  * Six weeks of mixed 20- and 40-minute sessions ending on `today`, about five days a week, getting slowly
- * better: groove tempos climb, finds get quicker, b3 and 6 stay the weakest degrees. Seeded, so it never changes.
+ * better: groove tempos climb, finds get quicker, b3 and 6 stay the weakest degrees, intervals lag. Seeded, so it never changes.
  */
 export function seededPractice(today = '2026-12-20', weeks = 6) {
   const random = seeded(66)
@@ -99,9 +99,9 @@ export function seededPractice(today = '2026-12-20', weeks = 6) {
       add('ear-degree-sing', 0.7 + grow * 0.2, { item, source: 'mic', cents: Math.round(random() * 30 - 15) })
       add('ear-degree-play', 0.85, { item })
     }
-    if (day % 3 === 0)
-      for (let i = 0; i < 4; i++)
-        add('ear-interval-name', 0.6 + grow * 0.2, { item: `${pick(INTERVALS)} up`, source: 'answer' })
+    if (day % 2 === 0)
+      for (let i = 0; i < 5; i++)
+        add('ear-interval-name', 0.55 + grow * 0.1, { item: `${pick(INTERVALS)} up`, source: 'answer' })
     // Application: two solo takes over the band.
     for (let i = 0; i < 2; i++)
       add(`solo-${SOLO[day % SOLO.length]}`, 0.5 + grow * 0.3, {

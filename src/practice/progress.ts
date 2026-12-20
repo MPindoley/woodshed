@@ -46,7 +46,7 @@ const RECENT = 40
 
 const byTime = (a: Attempt, b: Attempt) => a.time - b.time
 /** Graded the way adaptive's accuracy counts it: an untimed unsure says nothing. */
-const graded = (a: Attempt) => accuracy([a]) !== null
+export const graded = (a: Attempt) => accuracy([a]) !== null
 const ratio = (x: number | null, of: number) => (x === null ? null : Math.min(1, x / of))
 /** Mean credit over the graded tries: a pass earns `credit(a)` (0–1), anything else 0. */
 function score(xs: Attempt[], credit: (a: Attempt) => number) {
