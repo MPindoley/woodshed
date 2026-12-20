@@ -3,7 +3,7 @@ import { useBlocker } from 'react-router'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, BlockId, Length, Routine } from '../../practice/routine'
+import type { Block, BlockId, Routine } from '../../practice/routine'
 import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
@@ -55,7 +55,8 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  */
 export function Session(props: {
   routine: Routine
-  length: Length
+  /** Minutes: the routine's length (the re-entry check runs about 12). */
+  length: PracticeSession['length']
   /** Date.now() at Start. */
   started: number
   /** The session's saved row (made at Start, so attempts can point to it). */
