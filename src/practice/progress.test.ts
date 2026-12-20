@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { AREAS, earAccuracy, fretHeat, mastery, minutesByArea, tempoHistory, timingByWeek } from './progress'
+import {
+  AREAS,
+  areaAttempts,
+  beforeAfter,
+  cellOf,
+  earAccuracy,
+  earLabel,
+  fretHeat,
+  heatSummary,
+  histogram,
+  mastery,
+  minutesByArea,
+  tempoHistory,
+  timingAttempts,
+  timingByWeek,
+} from './progress'
 import { at, attempt, attempts, seededPractice, session } from './progress.fixture'
 
 const NOW = at('2026-12-20', 600)
@@ -190,5 +205,100 @@ describe('fretHeat', () => {
       '6:0': { right: 1, tries: 1 },
       '1:2': { right: 0, tries: 1 },
     })
+  })
+})
+
+describe('the attempts behind each number', () => {
+  it('lists the graded tries each area is scored from: its drills, the last 40 up to now', () => {
+    const old = attempts('notes-find', '2026-11-01', 5, 5)
+    const lately = attempts('notes-find', '2026-12-18', 40, 30, { ms: 1000 })
+    const behind = areaAttempts(
+      [
+        ...old,
+        ...lately,
+        attempt('notes-find', { time: at('2026-12-21') }), // after now
+        attempt('rhythm-gap', { bpm: 60, result: 'unsure' }), // untimed: says nothing
+        attempt('rhythm-gap', { bpm: 60, result: 'unsure', ms: 40 }),
+        attempt('ear-degree-sing', { item: '5 in G' }),
+        attempt('ear-degree-name', { item: '5 in G' }),
+      ],
+      NOW,
+    )
+    expect(behind.notes).toEqual(lately)
+    expect(behind.groove.map((a) => a.ms)).toEqual([40])
+    expect(behind.ear.map((a) => a.exercise)).toEqual(['ear-degree-name'])
+    expect(behind.audiation.map((a) => a.exercise)).toEqual(['ear-degree-sing'])
+    expect(behind.numbers).toEqual([])
+  })
+
+  it('places a find on its cell, and ear answers under their degree or interval', () => {
+    expect(cellOf(attempt('notes-find', { item: 'C on string 5' }))).toBe('5:3')
+    expect(cellOf(attempt('notes-find', { item: 'C anywhere' }))).toBeNull()
+    expect(cellOf(attempt('triads-find', { item: 'C on string 5' }))).toBeNull()
+    expect(earLabel(attempt('review-degree-name', { item: 'b3 in C' }))).toEqual({
+      set: 'degrees',
+      label: 'b3',
+    })
+    expect(earLabel(attempt('ear-interval-name', { item: 'P5 up' }))).toEqual({
+      set: 'intervals',
+      label: 'P5',
+    })
+    expect(earLabel(attempt('ear-degree-sing', { item: '5 in G' }))).toBeNull()
+  })
+
+  it('groups the timed reps by Monday week, as timingByWeek counts them', () => {
+    const rep = attempt('rhythm-gap', { time: at('2026-12-15'), ms: 3 })
+    const solo = attempt('solo-thirds', { time: at('2026-12-20'), ms: -8 })
+    const weeks = timingAttempts([solo, attempt('notes-find', { ms: 900 }), rep], 2, '2026-12-20')
+    expect(weeks).toEqual([
+      { week: '2026-12-07', attempts: [] },
+      { week: '2026-12-14', attempts: [rep, solo] },
+    ])
+  })
+})
+
+describe('heatSummary', () => {
+  it('counts the positions tried and known (4 of 5 right or better, twice at least), and strings fully known', () => {
+    const cell = (right: number, tries: number, medianMs?: number) => ({
+      right,
+      tries,
+      ...(medianMs !== undefined && { medianMs }),
+    })
+    const heat = new Map([
+      ...Array.from({ length: 12 }, (_, f) => [`6:${f}`, cell(2, 2, 2000)] as const),
+      ['5:3', cell(4, 5, 3000)],
+      ['5:5', cell(1, 1, 1000)],
+      ['1:2', cell(0, 2)],
+    ])
+    expect(heatSummary(heat)).toEqual({ tried: 15, known: 13, medianMs: 2000, strings: 1 })
+    expect(heatSummary(new Map())).toEqual({ tried: 0, known: 0, medianMs: null, strings: 0 })
+  })
+})
+
+describe('histogram', () => {
+  it('bins offsets by 10 ms out to ±60, early to late, ±30 itself inside the on-time zone', () => {
+    // Bins: < −60, then −60…−50 up to −10…0, then 0…10 up to 50…60, then > 60.
+    expect(histogram([0, 5, 10, 10.5, 30, -30, -31, 60, 61, -200])).toEqual([
+      1, 0, 0, 1, 1, 0, 0, 3, 1, 1, 0, 0, 1, 1,
+    ])
+    expect(histogram([])).toHaveLength(14)
+  })
+})
+
+describe('beforeAfter', () => {
+  it("pairs each drill's first and latest take, the drill played last first", () => {
+    const take = (exercise: string, time: number) => ({ exercise, time })
+    const [a1, a2, a3, b1, c1] = [
+      take('solo-thirds', 1),
+      take('solo-thirds', 5),
+      take('solo-thirds', 3),
+      take('create', 9),
+      take('capstone-3', 4),
+    ]
+    expect(beforeAfter([a2, b1, a1, c1, a3])).toEqual([
+      { exercise: 'create', first: b1, latest: null },
+      { exercise: 'solo-thirds', first: a1, latest: a2 },
+      { exercise: 'capstone-3', first: c1, latest: null },
+    ])
   })
 })
