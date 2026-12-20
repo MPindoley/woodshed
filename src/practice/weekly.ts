@@ -3,10 +3,7 @@ import { accuracy } from './adaptive'
 import { addDays, localDate } from './calendar'
 import { CARDS } from './cards'
 import { TEMPO_TARGETS, graded } from './progress'
-import type { EarDrillId, GrooveDrill } from './routine'
-
-/** routine.ts's `Lean`: a rotating drill Today can lean toward. */
-type Lean = GrooveDrill | EarDrillId
+import type { Lean } from './routine'
 
 /** One line of the review, e.g. 'Drone degrees: 72% → 85%'; `exercise` is the drill's saved-exercise prefix. */
 export interface Line {
