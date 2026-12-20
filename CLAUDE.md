@@ -428,3 +428,37 @@ always come with it.
     Session's own table covers only the blocks that publish none.
 - **2026-12-19** Phase 6.5 merged (PR 10) at Matt's ask, before the guitar test. Phase 6.6 (curriculum stages and
   capstones, the re-entry check, journal, weekly review, progress views) is next, planned with Matt first.
+- **2026-12-20** Phase 6.6 plan (curriculum, re-entry check, journal, weekly review, progress).
+  - The stage picks the material: Climb, Review, Vocabulary and Solo draw from it; Groove, Ear and voice and Reflect
+    run daily at every stage. Every page stays open at every stage; the stage only shapes Today.
+
+    | Stage                     | Keys    | Climb     | Review adds          | Ear set     | Solo charts                       | Solo cards                            |
+    | ------------------------- | ------- | --------- | -------------------- | ----------- | --------------------------------- | ------------------------------------- |
+    | 2 Re-map the neck         | circle  | triads    | fret, triad formulas | chord tones | 1 4 5 1, 1 5 6- 4                 | chord tones, three notes              |
+    | 3 Pentatonic and blues    | A E G   | boxes 1–5 | degrees              | blues       | 12-bar, slow 12-bar               | bends, space, one string, three notes |
+    | 4 Numbers and chord tones | circle  | triads    | progressions         | major       | 1 5 6- 4, 2- 5 1, 1 6- 2- 5       | chord tones, guide tones, enclosures  |
+    | 5 Rhythm-lead hybrid      | E A D G | triads    | –                    | major       | funk vamp, 1 6- 2- 5              | one note rhythm, dynamics, space      |
+    | 6 Color                   | circle  | boxes 1–5 | 7th and 9th formulas | chromatic   | borrowed, secondaries, Mixolydian | motif, enclosures, guide tones        |
+    | 7 Your own voice          | circle  | triads    | –                    | chromatic   | his Harmony Lab chart             | motif, space                          |
+
+    Stages 5 and 6 stay thin until Phase 7's licks and technique.
+
+  - Capstones (saved as `capstone-<n>`) pass by a mic pass or Matt's grade after listening back:
+    - Capstone 2: G C D G voice-led on each of the 4 sets, a click at 80 bpm, one chord per bar (16 bars); mic:
+      every chord heard.
+    - Capstone 3: 3 choruses of the slow 12-bar blues in A; mic: 80% of the changes landed.
+    - Capstone 4: name a level-2 progression by ear, then solo over it with the chord-tones card; mic: the card's
+      check.
+    - Capstone 5: 16 bars comping over the 6/8 ballad; mic: 80% of strums within ±30 ms (after calibration).
+    - Capstone 6: an original 16-bar solo over Borrowed 4-; mic: 80% of the changes landed.
+    - Capstone 7: a recorded original piece of 16+ bars over his own chart; his grade only.
+  - Capstone day is Friday (or the next session after it): the Application block becomes the capstone until it
+    passes; the stage panel can start it any time. A pass offers the next stage; Matt confirms (→ Move up, ← Not yet).
+  - Re-entry check (about 12 minutes, on the Session runner): Tune 1, Gap click 2, Find the note 2, Triads 2,
+    Pentatonic box 2, Drone degrees 2, Sing-match 1. It suggests stage 2, 3 or 4 (never higher), which Matt can
+    change, and can be rerun from the stage panel. Open stage = max(placed, 1 + highest passed capstone).
+  - Skill map: seven areas (fretboard notes, triads, ear, audiation, soloing, numbers, groove), mastery 0–100 where
+    100 means SPEC's success target is met.
+  - Weekly review (Monday to Sunday): what improved, what is stuck, minutes and days; it suggests next week's focus
+    from what is stuck, Matt can rewrite it, and the routine leans toward it.
+  - New pages `/journal` and `/progress` (Practice group). The JSON export also carries the settings store.
