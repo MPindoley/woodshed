@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Attempt } from '../data/db'
 import { addDays } from './calendar'
+import type { StageId } from './curriculum'
 import { todayRoutine, yesterdayDrill, type Length } from './routine'
 
 const minutes = (length: Length) => todayRoutine('2026-12-10', length).blocks.map((b) => [b.id, b.minutes])
@@ -54,14 +55,22 @@ describe('todayRoutine', () => {
     )
   })
 
-  it('solos over a 12-bar blues and 1 5 6- 4 on alternate days, with the next card each day', () => {
+  it('rotates the stage’s solo charts and cards by day', () => {
     const days = [0, 1, 2, 3].map((d) => todayRoutine(addDays('2026-12-07', d), 20).solo)
-    expect(days.map((s) => s.chart)).toEqual(['blues', 'pop', 'blues', 'pop'])
-    expect(days.map((s) => s.card)).toEqual(['thirds', 'guide', 'three', 'string'])
-    expect(todayRoutine(addDays('2026-12-07', 10), 20).solo.card).toBe('thirds')
+    expect(days.map((s) => s.chart)).toEqual([
+      'Three chords: 1 4 5 1',
+      'Pop: 1 5 6- 4',
+      'Three chords: 1 4 5 1',
+      'Pop: 1 5 6- 4',
+    ])
+    expect(days.map((s) => s.card)).toEqual(['thirds', 'three', 'thirds', 'three'])
     const r = todayRoutine('2026-12-07', 20)
-    expect(r.goal).toBe('Chord tones, 3rd on beat 1, over a 12-bar blues in C.')
+    expect(r.goal).toBe('Chord tones, 3rd on beat 1, over 1 4 5 1 in C.')
     expect(r.blocks.find((b) => b.id === 'solo')!.goal).toBe(r.goal)
+    const goal = (stage: StageId, d: number) => todayRoutine(addDays('2026-12-07', d), 20, {}, { stage }).goal
+    expect(goal(3, 1)).toBe('Space, over a slow 12-bar blues in A.')
+    expect(goal(6, 0)).toBe('Motif, over borrowed 4- in C.')
+    expect(goal(7, 0)).toBe('Motif, over your Harmony Lab chart in C.')
   })
 
   it('alternates the groove drill and rotates the ear drill by day', () => {
@@ -84,6 +93,62 @@ describe('todayRoutine', () => {
     // A drill repeated yesterday (so the rotation would pick it again) moves on once it passes.
     expect(todayRoutine(day, 20, { groove: { drill: 'gap', accuracy: 0.85 } }).groove).toBe('motion')
     expect(todayRoutine(day, 20, { ear: { drill: 'intervals', accuracy: 0.95 } }).ear).toBe('sing')
+  })
+})
+
+describe('todayRoutine at a stage', () => {
+  it('follows stage 2 by default', () => {
+    const r = todayRoutine('2026-12-10', 40)
+    expect(r).toMatchObject({ stage: 2, climb: 'triads', earSet: 'chordTones', decks: ['fret', 'formula'] })
+    expect(r.capstone).toBeUndefined()
+  })
+
+  it('takes the stage’s keys, climb, ear set and decks', () => {
+    const r = todayRoutine('2026-12-15', 40, {}, { stage: 3 })
+    expect(r).toMatchObject({ stage: 3, key: 'E', climb: 'boxes', earSet: 'blues' })
+    expect(r.decks).toEqual(['fret', 'formula', 'degree'])
+    expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
+      title: 'Pentatonic box',
+      goal: 'Climb pentatonic box 4 in E',
+    })
+  })
+
+  it('moves the pentatonic box on every day', () => {
+    const boxes = [0, 1, 2, 3, 4, 5, -1].map((d) => todayRoutine(addDays('2026-12-07', d), 20).box)
+    expect(boxes).toEqual([1, 2, 3, 4, 5, 1, 5])
+  })
+
+  it('plays the drill it leans toward every day, whatever yesterday was', () => {
+    const days = [0, 1, 2, 3].map((d) => addDays('2026-12-07', d))
+    expect(days.map((d) => todayRoutine(d, 20, {}, { lean: 'gap' }).groove)).toEqual([
+      'gap',
+      'gap',
+      'gap',
+      'gap',
+    ])
+    expect(days.map((d) => todayRoutine(d, 20, {}, { lean: 'gap' }).ear)).toEqual([
+      'degrees',
+      'intervals',
+      'sing',
+      'degrees',
+    ])
+    const history = { ear: { drill: 'degrees', accuracy: 0.5 } }
+    expect(days.map((d) => todayRoutine(d, 20, history, { lean: 'sing' }).ear)).toEqual([
+      'sing',
+      'sing',
+      'sing',
+      'sing',
+    ])
+  })
+
+  it('sets the capstone from Friday until it passes', () => {
+    const passed = [at('capstone-3', 'pass')]
+    expect(todayRoutine('2026-12-17', 20, {}, { stage: 3 }).capstone).toBeUndefined()
+    expect(todayRoutine('2026-12-18', 20, {}, { stage: 3 }).capstone?.exercise).toBe('capstone-3')
+    expect(todayRoutine('2026-12-18', 20, {}, { stage: 3, attempts: passed }).capstone).toBeUndefined()
+    expect(todayRoutine('2026-12-15', 20, {}, { stage: 3, capstoneDay: 1 }).capstone?.title).toBe(
+      'Slow blues in A, 3 choruses',
+    )
   })
 })
 

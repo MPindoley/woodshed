@@ -10,9 +10,10 @@ import { useSettings, type TuningId } from './settings'
 const TUNING_OPTIONS = Object.values(TUNINGS).map((t) => [t.id as TuningId, t.name] as const)
 const CAPOS = Array.from({ length: 10 }, (_, i) => [i, i ? `Fret ${i}` : 'None'] as const)
 
-/** Download every saved attempt as a JSON file the player keeps. */
+/** Download every saved attempt, and the settings, as a JSON file the player keeps. */
 async function downloadPractice() {
-  const url = URL.createObjectURL(new Blob([await exportJson()], { type: 'application/json' }))
+  const json = await exportJson(useSettings.getState())
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
   a.download = `woodshed-practice-${new Date().toISOString().slice(0, 10)}.json`
