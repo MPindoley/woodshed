@@ -4,7 +4,7 @@ import { IN_TUNE_CENTS } from '../../audio/check'
 import { useHeldPitch, useMic } from '../../audio/mic'
 import type { BackingConfig, ScheduledBar } from '../../audio/player'
 import { audio } from '../../audio/pluck'
-import { startRecording, type Recording } from '../../audio/recorder'
+import { playTake, startRecording, type Recording } from '../../audio/recorder'
 import { saveAttempt } from '../../data/db'
 import { saveTake, starTake } from '../../data/recordings'
 import { Fretboard } from '../../fretboard/Fretboard'
@@ -71,6 +71,16 @@ export interface TakeNote {
   grade?: (ok: boolean) => void
 }
 
+/** A capstone's own name and check in place of the card's. Its takes are graded only once recorded. */
+export interface Goal {
+  /** Attempts and takes are saved under it. */
+  exercise: string
+  title: string
+  line: string
+  /** The mic can pass a take, never fail it. `gate` is the level a pick had to clear. */
+  check: (take: Take, gate: number) => CardResult
+}
+
 const MOTIF_CUES = ['State the idea', 'Repeat it', 'Transpose it', 'Displace it', 'Invert it', 'Extend it']
 const DYNAMICS_CUES = ['Soft', 'Soft', 'Build', 'Build', 'Build', 'Build', 'Loudest', 'Ease off']
 
@@ -119,8 +129,11 @@ export function SoloDrill(props: {
   onTake?: (t: TakeNote) => void
   /** Start the band on mount (Today). */
   auto?: boolean
+  goal?: Goal
+  /** Stop the take by itself after this many passes through the chart. */
+  choruses?: number
 }) {
-  const { keyOf, bars, card, options, reference, onTake } = props
+  const { keyOf, bars, card, options, reference, onTake, goal } = props
   const neck = useNeck()
   const latencyMs = useSettings((s) => s.latencyMs)
   const micOn = useMic((m) => m.status === 'on')
@@ -132,7 +145,11 @@ export function SoloDrill(props: {
   const [takes, setTakes] = useState<Done[]>([])
   const [shown, setShown] = useState(0)
   const recorder = useRef<ReturnType<typeof startRecording> | null>(null)
+  const gate = useRef(0)
   const run = useRef(0)
+  const name = (c: SoloCard) => goal?.title ?? titleOf(c)
+  /** Free play has no grade; a goal grades only a recorded take. */
+  const gradable = (d: Done) => !d.graded && !d.cut && (goal ? !!d.rec : d.card !== 'free')
 
   const cfg: BackingConfig = frozen ?? {
     ...props.band,
@@ -181,7 +198,7 @@ export function SoloDrill(props: {
     return latencyMs !== null ? latencyMs / 1000 : (ctx.outputLatency || 0) + ctx.baseLatency
   }
   const describe = (d: Pick<Done, 'band' | 'card'>) =>
-    `${titleOf(d.card)}, ${keyOf.tonic} ${keyOf.mode}, ` +
+    `${name(d.card)}, ${keyOf.tonic} ${keyOf.mode}, ` +
     `${d.band.bars.map((b) => b.map((c) => c.number).join(' ')).join(' ')}, ${d.band.style.name} ${d.band.bpm} bpm`
 
   const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
@@ -189,7 +206,7 @@ export function SoloDrill(props: {
     onTake?.({ summary: d.summary })
     const ms = d.take ? readout(d.take, placeNotes(d.take)).timingMs : null
     saveAttempt({
-      exercise: `solo-${d.card}`,
+      exercise: goal?.exercise ?? `solo-${d.card}`,
       item: d.item,
       result,
       source,
@@ -205,11 +222,13 @@ export function SoloDrill(props: {
     setLive([])
     setFrozen(cfg)
     setPlaying(true)
+    gate.current = 0
     if (!micOn) return
     // The quiet moments of the count-in set the level a note must clear (noodling meanwhile doesn't raise it).
     void measureFloor(1000, 0.1).then((floor) => {
       if (run.current !== token) return
-      recorder.current = startRecording(latency(), () => gateAbove(floor), setLive)
+      gate.current = gateAbove(floor)
+      recorder.current = startRecording(latency(), () => gate.current, setLive)
     })
   }
 
@@ -221,7 +240,10 @@ export function SoloDrill(props: {
     const rec = recorder.current?.stop() ?? null
     recorder.current = null
     const t = audio().ctx.currentTime
-    const bs = played.filter((b) => b.time < t).map(({ index, time, length }) => ({ index, time, length }))
+    const limit = props.choruses ? props.choruses * cfg.bars.length : Infinity
+    const bs = played
+      .filter((b) => b.time < t && b.index < limit)
+      .map(({ index, time, length }) => ({ index, time, length }))
     if (!frozen || !bs.length) return
     // The count-in doesn't count, bar a pickup within one grid step of the first downbeat.
     const from = bs[0]!.time - bs[0]!.length / (frozen.style.beats * frozen.style.steps)
@@ -234,7 +256,8 @@ export function SoloDrill(props: {
       frames: rec.frames.filter((f) => f.t >= from),
       timed: latencyMs !== null,
     }
-    const result = take && card !== 'free' ? check(card, options, take) : null
+    const result =
+      take && (goal ? goal.check(take, gate.current) : card !== 'free' ? check(card, options, take) : null)
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
     const r = take && readout(take, placeNotes(take))
     const d: Done = {
@@ -258,7 +281,7 @@ export function SoloDrill(props: {
     }
     if (rec && take)
       d.saved = saveTake({
-        exercise: card === 'free' ? 'create' : `solo-${card}`,
+        exercise: goal?.exercise ?? (card === 'free' ? 'create' : `solo-${card}`),
         summary: d.summary,
         audio: rec.audio,
         take: { take, band, latency: rec.latency },
@@ -269,8 +292,8 @@ export function SoloDrill(props: {
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
     if (cut) return
-    if (card === 'free') onTake?.({ summary: d.summary })
-    else if (result?.pass) grade(d, 'pass', 'mic')
+    if (result?.pass) grade(d, 'pass', 'mic')
+    else if (!gradable(d)) onTake?.({ summary: d.summary })
     else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
   }
 
@@ -282,15 +305,24 @@ export function SoloDrill(props: {
   })
   useEffect(() => () => stopRef.current(), [])
 
+  // The take's last pass through the chart is over: stop it, as → would.
+  const over = !!props.choruses && !!heard && heard.index >= props.choruses * chart.length
+  useEffect(() => {
+    if (over) stopRef.current()
+  }, [over])
+
   const latest = takes[0]
-  const waiting = !playing && latest && !latest.graded && !latest.cut && latest.card !== 'free'
+  const waiting = !playing && latest && gradable(latest)
   // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
     ' ': () => (playing ? stop() : start()),
     ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
     ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
   })
-  usePedal(waiting ? 'Missed' : undefined, playing ? 'Stop' : waiting ? 'Got it' : 'Start')
+  usePedal(
+    waiting ? (goal ? 'Not yet' : 'Missed') : undefined,
+    playing ? 'Stop' : waiting ? 'Got it' : 'Start',
+  )
   const startRef = useRef(start)
   useEffect(() => {
     startRef.current = start
@@ -344,7 +376,7 @@ export function SoloDrill(props: {
           window={window}
           label={
             now
-              ? `${now.symbol}: notes for ${titleOf(card)}` +
+              ? `${now.symbol}: notes for ${name(card)}` +
                 (coming ? `; next, ${coming.symbol}, shown faded` : '')
               : 'No chart yet'
           }
@@ -370,7 +402,7 @@ export function SoloDrill(props: {
           </p>
         )}
         <p className="text-lg">
-          {card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options)}
+          {goal?.line ?? (card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options))}
         </p>
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
         <PlayButton
@@ -413,6 +445,8 @@ export function SoloDrill(props: {
       {!playing && view && (
         <Review
           d={view}
+          goal={goal}
+          gradable={gradable(view)}
           onGrade={(r) => grade(view, r, 'self')}
           onStar={(starred) => {
             setTakes((ts) => ts.map((x) => (x.n === view.n ? { ...x, starred } : x)))
@@ -429,12 +463,14 @@ export function SoloDrill(props: {
 
 function Review(props: {
   d: Done
+  goal?: Goal
+  gradable: boolean
   onGrade: (r: 'pass' | 'miss') => void
   onStar: (starred: boolean) => void
 }) {
-  const { d, onGrade } = props
+  const { d, goal, onGrade } = props
   const placed = d.take ? placeNotes(d.take) : []
-  const title = titleOf(d.card)
+  const title = goal?.title ?? titleOf(d.card)
   const motif = d.card === 'motif' && d.take ? motifSteps(d.take, placed).motif : []
   const levels = d.card === 'dynamics' && d.take ? barLevels(d.take).slice(0, 8) : []
   const softest = Math.min(...levels.filter(Number.isFinite))
@@ -456,7 +492,7 @@ function Review(props: {
         )}
       </div>
       <div className="flex flex-col gap-4" role="status">
-        {d.card === 'free' ? null : d.cut ? (
+        {d.card === 'free' && !goal ? null : d.cut ? (
           <Verdict kind="info" size="lg" title="Cut short by the pause" detail="Not graded" />
         ) : d.graded ? (
           <Verdict
@@ -465,13 +501,20 @@ function Review(props: {
             title={d.result?.pass ? 'Heard it' : d.graded === 'pass' ? 'Got it' : 'Missed'}
             detail={d.result ? `${d.result.detail} · saved` : 'Saved'}
           />
+        ) : !props.gradable ? (
+          <Verdict
+            kind="info"
+            size="lg"
+            title="Not recorded"
+            detail="Turn the mic on to record a take and grade it."
+          />
         ) : (
           <>
             {d.result && <Verdict kind="unsure" size="lg" title="Not sure" detail={d.result.detail} />}
             <p className="text-lg">How did it go?</p>
             <Actions>
               <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
-                Missed
+                {goal ? 'Not yet' : 'Missed'}
               </Button>
               <Button variant="primary" kbd="ArrowRight" onClick={() => onGrade('pass')}>
                 Got it
@@ -495,9 +538,36 @@ function Review(props: {
       {d.take && d.rec && placed.length > 0 && (
         <PianoRoll take={d.take} placed={placed} rec={d.rec} band={d.band} />
       )}
-      {d.take && !placed.length && (
-        <p className="text-base text-muted">The mic heard no notes in this take.</p>
+      {d.take && d.rec && !placed.length && (
+        <>
+          <p className="text-base text-muted">The mic heard no notes in this take.</p>
+          <ListenBack take={d.take} rec={d.rec} band={d.band} />
+        </>
       )}
     </section>
+  )
+}
+
+/** The take with the band re-played under it, from its first bar (the piano roll's playback, without the roll). */
+function ListenBack(props: { take: Take; rec: Recording; band: BackingConfig }) {
+  const handle = useRef<{ stop: () => void } | null>(null)
+  const [on, setOn] = useState(false)
+  const stop = () => {
+    handle.current?.stop()
+    handle.current = null
+    setOn(false)
+  }
+  useEffect(() => () => handle.current?.stop(), [])
+  const play = () => {
+    const bar = props.take.bars[0]!
+    handle.current = playTake(props.rec, props.band, bar, stop)
+    setOn(true)
+  }
+  return (
+    <Actions>
+      <Button icon={<Icon name={on ? 'stop' : 'play'} />} onClick={on ? stop : play}>
+        {on ? 'Stop playback' : 'Listen back'}
+      </Button>
+    </Actions>
   )
 }
