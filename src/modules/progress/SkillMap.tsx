@@ -1,16 +1,20 @@
 import { AREAS, type Area } from '../../practice/progress'
+import { Num } from './parts'
 
 /**
  * The seven areas, each with its mastery out of 100 (100 = SPEC's success target): a ruled scale hatched up to the
  * score, with the number beside it, so it never relies on the bar alone. `null` = nothing saved for that area yet.
- * `compact` (Today's snapshot) leaves out the target lines.
+ * `compact` (Today's snapshot) leaves out the target lines. With `onOpen`, each score is a button that opens the tries
+ * behind it.
  */
 export function SkillMap({
   mastery,
   compact = false,
+  onOpen,
 }: {
   mastery: Record<Area, number | null>
   compact?: boolean
+  onOpen?: (area: Area) => void
 }) {
   return (
     <ul className={`flex flex-col ${compact ? 'gap-2' : 'gap-4'}`}>
@@ -36,9 +40,20 @@ export function SkillMap({
                   />
                 )}
               </div>
-              <span className="text-right font-extrabold tabular-nums" aria-hidden>
-                {m ?? '–'}
-              </span>
+              {onOpen && m !== null ? (
+                <span className="text-right">
+                  <Num
+                    label={`${a.name}: ${m} of 100. Show the tries behind it`}
+                    onClick={() => onOpen(a.id)}
+                  >
+                    {m}
+                  </Num>
+                </span>
+              ) : (
+                <span className="text-right font-extrabold tabular-nums" aria-hidden>
+                  {m ?? '–'}
+                </span>
+              )}
             </div>
             {!compact && <span className="text-sm text-muted">{a.target}</span>}
           </li>

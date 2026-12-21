@@ -1,0 +1,68 @@
+import type { PracticeSession } from '../../data/db'
+import { AREAS, minutesByArea, type Area } from '../../practice/progress'
+import type { Behind } from './BehindSheet'
+import { shortDay } from './format'
+import { Num, Reading } from './parts'
+
+const ROWS: { id: Area | 'other'; name: string }[] = [
+  ...AREAS,
+  { id: 'other', name: 'Tune, review, create, reflect' },
+]
+
+/** Minutes played per area, from Today's sessions: a hatched bar each, longest to scale; each figure opens its sessions. */
+export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open: (b: Behind) => void }) {
+  const played = sessions.filter((s) => s.blocks.length)
+  const m = minutesByArea(played)
+  const total = Object.values(m).reduce((s, x) => s + x, 0)
+  if (!total) return <Reading>Minutes add up here as you play Today's sessions.</Reading>
+  const top = Math.max(...Object.values(m))
+  const most = ROWS.filter((r) => r.id !== 'other').sort((a, b) => m[b.id] - m[a.id])[0]!
+  const since = played.map((s) => s.date).sort()[0]!
+  return (
+    <>
+      <Reading>
+        {Math.round(total)} minutes in {played.length} {played.length === 1 ? 'session' : 'sessions'} since{' '}
+        {shortDay(since)}, the most on {most.name.toLowerCase()}.
+      </Reading>
+      <ul className="flex flex-col">
+        {ROWS.map((r) => (
+          <li
+            key={r.id}
+            className="grid grid-cols-[minmax(8rem,10rem)_minmax(0,1fr)_5rem] items-center gap-3"
+          >
+            <span className="font-semibold">{r.name}</span>
+            <div aria-hidden className="relative h-3">
+              {m[r.id] > 0 && (
+                <span
+                  className="hatch absolute inset-y-0 left-0 border border-r-2 border-ink"
+                  style={{ width: `${(100 * m[r.id]) / top}%` }}
+                />
+              )}
+            </div>
+            <span className="text-right">
+              {m[r.id] > 0 ? (
+                <Num
+                  label={`${r.name}: ${Math.round(m[r.id])} minutes. Show the sessions`}
+                  onClick={() =>
+                    open({
+                      title: `${r.name}: ${Math.round(m[r.id])} min`,
+                      note: 'The sessions that played it.',
+                      sessions: played.flatMap((s) => {
+                        const minutes = minutesByArea([s])[r.id]
+                        return minutes ? [{ date: s.date, minutes, length: s.length }] : []
+                      }),
+                    })
+                  }
+                >
+                  {Math.round(m[r.id])} min
+                </Num>
+              ) : (
+                <span className="font-extrabold text-muted tabular-nums">0 min</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

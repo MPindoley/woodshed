@@ -1,10 +1,88 @@
+import { useEffect, useState } from 'react'
+import { db, type Attempt, type PracticeSession, type TakeRecording } from '../../data/db'
+import { localDate } from '../../practice/calendar'
+import { AREAS, areaAttempts, mastery } from '../../practice/progress'
+import { Panel } from '../../ui/Field'
 import { Page } from '../../ui/Page'
+import { BehindSheet, type Behind } from './BehindSheet'
+import { EarBars } from './EarBars'
+import { HeatMap } from './HeatMap'
+import { Minutes } from './Minutes'
+import { Reading } from './parts'
+import { SkillMap } from './SkillMap'
+import { Takes } from './Takes'
+import { TempoCharts } from './TempoCharts'
+import { TimingWeeks } from './TimingWeeks'
 
-/** Progress: the skill map and the charts behind it (built in Phase 6.6, wave 2). */
+interface Data {
+  attempts: Attempt[]
+  sessions: PracticeSession[]
+  takes: TakeRecording[]
+  now: number
+}
+
+/**
+ * Progress: the skill map and the views behind it, each with a plain reading on top. It reports what was played;
+ * every number opens the attempts it stands on.
+ */
 export function Progress() {
+  const [data, setData] = useState<Data | null>(null)
+  const [behind, setBehind] = useState<Behind | null>(null)
+  useEffect(() => {
+    void Promise.all([db.attempts.toArray(), db.sessions.toArray(), db.recordings.toArray()]).then(
+      ([attempts, sessions, takes]) => setData({ attempts, sessions, takes, now: Date.now() }),
+    )
+  }, [])
+
+  if (!data)
+    return (
+      <Page title="Progress">
+        <p className="text-lg text-muted">Reading your practice…</p>
+      </Page>
+    )
+  const { attempts, sessions, takes, now } = data
+  const m = mastery(attempts, now)
+  const scored = AREAS.filter((a) => m[a.id] !== null).length
   return (
     <Page title="Progress">
-      <p className="text-lg">Your progress will show here.</p>
+      <Panel title="Skill map">
+        <Reading>
+          {scored
+            ? `${scored} of 7 areas have tries saved. Each score comes from the area's last 40 tries; 100 means the target under it is met.`
+            : 'Nothing saved yet. Each area fills in as you play its drills; 100 means the target under it is met.'}
+        </Reading>
+        <SkillMap
+          mastery={m}
+          onOpen={(area) => {
+            const a = AREAS.find((x) => x.id === area)!
+            const tries = areaAttempts(attempts, now)[area]
+            setBehind({
+              title: `${a.name}: ${m[area]} of 100`,
+              note: `The ${tries.length} tries this score comes from.`,
+              attempts: tries,
+            })
+          }}
+        />
+      </Panel>
+      <Panel title="Fretboard notes">
+        <HeatMap attempts={attempts} open={setBehind} />
+      </Panel>
+      <Panel title="Tempo">
+        <TempoCharts attempts={attempts} open={setBehind} />
+      </Panel>
+      <Panel title="Ear">
+        <EarBars attempts={attempts} open={setBehind} />
+      </Panel>
+      <Panel title="Timing by week">
+        <TimingWeeks attempts={attempts} today={localDate(now)} open={setBehind} />
+      </Panel>
+      <Panel title="Minutes by area">
+        <Minutes sessions={sessions} open={setBehind} />
+      </Panel>
+      <Panel title="Before and after">
+        <Takes takes={takes} />
+      </Panel>
+      {behind && <BehindSheet behind={behind} onClose={() => setBehind(null)} />}
     </Page>
   )
 }
