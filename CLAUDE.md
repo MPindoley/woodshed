@@ -462,3 +462,17 @@ always come with it.
   - Weekly review (Monday to Sunday): what improved, what is stuck, minutes and days; it suggests next week's focus
     from what is stuck, Matt can rewrite it, and the routine leans toward it.
   - New pages `/journal` and `/progress` (Practice group). The JSON export also carries the settings store.
+- **2026-12-21** Phase 6.6 build notes.
+  - The check needs mic-timed finds to suggest stage 3 or 4; self-graded answers alone place stage 2.
+  - The box climb is the minor pentatonic on the key's tonic (12 steps: string 6 to 1 and back), saved as
+    `scales-box`. Teaching default for Matt to confirm.
+  - A "Not yet" on the next-stage offer is remembered per stage (settings `declined`); the stage can still be changed
+    in Practice settings.
+  - The Monday card shows last week's review only when last week has a day played; it goes once a session starts or
+    the focus is set. Review and focus lines are display text (`music()`), so ♭3 shows as a glyph.
+  - Capstone takes save as `capstone-<n>` like attempts. Takes made over a band replay with it in the journal and on
+    Progress; capstone 2's run has no band and replays as audio alone. Capstone 5 is graded by ear until latency is
+    calibrated.
+  - Journal and Progress share one take player (`src/modules/journal/player.ts`). The fret heat map still assumes the
+    lowest fret and no capo, as Find the note saves the note and string only.
+  - Today's home reads the last 8 weeks of attempts plus every capstone try.
