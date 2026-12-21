@@ -56,33 +56,52 @@ function score(xs: Attempt[], credit: (a: Attempt) => number) {
 // A pass with no tempo or time earns half: how fast it was is unknown.
 const UNKNOWN = 0.5
 
+/** The drills each area is scored from. */
+const AREA_DRILLS: Record<Area, RegExp> = {
+  notes: /^notes-find$/,
+  triads: /^(triads-|capstone-2$)/,
+  ear: /^(ear|review)-degree-name$/,
+  audiation: /(-sing|^ear-sing-play)$/,
+  soloing: /^solo-/,
+  numbers: /^(ear|review)-progression$/,
+  groove: /^rhythm-(motion|gap)$/,
+}
+
+/** The graded tries behind each area's mastery: of the last 40 tries of its drills up to `now`, oldest first. */
+export function areaAttempts(attempts: Attempt[], now: number): Record<Area, Attempt[]> {
+  const sorted = attempts.filter((a) => a.time <= now).sort(byTime)
+  return Object.fromEntries(
+    AREAS.map(({ id }) => [
+      id,
+      sorted
+        .filter((a) => AREA_DRILLS[id].test(a.exercise))
+        .slice(-RECENT)
+        .filter(graded),
+    ]),
+  ) as Record<Area, Attempt[]>
+}
+
 /** Mastery 0–100 per area from the last 40 tries of its drills up to `now` (100 = the target is met); null = no data. */
 export function mastery(attempts: Attempt[], now: number): Record<Area, number | null> {
-  const sorted = attempts.filter((a) => a.time <= now).sort(byTime)
-  const recent = (is: RegExp) => sorted.filter((a) => is.test(a.exercise)).slice(-RECENT)
+  const recent = areaAttempts(attempts, now)
   const out: Record<Area, number | null> = {
     // notes: mean over finds of pass × min(1, 2 s / time to find).
-    notes: score(recent(/^notes-find$/), (a) => (a.ms === undefined ? UNKNOWN : Math.min(1, 2000 / a.ms))),
+    notes: score(recent.notes, (a) => (a.ms === undefined ? UNKNOWN : Math.min(1, 2000 / a.ms))),
     // triads: mean over triad tries of pass × min(1, bpm / 80); the stage 2 capstone runs at 80.
-    triads: score(recent(/^(triads-|capstone-2$)/), (a) => {
+    triads: score(recent.triads, (a) => {
       const bpm = a.bpm ?? (a.exercise === 'capstone-2' ? 80 : undefined)
       return bpm === undefined ? UNKNOWN : Math.min(1, bpm / 80)
     }),
     // ear: degrees named right (drills and review cards), over the 90% aimed for.
-    ear: ratio(accuracy(recent(/^(ear|review)-degree-name$/)), 0.9),
+    ear: ratio(accuracy(recent.ear), 0.9),
     // audiation: the chance of a sung answer right within 3 tries, 1 − (1 − accuracy)³, over 90%.
-    audiation: ratio(
-      ((p) => (p === null ? null : 1 - (1 - p) ** 3))(accuracy(recent(/(-sing|^ear-sing-play)$/))),
-      0.9,
-    ),
+    audiation: ratio(((p) => (p === null ? null : 1 - (1 - p) ** 3))(accuracy(recent.audiation)), 0.9),
     // soloing: solo takes passing their card's check (landing the changes), over 90%.
-    soloing: ratio(accuracy(recent(/^solo-/)), 0.9),
+    soloing: ratio(accuracy(recent.soloing), 0.9),
     // numbers: progressions named right by ear (drill and review cards), over 90%.
-    numbers: ratio(accuracy(recent(/^(ear|review)-progression$/)), 0.9),
+    numbers: ratio(accuracy(recent.numbers), 0.9),
     // groove: mean over reps of clean × min(1, bpm / the drill's ladder target).
-    groove: score(recent(/^rhythm-(motion|gap)$/), (a) =>
-      Math.min(1, (a.bpm ?? 0) / TEMPO_TARGETS[a.exercise]!),
-    ),
+    groove: score(recent.groove, (a) => Math.min(1, (a.bpm ?? 0) / TEMPO_TARGETS[a.exercise]!)),
   }
   return Object.fromEntries(
     Object.entries(out).map(([k, v]) => [k, v === null ? null : Math.round(100 * v)]),
@@ -106,11 +125,23 @@ export interface Tally {
   tries: number
 }
 
-/** Right and tried per label, in `order`; labels never tried are left out. */
-function tally(xs: Attempt[], label: (item: string) => string, order: readonly string[]): Tally[] {
+/**
+ * Which ear tally an answer counts in, and under what label: a degree named over a drone (the drill or a degree
+ * card, item '5 in G') or an interval named (item 'm3 up'); null for anything else.
+ */
+export function earLabel(a: Attempt): { set: 'degrees' | 'intervals'; label: string } | null {
+  if (/^(ear|review)-degree-name$/.test(a.exercise))
+    return { set: 'degrees', label: a.item.split(' in ')[0]! }
+  if (a.exercise === 'ear-interval-name') return { set: 'intervals', label: a.item.split(' ')[0]! }
+  return null
+}
+
+/** Right and tried per label of one set, in `order`; labels never tried are left out. */
+function tally(xs: Attempt[], set: 'degrees' | 'intervals', order: readonly string[]): Tally[] {
   const by = new Map(order.map((l) => [l, { label: l, right: 0, tries: 0 }]))
   for (const a of xs.filter(graded)) {
-    const t = by.get(label(a.item))
+    const e = earLabel(a)
+    const t = e?.set === set && by.get(e.label)
     if (!t) continue
     t.tries++
     if (a.result === 'pass') t.right++
@@ -118,14 +149,13 @@ function tally(xs: Attempt[], label: (item: string) => string, order: readonly s
   return [...by.values()].filter((t) => t.tries)
 }
 
-/** Naming by ear: by degree (drone degrees and the degree cards, item '5 in G') and by interval (item 'm3 up'). */
+/** Naming by ear, by degree in chromatic order and by interval in size order (see `earLabel`). */
 export function earAccuracy(attempts: Attempt[]): { degrees: Tally[]; intervals: Tally[] } {
-  const named = (is: RegExp) => attempts.filter((a) => is.test(a.exercise))
   return {
-    degrees: tally(named(/^(ear|review)-degree-name$/), (i) => i.split(' in ')[0]!, CHROMATIC),
+    degrees: tally(attempts, 'degrees', CHROMATIC),
     intervals: tally(
-      named(/^ear-interval-name$/),
-      (i) => i.split(' ')[0]!,
+      attempts,
+      'intervals',
       INTERVALS.map((i) => i.short),
     ),
   }
@@ -137,17 +167,43 @@ export function earAccuracy(attempts: Attempt[]): { degrees: Tally[]; intervals:
  */
 const TIMING = /^(rhythm|solo)-/
 
+/** The timed tries per Monday week, the last `weeks` weeks to the one holding `today`, oldest first. */
+export function timingAttempts(
+  attempts: Attempt[],
+  weeks: number,
+  today: string,
+): { week: string; attempts: Attempt[] }[] {
+  const out = calendarGrid(today, weeks).map((w) => ({ week: w[0]!, attempts: [] as Attempt[] }))
+  const first = dayNumber(out[0]!.week)
+  for (const a of [...attempts].sort(byTime)) {
+    if (!TIMING.test(a.exercise) || a.ms === undefined) continue
+    out[Math.floor((dayNumber(localDate(a.time)) - first) / 7)]?.attempts.push(a)
+  }
+  return out
+}
+
 /** Timing offsets per Monday week, the last `weeks` weeks to the one holding `today`, oldest first. */
 export function timingByWeek(
   attempts: Attempt[],
   weeks: number,
   today: string,
 ): { week: string; ms: number[] }[] {
-  const out = calendarGrid(today, weeks).map((w) => ({ week: w[0]!, ms: [] as number[] }))
-  const first = dayNumber(out[0]!.week)
-  for (const a of [...attempts].sort(byTime)) {
-    if (!TIMING.test(a.exercise) || a.ms === undefined) continue
-    out[Math.floor((dayNumber(localDate(a.time)) - first) / 7)]?.ms.push(a.ms)
+  return timingAttempts(attempts, weeks, today).map((w) => ({
+    week: w.week,
+    ms: w.attempts.map((a) => a.ms!),
+  }))
+}
+
+/**
+ * Offsets counted in `step`-ms bins out to ±`edge`, early to late, with one bin each side for anything beyond. A
+ * bin holds its outer edge (−30 and 30 fall in the bins inside ±30, as the on-time zone counts them); 0 is late.
+ */
+export function histogram(ms: number[], step = 10, edge = 60): number[] {
+  const side = edge / step + 1
+  const out = Array<number>(2 * side).fill(0)
+  for (const x of ms) {
+    const k = Math.min(side, Math.max(1, Math.ceil(Math.abs(x) / step)))
+    out[x < 0 ? side - k : side + k - 1]!++
   }
   return out
 }
@@ -171,6 +227,25 @@ export function minutesByArea(sessions: PracticeSession[]): Record<Area | 'other
   return out
 }
 
+export interface HeatCell {
+  right: number
+  tries: number
+  medianMs?: number
+}
+
+/**
+ * The fretHeat cell a find lands on, 'string:fret', or null when it is not a find on a named string (see fretHeat).
+ */
+export function cellOf(a: Attempt): string | null {
+  const m = a.exercise === 'notes-find' && /^(\S+) on string (\d)$/.exec(a.item)
+  if (!m) return null
+  const string = Number(m[2])
+  const frets = positions([{ note: m[1]!, degree: '1' }])
+    .filter((p) => p.string === string)
+    .map((p) => p.fret)
+  return frets.length ? `${string}:${Math.min(...frets)}` : null
+}
+
 /**
  * Find the note per position, keyed 'string:fret' (absolute frets): its tries, passes and median time of the
  * mic-timed finds. Fret-note review cards save as Find the note too. The item names the note and string only
@@ -178,19 +253,11 @@ export function minutesByArea(sessions: PracticeSession[]): Record<Area | 'other
  * shortcut: assumes standard tuning, no capo and the lowest fret (open, not 12th), as the item keeps neither;
  * save the fret with the attempt if other tunings or capo practice should show on the map.
  */
-export function fretHeat(
-  attempts: Attempt[],
-): Map<string, { right: number; tries: number; medianMs?: number }> {
+export function fretHeat(attempts: Attempt[]): Map<string, HeatCell> {
   const cells = new Map<string, { right: number; tries: number; ms: number[] }>()
   for (const a of attempts) {
-    const m = a.exercise === 'notes-find' && graded(a) && /^(\S+) on string (\d)$/.exec(a.item)
-    if (!m) continue
-    const string = Number(m[2])
-    const frets = positions([{ note: m[1]!, degree: '1' }])
-      .filter((p) => p.string === string)
-      .map((p) => p.fret)
-    if (!frets.length) continue
-    const key = `${string}:${Math.min(...frets)}`
+    const key = graded(a) && cellOf(a)
+    if (!key) continue
     const c = cells.get(key) ?? { right: 0, tries: 0, ms: [] }
     c.tries++
     if (a.result === 'pass') c.right++
@@ -203,4 +270,35 @@ export function fretHeat(
       { right, tries, ...(ms.length > 0 && { medianMs: median(ms) }) },
     ]),
   )
+}
+
+/** A position is known once 4 of 5 finds or better are right, with 2 right at least. */
+export const known = (c: HeatCell) => c.right >= 2 && c.right >= 0.8 * c.tries
+
+/**
+ * The heat map in numbers: positions tried and known, the median of their median times, and the strings known at
+ * every position fretHeat places (frets 0 to 11).
+ */
+export function heatSummary(heat: Map<string, HeatCell>) {
+  const cells = [...heat]
+  const times = cells.flatMap(([, c]) => (c.medianMs === undefined ? [] : [c.medianMs]))
+  const strings = [1, 2, 3, 4, 5, 6].filter((s) =>
+    Array.from({ length: 12 }, (_, f) => heat.get(`${s}:${f}`)).every((c) => c && known(c)),
+  )
+  return {
+    tried: cells.length,
+    known: cells.filter(([, c]) => known(c)).length,
+    medianMs: times.length ? median(times) : null,
+    strings: strings.length,
+  }
+}
+
+/** Each drill's first and latest take (null while it has one), the drill played most recently first. */
+export function beforeAfter<T extends { exercise: string; time: number }>(takes: T[]) {
+  const by = new Map<string, T[]>()
+  for (const t of [...takes].sort((a, b) => a.time - b.time))
+    by.set(t.exercise, [...(by.get(t.exercise) ?? []), t])
+  return [...by]
+    .map(([exercise, ts]) => ({ exercise, first: ts[0]!, latest: ts.length > 1 ? ts.at(-1)! : null }))
+    .sort((a, b) => (b.latest ?? b.first).time - (a.latest ?? a.first).time)
 }
