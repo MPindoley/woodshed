@@ -17,6 +17,7 @@ it('keeps every stored setting when it moves to version 3, and fills the new one
     placed: null,
     focus: null,
     capstoneDay: 4,
+    declined: null,
   })
   expect(JSON.parse(store.get('woodshed-settings')!).version).toBe(3)
   vi.unstubAllGlobals()

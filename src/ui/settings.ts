@@ -39,6 +39,8 @@ export interface Settings {
   focus: { week: string; text: string; lean?: Lean } | null
   /** The capstone weekday: 0 = Monday … 6 = Sunday. */
   capstoneDay: number
+  /** The open stage Matt said "Not yet" to: Today doesn't offer it again (a higher one is offered). */
+  declined: StageId | null
 }
 
 /** Settings shared by every module, kept in localStorage (so the input and latency stay per device). */
@@ -63,6 +65,7 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       placed: null,
       focus: null,
       capstoneDay: 4,
+      declined: null,
       set: (patch) => set(patch),
     }),
     {

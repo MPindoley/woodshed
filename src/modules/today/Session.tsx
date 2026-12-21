@@ -4,11 +4,14 @@ import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
 import type { Block, BlockId, Routine } from '../../practice/routine'
+import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
 import { SingTab } from '../ear/SingTab'
+import { FindNoteDrill } from '../notes/FindNote'
 import { ReviewBlock } from '../review/ReviewBlock'
+import { BoxDrill } from '../scales/BoxDrill'
 import type { TakeNote } from '../solo/SoloDrill'
 import { TodayCreate, TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
@@ -61,12 +64,14 @@ export function Session(props: {
   started: number
   /** The session's saved row (made at Start, so attempts can point to it). */
   id: number | undefined
+  /** `check`: the re-entry check (saved as such; its Sing-match is the sung half of call and response). */
+  kind?: 'check'
   guitar: PracticeSession['guitar']
   /** Real seconds per routine minute (60, or a few in tests). */
   secondsPerMinute: number
   onEnd: () => void
 }) {
-  const { routine, length, started, guitar, secondsPerMinute, onEnd } = props
+  const { routine, length, started, guitar, kind, secondsPerMinute, onEnd } = props
   const [i, setI] = useState(0)
   /** Seconds this block ran before the current stretch. */
   const [banked, setBanked] = useState(0)
@@ -97,7 +102,13 @@ export function Session(props: {
   // Hint fade: the neck strips its labels as the climb and the solo lane go right. It holds through the
   // time-up card, where a take may still be graded.
   const hint = useHint(
-    block.id === 'climb' ? 'triads-climb' : block.id === 'solo' ? `solo-${routine.solo.card}` : null,
+    block.id === 'climb'
+      ? routine.climb === 'boxes'
+        ? 'scales-box'
+        : 'triads-climb'
+      : block.id === 'solo' && !routine.capstone
+        ? `solo-${routine.solo.card}`
+        : null,
   )
   const ran = banked + (since === null ? 0 : (now - since) / 1000)
   const left = up ? 0 : Math.max(0, Math.ceil(total - ran))
@@ -109,7 +120,9 @@ export function Session(props: {
     const blocks = played.current
     if (!blocks.length) return saving.current
     saving.current = saving.current
-      .then((id) => saveSession({ id, date: localDate(started), started, length, guitar, blocks, ...extra }))
+      .then((id) =>
+        saveSession({ id, date: localDate(started), started, length, guitar, kind, blocks, ...extra }),
+      )
       .catch((e: unknown) => {
         console.warn('Could not save the session', e)
         return undefined
@@ -337,6 +350,7 @@ export function Session(props: {
                   key={i}
                   block={block}
                   routine={routine}
+                  check={kind === 'check'}
                   onReflect={(r) => void end(reflectionOf(r))}
                   onReflectChange={(r) => (reflection.current = r)}
                   onTake={(t) => setLast({ block: i, take: t })}
@@ -422,6 +436,7 @@ function PedalBar(props: {
 function BlockView(props: {
   block: Block
   routine: Routine
+  check: boolean
   onReflect: (r: Reflection) => void
   onReflectChange: (r: Reflection) => void
   onTake: (t: TakeNote) => void
@@ -432,22 +447,35 @@ function BlockView(props: {
       return <Tuner />
     case 'groove':
       return <GrooveBlock drill={routine.groove} />
+    case 'notes':
+      return <FindNoteDrill />
     case 'review':
-      return <ReviewBlock tonic={routine.key} />
+      return <ReviewBlock tonic={routine.key} decks={routine.decks} />
     case 'climb':
-      return <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
+      return routine.climb === 'boxes' ? (
+        <BoxDrill tonic={routine.key} box={routine.box} header={null} />
+      ) : (
+        <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
+      )
+    case 'box':
+      return <BoxDrill tonic={routine.key} box={routine.box} header={null} />
     case 'ear':
       return routine.ear === 'degrees' ? (
-        <DegreesDrill tonic={routine.key} set="major" title="Drone degrees" />
+        <DegreesDrill tonic={routine.key} set={routine.earSet} title="Drone degrees" />
       ) : routine.ear === 'intervals' ? (
         <IntervalsTab header={null} />
       ) : (
         <SingTab keyOf={{ tonic: routine.key, mode: 'major' }} header={null} />
       )
     case 'vocab':
-      return <Vocab tonic={routine.key} />
+      return <Vocab tonic={routine.key} sungOnly={props.check} />
     case 'solo':
-      return <TodaySolo routine={routine} onTake={props.onTake} />
+      // Capstone day: the Application block is the stage's capstone.
+      return routine.capstone ? (
+        <CapstoneRunner stage={routine.capstone.stage} onTake={props.onTake} auto />
+      ) : (
+        <TodaySolo routine={routine} onTake={props.onTake} />
+      )
     case 'create':
       return <TodayCreate routine={routine} onTake={props.onTake} />
     case 'reflect':
@@ -455,10 +483,12 @@ function BlockView(props: {
   }
 }
 
-/** Call and response on the tempo ladder, started by itself. */
-function Vocab({ tonic }: { tonic: string }) {
+/** Call and response on the tempo ladder, started by itself; the check's Sing-match is its sung half only. */
+function Vocab({ tonic, sungOnly }: { tonic: string; sungOnly: boolean }) {
   const [bpm, set] = useLadder('ear-call-', 100)
-  return bpm === null ? null : <CallTab tonic={tonic} header={null} tempo={{ bpm, set }} />
+  return bpm === null ? null : (
+    <CallTab tonic={tonic} header={null} tempo={{ bpm, set }} sungOnly={sungOnly} />
+  )
 }
 
 const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })
