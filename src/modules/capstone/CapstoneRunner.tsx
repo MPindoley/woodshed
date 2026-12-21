@@ -9,6 +9,7 @@ import { earProgression } from '../../theory/ear-progressions'
 import { parseBars, realize, type RealizedChord } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
 import type { Key } from '../../theory/types'
+import { MicOff } from '../../ui/MicOff'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { ProgressionAnswer } from '../ear/ProgressionsTab'
@@ -220,6 +221,7 @@ function NameThenSolo(props: Common) {
           auto={props.auto}
           next={{ label: 'Solo over it', run: () => setSolo(true) }}
         />
+        <MicOff>The solo after it is recorded, to listen back and grade.</MicOff>
       </Page>
     )
   return (
@@ -255,7 +257,7 @@ function OwnPiece(props: Common) {
       style={STYLES[h.style]}
       bpm={h.bpm}
       mute={h.mute}
-      line="Play your own piece over your chart, 16 bars or more; → stops the take."
+      line="Play your own piece over your chart, 16 bars or more, then stop the take."
       check={(take) => ({
         pass: false,
         self: true,

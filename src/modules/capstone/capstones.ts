@@ -30,8 +30,8 @@ export function changesLanded(take: Take): CardResult {
 /**
  * Each strum's signed ms from the nearest grid step, for the strums (onsets at or above `gate`) inside the take's
  * bars, a strum up to half a step ahead of the first downbeat included.
- * shortcut: an onset is timed by its analysis hop (about 11 ms), not its exact attack; keep the attack in the take if
- * this check ever reads late.
+ * shortcut: an onset is timed at the end of its analysis hop, up to 11 ms after the attack; keep the attack's own
+ * time in the take's frames if this check reads late.
  */
 export function strumOffsets(take: Take, gate: number): number[] {
   const first = take.bars[0]
