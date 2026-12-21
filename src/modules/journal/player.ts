@@ -49,5 +49,12 @@ export function usePlayer(): Player {
     }
     setPlaying(id)
   }
-  return { playing, toggle: (id) => void toggle(id) }
+  return {
+    playing,
+    toggle: (id) =>
+      void toggle(id).catch((e: unknown) => {
+        console.warn('Could not play the take', e)
+        setPlaying(null)
+      }),
+  }
 }
