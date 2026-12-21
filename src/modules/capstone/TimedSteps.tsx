@@ -37,6 +37,7 @@ const TAIL = 0.6
  * One step a bar over a click: a bar to count in, then each step's chord on the neck and in big type. The mic
  * checks each bar for its chord (a strum, or its notes one at a time) and records the run. At the end it reports
  * what it heard and the recording; it saves nothing itself. → starts, → again stops early (nothing reported).
+ * Given `onGrade`, a recorded run is graded: by the mic when every bar was heard, else → Got it or ← Not yet.
  */
 export function TimedSteps(props: {
   title: string
@@ -48,6 +49,10 @@ export function TimedSteps(props: {
   setup?: ReactNode
   /** When the last bar is over (not when stopped early). */
   onDone?: (run: TimedRun) => void
+  /** A parent that saves each recorded run's grade (a capstone). */
+  onGrade?: (ok: boolean, source: 'mic' | 'self') => void
+  /** Start on mount (Today). */
+  auto?: boolean
 }) {
   const { steps, bpm, beats = 4 } = props
   const { capo } = useNeck()
@@ -56,7 +61,7 @@ export function TimedSteps(props: {
   const micOn = useMic((m) => m.status === 'on')
   const [running, setRunning] = useState(false)
   const [heard, setHeard] = useState<boolean[]>([])
-  const [done, setDone] = useState<(TimedRun & { t0: number }) | null>(null)
+  const [done, setDone] = useState<(TimedRun & { t0: number; graded: 'pass' | 'miss' | null }) | null>(null)
   const [playing, setPlaying] = useState(false)
   const heardRef = useRef<boolean[]>([])
   const recorder = useRef<ReturnType<typeof startRecording> | null>(null)
@@ -89,10 +94,12 @@ export function TimedSteps(props: {
     recorder.current?.stop()
     recorder.current = null
   }, [running])
+  // Gone or hidden (Today's pause): a run in progress is cut short, nothing reported.
   useEffect(
     () => () => {
       recorder.current?.stop()
       playback.current?.()
+      setRunning(false)
     },
     [],
   )
@@ -158,9 +165,11 @@ export function TimedSteps(props: {
       const take = recorder.current?.stop() ?? null
       recorder.current = null
       const result = { heard: heardRef.current, take }
-      setDone({ ...result, t0: run.current?.t0 ?? 0 })
+      const pass = !!take && !!props.onGrade && result.heard.every(Boolean)
+      setDone({ ...result, t0: run.current?.t0 ?? 0, graded: pass ? 'pass' : null })
       setRunning(false)
       props.onDone?.(result)
+      if (pass) props.onGrade!(true, 'mic')
     }
   })
   useEffect(() => {
@@ -192,8 +201,30 @@ export function TimedSteps(props: {
     setPlaying(true)
   }
 
-  useKeys({ ' ': () => (running ? cut() : start()), ArrowRight: () => (running ? cut() : start()) })
-  usePedal(undefined, running ? 'Stop' : 'Start')
+  const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
+  const grade = (ok: boolean) => {
+    setDone((d) => d && { ...d, graded: ok ? 'pass' : 'miss' })
+    props.onGrade!(ok, 'self')
+  }
+  const toggle = () => (running ? cut() : start())
+  // On a 2-button pedal → starts and stops a run, then grades it "got it"; ← grades it "not yet".
+  useKeys({
+    ' ': toggle,
+    ArrowRight: waiting ? () => grade(true) : toggle,
+    ...(waiting && { ArrowLeft: () => grade(false) }),
+  })
+  usePedal(waiting ? 'Not yet' : undefined, running ? 'Stop' : waiting ? 'Got it' : 'Start')
+  const startRef = useRef(start)
+  useEffect(() => {
+    startRef.current = start
+  })
+  // Once per mount: Today's pause hides the run (cutting it short), and on resume → starts a new one.
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (!props.auto || autoStarted.current) return
+    autoStarted.current = true
+    startRef.current()
+  }, [props.auto])
 
   const live = running ? now : null
   const counting = live?.bar === 0
@@ -266,9 +297,9 @@ export function TimedSteps(props: {
             <BeatLights beats={beats} click={live} accent silent={() => false} />
           </div>
           <PlayButton
-            variant="primary"
+            variant={waiting ? 'secondary' : 'primary'}
             size="lg"
-            kbd="ArrowRight"
+            kbd={waiting ? ' ' : 'ArrowRight'}
             playing={running}
             onClick={running ? cut : start}
             className="self-start phone:self-stretch"
@@ -278,7 +309,17 @@ export function TimedSteps(props: {
               (!done.take ? (
                 <Verdict kind="info" title="Run over" detail={`${n} bars at ${bpm} bpm`} />
               ) : count === n ? (
-                <Verdict kind="pass" title="Heard every chord" detail={`${n} of ${n} bars`} />
+                <Verdict
+                  kind="pass"
+                  title="Heard every chord"
+                  detail={`${n} of ${n} bars${props.onGrade ? ' · saved' : ''}`}
+                />
+              ) : done.graded ? (
+                <Verdict
+                  kind={done.graded}
+                  title={done.graded === 'pass' ? 'Got it' : 'Not yet'}
+                  detail={`Heard ${count} of ${n} bars · saved`}
+                />
               ) : (
                 <Verdict
                   kind="unsure"
@@ -293,6 +334,19 @@ export function TimedSteps(props: {
                 {playing ? 'Stop' : 'Listen back'}
               </Button>
             </Actions>
+          )}
+          {waiting && (
+            <>
+              <p className="text-lg">How did it go?</p>
+              <Actions>
+                <Button kbd="ArrowLeft" onClick={() => grade(false)}>
+                  Not yet
+                </Button>
+                <Button variant="primary" kbd="ArrowRight" onClick={() => grade(true)}>
+                  Got it
+                </Button>
+              </Actions>
+            </>
           )}
           <MicOff>
             With the mic on, each chord it hears is checked off and the run is recorded to listen back.
