@@ -73,7 +73,10 @@ export function StagePanel(props: {
   return (
     <Panel title={`Stage ${stage} of 7 · ${s.name}`}>
       <div className="flex flex-col items-start gap-2">
-        <p className="text-xl font-extrabold">Capstone: {s.capstone.title}</p>
+        <p className="text-lg">
+          <span className="text-muted">Capstone: </span>
+          <span className="font-extrabold">{s.capstone.title}</span>
+        </p>
         <p className="max-w-2xl text-lg">{s.capstone.task}</p>
         <p className="text-base text-muted">Mic pass: {s.capstone.mic}</p>
         {passed ? (
