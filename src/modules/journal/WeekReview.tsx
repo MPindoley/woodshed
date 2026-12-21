@@ -1,4 +1,5 @@
 import type { weekReview } from '../../practice/weekly'
+import { music } from '../../ui/music'
 
 /**
  * A week's review as plain lines: days and minutes, what improved, what is stuck. It reports, never scolds: an empty
@@ -19,7 +20,7 @@ export function WeekReview({ review }: { review: ReturnType<typeof weekReview> }
           {improved.length ? (
             <ul className="flex flex-col gap-1 text-base">
               {improved.map((l) => (
-                <li key={l.exercise}>{l.text}</li>
+                <li key={l.exercise}>{music(l.text)}</li>
               ))}
             </ul>
           ) : (
@@ -31,7 +32,7 @@ export function WeekReview({ review }: { review: ReturnType<typeof weekReview> }
           {stuck.length ? (
             <ul className="flex flex-col gap-1 text-base">
               {stuck.map((l) => (
-                <li key={l.exercise}>{l.text}</li>
+                <li key={l.exercise}>{music(l.text)}</li>
               ))}
             </ul>
           ) : (

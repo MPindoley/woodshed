@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Lean } from '../../practice/routine'
 import { Actions, Button } from '../../ui/Button'
 import { Select, TextInput } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { useSettings } from '../../ui/settings'
 
 const LEANS: readonly (readonly ['' | Lean, string])[] = [
@@ -71,12 +72,12 @@ export function FocusLine({
       {current ? (
         <p className="text-lg">
           <span className="text-muted">Focus this week: </span>
-          <span className="font-extrabold">{current.text}</span>
+          <span className="font-extrabold">{music(current.text)}</span>
         </p>
       ) : suggested ? (
         <p className="text-lg">
           <span className="text-muted">Suggested focus: </span>
-          <span className="font-extrabold">{suggested.text}</span>
+          <span className="font-extrabold">{music(suggested.text)}</span>
         </p>
       ) : (
         <p className="text-lg text-muted">No focus set for this week.</p>
