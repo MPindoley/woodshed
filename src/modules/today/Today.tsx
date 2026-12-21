@@ -1,10 +1,25 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
-import { attemptContext, attemptsBetween, practicedDates, saveSession, weekNumbers } from '../../data/db'
+import {
+  attemptContext,
+  attemptsBetween,
+  db,
+  practicedDates,
+  saveSession,
+  weekNumbers,
+  type Attempt,
+  type PracticeSession,
+} from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
 import { addDays, formatDay, localDate, weekday } from '../../practice/calendar'
+import { openStage, STAGES } from '../../practice/curriculum'
+import { reentryRoutine } from '../../practice/reentry'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
+import { weekReview } from '../../practice/weekly'
+import { CapstoneRunner } from '../capstone/CapstoneRunner'
+import { FocusLine } from '../journal/FocusLine'
+import { WeekReview } from '../journal/WeekReview'
 import { Button } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Disclosure } from '../../ui/Disclosure'
@@ -14,24 +29,44 @@ import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { withCapstone } from './capstoneDay'
 import { Calendar } from './Calendar'
+import { CheckResult } from './CheckResult'
 import { FreePlay } from './FreePlay'
 import { Session } from './Session'
+import { FirstRun, NextStage, StagePanel } from './StagePanel'
 
 const DAY = 24 * 3600 * 1000
-const FREE_DAYS = [
-  [-1, 'None'],
-  ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(
-    (d, i) => [i, d] as const,
-  ),
-] as const
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const DAYS = WEEKDAYS.map((d, i) => [i, d] as const)
+const FREE_DAYS = [[-1, 'None'], ...DAYS] as const
+/** How far back the skill map and the stage look (every capstone try is loaded too). */
+const RECENT = 8 * 7 * DAY
 
 interface Saved {
   practiced: Set<string>
   week: Awaited<ReturnType<typeof weekNumbers>>
+  /** The last 8 weeks' attempts and every capstone try: the skill map, the weekly review and the open stage. */
+  attempts: Attempt[]
+  /** Sessions from last week's Monday on: the weekly review, and whether this week has started. */
+  sessions: PracticeSession[]
 }
 
-/** Today: the day's goal and routine and one Start; then the session runs block by block. */
+interface Run {
+  started: number
+  routine: Routine
+  id: number | undefined
+  /** Minutes planned. */
+  length: number
+  kind?: 'check'
+}
+
+/**
+ * Today: the day's goal and routine and one Start; then the session runs block by block. First run (no stage yet)
+ * offers the 12-minute re-entry check or a stage picked by hand; the check ends on a card that places a stage. The
+ * home also carries the stage panel, a next-stage offer when a capstone opens one, and on a new week last week's
+ * review with this week's focus.
+ */
 export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
   const guitar = useSettings((s) => s.guitar)
@@ -42,23 +77,45 @@ export function Today() {
   const secondsPerMinute = params.has('fast') ? 3 : 60
   const [today] = useState(() => localDate(Date.now()))
   const [history, setHistory] = useState<History>({})
-  const stage = useSettings((s) => s.stage) ?? 2
+  const picked = useSettings((s) => s.stage)
+  const stage = picked ?? 2
+  const placed = useSettings((s) => s.placed)
+  const declined = useSettings((s) => s.declined)
+  const capstoneDay = useSettings((s) => s.capstoneDay)
   const focus = useSettings((s) => s.focus)
+  const monday = addDays(today, -weekday(today))
   // The focus set for this week (its Monday) leans the routine toward one drill.
-  const lean = focus?.week === addDays(today, -weekday(today)) ? focus.lean : undefined
-  const routine = useMemo(
-    () => todayRoutine(today, length, history, { stage, lean }),
-    [today, length, history, stage, lean],
-  )
+  const lean = focus?.week === monday ? focus.lean : undefined
   const freeDay = useSettings((s) => s.freeDay)
   const [anyway, setAnyway] = useState(false)
-  const [run, setRun] = useState<{ started: number; routine: Routine; id: number | undefined } | null>(null)
+  const [run, setRun] = useState<Run | null>(null)
+  /** The check just ended: its result card places a stage. */
+  const [result, setResult] = useState<{ id: number | undefined; started: number } | null>(null)
+  /** Trying the stage's capstone now, outside a session. */
+  const [trying, setTrying] = useState(false)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
+  const attempts = useMemo(() => saved?.attempts ?? [], [saved])
+  const routine = useMemo(
+    () => withCapstone(todayRoutine(today, length, history, { stage, lean, attempts, capstoneDay })),
+    [today, length, history, stage, lean, attempts, capstoneDay],
+  )
   useEffect(() => {
     let live = true
-    void Promise.all([practicedDates(Date.now() - 90 * DAY), weekNumbers()]).then(([practiced, week]) => {
-      if (live) setSaved({ practiced, week })
+    const since = Date.now() - RECENT
+    void Promise.all([
+      practicedDates(Date.now() - 90 * DAY),
+      weekNumbers(),
+      attemptsBetween(since, Infinity),
+      // shortcut: older capstone tries by their exercise; a capstone pass opens a stage however long ago it was.
+      db.attempts
+        .where('[exercise+time]')
+        .between(['capstone-', 0], ['capstone-\uffff', since])
+        .filter((a) => a.time < since)
+        .toArray(),
+      db.sessions.where('date').aboveOrEqual(addDays(monday, -7)).toArray(),
+    ]).then(([practiced, week, recent, capstones, sessions]) => {
+      if (live) setSaved({ practiced, week, attempts: [...capstones, ...recent], sessions })
     })
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
     // Yesterday's ear and groove drills: a failing one comes round again.
@@ -69,41 +126,114 @@ export function Today() {
     return () => {
       live = false
     }
-  }, [reads])
+  }, [reads, monday])
 
-  const start = async () => {
+  /** Start a session: the day's routine, or the re-entry check. */
+  const begin = async (routine: Routine, kind?: 'check') => {
     if (run) return
     if (useMic.getState().status !== 'on') void startMic(inputId || undefined)
     const started = Date.now()
+    const minutes = kind ? routine.blocks.reduce((t, b) => t + b.minutes, 0) : length
     // The row exists from Start, so every attempt can point to its session.
-    const id = await saveSession({ date: localDate(started), started, length, guitar, blocks: [] }).catch(
-      () => undefined,
-    )
+    const id = await saveSession({
+      date: localDate(started),
+      started,
+      length: minutes,
+      guitar,
+      blocks: [],
+      ...(kind && { kind }),
+    }).catch(() => undefined)
     attemptContext.session = id
-    setRun({ started, routine, id })
+    setRun({ started, routine, id, length: minutes, kind })
   }
+  const start = () => void begin(routine)
+  const check = () => void begin(reentryRoutine(today), 'check')
+  const reload = () => setReads((n) => n + 1)
+
+  const open = openStage(placed, attempts)
+  const offer = saved && picked !== null && open > picked && open !== declined ? open : null
+  const moveUp = () => offer && set({ stage: offer })
+  const notYet = () => offer && set({ declined: offer })
+  const review = useMemo(
+    () => saved && weekReview(saved.attempts, saved.sessions, addDays(monday, -7)),
+    [saved, monday],
+  )
+  // Last week's review greets a new week until a session starts or the focus is set.
+  const newWeek =
+    !!review && review.days > 0 && focus?.week !== monday && !saved!.sessions.some((s) => s.date >= monday)
+
   const free = !run && !anyway && weekday(today) === freeDay
-  useKeys(run || free ? {} : { ' ': () => void start(), ArrowRight: () => void start() })
+  const away = run || free || result || trying
+  useKeys(
+    away
+      ? {}
+      : offer
+        ? { ArrowRight: moveUp, ArrowLeft: notYet }
+        : picked === null
+          ? { ' ': check, ArrowRight: check }
+          : { ' ': start, ArrowRight: start },
+  )
 
   if (free) return <FreePlay onRoutine={() => setAnyway(true)} />
   if (run)
     return (
       <Session
         {...run}
-        length={length}
         guitar={guitar}
         secondsPerMinute={secondsPerMinute}
         onEnd={() => {
           delete attemptContext.session
+          if (run.kind === 'check') setResult({ id: run.id, started: run.started })
           setRun(null)
-          setReads((n) => n + 1)
+          reload()
         }}
       />
     )
+  if (result)
+    return (
+      <CheckResult
+        {...result}
+        onDone={() => {
+          setResult(null)
+          reload()
+        }}
+      />
+    )
+  if (trying)
+    return (
+      <CapstoneRunner
+        stage={stage}
+        header={
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
+            <p className="text-lg">
+              <span className="font-extrabold">Stage {stage} capstone.</span> Outside the session: a pass
+              still opens the next stage.
+            </p>
+            <Button
+              onClick={() => {
+                setTrying(false)
+                reload()
+              }}
+            >
+              Back to Today
+            </Button>
+          </div>
+        }
+      />
+    )
+  if (picked === null) return <FirstRun onCheck={check} />
 
   const { notes, triads } = saved?.week ?? {}
   return (
     <Page title="Today">
+      {offer && (
+        <NextStage
+          open={offer}
+          passed={attempts.some((a) => a.exercise === `capstone-${offer - 1}` && a.result === 'pass')}
+          onMove={moveUp}
+          onDecline={notYet}
+        />
+      )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <Goal text={routine.goal} />
@@ -148,16 +278,34 @@ export function Today() {
       </section>
       {/* On a phone Start stays in reach at the bottom while the page scrolls. */}
       <div className="phone:sticky phone:bottom-[var(--nav-h)] phone:z-10 phone:order-last phone:-mx-4 phone:-mb-4 phone:border-t phone:border-line phone:bg-bg phone:px-4 phone:py-3">
+        {/* While the next-stage offer holds the pedal, Start is a plain button. */}
         <Button
-          variant="primary"
+          variant={offer ? 'secondary' : 'primary'}
           size="lg"
-          kbd="ArrowRight"
+          kbd={offer ? undefined : 'ArrowRight'}
           className="min-w-48 phone:w-full"
-          onClick={() => void start()}
+          onClick={start}
         >
           Start
         </Button>
       </div>
+      {newWeek && (
+        <Panel title="Last week">
+          <WeekReview review={review} />
+          <FocusLine monday={monday} suggested={review.suggested} />
+        </Panel>
+      )}
+      <StagePanel
+        stage={stage}
+        attempts={attempts}
+        monday={monday}
+        suggested={review?.suggested}
+        focus={!newWeek}
+        due={!!routine.capstone}
+        day={WEEKDAYS[capstoneDay]!}
+        onTry={() => setTrying(true)}
+        onCheck={check}
+      />
       {saved && (
         <>
           <Calendar practiced={saved.practiced} today={today} />
@@ -179,12 +327,28 @@ export function Today() {
       )}
       <Disclosure label="Practice settings">
         <Select
+          label="Stage"
+          value={stage}
+          options={STAGES.map((s) => [s.id, `${s.id}: ${s.name}`] as const)}
+          onChange={(v) => set({ stage: v })}
+        />
+        <Select
           label="Free-play day"
           value={freeDay}
           options={FREE_DAYS}
           onChange={(v) => set({ freeDay: v })}
         />
         <p className="text-base text-muted">One day a week the band and the recorder replace the routine.</p>
+        <Select
+          label="Capstone day"
+          value={capstoneDay}
+          options={DAYS}
+          onChange={(v) => set({ capstoneDay: v })}
+        />
+        <p className="text-base text-muted">
+          From this day to the end of the week, the Application block runs the stage&rsquo;s capstone until it
+          passes.
+        </p>
       </Disclosure>
     </Page>
   )
