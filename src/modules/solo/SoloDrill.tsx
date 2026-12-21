@@ -510,7 +510,15 @@ function Review(props: {
           />
         ) : (
           <>
-            {d.result && <Verdict kind="unsure" size="lg" title="Not sure" detail={d.result.detail} />}
+            {d.result && (
+              // A capstone the mic can't judge (no pass by design, or not calibrated) is the player's call.
+              <Verdict
+                kind={goal && d.result.self ? 'info' : 'unsure'}
+                size="lg"
+                title={goal && d.result.self ? 'Listen back' : 'Not sure'}
+                detail={d.result.detail}
+              />
+            )}
             <p className="text-lg">How did it go?</p>
             <Actions>
               <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
