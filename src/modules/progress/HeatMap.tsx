@@ -9,7 +9,7 @@ import type { Behind } from './BehindSheet'
 import { pressKeys, seconds } from './format'
 import { HatchPattern, Reading } from './parts'
 
-const FRETS = 12 // fretHeat places every note at its lowest fret: 0 to 11
+const FRETS = 11 // fretHeat places every note at its lowest fret: 0 to 11
 const OPEN_HALF = 17
 
 /**
@@ -30,7 +30,7 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
     <>
       <Reading>
         {s.medianMs !== null && <>Median {seconds(s.medianMs)} to find a note · </>}
-        {s.known} of {6 * FRETS} positions known
+        {s.known} of {6 * (FRETS + 1)} positions known
         {s.strings > 0 && ` · ${s.strings} ${s.strings === 1 ? 'string' : 'strings'} known end to end`}
       </Reading>
       <div className="phone:-mx-4 phone:overflow-x-auto phone:overscroll-x-contain">

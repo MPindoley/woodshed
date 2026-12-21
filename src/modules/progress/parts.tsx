@@ -22,7 +22,7 @@ export function Num({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="px-1.5 font-extrabold tabular-nums underline decoration-rule decoration-1 hover:decoration-ink"
+      className="px-1.5 font-extrabold tabular-nums whitespace-nowrap phone:whitespace-nowrap underline decoration-rule decoration-1 hover:decoration-ink"
     >
       {children}
     </Button>

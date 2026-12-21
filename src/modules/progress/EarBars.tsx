@@ -51,7 +51,7 @@ function Bars(props: {
               }),
             })
           return (
-            <li key={t.label} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3">
+            <li key={t.label} className="grid grid-cols-[4.5rem_minmax(0,1fr)_9.5rem] items-center gap-3">
               {set === 'degrees' ? (
                 <DegreeChip degree={t.label} />
               ) : (

@@ -4,10 +4,7 @@ import type { Behind } from './BehindSheet'
 import { shortDay } from './format'
 import { Num, Reading } from './parts'
 
-const ROWS: { id: Area | 'other'; name: string }[] = [
-  ...AREAS,
-  { id: 'other', name: 'Tune, review, create, reflect' },
-]
+const ROWS: { id: Area | 'other'; name: string }[] = [...AREAS, { id: 'other', name: 'Other' }]
 
 /** Minutes played per area, from Today's sessions: a hatched bar each, longest to scale; each figure opens its sessions. */
 export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open: (b: Behind) => void }) {
@@ -28,7 +25,7 @@ export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open:
         {ROWS.map((r) => (
           <li
             key={r.id}
-            className="grid grid-cols-[minmax(8rem,10rem)_minmax(0,1fr)_5rem] items-center gap-3"
+            className="grid grid-cols-[minmax(6.5rem,10rem)_minmax(0,1fr)_6rem] items-center gap-3"
           >
             <span className="font-semibold">{r.name}</span>
             <div aria-hidden className="relative h-3">
@@ -57,12 +54,15 @@ export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open:
                   {Math.round(m[r.id])} min
                 </Num>
               ) : (
-                <span className="font-extrabold text-muted tabular-nums">0 min</span>
+                <span className="inline-flex min-h-11 items-center px-1.5 font-extrabold text-muted tabular-nums">
+                  0 min
+                </span>
               )}
             </span>
           </li>
         ))}
       </ul>
+      <p className="text-sm text-muted">Other: tune, review, create and reflect.</p>
     </>
   )
 }
