@@ -234,6 +234,16 @@ export function TimedSteps(props: {
   // In the last beat of a bar the next chord shows faded, so the hand can move in time.
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
   const count = heard.filter(Boolean).length
+  const play = (
+    <PlayButton
+      variant={waiting ? 'secondary' : 'primary'}
+      size="lg"
+      kbd={waiting ? ' ' : 'ArrowRight'}
+      playing={running}
+      onClick={running ? cut : start}
+      className="self-start phone:self-stretch"
+    />
+  )
 
   return (
     <Page
@@ -277,33 +287,29 @@ export function TimedSteps(props: {
               )
             })}
           </ol>
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-3" aria-live="polite">
-            <div className="min-w-24">
-              <p className="text-sm font-semibold text-muted">
-                {counting ? 'Count-in' : live ? `Bar ${at + 1} of ${n}` : 'First'}
-              </p>
-              <p className="text-display font-extrabold">
-                {music(cur.symbol)}{' '}
-                <span className="font-semibold text-muted">
-                  <NumberLabel label={cur.number} />
-                </span>
-              </p>
-              <p className="mt-1 text-xl">{stringFrets([cur.notes], capo)}</p>
+          {/* While a run waits for its grade, the grade comes first and the next run's start after it. */}
+          {!waiting && (
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-3" aria-live="polite">
+              <div className="min-w-24">
+                <p className="text-sm font-semibold text-muted">
+                  {counting ? 'Count-in' : live ? `Bar ${at + 1} of ${n}` : 'First'}
+                </p>
+                <p className="text-display font-extrabold">
+                  {music(cur.symbol)}{' '}
+                  <span className="font-semibold text-muted">
+                    <NumberLabel label={cur.number} />
+                  </span>
+                </p>
+                <p className="mt-1 text-xl">{stringFrets([cur.notes], capo)}</p>
+              </div>
+              <div className="min-w-20">
+                <p className="text-sm font-semibold text-muted">Next</p>
+                <p className="text-3xl font-extrabold text-muted">{next ? music(next.symbol) : '–'}</p>
+              </div>
+              <BeatLights beats={beats} click={live} accent silent={() => false} />
             </div>
-            <div className="min-w-20">
-              <p className="text-sm font-semibold text-muted">Next</p>
-              <p className="text-3xl font-extrabold text-muted">{next ? music(next.symbol) : '–'}</p>
-            </div>
-            <BeatLights beats={beats} click={live} accent silent={() => false} />
-          </div>
-          <PlayButton
-            variant={waiting ? 'secondary' : 'primary'}
-            size="lg"
-            kbd={waiting ? ' ' : 'ArrowRight'}
-            playing={running}
-            onClick={running ? cut : start}
-            className="self-start phone:self-stretch"
-          />
+          )}
+          {!waiting && play}
           <Status>
             {done &&
               (!done.take ? (
@@ -346,6 +352,7 @@ export function TimedSteps(props: {
                   Got it
                 </Button>
               </Actions>
+              {play}
             </>
           )}
           <MicOff>
