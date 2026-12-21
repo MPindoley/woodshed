@@ -39,7 +39,7 @@ export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open:
             <span className="text-right">
               {m[r.id] > 0 ? (
                 <Num
-                  label={`${r.name}: ${Math.round(m[r.id])} minutes. Show the sessions`}
+                  label={`${r.name}: ${Math.round(m[r.id])} min. Show the sessions`}
                   onClick={() =>
                     open({
                       title: `${r.name}: ${Math.round(m[r.id])} min`,

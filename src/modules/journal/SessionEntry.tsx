@@ -39,8 +39,10 @@ export function SessionEntry(props: {
       label={formatDay(s.date, { weekday: 'short', day: 'numeric', month: 'short' })}
       summary={meta.join(' · ')}
     >
-      {/* The folded line is cut short on a phone: say it whole there. */}
-      <p className="hidden text-base text-muted phone:block">{meta.join(' · ')}</p>
+      {/* The folded line is cut short on a phone: say it whole there. Only to the eye: the summary holds it whole. */}
+      <p aria-hidden className="hidden text-base text-muted phone:block">
+        {meta.join(' · ')}
+      </p>
       {s.note && <p className="text-lg">“{s.note}”</p>}
       <ol aria-label="Blocks" className="flex flex-col">
         {blocks.map((b, i) => (

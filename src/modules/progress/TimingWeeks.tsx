@@ -75,7 +75,7 @@ export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (
               {w.ms.length ? (
                 <span className="-ml-1.5 flex items-center">
                   <Num
-                    label={`${said}. Show them`}
+                    label={`${pct(on(w.ms))} within ±${ON_TIME_MS} ms, week of ${shortDay(w.week)}: ${w.ms.length} reps, ${s.early} early, ${s.late} late. Show them`}
                     onClick={() =>
                       props.open({
                         title: `Timing, week of ${shortDay(w.week)}`,

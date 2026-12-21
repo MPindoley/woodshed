@@ -56,11 +56,15 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
             const k = known(c)
             const list = finds(key)
             const note = music(list[0]?.item.split(' ')[0] ?? '')
-            const said = `${note} on string ${string}, fret ${fret}: ${c.right} of ${c.tries} right${c.medianMs === undefined ? '' : `, median ${seconds(c.medianMs)}`}${k ? ', known' : ''}`
+            const median = c.medianMs === undefined ? '' : `, median ${seconds(c.medianMs)}`
+            // The name holds what the box shows (its median, or found/tried first), so it can be said to click it.
+            const said = k
+              ? `${note} on string ${string}, fret ${fret}: ${c.right} of ${c.tries} right${median}, known`
+              : `${c.right}/${c.tries} found: ${note} on string ${string}, fret ${fret}${median}`
             const go = () =>
               open({
                 title: `${note} on string ${string}`,
-                note: `Fret ${fret}: ${c.right} of ${c.tries} found${c.medianMs === undefined ? '' : `, median ${seconds(c.medianMs)}`}.`,
+                note: `Fret ${fret}: ${c.right} of ${c.tries} found${median}.`,
                 attempts: list,
               })
             const text = k

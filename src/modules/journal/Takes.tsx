@@ -42,7 +42,7 @@ export function TakeList(props: {
               {t.summary && <p className="text-base text-muted">{t.summary}</p>}
             </div>
             <IconButton
-              label={t.starred ? 'Starred: tap to unstar' : 'Star to keep'}
+              label={`Star the take from ${when} to keep it`}
               aria-pressed={t.starred}
               onClick={() => props.onStar(id, !t.starred)}
             >
