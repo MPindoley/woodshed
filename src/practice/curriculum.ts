@@ -127,8 +127,8 @@ export const STAGES: readonly Stage[] = [
     cards: ['motif', 'enclose', 'guide'],
     capstone: capstone(
       6,
-      'Your solo over Borrowed 4-',
-      'Play an original 16-bar solo over Borrowed 4-.',
+      'Your solo over the borrowed minor 4',
+      'Play an original 16-bar solo over the borrowed minor 4 progression: 1, 4, minor 4, 1.',
       CHANGES,
     ),
   },
