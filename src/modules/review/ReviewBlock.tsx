@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { db } from '../../data/db'
-import { cardPrompt, reviewQueue } from '../../practice/decks'
+import { cardPrompt, DECKS, reviewQueue, type Deck } from '../../practice/decks'
 import { NEW_PER_DAY, newToday, review, type Schedule } from '../../practice/review'
 import type { Degree } from '../../theory/types'
 import { Page } from '../../ui/Page'
 import { Status, Verdict } from '../../ui/Verdict'
 import { DegreesDrill } from '../ear/DegreesTab'
-import { FindNote } from '../notes/FindNote'
+import { FindNoteDrill } from '../notes/FindNote'
 import { FormulaCard } from './FormulaCard'
 import { ProgressionCard } from './ProgressionCard'
 
@@ -20,10 +20,11 @@ function rate(stored: Map<string, Schedule>, id: string, ok: boolean) {
 }
 
 /**
- * Today's spaced-repetition review: the cards due, then up to 8 new ones a day, each in its own drill. A right
- * answer (or a mic pass) rates the card Good, a miss Again; a missed card comes round again at the end.
+ * Today's spaced-repetition review: the cards due, then up to 8 new ones a day from the stage's `decks`, each in its
+ * own drill. A right answer (or a mic pass) rates the card Good, a miss Again; a missed card comes round again at
+ * the end.
  */
-export function ReviewBlock({ tonic }: { tonic: string }) {
+export function ReviewBlock({ tonic, decks }: { tonic: string; decks: readonly Deck[] }) {
   const [queue, setQueue] = useState<string[] | null>(null)
   const [done, setDone] = useState(0)
   const stored = useRef(new Map<string, Schedule>())
@@ -37,14 +38,18 @@ export function ReviewBlock({ tonic }: { tonic: string }) {
       loaded.current = true
       stored.current = new Map(cards.map((c) => [c.id, c]))
       const now = Date.now()
-      setQueue(reviewQueue(cards, now, Math.max(0, NEW_PER_DAY - newToday(cards, now))))
+      // New cards come only from the stage's decks: the other decks' cards stand in as seen and never due.
+      const others = Object.entries(DECKS).flatMap(([deck, ids]) =>
+        decks.includes(deck as Deck) ? [] : ids.map((id) => ({ id, due: Infinity })),
+      )
+      setQueue(reviewQueue([...cards, ...others], now, Math.max(0, NEW_PER_DAY - newToday(cards, now))))
     }
     db.cards
       .toArray()
       .then(start)
       .catch(() => start([])) // no IndexedDB: review new cards for this session only
     return () => void (live = false)
-  }, [])
+  }, [decks])
 
   if (!queue) return null
   const id = queue[0]
@@ -72,7 +77,7 @@ export function ReviewBlock({ tonic }: { tonic: string }) {
     const p = cardPrompt(id)
     switch (p.deck) {
       case 'fret':
-        return <FindNote key={key} card={{ note: p.note, string: p.string, onNext }} />
+        return <FindNoteDrill key={key} card={{ note: p.note, string: p.string, onNext }} />
       case 'formula':
         return <FormulaCard key={key} root={tonic} quality={p.quality} onNext={onNext} />
       case 'degree':
