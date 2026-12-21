@@ -114,23 +114,47 @@ describe('stageKey', () => {
 })
 
 describe('capstoneDue', () => {
-  // Monday 2026-12-14 … Sunday 2026-12-20.
+  // Monday 2026-12-14 … Sunday 2026-12-20; a try at 7 pm local on `date`.
   const week = [0, 1, 2, 3, 4, 5, 6].map((d) => addDays('2026-12-14', d))
+  const on = (date: string, result: Attempt['result'], exercise = 'capstone-2') =>
+    at(exercise, result, new Date(`${date}T19:00`).getTime())
 
-  it('is due from Friday to Sunday, until it passes', () => {
-    expect(week.map((d) => capstoneDue(2, d, []))).toEqual([false, false, false, false, true, true, true])
-    expect(capstoneDue(2, '2026-12-21', [])).toBe(false)
-    expect(capstoneDue(2, '2026-12-18', [at('capstone-2', 'miss'), at('capstone-2', 'unsure')])).toBe(true)
+  it('is up from Friday, or the first session after it, until it is tried that week', () => {
+    const triedLastFriday = [on('2026-12-11', 'miss')]
+    expect(week.map((d) => capstoneDue(2, d, triedLastFriday))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ])
+    // Nothing played since Friday: the next session (Monday) runs it; played on Saturday, it waits for Friday.
+    expect(capstoneDue(2, '2026-12-21', triedLastFriday, 4, '2026-12-17')).toBe(true)
+    expect(capstoneDue(2, '2026-12-21', triedLastFriday, 4, '2026-12-19')).toBe(false)
+    // Tried on Saturday: done for that week, up again the next Friday.
+    const triedSaturday = [...triedLastFriday, on('2026-12-19', 'miss')]
+    expect(capstoneDue(2, '2026-12-20', triedSaturday)).toBe(false)
+    expect(capstoneDue(2, '2026-12-24', triedSaturday)).toBe(false)
+    expect(capstoneDue(2, '2026-12-25', triedSaturday)).toBe(true)
+  })
+
+  it('counts any saved try; a first session before the capstone day does not run it', () => {
+    expect(capstoneDue(2, '2026-12-16', [])).toBe(false)
+    expect(capstoneDue(2, '2026-12-16', [], 4, '2026-12-10')).toBe(true)
+    expect(capstoneDue(2, '2026-12-18', [on('2026-12-18', 'unsure')])).toBe(false)
   })
 
   it('stays passed in later weeks, and only this stage’s capstone counts', () => {
-    expect(capstoneDue(2, '2026-12-25', [at('capstone-2', 'pass')])).toBe(false)
-    expect(capstoneDue(3, '2026-12-25', [at('capstone-2', 'pass')])).toBe(true)
+    expect(capstoneDue(2, '2026-12-25', [on('2026-12-11', 'pass')])).toBe(false)
+    expect(capstoneDue(3, '2026-12-25', [on('2026-12-11', 'pass')])).toBe(true)
+    expect(capstoneDue(3, '2026-12-25', [on('2026-12-25', 'miss')])).toBe(true)
   })
 
   it('follows the chosen capstone day', () => {
-    expect(week.map((d) => capstoneDue(4, d, [], 0)).every(Boolean)).toBe(true)
-    expect(week.map((d) => capstoneDue(4, d, [], 6))).toEqual([
+    const triedSunday = [on('2026-12-13', 'miss')]
+    expect(week.map((d) => capstoneDue(2, d, triedSunday, 6))).toEqual([
       false,
       false,
       false,
@@ -139,5 +163,6 @@ describe('capstoneDue', () => {
       false,
       true,
     ])
+    expect(week.map((d) => capstoneDue(2, d, triedSunday, 0)).every(Boolean)).toBe(true)
   })
 })

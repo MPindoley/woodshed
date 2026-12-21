@@ -478,3 +478,5 @@ always come with it.
   - Journal and Progress share one take player (`src/modules/journal/player.ts`). The fret heat map still assumes the
     lowest fret and no capo, as Find the note saves the note and string only.
   - Today's home reads the last 8 weeks of attempts plus every capstone try.
+  - Capstone day runs the capstone once a week: from the capstone weekday to that Sunday until it is tried, or at the
+    first session after it when nothing was played since; a first session before the capstone day never runs it.

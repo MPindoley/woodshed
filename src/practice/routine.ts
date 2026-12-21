@@ -74,6 +74,8 @@ export interface RoutineOptions {
   attempts?: Attempt[]
   /** The capstone weekday, 0 = Monday (Friday by default). */
   capstoneDay?: number
+  /** The last day played before today: a capstone day missed runs at the next session. */
+  lastPlayed?: string
 }
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
@@ -181,7 +183,7 @@ export function todayRoutine(
   ]
   const col = [20, 40, 60].indexOf(length)
   const blocks = all.map((b) => ({ ...b, minutes: MINUTES[b.id][col]! })).filter((b) => b.minutes > 0)
-  const due = capstoneDue(stage.id, date, opts.attempts ?? [], opts.capstoneDay)
+  const due = capstoneDue(stage.id, date, opts.attempts ?? [], opts.capstoneDay, opts.lastPlayed)
   return {
     stage: stage.id,
     key,

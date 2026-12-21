@@ -1,7 +1,7 @@
 import type { Attempt } from '../data/db'
 import type { DegreeSetId } from '../theory/ear'
 import { MAJOR_KEYS } from '../theory/scales'
-import { dayNumber, weekday } from './calendar'
+import { addDays, dayNumber, localDate, weekday } from './calendar'
 import type { CardId } from './cards'
 import type { Deck } from './decks'
 
@@ -168,10 +168,15 @@ export function stageKey(stage: StageId, date: string): MajorKey {
 }
 
 /**
- * Whether the stage's capstone is up today: from the capstone weekday (0 = Monday; Friday by default) to the
- * end of that Monday–Sunday week, until it has passed once.
+ * Whether the stage's capstone is up today: from the capstone weekday (0 = Monday; Friday by default) to the end of
+ * that week, or at the first session after it (`lastPlayed`, the last day played before today, is before it), until
+ * it is tried; never again once it has passed.
  */
-export function capstoneDue(stage: StageId, date: string, attempts: Attempt[], day = 4) {
+export function capstoneDue(stage: StageId, date: string, attempts: Attempt[], day = 4, lastPlayed?: string) {
   const { exercise } = stageOf(stage).capstone
-  return weekday(date) >= day && !attempts.some((a) => a.exercise === exercise && a.result === 'pass')
+  const tries = attempts.filter((a) => a.exercise === exercise)
+  if (tries.some((a) => a.result === 'pass')) return false
+  const since = addDays(date, -mod(weekday(date) - day, 7))
+  if (tries.some((a) => localDate(a.time) >= since)) return false
+  return weekday(date) >= day || (lastPlayed !== undefined && lastPlayed < since)
 }

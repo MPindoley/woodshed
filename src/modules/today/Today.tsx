@@ -96,9 +96,18 @@ export function Today() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
+  const lastPlayed = useMemo(
+    () =>
+      [...(saved?.practiced ?? [])]
+        .filter((d) => d < today)
+        .sort()
+        .at(-1),
+    [saved, today],
+  )
   const routine = useMemo(
-    () => withCapstone(todayRoutine(today, length, history, { stage, lean, attempts, capstoneDay })),
-    [today, length, history, stage, lean, attempts, capstoneDay],
+    () =>
+      withCapstone(todayRoutine(today, length, history, { stage, lean, attempts, capstoneDay, lastPlayed })),
+    [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed],
   )
   useEffect(() => {
     let live = true
