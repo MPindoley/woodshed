@@ -33,7 +33,8 @@ src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.
 src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
-src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes
+src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes,
+               review, capstone, journal, progress
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -142,7 +143,8 @@ always come with it.
   Fretboard, Tools), the task first and its settings below it, the fretboard full width along the bottom. Sheets open
   as popovers under the band.
 - Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
-- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
+- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
+  `/notes`, `/journal`, `/progress`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
