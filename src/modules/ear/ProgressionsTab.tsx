@@ -13,6 +13,7 @@ import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
 import { useBacking } from '../harmony/useBacking'
+import { usePedal } from '../today/running'
 
 const ON = { drums: false, bass: false, keys: false }
 const STEPS = ['Listen', 'Pick the chords', 'Check']
@@ -28,12 +29,48 @@ export function ProgressionsTab(props: {
 }) {
   const { tonic, level, header, options, summary } = props
   const [prog, setProg] = useState(() => earProgression(level))
+  return (
+    <Page title="Ear">
+      {header}
+      <ProgressionAnswer
+        tonic={tonic}
+        level={level}
+        prog={prog}
+        next={{ label: 'Next', run: () => setProg(earProgression(level)) }}
+      />
+      {options && <Disclosure summary={summary}>{options}</Disclosure>}
+    </Page>
+  )
+}
+
+/**
+ * One progression to name: play it on the band, pick its chords in order (saved once answered), or show the
+ * answer. → plays it, then goes on with `next` once it is answered or shown; ← shows the answer.
+ */
+export function ProgressionAnswer(props: {
+  tonic: string
+  level: number
+  prog: NumberChord[]
+  next: { label: string; run: () => void }
+  /** Play it on mount (Today). */
+  auto?: boolean
+}) {
+  const { tonic, level, prog, next } = props
   const [answer, setAnswer] = useState<NumberChord[]>([])
-  const [playing, setPlaying] = useState(false)
+  const [shown, setShown] = useState(false)
+  const [playing, setPlaying] = useState(!!props.auto)
+  // A new progression starts a new answer.
+  const [seen, setSeen] = useState(prog)
+  if (seen !== prog) {
+    setSeen(prog)
+    setAnswer([])
+    setShown(false)
+  }
   const bars = realize(prog, tonic).map((c) => [c])
   const heard = useBacking(playing, { bars, style: STYLES.pop, bpm: STYLES.pop.bpm, mute: ON })
   const pool = earPool(level)
-  const done = answer.length === prog.length
+  const answered = answer.length === prog.length
+  const done = answered || shown
   const right = answer.filter((c, i) => sameChord(c, prog[i]!)).length
 
   const pick = (c: NumberChord) => {
@@ -48,16 +85,15 @@ export function ProgressionsTab(props: {
       source: 'answer',
     }).catch((e) => console.warn('Could not save the attempt', e))
   }
-  const next = () => {
-    setProg(earProgression(level))
-    setAnswer([])
-  }
   const undo = () => !done && setAnswer((a) => a.slice(0, -1))
+  const toggle = () => setPlaying((p) => !p)
   useKeys({
-    ' ': () => setPlaying((p) => !p),
+    ' ': toggle,
     Backspace: undo,
-    ArrowRight: () => done && next(),
+    ArrowRight: done ? next.run : toggle,
+    ...(!done && { ArrowLeft: () => setShown(true) }),
   })
+  usePedal(done ? undefined : 'Show answer', done ? next.label : playing ? 'Stop' : 'Play it')
 
   const realized = realize(pool, tonic)
   const cols = realized.length <= 5 ? realized.length : Math.ceil(realized.length / 2)
@@ -65,101 +101,108 @@ export function ProgressionsTab(props: {
     <Button
       variant={primary ? 'primary' : 'secondary'}
       size="lg"
-      kbd=" "
+      kbd={primary ? 'ArrowRight' : ' '}
       icon={primary ? undefined : <Icon name={playing ? 'stop' : 'play'} />}
-      onClick={() => setPlaying(!playing)}
+      onClick={toggle}
     >
       {playing ? 'Stop' : 'Play it'}
     </Button>
   )
   return (
-    <Page title="Ear">
-      {header}
-      <section aria-label="Progression ear" className="flex flex-col gap-5">
-        <Stepper steps={STEPS} current={done ? 2 : answer.length ? 1 : 0} label="Steps" />
-        <div className="min-h-7" role="status">
-          {done && (
-            <Verdict
-              kind={right === prog.length ? 'pass' : 'miss'}
-              title={`${right} of ${prog.length} chords`}
-            />
-          )}
-        </div>
-        <p className="text-lg text-muted">
-          Four bars in {music(tonic)}, starting on 1. Pick the chords in order.
-        </p>
-        <ol aria-label="Your answer" className="grid grid-cols-4 border-y border-ink">
-          {prog.map((c, i) => {
-            const a = answer[i]
-            const here = !done && i === answer.length
-            const real = bars[i]![0]!
-            return (
-              <li
-                key={i}
-                aria-current={here ? 'step' : undefined}
-                className="relative flex min-h-28 flex-col items-center justify-center gap-1 border-l border-ink py-2 last:border-r-4"
-              >
-                {heard?.bar === i && <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-ink" />}
-                <span className="text-display font-extrabold">
-                  {a ? (
-                    <NumberLabel label={realize([a], tonic)[0]!.number} />
+    <section aria-label="Progression ear" className="flex flex-col gap-5">
+      <Stepper steps={STEPS} current={done ? 2 : answer.length ? 1 : 0} label="Steps" />
+      <div className="min-h-7" role="status">
+        {answered ? (
+          <Verdict
+            kind={right === prog.length ? 'pass' : 'miss'}
+            title={`${right} of ${prog.length} chords`}
+          />
+        ) : (
+          shown && <Verdict kind="info" title="The answer" detail="Not saved" />
+        )}
+      </div>
+      <p className="text-lg text-muted">
+        Four bars in {music(tonic)}, starting on 1. Pick the chords in order.
+      </p>
+      <ol aria-label="Your answer" className="grid grid-cols-4 border-y border-ink">
+        {prog.map((c, i) => {
+          const a = answer[i]
+          const here = !done && i === answer.length
+          const real = bars[i]![0]!
+          return (
+            <li
+              key={i}
+              aria-current={here ? 'step' : undefined}
+              className="relative flex min-h-28 flex-col items-center justify-center gap-1 border-l border-ink py-2 last:border-r-4"
+            >
+              {heard?.bar === i && <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-ink" />}
+              <span className="text-display font-extrabold">
+                {a ? (
+                  <NumberLabel label={realize([a], tonic)[0]!.number} />
+                ) : done ? (
+                  <span className="text-muted">
+                    <NumberLabel label={real.number} />
+                  </span>
+                ) : (
+                  <span aria-hidden>&nbsp;</span>
+                )}
+              </span>
+              {done && a && (
+                <span className="flex min-h-6 items-center gap-1 text-base text-muted">
+                  {sameChord(a, c) ? (
+                    <Check className="size-4 text-ink" />
                   ) : (
-                    <span aria-hidden>&nbsp;</span>
+                    <>
+                      it was <NumberLabel label={real.number} />
+                    </>
                   )}
                 </span>
-                {done && a && (
-                  <span className="flex min-h-6 items-center gap-1 text-base text-muted">
-                    {sameChord(a, c) ? (
-                      <Check className="size-4 text-ink" />
-                    ) : (
-                      <>
-                        it was <NumberLabel label={real.number} />
-                      </>
-                    )}
-                  </span>
-                )}
-                {done && <span className="text-sm text-muted">{music(real.symbol)}</span>}
-                {here && <span aria-hidden className="absolute inset-x-3 bottom-1.5 h-[3px] bg-ink" />}
-              </li>
-            )
-          })}
-        </ol>
-        {!done && (
-          <div
-            role="group"
-            aria-label="Chords in the key"
-            className="grid gap-1.5"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 6rem))` }}
-          >
-            {realized.map((c, i) => (
-              <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
-                <span className="text-2xl font-extrabold">
-                  <NumberLabel label={c.number} />
-                </span>{' '}
-                <span className="text-sm font-normal text-muted">{music(c.symbol)}</span>
-              </Chip>
-            ))}
-          </div>
+              )}
+              {done && <span className="text-sm text-muted">{music(real.symbol)}</span>}
+              {here && <span aria-hidden className="absolute inset-x-3 bottom-1.5 h-[3px] bg-ink" />}
+            </li>
+          )
+        })}
+      </ol>
+      {!done && (
+        <div
+          role="group"
+          aria-label="Chords in the key"
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 6rem))` }}
+        >
+          {realized.map((c, i) => (
+            <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
+              <span className="text-2xl font-extrabold">
+                <NumberLabel label={c.number} />
+              </span>{' '}
+              <span className="text-sm font-normal text-muted">{music(c.symbol)}</span>
+            </Chip>
+          ))}
+        </div>
+      )}
+      {!done && answer.length > 0 && (
+        <Button variant="ghost" kbd="Backspace" onClick={undo} className="self-start">
+          Undo
+        </Button>
+      )}
+      <Actions>
+        {done ? (
+          <>
+            {play(false)}
+            <Button variant="primary" size="lg" kbd="ArrowRight" onClick={next.run}>
+              {next.label}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button size="lg" kbd="ArrowLeft" onClick={() => setShown(true)}>
+              Show answer
+            </Button>
+            {play(true)}
+          </>
         )}
-        <Actions>
-          {done ? (
-            <>
-              {play(false)}
-              <Button variant="primary" size="lg" kbd="ArrowRight" onClick={next}>
-                Next
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button size="lg" kbd="Backspace" disabled={!answer.length} onClick={undo}>
-                Undo
-              </Button>
-              {play(true)}
-            </>
-          )}
-        </Actions>
-      </section>
-      {options && <Disclosure summary={summary}>{options}</Disclosure>}
-    </Page>
+      </Actions>
+    </section>
   )
 }
