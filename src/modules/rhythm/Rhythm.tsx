@@ -4,6 +4,7 @@ import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useTab } from '../../ui/useTab'
 import { CalibrateTab } from './CalibrateTab'
+import { CompTab } from './CompTab'
 import { MetronomeTab } from './MetronomeTab'
 import { MotionTab } from './MotionTab'
 import { RushDrag } from './parts'
@@ -11,6 +12,7 @@ import { RushDrag } from './parts'
 const TABS = [
   ['metronome', 'Metronome'],
   ['motion', 'Constant motion'],
+  ['comp', 'Comping'],
   ['calibrate', 'Calibrate'],
 ] as const
 
@@ -31,6 +33,8 @@ export function Rhythm() {
       )}
     </Page>
   )
+  // Comping puts its shapes on the neck, so it frames the page itself.
+  if (tab === 'comp') return <CompTab frame={frame} onHit={onHit} />
   return frame(
     <>
       {tab === 'metronome' && <MetronomeTab onHit={onHit} />}

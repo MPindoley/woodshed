@@ -10,6 +10,7 @@ describe('drillName', () => {
     expect(drillName('solo-thirds')).toBe('Solo: Chord tones, 3rd on beat 1')
     expect(drillName('capstone-3')).toMatch(/^Capstone 3: /)
     expect(drillName('create')).toBe('Create')
+    expect(drillName('rhythm-comp-ninth')).toBe('Comping: Ninth-chord funk')
     expect(drillName('something-new')).toBe('something-new')
   })
 
