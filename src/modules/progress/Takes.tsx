@@ -3,6 +3,7 @@ import { localDate } from '../../practice/calendar'
 import { beforeAfter } from '../../practice/progress'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
 import { usePlayer } from '../journal/player'
 import { drillName } from '../../practice/drills'
 import { day } from './format'
@@ -16,7 +17,7 @@ function Side(props: { label: string; take: TakeRecording; playing: boolean; onP
         <span className="font-extrabold">{label}</span>{' '}
         <span className="text-muted">{day(localDate(take.time))}</span>
       </p>
-      <p className="text-base text-muted">{take.summary}</p>
+      <p className="text-base text-muted">{music(take.summary)}</p>
       <Button
         size="sm"
         icon={<Icon name={playing ? 'stop' : 'play'} size={16} />}

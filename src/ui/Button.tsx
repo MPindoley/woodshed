@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { use, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { PedalOwnsPrimary } from '../modules/today/running'
 import { Kbd } from './Kbd'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -34,8 +35,9 @@ export function Button({
   children,
   ...rest
 }: Props) {
+  const look = variant === 'primary' && use(PedalOwnsPrimary) ? 'secondary' : variant
   return (
-    <button type="button" {...rest} className={`${BASE} ${SIZE[size]} ${VARIANT[variant]} ${className}`}>
+    <button type="button" {...rest} className={`${BASE} ${SIZE[size]} ${VARIANT[look]} ${className}`}>
       {kbd && <Kbd k={kbd} />}
       {icon}
       {children}
