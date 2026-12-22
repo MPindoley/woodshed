@@ -499,8 +499,13 @@ always come with it.
   - 30 original licks, written as tab in a home key and position and stored as degrees, so they move to any key and
     position: blues 10 (stage 3's core licks), Mayer-style 6, Tomo-style funk 5, country 4, neo-soul 5. Tags: style,
     scale, degrees, technique, the chord it fits, difficulty 1–3, stage.
-  - Tab format (the catalog and Matt's own licks): six lines, high E on top, one column per 16th. `7b9` bends fret 7
-    up to fret 9's pitch, `r` releases, `h` hammer-on, `p` pull-off, `/` `\` slides, `~` vibrato, `x` muted.
+  - Tab format (the catalog and Matt's own licks): six lines, high E on top, every step 3 characters, so a note's
+    column is its time (a step is a 16th, or a triplet 8th when the lick says so). Lines are the same length (a
+    multiple of 3, not counting the `e|` name or `|` bar lines) and every fret starts on a step: `7--5--` is two 16ths
+    on one string. `7b9` bends fret 7 up to fret 9's pitch, `r7` releases, `~` vibrato, `x` muted; these may run into
+    later steps on their own line. `h` hammer-on, `p` pull-off and `/` `\` slides go anywhere between a note and the
+    next on its string (`10h12-`). A bend-release too long for the gap to the next note on its string can't be
+    written as tab in that key (the notes still play and draw).
   - Five steps, saved as `lick-<id>-<step>`: slow (50%, mic checks the notes in order), three positions (the mic
     checks the notes; Matt confirms the position), three keys, in a solo (the Application take holds the lick's
     interval shape, or Matt's grade), a variation (a Create take, ungraded). The lick of the day stays until steps
