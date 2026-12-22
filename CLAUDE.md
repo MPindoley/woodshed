@@ -480,3 +480,12 @@ always come with it.
   - Today's home reads the last 8 weeks of attempts plus every capstone try.
   - Capstone day runs the capstone once a week: from the capstone weekday to that Sunday until it is tried, or at the
     first session after it when nothing was played since; a first session before the capstone day never runs it.
+  - Review decks: chord formulas split into `triad` (stages 2–5) and `seventh` (7ths then extensions, stages 6–7);
+    card ids stay `formula:<quality>`. Drill names come from one place (`src/practice/drills.ts`).
+  - A capstone take stopped before its last chorus is never a mic pass (Matt can still grade it); a passing capstone
+    take is starred so pruning keeps it. The time-up card grades a capstone "Not yet", not "Missed".
+  - Today's Start waits until the saved practice data has loaded. A first run (no stage) offers the check even on the
+    free-play day.
+  - Inside a running session block the pedal bar holds the screen's one filled button; a drill's own primary is drawn
+    outlined (`PedalOwnsPrimary`, `src/ui/primary.ts`). The 44 px touch rule sits in the base CSS layer, so taller
+    size utilities win.
