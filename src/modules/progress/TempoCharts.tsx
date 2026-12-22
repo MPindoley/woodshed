@@ -43,6 +43,9 @@ function TempoChart(props: {
   const y = (bpm: number) => T + ((hi - bpm) / (hi - lo)) * (H - T - B)
   const ticks = Array.from({ length: (hi - lo) / step + 1 }, (_, i) => lo + i * step)
   const gap = target - last.bpm
+  // The latest bpm sits above its dot, or below it where it would meet the target's label.
+  const [yLast, yTarget] = [y(last.bpm), y(target)]
+  const labelY = yLast > yTarget - 4 && yLast < yTarget + 14 ? yLast + 18 : yLast - 10
   return (
     <figure className="flex flex-col gap-1">
       <figcaption>
@@ -102,6 +105,8 @@ function TempoChart(props: {
           strokeLinecap="round"
         />
         {days.map((d) => {
+          const latest = d === last
+          const r = latest ? 6 : 4
           const said = `${day(d.date)}: best clean ${d.bpm} bpm`
           const go = () =>
             open({
@@ -123,18 +128,12 @@ function TempoChart(props: {
             >
               <title>{said}</title>
               <circle cx={x(d.date)} cy={y(d.bpm)} r={12} fill="transparent" />
+              {/* No paper halo: it would cut the line into dashes, like the target's. */}
+              <circle cx={x(d.date)} cy={y(d.bpm)} r={r} fill="var(--color-ink)" />
               <circle
                 cx={x(d.date)}
                 cy={y(d.bpm)}
-                r={4}
-                fill="var(--color-ink)"
-                stroke="var(--color-bg)"
-                strokeWidth={2}
-              />
-              <circle
-                cx={x(d.date)}
-                cy={y(d.bpm)}
-                r={8}
+                r={r + 4}
                 fill="none"
                 strokeWidth={2}
                 className="stroke-transparent group-hover:stroke-rule group-focus-visible:stroke-ink"
@@ -142,6 +141,21 @@ function TempoChart(props: {
             </g>
           )
         })}
+        <text
+          x={x(last.date)}
+          y={labelY}
+          textAnchor={span ? 'end' : 'middle'}
+          fontSize={12}
+          fontWeight={800}
+          fill="var(--color-ink)"
+          stroke="var(--color-bg)"
+          strokeWidth={3}
+          paintOrder="stroke"
+          className="pointer-events-none tabular-nums"
+          aria-hidden
+        >
+          {last.bpm}
+        </text>
         {[days[0]!, last].map((d, i) => (
           <text
             key={i}
