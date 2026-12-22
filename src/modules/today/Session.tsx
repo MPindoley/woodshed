@@ -20,6 +20,7 @@ import { Tuner } from '../tuner/Tuner'
 import { Button, IconButton } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { HintContext } from '../../ui/settings'
 import { Sheet } from '../../ui/Sheet'
@@ -532,7 +533,7 @@ function UpNext(props: {
     <Page title={`${done.title}: time`}>
       <section aria-live="polite" className="flex flex-col items-start gap-5">
         <p className="text-xl font-extrabold">Time. {done.title} is done.</p>
-        {take && <p className="text-lg">Last take: {take.summary}</p>}
+        {take && <p className="text-lg">Last take: {music(take.summary)}</p>}
         {take?.grade && take.saved && <ListenBack saved={take.saved} />}
         {take?.grade ? (
           <div role="group" aria-label="Grade the last take" className="flex flex-col gap-2">

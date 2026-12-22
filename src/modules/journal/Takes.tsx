@@ -2,6 +2,7 @@ import type { TakeRecording } from '../../data/db'
 import { IconButton } from '../../ui/Button'
 import { Panel } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
 import { takesByDrill } from './journal'
 import { KEEP_RULE, type Player } from './player'
 
@@ -39,7 +40,7 @@ export function TakeList(props: {
                 {on && <span className="text-muted"> · playing</span>}
                 {t.starred && <span className="text-muted"> · starred, kept</span>}
               </p>
-              {t.summary && <p className="text-base text-muted">{t.summary}</p>}
+              {t.summary && <p className="text-base text-muted">{music(t.summary)}</p>}
             </div>
             <IconButton
               label={`Star the take from ${when} to keep it`}
