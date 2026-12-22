@@ -100,10 +100,15 @@ export function LickList({
         <Segmented
           label="Difficulty"
           value={difficulty}
-          options={['any', 1, 2, 3] as const}
+          options={[['any', 'Any'], ...([1, 2, 3] as const).map((d) => [d, String(d)] as const)]}
           onChange={setDifficulty}
         />
-        <Segmented label="Stage" value={stage} options={['any', ...STAGES] as const} onChange={setStage} />
+        <Segmented
+          label="Stage"
+          value={stage}
+          options={[['any', 'Any'], ...STAGES.map((n) => [n, String(n)] as const)]}
+          onChange={setStage}
+        />
       </Disclosure>
       {shown.length ? (
         <ul className="flex flex-col gap-2" aria-label="Licks">
