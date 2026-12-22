@@ -387,7 +387,7 @@ export function Today() {
 function Goal({ text }: { text: string }) {
   const [before, chart, after] = text.split(/((?:[1-7]-? )+[1-7]-?)/)
   return (
-    <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">
+    <p className="max-w-3xl text-3xl leading-tight font-extrabold text-balance md:text-4xl">
       {music(before!)}
       {chart && (
         <span className="whitespace-nowrap">
