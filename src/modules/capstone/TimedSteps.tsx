@@ -275,16 +275,14 @@ export function TimedSteps(props: {
                 <li
                   key={k}
                   aria-current={here ? 'step' : undefined}
-                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-sm px-1 py-1 ${here ? 'border-[2.5px] border-ink' : heard[k] ? 'hatch border border-rule' : 'border border-line'}`}
+                  // The Chip's current, done and idle looks (a bar is not a button).
+                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-sm px-1 py-1 ${here ? 'border-[2.5px] border-ink' : heard[k] ? 'border border-line text-muted' : 'border border-rule'}`}
                 >
                   {heard[k] && <Check className="absolute top-1 left-1 size-2.5" />}
-                  {/* Knocked out of the hatching, so it reads. */}
-                  <span className={`flex flex-col items-center px-1.5 ${heard[k] ? 'bg-bg' : ''}`}>
-                    <span className="text-lg font-extrabold">
-                      <NumberLabel label={s.number} />
-                    </span>
-                    <span className="text-sm">{music(s.symbol)}</span>
+                  <span className="text-lg font-extrabold">
+                    <NumberLabel label={s.number} />
                   </span>
+                  <span className="text-sm">{music(s.symbol)}</span>
                   {heard[k] && <span className="sr-only">, heard</span>}
                 </li>
               )
