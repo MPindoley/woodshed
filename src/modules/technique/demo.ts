@@ -1,5 +1,4 @@
-import { click } from '../../audio/clock'
-import { audio, ksBuffer, midiToFreq, pluck } from '../../audio/pluck'
+import { audio, ksBuffer, midiToFreq, pluck, scratch } from '../../audio/pluck'
 import type { FretNote } from '../../theory/types'
 
 /** A plucked string whose pitch can move (its `detune` in cents), starting at `when`. */
@@ -48,13 +47,13 @@ export function playVibrato(midi: number, rate: number, width: number) {
 }
 
 /**
- * Steps `gap` seconds apart, from `delay` seconds on: each step's notes together, `muted` short and dead, an empty
- * step a slap (a click).
+ * Steps `gap` seconds apart: each step's notes together, `muted` short and dead, an empty
+ * step a slap or a rake's dead string (a scratch).
  */
-export function playSteps(steps: Pick<FretNote, 'midi'>[][], gap: number, muted = false, delay = 0) {
-  const t = now() + delay
+export function playSteps(steps: Pick<FretNote, 'midi'>[][], gap: number, muted = false) {
+  const t = now()
   steps.forEach((s, i) => {
-    if (!s.length) click(t + i * gap, 'accent', 0.4)
+    if (!s.length) scratch(t + i * gap, 0.45)
     for (const n of s) pluck(n.midi, t + i * gap, muted ? 0.06 : undefined)
   })
 }

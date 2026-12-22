@@ -81,7 +81,15 @@ export function ClickDrill(drill: DrillProps) {
       if (clean) pass({ ms: r.ms, bpm })
       setReps((rs) => [
         ...rs,
-        { n: rs.length + 1, clean, line: clean ? `clean, ${n} hits` : `${n} hits, not clean yet` },
+        {
+          n: rs.length + 1,
+          clean,
+          line: clean
+            ? `clean, ${n} hits`
+            : calibrated
+              ? `${n} hits, not clean yet`
+              : `${n} hits, not timed until latency is calibrated`,
+        },
       ])
     }
   })

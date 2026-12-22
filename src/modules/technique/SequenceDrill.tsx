@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { midiAt } from '../../theory/fretboard'
 import type { FretNote } from '../../theory/types'
 import { Check } from '../../ui/Button'
 import { Segmented } from '../../ui/Field'
@@ -46,17 +45,8 @@ export function SequenceDrill(drill: DrillProps) {
   const [kind, setKind] = useState<Kind>('thirds')
   const { steps, gap, heading } = stepsFor(drill, neck, kind)
   const rake = drill.id === 'rake'
-  const demo = () => {
-    if (!rake) return playSteps(steps, gap)
-    const n = steps[0]![0]!
-    // The fretting hand mutes strings 4, 3 and 2 at the landing fret; the pick drags through them into the note.
-    playSteps(
-      [4, 3, 2].map((s) => [{ midi: midiAt(neck.tuning, s, n.fret) }]),
-      0.035,
-      true,
-    )
-    playSteps(steps, 0, false, 0.105)
-  }
+  // A rake: the pick drags across three muted strings (scratches) into the note.
+  const demo = () => (rake ? playSteps([[], [], [], ...steps], 0.035) : playSteps(steps, gap))
   const grade = useGrade(drill.id, heading, demo, drill.onDone)
   const [at, setAt] = useState({ turn: 0, i: 0 })
   const i = at.turn === grade.turn ? at.i : 0

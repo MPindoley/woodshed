@@ -87,7 +87,8 @@ export function GlideDrill(drill: DrillProps) {
       board={{
         notes: [from],
         ghosts: [to],
-        lines: [{ from, to, label: move }],
+        // One fret apart (a half bend), the line's label would cover both notes.
+        lines: to.fret - from.fret > 1 ? [{ from, to, label: move }] : [],
         label: `${slide ? 'Slide' : 'Bend'} ${music(from.note)} on string ${from.string} up to ${music(to.note)}`,
         caption: `${slide ? 'Slide' : 'Bend'} from ${music(from.note)} up to ${music(to.note)}, string ${from.string}`,
       }}
