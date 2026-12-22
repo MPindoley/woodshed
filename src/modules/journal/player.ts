@@ -20,7 +20,14 @@ export function usePlayer(): Player {
   const [playing, setPlaying] = useState<number | null>(null)
   const stop = useRef(() => {})
   const asked = useRef(0)
-  useEffect(() => () => stop.current(), [])
+  // Unmounting also drops a take still loading, so nothing starts that nothing can stop.
+  useEffect(
+    () => () => {
+      asked.current++
+      stop.current()
+    },
+    [],
+  )
   const toggle = async (id: number) => {
     const again = playing === id
     stop.current()
