@@ -28,7 +28,7 @@ import { Readout } from '../../ui/Verdict'
 import { Confirm } from './Confirm'
 import { GrooveBlock } from './GrooveBlock'
 import { Reflect, type Reflection } from './Reflect'
-import { useRunning, type Pedal } from './running'
+import { PedalOwnsPrimary, useRunning, type Pedal } from './running'
 import { useHint, useLadder } from './useAdaptive'
 
 /** Seconds the time-up card counts down before the next block starts by itself. */
@@ -222,6 +222,8 @@ export function Session(props: {
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
   const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : (PEDAL[block.id] ?? {})
+  // The pedal bar's → is the screen's one filled button, except in Reflect, where Finish session is.
+  const pedalPrimary = block.id !== 'reflect'
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
     ? grading
       ? {
@@ -234,7 +236,7 @@ export function Session(props: {
           right: { label: 'Start now', run: advance },
           primary: true,
         }
-    : feetOf(drillPedal ?? fallback, block.id !== 'reflect')
+    : feetOf(drillPedal ?? fallback, pedalPrimary)
   /** A session menu choice: close the menu, then act. */
   const choose = (item: 'pause' | 'next' | 'end') => {
     setMenu(false)
@@ -347,15 +349,17 @@ export function Session(props: {
                 keys), and a take in progress stops and keeps its readout. */}
             <Activity mode={paused ? 'hidden' : 'visible'}>
               <HintContext value={hint}>
-                <BlockView
-                  key={i}
-                  block={block}
-                  routine={routine}
-                  check={kind === 'check'}
-                  onReflect={(r) => void end(reflectionOf(r))}
-                  onReflectChange={(r) => (reflection.current = r)}
-                  onTake={(t) => setLast({ block: i, take: t })}
-                />
+                <PedalOwnsPrimary value={pedalPrimary}>
+                  <BlockView
+                    key={i}
+                    block={block}
+                    routine={routine}
+                    check={kind === 'check'}
+                    onReflect={(r) => void end(reflectionOf(r))}
+                    onReflectChange={(r) => (reflection.current = r)}
+                    onTake={(t) => setLast({ block: i, take: t })}
+                  />
+                </PedalOwnsPrimary>
               </HintContext>
             </Activity>
           </>

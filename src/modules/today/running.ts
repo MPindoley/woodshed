@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { createContext, useEffect } from 'react'
 import { create } from 'zustand'
 import type { HintLevel } from '../../ui/settings'
 
@@ -33,3 +33,6 @@ export function usePedal(left?: string, right?: string) {
     return () => useRunning.setState({ pedal: null })
   }, [left, right])
 }
+
+/** True inside a running block: the session's pedal bar holds the screen's one primary, so a drill's is outlined. */
+export const PedalOwnsPrimary = createContext(false)
