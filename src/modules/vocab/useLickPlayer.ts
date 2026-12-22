@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState } from 'react'
+import { click, startClock } from '../../audio/clock'
+import { onNote, useMic } from '../../audio/mic'
+import { audio, pluck, scratch } from '../../audio/pluck'
+import type { LickNote } from '../../theory/licks'
+import { follow, FOLLOW_START, type Expect } from './plan'
+
+export interface Run {
+  /** Grid steps from start to end. */
+  steps: number
+  /** Seconds per grid step. */
+  sec: number
+  perBeat: number
+  /** Notes to pluck, at their grid step. */
+  notes?: readonly LickNote[]
+  /** A click on every beat, the bar's first accented. */
+  click?: boolean
+  onEnd?: () => void
+}
+
+/**
+ * Plays a run on our lookahead clock (the pluck synth and the click) and follows it: `step` is the grid step
+ * sounding now (output latency allowed for), null when stopped. `play` returns the run's start on the audio clock.
+ */
+export function useLickPlayer() {
+  const [step, setStep] = useState<number | null>(null)
+  const stopRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopRef.current?.(), [])
+
+  const play = (run: Run) => {
+    stopRef.current?.()
+    const { ctx } = audio()
+    const t0 = ctx.currentTime + 0.1
+    const bar = 4 * run.perBeat
+    let next = 0
+    const offClock = startClock((_, to) => {
+      for (; next < run.steps && t0 + next * run.sec < to; next++) {
+        const when = t0 + next * run.sec
+        if (run.click && next % run.perBeat === 0) click(when, next % bar ? 'beat' : 'accent', 0.4)
+        for (const n of run.notes ?? []) {
+          if (n.at !== next) continue
+          const bend = n.bend ? { semis: n.bend, release: n.tech.includes('release') } : undefined
+          if (n.tech.includes('mute')) scratch(when)
+          else pluck(n.midi, when, n.dur * run.sec, bend)
+        }
+      }
+    })
+    let raf = 0
+    let shown: number | null = null
+    const end = () => {
+      offClock()
+      cancelAnimationFrame(raf)
+      stopRef.current = null
+      setStep(null)
+    }
+    const tick = () => {
+      const s = Math.floor((ctx.currentTime - (ctx.outputLatency || 0) - t0) / run.sec)
+      if (s >= run.steps) {
+        end()
+        return run.onEnd?.()
+      }
+      if (s >= 0 && s !== shown) setStep((shown = s))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    stopRef.current = end
+    return t0
+  }
+  return { step, playing: step !== null, play, stop: () => stopRef.current?.() }
+}
+
+/**
+ * While the mic is on, follows the lick's notes in order (`follow`), from scratch whenever `round` changes; `accept`
+ * picks the heard notes that count by their audio-clock time. `onPass` fires once per round.
+ */
+export function useFollow(
+  expected: readonly Expect[],
+  round: string,
+  onPass: () => void,
+  accept: (t: number) => boolean = () => true,
+) {
+  const listening = useMic((m) => m.status === 'on')
+  const [state, setState] = useState({ round: '', f: FOLLOW_START })
+  const latest = useRef({ expected, onPass, accept })
+  useEffect(() => {
+    latest.current = { expected, onPass, accept }
+  })
+  useEffect(() => {
+    if (!listening || !latest.current.expected.length) return
+    let f = FOLLOW_START
+    return onNote((n) => {
+      const { expected: exp, accept: ok, onPass: pass } = latest.current
+      if (f.at >= exp.length || !ok(n.t)) return
+      f = follow(f, n, exp)
+      setState({ round, f })
+      if (f.at >= exp.length) pass()
+    })
+  }, [listening, round])
+  const f = state.round === round ? state.f : FOLLOW_START
+  return { listening, ...f, pass: expected.length > 0 && f.at >= expected.length }
+}
