@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
@@ -175,10 +175,33 @@ export function Today() {
   const check = () => void begin(reentryRoutine(today), 'check')
   const reload = () => setReads((n) => n + 1)
 
+  // Trying the capstone, its way back and the offer's answer take away the focused button: focus that would fall to
+  // the page goes to the new view's heading. Kept on the page when nothing had it (the keys and the pedal).
+  const refocus = useRef(false)
+  const heading = useRef<HTMLParagraphElement>(null)
+  const keepFocus = () => (refocus.current = document.activeElement !== document.body)
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (document.activeElement === document.body) heading.current?.focus()
+  })
+  const tryCapstone = (on: boolean) => {
+    keepFocus()
+    setTrying(on)
+  }
+
   const open = openStage(placed, attempts)
   const offer = saved && picked !== null && open > picked && open !== declined ? open : null
-  const moveUp = () => offer && set({ stage: offer })
-  const notYet = () => offer && set({ declined: offer })
+  const moveUp = () => {
+    if (!offer) return
+    keepFocus()
+    set({ stage: offer })
+  }
+  const notYet = () => {
+    if (!offer) return
+    keepFocus()
+    set({ declined: offer })
+  }
   const review = useMemo(
     () => saved && weekReview(saved.attempts, saved.sessions, addDays(monday, -7)),
     [saved, monday],
@@ -233,13 +256,13 @@ export function Today() {
         stage={stage}
         header={
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
-            <p className="text-lg">
+            <p ref={heading} tabIndex={-1} className="text-lg">
               <span className="font-extrabold">Stage {stage} capstone.</span> Outside the session: a pass
               still opens the next stage.
             </p>
             <Button
               onClick={() => {
-                setTrying(false)
+                tryCapstone(false)
                 reload()
               }}
             >
@@ -264,7 +287,7 @@ export function Today() {
       )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Goal text={routine.goal} />
+          <Goal text={routine.goal} ref={heading} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
@@ -332,7 +355,7 @@ export function Today() {
         focus={!newWeek}
         due={!!routine.capstone}
         day={WEEKDAYS[capstoneDay]!}
-        onTry={() => setTrying(true)}
+        onTry={() => tryCapstone(true)}
         onCheck={check}
       />
       {saved && (
@@ -384,10 +407,14 @@ export function Today() {
 }
 
 /** The day's goal, its chart (1 5 6- 4) drawn as Nashville numbers and kept on one line. */
-function Goal({ text }: { text: string }) {
+function Goal({ text, ref }: { text: string; ref: Ref<HTMLParagraphElement> }) {
   const [before, chart, after] = text.split(/((?:[1-7]-? )+[1-7]-?)/)
   return (
-    <p className="max-w-3xl text-3xl leading-tight font-extrabold text-balance md:text-4xl">
+    <p
+      ref={ref}
+      tabIndex={-1}
+      className="max-w-3xl text-3xl leading-tight font-extrabold text-balance md:text-4xl"
+    >
       {music(before!)}
       {chart && (
         <span className="whitespace-nowrap">

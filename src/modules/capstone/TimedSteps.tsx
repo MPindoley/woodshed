@@ -138,9 +138,23 @@ export function TimedSteps(props: {
     }
   }, [running, micOn, steps, barLength, latencyMs, run])
 
+  // The run's end and its grade swap the buttons around: focus that would fall to the page goes to what is next
+  // (the grade, then the next run's Start). Kept on the page when nothing had it (the keys and the pedal).
+  const refocus = useRef(false)
+  const prompt = useRef<HTMLParagraphElement>(null)
+  const playBox = useRef<HTMLSpanElement>(null)
+  const keepFocus = () => (refocus.current = document.activeElement !== document.body)
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (document.activeElement === document.body)
+      (prompt.current ?? playBox.current?.querySelector('button'))?.focus()
+  })
+
   const stopPlayback = () => playback.current?.()
   const start = () => {
     if (!n) return
+    keepFocus()
     stopPlayback()
     heardRef.current = steps.map(() => false)
     setHeard(heardRef.current)
@@ -165,6 +179,7 @@ export function TimedSteps(props: {
   const finish = useRef(() => {})
   useEffect(() => {
     finish.current = () => {
+      keepFocus()
       const take = recorder.current?.stop() ?? null
       recorder.current = null
       const result = { heard: heardRef.current, take }
@@ -206,6 +221,7 @@ export function TimedSteps(props: {
 
   const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
   const grade = (ok: boolean) => {
+    keepFocus()
     setDone((d) => d && { ...d, graded: ok ? 'pass' : 'miss' })
     props.onGrade!(ok, 'self')
   }
@@ -238,14 +254,16 @@ export function TimedSteps(props: {
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
   const count = heard.filter(Boolean).length
   const play = (
-    <PlayButton
-      variant={waiting ? 'secondary' : 'primary'}
-      size="lg"
-      kbd={waiting ? ' ' : 'ArrowRight'}
-      playing={running}
-      onClick={running ? cut : start}
-      className="self-start phone:self-stretch"
-    />
+    <span ref={playBox} className="contents">
+      <PlayButton
+        variant={waiting ? 'secondary' : 'primary'}
+        size="lg"
+        kbd={waiting ? ' ' : 'ArrowRight'}
+        playing={running}
+        onClick={running ? cut : start}
+        className="self-start phone:self-stretch"
+      />
+    </span>
   )
 
   return (
@@ -344,7 +362,9 @@ export function TimedSteps(props: {
           )}
           {waiting && (
             <>
-              <p className="text-lg">How did it go?</p>
+              <p ref={prompt} tabIndex={-1} className="text-lg">
+                How did it go?
+              </p>
               <Actions>
                 <Button kbd="ArrowLeft" onClick={() => grade(false)}>
                   Not yet
