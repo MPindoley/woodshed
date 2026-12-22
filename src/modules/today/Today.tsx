@@ -210,7 +210,8 @@ export function Today() {
   const newWeek =
     !!review && review.days > 0 && focus?.week !== monday && !saved!.sessions.some((s) => s.date >= monday)
 
-  const free = !run && !anyway && weekday(today) === freeDay
+  // A first run (no stage yet) offers the check, even on the free-play day.
+  const free = !run && !anyway && picked !== null && weekday(today) === freeDay
   const away = run || free || result || trying
   // Start waits for the saved data: without it a passed capstone looks due and the next-stage offer is missing.
   const ready = !!saved && !!history
