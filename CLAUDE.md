@@ -530,3 +530,6 @@ always come with it.
   - Pitch tracks for bends and vibrato are fractional MIDI per analysis hop, split into picks at onsets (or a quarter
     second without a clear pitch). A bend is measured from the lowest pitch the pick settles on, so a released
     pre-bend counts. Vibrato width is scaled up for the pitch window's smoothing.
+  - Technique Lab: the guitar choice is the shared `guitar` setting (Today's Start sets it too); every drill's notes are
+    in the week's key. 6ths are played on strings 3 and 1 with string 2 muted. Palm muting is an extra electric drill
+    (licks can be tagged `mute`). A click drill (Travis, thumb slap, palm muting) saves one graded attempt per take.
