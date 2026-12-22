@@ -71,6 +71,8 @@ interface Done {
 export interface TakeNote {
   summary: string
   grade?: (ok: boolean) => void
+  /** A capstone take's saved recording, to listen back to before grading it. */
+  saved?: Promise<number | undefined>
 }
 
 /** A capstone's own name and check in place of the card's. Its takes are graded only once recorded. */
@@ -301,7 +303,12 @@ export function SoloDrill(props: {
     if (cut) return
     if (result?.pass) grade(d, 'pass', 'mic')
     else if (!gradable(d)) onTake?.({ summary: d.summary })
-    else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
+    else
+      onTake?.({
+        summary: d.summary,
+        grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self'),
+        ...(goal && d.saved && { saved: d.saved }),
+      })
   }
 
   // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows

@@ -145,7 +145,7 @@ function VoiceLed({ c, brief, onTake, auto }: Common) {
           : 'Not recorded: the mic was off.'
         if (!take) return onTake?.({ summary: summary.current })
         // No band to save: the journal plays it as the audio alone.
-        saved.current = saveTake({
+        const p = saveTake({
           exercise: c.exercise,
           summary: summary.current,
           audio: take.audio,
@@ -154,7 +154,9 @@ function VoiceLed({ c, brief, onTake, auto }: Common) {
           warn(e)
           return undefined
         })
-        if (n < heard.length) onTake?.({ summary: summary.current, grade: (ok) => save(ok, 'self') })
+        saved.current = p
+        if (n < heard.length)
+          onTake?.({ summary: summary.current, grade: (ok) => save(ok, 'self'), saved: p })
       }}
       onGrade={save}
       // The last run, now never graded: the time-up card shows it without a grade to give.
