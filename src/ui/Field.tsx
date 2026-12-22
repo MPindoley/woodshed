@@ -1,4 +1,4 @@
-import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 
 const LABEL = 'text-sm font-semibold text-muted'
 const FRAME = 'rounded-sm border border-rule bg-bg px-3 text-ink hover:border-ink'
@@ -60,10 +60,18 @@ export function TextInput({
 }
 
 /** A titled section of a page, set off by a ruled line above it (no box). */
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({
+  title,
+  children,
+  ref,
+}: {
+  title: string
+  children: ReactNode
+  ref?: Ref<HTMLElement>
+}) {
   return (
-    <section className="flex flex-col gap-4 border-t border-ink pt-3">
-      <h2 className="text-lg font-extrabold">{title}</h2>
+    <section ref={ref} className="flex flex-col gap-4 border-t border-ink pt-3">
+      <h2 className="text-lg font-extrabold text-balance">{title}</h2>
       {children}
     </section>
   )
@@ -121,8 +129,8 @@ export function Segmented<T extends string | number>(props: {
               onClick={() => props.onChange(value as T)}
               className={
                 tabs
-                  ? `-mb-px h-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`
-                  : `h-11 shrink-0 rounded-sm px-3.5 text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-2 border-ink font-extrabold text-ink' : 'border border-rule font-semibold text-ink hover:border-ink'}`
+                  ? `-mb-px h-11 min-w-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`
+                  : `h-11 min-w-11 shrink-0 rounded-sm px-3.5 text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-2 border-ink font-extrabold text-ink' : 'border border-rule font-semibold text-ink hover:border-ink'}`
               }
             >
               {text}

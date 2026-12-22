@@ -22,6 +22,8 @@ export async function resample(a: TakeAudio, rate = RATE): Promise<TakeAudio> {
 
 /** Save a take (its audio resampled); returns its id. */
 export async function saveTake(t: { exercise: string; summary: string; audio: TakeAudio; take: unknown }) {
+  // Read before the wait: a take saved as the session ends still belongs to it.
+  const { session } = attemptContext
   const audio = await resample(t.audio)
   return db.transaction('rw', db.recordings, db.takeAudio, async () => {
     // An auto-increment key: always set once added.
@@ -30,7 +32,7 @@ export async function saveTake(t: { exercise: string; summary: string; audio: Ta
       summary: t.summary,
       time: Date.now(),
       starred: false,
-      ...(attemptContext.session !== undefined && { session: attemptContext.session }),
+      ...(session !== undefined && { session }),
     }))!
     await db.takeAudio.add({ id, audio, take: t.take })
     return id

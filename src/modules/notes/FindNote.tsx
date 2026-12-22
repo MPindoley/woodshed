@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { pluck } from '../../audio/pluck'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { positions } from '../../theory/fretboard'
@@ -43,14 +43,48 @@ function useNow(running: boolean) {
   return now
 }
 
+/** The Find the note page: the drill, with where to find the notes folded below it. */
+export function FindNote() {
+  const [where, setWhere] = useState<Where>('string')
+  return (
+    <FindNoteDrill
+      // A new place starts a new run of prompts.
+      key={where}
+      where={where}
+      setup={
+        <Disclosure summary={where === 'string' ? 'on one string' : 'anywhere'}>
+          <Segmented
+            label="Where"
+            value={where}
+            options={[
+              ['string', 'On one string'],
+              ['anywhere', 'Anywhere'],
+            ]}
+            onChange={setWhere}
+          />
+        </Disclosure>
+      }
+    />
+  )
+}
+
 /**
- * Timed drill: find a named note on one string (or anywhere) in the first 12 frets above the capo.
+ * Timed drill: find a named note on one string (or anywhere) in the first 12 frets above the capo. Used by the
+ * page, Today's re-entry check and the review's fret cards (`card`: this note only, then hand over).
  * shortcut: the mic hears pitch, not strings, so the same pitch on another string also passes.
  */
-export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => void } }) {
+export function FindNoteDrill({
+  where = 'string',
+  card,
+  setup,
+}: {
+  where?: Where
+  card?: Prompt & { onNext: (ok: boolean) => void }
+  /** The page's settings, folded below the drill. */
+  setup?: ReactNode
+}) {
   const neck = useNeck()
-  const [where, setWhere] = useState<Where>('string')
-  const [p, setP] = useState(() => card ?? randomPrompt('string', neck.tuning.strings.length))
+  const [p, setP] = useState(() => card ?? randomPrompt(where, neck.tuning.strings.length))
   const [start, setStart] = useState(() => performance.now())
   const answer = positions([{ note: p.note, degree: '1' }], neck).filter(
     (n) => n.fret <= neck.capo + 12 && (p.string === null || n.string === p.string),
@@ -162,23 +196,7 @@ export function FindNote({ card }: { card?: Prompt & { onNext: (ok: boolean) => 
         {tally && <p className="text-base text-muted first-letter:uppercase">{tally}</p>}
       </section>
       <MicOff>With the mic on, it hears the note and times you.</MicOff>
-      {!card && (
-        <Disclosure summary={where === 'string' ? 'on one string' : 'anywhere'}>
-          <Segmented
-            label="Where"
-            value={where}
-            options={[
-              ['string', 'On one string'],
-              ['anywhere', 'Anywhere'],
-            ]}
-            onChange={(w) => {
-              setWhere(w)
-              setP(randomPrompt(w, neck.tuning.strings.length))
-              setStart(performance.now())
-            }}
-          />
-        </Disclosure>
-      )}
+      {setup}
     </Page>
   )
 }

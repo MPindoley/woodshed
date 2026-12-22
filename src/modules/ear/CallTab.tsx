@@ -82,8 +82,10 @@ export function CallTab(props: {
   summary?: string
   /** Today: the tempo ladder's tempo and its setter, in place of the page's own; and start on mount. */
   tempo?: { bpm: number; set: (bpm: number) => void }
+  /** Call and sing back only, no played answer (the re-entry check's Sing-match). */
+  sungOnly?: boolean
 }) {
-  const { tonic, header, options, summary, tempo } = props
+  const { tonic, header, options, summary, tempo, sungOnly } = props
   const e = useEar()
   const [playing, setPlaying] = useState(!!tempo)
   const bpm = tempo?.bpm ?? e.callBpm
@@ -94,6 +96,7 @@ export function CallTab(props: {
     style: e.callStyle,
     bpm,
     repeat: e.repeat,
+    sungOnly,
   })
   useKeys({ ' ': () => setPlaying((p) => !p), ArrowRight: () => setPlaying((p) => !p) })
   const hint =
@@ -103,12 +106,16 @@ export function CallTab(props: {
         ? 'Count-in. This note is home.'
         : mic
           ? 'Any octave counts. Use headphones, so the mic hears you and not the call.'
-          : 'Sing and play along. Turn the mic on to score your answers.'
+          : `${sungOnly ? 'Sing' : 'Sing and play'} along. Turn the mic on to score your answers.`
   return (
     <Page title="Ear">
       {header}
       <section aria-label="Call and response" className="flex flex-col gap-5">
-        <Stepper steps={STEPS} current={section ?? -1} label="Steps of the cycle" />
+        <Stepper
+          steps={sungOnly ? STEPS.slice(0, 2) : STEPS}
+          current={section ?? -1}
+          label="Steps of the cycle"
+        />
         <div className="flex flex-col gap-2" aria-live="polite">
           <p className="text-display font-extrabold">{section === null ? 'Ready' : SECTIONS[section]}</p>
           <p className="text-lg text-muted">{hint}</p>
@@ -130,7 +137,7 @@ export function CallTab(props: {
             <AnswerRow
               title="Sung"
               answer={answers.sing}
-              reveal={answers.play?.phrase === answers.sing?.phrase}
+              reveal={!!sungOnly || answers.play?.phrase === answers.sing?.phrase}
             />
             <AnswerRow title="Played" answer={answers.play} reveal />
           </Status>

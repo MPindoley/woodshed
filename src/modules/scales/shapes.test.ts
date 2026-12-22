@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mixPartner, scaleName, shapesFor } from './shapes'
+import { boxClimb, mixPartner, scaleName, shapesFor } from './shapes'
 
 describe('scale shapes', () => {
   it('lists the A minor pentatonic boxes up the neck, box 1 at the 5th fret', () => {
@@ -33,5 +33,34 @@ describe('scale shapes', () => {
     expect(scaleName('D', 'dorian')).toBe('D Dorian')
     expect(scaleName('E', 'blues')).toBe('E blues (minor pentatonic + b5)')
     expect(scaleName('G', 'harmonic-minor')).toBe('G harmonic minor')
+  })
+})
+
+describe('box climb', () => {
+  const frets = (steps: ReturnType<typeof boxClimb>) =>
+    steps.map((s) => `${s.string}${s.up ? '↑' : '↓'} ${s.notes.map((n) => n.fret).join('-')}`)
+
+  it('climbs A minor box 2 string by string from the low E, then back down', () => {
+    expect(frets(boxClimb('A', 'minor', 2))).toEqual([
+      '6↑ 8-10',
+      '5↑ 7-10',
+      '4↑ 7-10',
+      '3↑ 7-9',
+      '2↑ 8-10',
+      '1↑ 8-10',
+      '1↓ 10-8',
+      '2↓ 10-8',
+      '3↓ 9-7',
+      '4↓ 10-7',
+      '5↓ 10-7',
+      '6↓ 10-8',
+    ])
+  })
+
+  it('takes the lowest place on the neck, spelled for the key', () => {
+    const e = boxClimb('E', 'minor', 1)
+    expect(e[0]!.notes.map((n) => `${n.note} ${n.degree}`)).toEqual(['E 1', 'G b3'])
+    expect(e[0]!.notes[0]!.fret).toBe(0)
+    expect(boxClimb('G', 'major', 1)[0]!.notes.map((n) => n.fret)).toEqual([3, 5])
   })
 })

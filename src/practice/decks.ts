@@ -4,7 +4,8 @@ import { formatBars } from '../theory/numbers'
 import { seeded } from '../theory/phrases'
 import type { Degree } from '../theory/types'
 
-export type Deck = 'fret' | 'formula' | 'degree' | 'progression'
+/** `triad` and `seventh` (7ths, then extensions) split the chord formulas; both keep `formula:<quality>` ids. */
+export type Deck = 'fret' | 'triad' | 'seventh' | 'degree' | 'progression'
 
 const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const SHARPS = ['C#', 'D#', 'F#', 'G#', 'A#']
@@ -14,11 +15,12 @@ const FIRST_DEGREES: Degree[] = ['1', '5', '3', '4', '6', '2', '7']
 const LATER_DEGREES: Degree[] = ['b3', 'b7', 'b6', 'b2', '#4']
 
 // Spelled out: Object.keys puts number-like keys ('6', '7', '9') first.
-const FORMULAS: QualityId[] = [
-  ...['maj', 'min', 'dim', 'aug', 'sus2', 'sus4'],
+const TRIADS = ['maj', 'min', 'dim', 'aug', 'sus2', 'sus4'] as QualityId[]
+const SEVENTHS = [
   ...['7', 'maj7', 'm7', 'm7b5', 'dim7', '6'],
   ...['add9', '9', 'maj9', 'm9', '11', '13', '7#9', '7b9'],
 ] as QualityId[]
+const formulas = (qs: QualityId[]) => qs.map((q) => `formula:${q}`)
 
 /** Four fixed progressions per ear level, each (after level 1) using a chord the level adds. */
 function progressions() {
@@ -43,7 +45,8 @@ export const DECKS: Record<Deck, string[]> = {
     ...frets(SHARPS, [6, 5]),
     ...frets(SHARPS, [4, 3, 2, 1]),
   ],
-  formula: FORMULAS.map((q) => `formula:${q}`),
+  triad: formulas(TRIADS),
+  seventh: formulas(SEVENTHS),
   degree: [...FIRST_DEGREES, ...LATER_DEGREES].map((d) => `degree:${d}`),
   progression: progressions(),
 }

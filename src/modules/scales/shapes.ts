@@ -65,3 +65,36 @@ export function mixPartner(id: ScaleId): ScaleId | undefined {
 export function scaleName(root: string, id: ScaleId): string {
   return `${root} ${SCALES[id].name.replace(/^(Major|Minor|Natural|Harmonic|Melodic|Blues)\b/, (w) => w.toLowerCase())}`
 }
+
+export interface BoxStep {
+  string: number
+  /** Going up (low string to high) or back down. */
+  up: boolean
+  /** The box's notes on this string, in the order played. */
+  notes: FretNote[]
+}
+
+/**
+ * One pentatonic box at its lowest place on the neck, string by string: up from the low E to the high e, then
+ * back down, each string's notes in the order played.
+ */
+export function boxClimb(
+  root: string,
+  kind: 'major' | 'minor',
+  box: number,
+  opts: NeckOptions = {},
+): BoxStep[] {
+  const low = (notes: FretNote[]) => Math.min(...notes.map((n) => n.fret))
+  const shape = pentatonicBoxes(root, kind, opts)
+    .filter((b) => b.number === box)
+    .sort((a, b) => low(a.notes) - low(b.notes))[0]
+  if (!shape) return []
+  const strings = [6, 5, 4, 3, 2, 1].map((string) => ({
+    string,
+    notes: shape.notes.filter((n) => n.string === string).sort((a, b) => a.midi - b.midi),
+  }))
+  return [
+    ...strings.map((s) => ({ ...s, up: true })),
+    ...[...strings].reverse().map((s) => ({ ...s, up: false, notes: [...s.notes].reverse() })),
+  ]
+}

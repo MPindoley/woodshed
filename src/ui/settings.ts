@@ -1,6 +1,8 @@
 import { createContext, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { StageId } from '../practice/curriculum'
+import type { Lean } from '../practice/routine'
 import { TUNINGS, type NeckOptions } from '../theory/fretboard'
 
 export type LabelMode = 'notes' | 'degrees' | 'intervals' | 'fingers' | 'none'
@@ -29,6 +31,16 @@ export interface Settings {
   freeDay: number
   /** Hold a screen wake lock while the app is open. */
   keepAwake: boolean
+  /** The curriculum stage Today follows; null until picked (Today then follows stage 2). */
+  stage: StageId | null
+  /** The stage the re-entry check placed, as confirmed. */
+  placed: StageId | null
+  /** The week's focus line from the weekly review; `week` is that week's Monday. The routine leans toward `lean`. */
+  focus: { week: string; text: string; lean?: Lean } | null
+  /** The capstone weekday: 0 = Monday … 6 = Sunday. */
+  capstoneDay: number
+  /** The open stage Matt said "Not yet" to: Today doesn't offer it again (a higher one is offered). */
+  declined: StageId | null
 }
 
 /** Settings shared by every module, kept in localStorage (so the input and latency stay per device). */
@@ -49,12 +61,18 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       guitar: 'electric',
       freeDay: 5,
       keepAwake: true,
+      stage: null,
+      placed: null,
+      focus: null,
+      capstoneDay: 4,
+      declined: null,
       set: (patch) => set(patch),
     }),
     {
       name: 'woodshed-settings',
-      version: 2,
+      version: 3,
       // v2 (the Engraved look): the old default rosewood neck becomes the engraved one; maple stays a choice.
+      // v3 (the curriculum) only adds fields: every stored value is kept, and the new ones take their defaults.
       migrate: (old, version) => {
         const s = old as Partial<Settings>
         return (version < 2 && s.wood === 'rosewood' ? { ...s, wood: 'engraved' } : s) as Settings & {

@@ -65,11 +65,12 @@ describe('saved practice', () => {
     expect(week.map((a) => a.result)).toEqual(['pass', 'miss'])
     expect(week[0]).toMatchObject({ source: 'mic', cents: 4 })
 
-    const dump = JSON.parse(await exportJson())
+    const dump = JSON.parse(await exportJson({ stage: 3, set: () => {} }))
     expect(dump.app).toBe('woodshed')
     expect(dump.attempts).toHaveLength(4)
     expect(dump.attempts.find((a: { ms?: number }) => a.ms === 1800).item).toBe('F# on string 3')
     expect(dump.sessions).toMatchObject([{ date: '2026-12-10' }])
+    expect(dump.settings).toEqual({ stage: 3 })
     await Promise.all([db.attempts.clear(), db.sessions.clear()])
   })
 

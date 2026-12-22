@@ -33,7 +33,8 @@ src/theory/    pure TS, no React/DOM imports; every file has a colocated *.test.
 src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
-src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes
+src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes,
+               review, capstone, journal, progress
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -142,7 +143,8 @@ always come with it.
   Fretboard, Tools), the task first and its settings below it, the fretboard full width along the bottom. Sheets open
   as popovers under the band.
 - Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
-- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`, `/notes`; `/` opens Today.
+- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
+  `/notes`, `/journal`, `/progress`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
@@ -428,3 +430,62 @@ always come with it.
     Session's own table covers only the blocks that publish none.
 - **2026-12-19** Phase 6.5 merged (PR 10) at Matt's ask, before the guitar test. Phase 6.6 (curriculum stages and
   capstones, the re-entry check, journal, weekly review, progress views) is next, planned with Matt first.
+- **2026-12-20** Phase 6.6 plan (curriculum, re-entry check, journal, weekly review, progress).
+  - The stage picks the material: Climb, Review, Vocabulary and Solo draw from it; Groove, Ear and voice and Reflect
+    run daily at every stage. Every page stays open at every stage; the stage only shapes Today.
+
+    | Stage                     | Keys    | Climb     | Review adds          | Ear set     | Solo charts                       | Solo cards                            |
+    | ------------------------- | ------- | --------- | -------------------- | ----------- | --------------------------------- | ------------------------------------- |
+    | 2 Re-map the neck         | circle  | triads    | fret, triad formulas | chord tones | 1 4 5 1, 1 5 6- 4                 | chord tones, three notes              |
+    | 3 Pentatonic and blues    | A E G   | boxes 1–5 | degrees              | blues       | 12-bar, slow 12-bar               | bends, space, one string, three notes |
+    | 4 Numbers and chord tones | circle  | triads    | progressions         | major       | 1 5 6- 4, 2- 5 1, 1 6- 2- 5       | chord tones, guide tones, enclosures  |
+    | 5 Rhythm-lead hybrid      | E A D G | triads    | –                    | major       | funk vamp, 1 6- 2- 5              | one note rhythm, dynamics, space      |
+    | 6 Color                   | circle  | boxes 1–5 | 7th and 9th formulas | chromatic   | borrowed, secondaries, Mixolydian | motif, enclosures, guide tones        |
+    | 7 Your own voice          | circle  | triads    | –                    | chromatic   | his Harmony Lab chart             | motif, space                          |
+
+    Stages 5 and 6 stay thin until Phase 7's licks and technique.
+
+  - Capstones (saved as `capstone-<n>`) pass by a mic pass or Matt's grade after listening back:
+    - Capstone 2: G C D G voice-led on each of the 4 sets, a click at 80 bpm, one chord per bar (16 bars); mic:
+      every chord heard.
+    - Capstone 3: 3 choruses of the slow 12-bar blues in A; mic: 80% of the changes landed.
+    - Capstone 4: name a level-2 progression by ear, then solo over it with the chord-tones card; mic: the card's
+      check.
+    - Capstone 5: 16 bars comping over the 6/8 ballad; mic: 80% of strums within ±30 ms (after calibration).
+    - Capstone 6: an original 16-bar solo over Borrowed 4-; mic: 80% of the changes landed.
+    - Capstone 7: a recorded original piece of 16+ bars over his own chart; his grade only.
+  - Capstone day is Friday (or the next session after it): the Application block becomes the capstone until it
+    passes; the stage panel can start it any time. A pass offers the next stage; Matt confirms (→ Move up, ← Not yet).
+  - Re-entry check (about 12 minutes, on the Session runner): Tune 1, Gap click 2, Find the note 2, Triads 2,
+    Pentatonic box 2, Drone degrees 2, Sing-match 1. It suggests stage 2, 3 or 4 (never higher), which Matt can
+    change, and can be rerun from the stage panel. Open stage = max(placed, 1 + highest passed capstone).
+  - Skill map: seven areas (fretboard notes, triads, ear, audiation, soloing, numbers, groove), mastery 0–100 where
+    100 means SPEC's success target is met.
+  - Weekly review (Monday to Sunday): what improved, what is stuck, minutes and days; it suggests next week's focus
+    from what is stuck, Matt can rewrite it, and the routine leans toward it.
+  - New pages `/journal` and `/progress` (Practice group). The JSON export also carries the settings store.
+- **2026-12-21** Phase 6.6 build notes.
+  - The check needs mic-timed finds to suggest stage 3 or 4; self-graded answers alone place stage 2.
+  - The box climb is the minor pentatonic on the key's tonic (12 steps: string 6 to 1 and back), saved as
+    `scales-box`. Teaching default for Matt to confirm.
+  - A "Not yet" on the next-stage offer is remembered per stage (settings `declined`); the stage can still be changed
+    in Practice settings.
+  - The Monday card shows last week's review only when last week has a day played; it goes once a session starts or
+    the focus is set. Review and focus lines are display text (`music()`), so ♭3 shows as a glyph.
+  - Capstone takes save as `capstone-<n>` like attempts. Takes made over a band replay with it in the journal and on
+    Progress; capstone 2's run has no band and replays as audio alone. Capstone 5 is graded by ear until latency is
+    calibrated.
+  - Journal and Progress share one take player (`src/modules/journal/player.ts`). The fret heat map still assumes the
+    lowest fret and no capo, as Find the note saves the note and string only.
+  - Today's home reads the last 8 weeks of attempts plus every capstone try.
+  - Capstone day runs the capstone once a week: from the capstone weekday to that Sunday until it is tried, or at the
+    first session after it when nothing was played since; a first session before the capstone day never runs it.
+  - Review decks: chord formulas split into `triad` (stages 2–5) and `seventh` (7ths then extensions, stages 6–7);
+    card ids stay `formula:<quality>`. Drill names come from one place (`src/practice/drills.ts`).
+  - A capstone take stopped before its last chorus is never a mic pass (Matt can still grade it); a passing capstone
+    take is starred so pruning keeps it. The time-up card grades a capstone "Not yet", not "Missed".
+  - Today's Start waits until the saved practice data has loaded. A first run (no stage) offers the check even on the
+    free-play day.
+  - Inside a running session block the pedal bar holds the screen's one filled button; a drill's own primary is drawn
+    outlined (`PedalOwnsPrimary`, `src/ui/primary.ts`). The 44 px touch rule sits in the base CSS layer, so taller
+    size utilities win.

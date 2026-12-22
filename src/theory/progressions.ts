@@ -3,6 +3,7 @@ export const PROGRESSIONS = [
   { name: 'Pop: 1 5 6- 4', text: '1 5 6- 4', style: 'pop' },
   { name: 'Pop: 1 4 6- 5', text: '1 4 6- 5', style: 'pop' },
   { name: 'Pop: 4 1 5 6-', text: '4 1 5 6-', style: 'pop' },
+  { name: 'Three chords: 1 4 5 1', text: '1 4 5 1', style: 'country' },
   { name: 'Minor home: 6- 4 1 5', text: '6- 4 1 5', style: 'pop68' },
   { name: '12-bar blues', text: '17 47 17 17 47 47 17 17 57 47 17 57', style: 'shuffle' },
   { name: 'Slow 12-bar blues', text: '17 47 17 17 47 47 17 17 57 47 17 (17 57)', style: 'slowBlues' },

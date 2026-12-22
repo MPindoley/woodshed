@@ -11,7 +11,9 @@ import {
 import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
+import { Journal } from './modules/journal/Journal'
 import { FindNote } from './modules/notes/FindNote'
+import { Progress } from './modules/progress/Progress'
 import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
@@ -33,6 +35,8 @@ const MODULES = [
   { path: '/solo', name: 'Soloing Gym', tab: 'Solo', group: 'Practice', element: <Solo /> },
   { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
   { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },
+  { path: '/journal', name: 'Journal', group: 'Practice', element: <Journal /> },
+  { path: '/progress', name: 'Progress', group: 'Practice', element: <Progress /> },
   { path: '/studio', name: 'Fretboard Studio', group: 'Fretboard', element: <Studio /> },
   { path: '/chords', name: 'Chord Lab', group: 'Fretboard', element: <ChordLab /> },
   { path: '/triads', name: 'Triad Trainer', group: 'Fretboard', element: <TriadTrainer /> },

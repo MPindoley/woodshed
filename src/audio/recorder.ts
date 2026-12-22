@@ -75,6 +75,22 @@ export function startRecording(latency: number, gate: () => number, onChange: (n
   }
 }
 
+/** Play a take's audio from `time` (on the take's clock) at audio-clock time `start`. */
+export function playRecording(rec: Recording, time: number, start: number) {
+  const { ctx } = audio()
+  const buffer = ctx.createBuffer(1, Math.max(1, rec.audio.data.length), rec.audio.rate)
+  const ch = buffer.getChannelData(0)
+  rec.audio.data.forEach((x, i) => (ch[i] = x / 32767))
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  source.connect(ctx.destination)
+  // The take's times were moved back by the latency; the audio was not.
+  const offset = time + rec.latency - rec.audio.t0
+  if (offset >= 0) source.start(start, offset)
+  else source.start(start - offset)
+  return source
+}
+
 /**
  * Play a take back from bar `from` (its time on the take's clock, and its index) with the band re-played under it:
  * the band starts at that bar, and the recording starts where that bar's downbeat was heard. Returns the
@@ -86,18 +102,8 @@ export function playTake(
   from: { index: number; time: number },
   onEnd: () => void,
 ) {
-  const { ctx } = audio()
-  const start = ctx.currentTime + 0.15
-  const buffer = ctx.createBuffer(1, Math.max(1, rec.audio.data.length), rec.audio.rate)
-  const ch = buffer.getChannelData(0)
-  rec.audio.data.forEach((x, i) => (ch[i] = x / 32767))
-  const source = ctx.createBufferSource()
-  source.buffer = buffer
-  source.connect(ctx.destination)
-  // The take's times were moved back by the latency; the audio was not.
-  const offset = from.time + rec.latency - rec.audio.t0
-  if (offset >= 0) source.start(start, offset)
-  else source.start(start - offset)
+  const start = audio().ctx.currentTime + 0.15
+  const source = playRecording(rec, from.time, start)
   const run = startBacking(() => band, { index: from.index, time: start })
   let stopped = false
   const stop = () => {

@@ -19,6 +19,8 @@ export interface CallOptions {
   style: CallStyle
   bpm: number
   repeat: boolean
+  /** Call and sing back only (the re-entry check's Sing-match): a 2-section cycle, no played answer. */
+  sungOnly?: boolean
 }
 
 /** -1 count-in, then 0 call, 1 sing it back, 2 call again, 3 play it back. */
@@ -43,8 +45,8 @@ interface Window {
 
 /**
  * Call and response on the backing clock: drums only, the tonic on the count-in, then a 4-section cycle (call, sing,
- * call, play), each section 1 or 2 bars. A new phrase each cycle unless `repeat`. Answers are scored as each window
- * closes. Re-renders on each section and each score.
+ * call, play; or call, sing when `sungOnly`), each section 1 or 2 bars. A new phrase each cycle unless `repeat`.
+ * Answers are scored as each window closes. Re-renders on each section and each score.
  */
 export function useCall(playing: boolean, opts: CallOptions) {
   const ref = useRef(opts)
@@ -68,7 +70,7 @@ export function useCall(playing: boolean, opts: CallOptions) {
         marks.push({ time: bar.time, section: -1 })
         return pluck(homeMidi(o.tonic), bar.time, beat)
       }
-      if (!cycle || bar.index >= cycle.start + 4 * cycle.bars) {
+      if (!cycle || bar.index >= cycle.start + (o.sungOnly ? 2 : 4) * cycle.bars) {
         const bars = CALL_LEVELS[o.level - 1]!.bars
         const phrase =
           cycle && o.repeat && cycle.level === o.level ? cycle.phrase : callPhrase(o.level, o.tonic, o.scale)

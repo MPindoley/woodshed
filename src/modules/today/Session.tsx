@@ -3,12 +3,16 @@ import { useBlocker } from 'react-router'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, BlockId, Length, Routine } from '../../practice/routine'
+import type { Block, BlockId, Routine } from '../../practice/routine'
+import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
 import { SingTab } from '../ear/SingTab'
+import { usePlayer } from '../journal/player'
+import { FindNoteDrill } from '../notes/FindNote'
 import { ReviewBlock } from '../review/ReviewBlock'
+import { BoxDrill } from '../scales/BoxDrill'
 import type { TakeNote } from '../solo/SoloDrill'
 import { TodayCreate, TodaySolo } from '../solo/TodaySolo'
 import { ClimbDrill } from '../triads/ClimbDrill'
@@ -16,7 +20,9 @@ import { Tuner } from '../tuner/Tuner'
 import { Button, IconButton } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
+import { PedalOwnsPrimary } from '../../ui/primary'
 import { HintContext } from '../../ui/settings'
 import { Sheet } from '../../ui/Sheet'
 import { useKeys } from '../../ui/useKeys'
@@ -55,17 +61,20 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  */
 export function Session(props: {
   routine: Routine
-  length: Length
+  /** Minutes: the routine's length (the re-entry check runs about 12). */
+  length: PracticeSession['length']
   /** Date.now() at Start. */
   started: number
   /** The session's saved row (made at Start, so attempts can point to it). */
   id: number | undefined
+  /** `check`: the re-entry check (saved as such; its Sing-match is the sung half of call and response). */
+  kind?: 'check'
   guitar: PracticeSession['guitar']
   /** Real seconds per routine minute (60, or a few in tests). */
   secondsPerMinute: number
   onEnd: () => void
 }) {
-  const { routine, length, started, guitar, secondsPerMinute, onEnd } = props
+  const { routine, length, started, guitar, kind, secondsPerMinute, onEnd } = props
   const [i, setI] = useState(0)
   /** Seconds this block ran before the current stretch. */
   const [banked, setBanked] = useState(0)
@@ -96,7 +105,13 @@ export function Session(props: {
   // Hint fade: the neck strips its labels as the climb and the solo lane go right. It holds through the
   // time-up card, where a take may still be graded.
   const hint = useHint(
-    block.id === 'climb' ? 'triads-climb' : block.id === 'solo' ? `solo-${routine.solo.card}` : null,
+    block.id === 'climb'
+      ? routine.climb === 'boxes'
+        ? 'scales-box'
+        : 'triads-climb'
+      : block.id === 'solo' && !routine.capstone
+        ? `solo-${routine.solo.card}`
+        : null,
   )
   const ran = banked + (since === null ? 0 : (now - since) / 1000)
   const left = up ? 0 : Math.max(0, Math.ceil(total - ran))
@@ -108,7 +123,9 @@ export function Session(props: {
     const blocks = played.current
     if (!blocks.length) return saving.current
     saving.current = saving.current
-      .then((id) => saveSession({ id, date: localDate(started), started, length, guitar, blocks, ...extra }))
+      .then((id) =>
+        saveSession({ id, date: localDate(started), started, length, guitar, kind, blocks, ...extra }),
+      )
       .catch((e: unknown) => {
         console.warn('Could not save the session', e)
         return undefined
@@ -207,10 +224,15 @@ export function Session(props: {
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
   const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : (PEDAL[block.id] ?? {})
+  // The pedal bar's → is the screen's one filled button, except in Reflect, where Finish session is.
+  const pedalPrimary = block.id !== 'reflect'
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
     ? grading
       ? {
-          left: { label: 'Missed', run: () => take.grade!(false) },
+          left: {
+            label: block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed',
+            run: () => take.grade!(false),
+          },
           right: { label: 'Got it', run: () => take.grade!(true) },
           primary: true,
         }
@@ -219,7 +241,7 @@ export function Session(props: {
           right: { label: 'Start now', run: advance },
           primary: true,
         }
-    : feetOf(drillPedal ?? fallback, block.id !== 'reflect')
+    : feetOf(drillPedal ?? fallback, pedalPrimary)
   /** A session menu choice: close the menu, then act. */
   const choose = (item: 'pause' | 'next' | 'end') => {
     setMenu(false)
@@ -332,14 +354,17 @@ export function Session(props: {
                 keys), and a take in progress stops and keeps its readout. */}
             <Activity mode={paused ? 'hidden' : 'visible'}>
               <HintContext value={hint}>
-                <BlockView
-                  key={i}
-                  block={block}
-                  routine={routine}
-                  onReflect={(r) => void end(reflectionOf(r))}
-                  onReflectChange={(r) => (reflection.current = r)}
-                  onTake={(t) => setLast({ block: i, take: t })}
-                />
+                <PedalOwnsPrimary value={pedalPrimary}>
+                  <BlockView
+                    key={i}
+                    block={block}
+                    routine={routine}
+                    check={kind === 'check'}
+                    onReflect={(r) => void end(reflectionOf(r))}
+                    onReflectChange={(r) => (reflection.current = r)}
+                    onTake={(t) => setLast({ block: i, take: t })}
+                  />
+                </PedalOwnsPrimary>
               </HintContext>
             </Activity>
           </>
@@ -421,6 +446,7 @@ function PedalBar(props: {
 function BlockView(props: {
   block: Block
   routine: Routine
+  check: boolean
   onReflect: (r: Reflection) => void
   onReflectChange: (r: Reflection) => void
   onTake: (t: TakeNote) => void
@@ -431,22 +457,35 @@ function BlockView(props: {
       return <Tuner />
     case 'groove':
       return <GrooveBlock drill={routine.groove} />
+    case 'notes':
+      return <FindNoteDrill />
     case 'review':
-      return <ReviewBlock tonic={routine.key} />
+      return <ReviewBlock tonic={routine.key} decks={routine.decks} />
     case 'climb':
-      return <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
+      return routine.climb === 'boxes' ? (
+        <BoxDrill tonic={routine.key} box={routine.box} header={null} />
+      ) : (
+        <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
+      )
+    case 'box':
+      return <BoxDrill tonic={routine.key} box={routine.box} header={null} />
     case 'ear':
       return routine.ear === 'degrees' ? (
-        <DegreesDrill tonic={routine.key} set="major" title="Drone degrees" />
+        <DegreesDrill tonic={routine.key} set={routine.earSet} title="Drone degrees" />
       ) : routine.ear === 'intervals' ? (
         <IntervalsTab header={null} />
       ) : (
         <SingTab keyOf={{ tonic: routine.key, mode: 'major' }} header={null} />
       )
     case 'vocab':
-      return <Vocab tonic={routine.key} />
+      return <Vocab tonic={routine.key} sungOnly={props.check} />
     case 'solo':
-      return <TodaySolo routine={routine} onTake={props.onTake} />
+      // Capstone day: the Application block is the stage's capstone.
+      return routine.capstone ? (
+        <CapstoneRunner stage={routine.capstone.stage} onTake={props.onTake} auto />
+      ) : (
+        <TodaySolo routine={routine} onTake={props.onTake} />
+      )
     case 'create':
       return <TodayCreate routine={routine} onTake={props.onTake} />
     case 'reflect':
@@ -454,13 +493,36 @@ function BlockView(props: {
   }
 }
 
-/** Call and response on the tempo ladder, started by itself. */
-function Vocab({ tonic }: { tonic: string }) {
+/** Call and response on the tempo ladder, started by itself; the check's Sing-match is its sung half only. */
+function Vocab({ tonic, sungOnly }: { tonic: string; sungOnly: boolean }) {
   const [bpm, set] = useLadder('ear-call-', 100)
-  return bpm === null ? null : <CallTab tonic={tonic} header={null} tempo={{ bpm, set }} />
+  return bpm === null ? null : (
+    <CallTab tonic={tonic} header={null} tempo={{ bpm, set }} sungOnly={sungOnly} />
+  )
 }
 
 const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })
+
+/** A capstone take on the time-up card, to hear before grading it (the pedal bar's → stays the one filled button). */
+function ListenBack({ saved }: { saved: Promise<number | undefined> }) {
+  const player = usePlayer()
+  const [id, setId] = useState<number>()
+  useEffect(() => {
+    let live = true
+    void saved.then((x) => live && setId(x))
+    return () => void (live = false)
+  }, [saved])
+  const on = id !== undefined && player.playing === id
+  return (
+    <Button
+      icon={<Icon name={on ? 'stop' : 'play'} />}
+      disabled={id === undefined}
+      onClick={() => id !== undefined && player.toggle(id)}
+    >
+      {on ? 'Stop playback' : 'Listen back'}
+    </Button>
+  )
+}
 
 /** The time-up card: a take still to grade, then the countdown to the next block. The pedal bar acts. */
 function UpNext(props: {
@@ -475,7 +537,8 @@ function UpNext(props: {
     <Page title={`${done.title}: time`}>
       <section aria-live="polite" className="flex flex-col items-start gap-5">
         <p className="text-xl font-extrabold">Time. {done.title} is done.</p>
-        {take && <p className="text-lg">Last take: {take.summary}</p>}
+        {take && <p className="text-lg">Last take: {music(take.summary)}</p>}
+        {take?.grade && take.saved && <ListenBack saved={take.saved} />}
         {take?.grade ? (
           <div role="group" aria-label="Grade the last take" className="flex flex-col gap-2">
             <p className="text-3xl font-extrabold">Waiting for your grade</p>

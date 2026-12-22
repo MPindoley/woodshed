@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { TakeAudio } from '../audio/recorder'
 import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
+import type { StageId } from '../practice/curriculum'
 import type { Schedule } from '../practice/review'
 import type { HintLevel } from '../ui/settings'
 
@@ -34,7 +35,12 @@ export interface PracticeSession {
   date: string
   /** Date.now() at Start. */
   started: number
-  length: 20 | 40 | 60
+  /** Minutes planned: 20, 40 or 60 (about 12 for the re-entry check). */
+  length: number
+  /** `check`: the re-entry check, not a daily session. */
+  kind?: 'check'
+  /** The stage the check placed, as confirmed. */
+  placed?: StageId
   guitar?: 'electric' | 'acoustic'
   /** The blocks played so far and how long each ran. */
   blocks: { id: string; seconds: number }[]
@@ -138,10 +144,10 @@ export async function weekNumbers(now = Date.now()) {
 }
 
 /**
- * Every attempt, session and review card, and the saved takes' details (not their audio), as JSON: a backup the
- * player keeps (import comes in Phase 9).
+ * Every attempt, session and review card, the saved takes' details (not their audio) and the settings given, as
+ * JSON: a backup the player keeps (import comes in Phase 9).
  */
-export async function exportJson() {
+export async function exportJson(settings?: object) {
   const [attempts, sessions, cards, takes] = await Promise.all([
     db.attempts.orderBy('id').toArray(),
     db.sessions.orderBy('id').toArray(),
@@ -149,7 +155,16 @@ export async function exportJson() {
     db.recordings.orderBy('id').toArray(),
   ])
   return JSON.stringify(
-    { app: 'woodshed', version: 3, exported: new Date().toISOString(), attempts, sessions, cards, takes },
+    {
+      app: 'woodshed',
+      version: 3,
+      exported: new Date().toISOString(),
+      attempts,
+      sessions,
+      cards,
+      takes,
+      settings,
+    },
     null,
     2,
   )
