@@ -50,18 +50,33 @@ function voice(c: AudioContext, midi: number) {
   return v
 }
 
-/** Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s. */
-export function pluck(midi: number, when = 0, dur?: number) {
+/**
+ * Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s.
+ * `bend` pushes the string up that many semitones just after the pick (and lets it back down by the end with
+ * `release`).
+ */
+export function pluck(midi: number, when = 0, dur?: number, bend?: { semis: number; release?: boolean }) {
   const { ctx: c, out: o } = audio()
   const { buffer, freq } = voice(c, midi)
   const src = c.createBufferSource()
   src.buffer = buffer
-  src.playbackRate.value = midiToFreq(midi) / freq
+  const rate = midiToFreq(midi) / freq
+  src.playbackRate.value = rate
   const gain = c.createGain()
   gain.gain.value = 0.35
   src.connect(gain).connect(o)
   const at = Math.max(when, c.currentTime)
   src.start(at)
+  if (bend) {
+    const span = dur ?? 1
+    const up = rate * 2 ** (bend.semis / 12)
+    src.playbackRate.setValueAtTime(rate, at + 0.04)
+    src.playbackRate.linearRampToValueAtTime(up, at + 0.04 + Math.min(0.15, span / 3))
+    if (bend.release) {
+      src.playbackRate.setValueAtTime(up, at + span * 0.6)
+      src.playbackRate.linearRampToValueAtTime(rate, at + span * 0.6 + Math.min(0.12, span / 4))
+    }
+  }
   if (dur !== undefined) {
     gain.gain.setTargetAtTime(0, at + dur, 0.02)
     src.stop(at + dur + 0.2)
