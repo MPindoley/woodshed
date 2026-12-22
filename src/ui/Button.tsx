@@ -1,6 +1,6 @@
 import { use, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { PedalOwnsPrimary } from '../modules/today/running'
 import { Kbd } from './Kbd'
+import { PedalOwnsPrimary } from './primary'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** primary: black filled, the one main action; secondary: outlined; ghost: text only. */
@@ -15,7 +15,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 const BASE =
   'inline-flex items-center justify-center gap-2.5 rounded-sm py-1.5 font-bold whitespace-nowrap select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 phone:whitespace-normal'
 const SIZE = {
-  sm: 'min-h-9 px-3 text-sm',
+  sm: 'min-h-9 px-3 text-sm pointer-coarse:min-h-11',
   md: 'min-h-11 px-4 text-base',
   lg: 'min-h-14 px-5 text-lg font-extrabold phone:px-3',
 }

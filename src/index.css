@@ -178,11 +178,13 @@ body {
   overscroll-behavior-y: contain;
 }
 
-/* Fingers need room: 44 px targets on touch screens. */
-@media (pointer: coarse) {
-  button,
-  select {
-    min-height: 2.75rem;
+/* Fingers need room: 44 px targets on touch screens. In the base layer, so a taller size utility still wins. */
+@layer base {
+  @media (pointer: coarse) {
+    button,
+    select {
+      min-height: 2.75rem;
+    }
   }
 }
 
