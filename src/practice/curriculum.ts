@@ -53,7 +53,8 @@ const capstone = (stage: StageId, title: string, task: string, mic: string): Cap
 })
 
 const CHANGES = '80% of the changes landed on a chord tone.'
-const STAGE_4_DECKS: readonly Deck[] = ['fret', 'triad', 'degree', 'progression']
+const STAGE_3_DECKS: readonly Deck[] = ['fret', 'triad', 'degree', 'lick']
+const STAGE_4_DECKS: readonly Deck[] = [...STAGE_3_DECKS, 'progression']
 const ALL_DECKS: readonly Deck[] = [...STAGE_4_DECKS, 'seventh']
 
 /** The curriculum (CLAUDE.md, 2026-12-20): the stage picks Today's material; every page stays open. */
@@ -80,7 +81,7 @@ export const STAGES: readonly Stage[] = [
     name: 'Pentatonic and blues',
     keys: ['A', 'E', 'G'],
     climb: 'boxes',
-    decks: ['fret', 'triad', 'degree'],
+    decks: STAGE_3_DECKS,
     earSet: 'blues',
     charts: ['12-bar blues', 'Slow 12-bar blues'],
     cards: ['bends', 'space', 'string', 'three'],

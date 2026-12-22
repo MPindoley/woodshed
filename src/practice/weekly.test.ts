@@ -114,6 +114,22 @@ describe('weekReview', () => {
     expect(r.suggested).toBeNull()
   })
 
+  it('reviews technique drills and licks by name', () => {
+    const r = weekReview(
+      [
+        ...attempts('tech-bend', MONDAY, 10, 5),
+        rep('lick-flat-seven-bend-slow', '2026-12-08', 60),
+        rep('lick-flat-seven-bend-keys', '2026-12-15', 68),
+      ],
+      [],
+      MONDAY,
+    )
+    expect(r.stuck).toEqual([{ exercise: 'tech-bend', text: 'Technique: Bends: 50% over 10 tries' }])
+    expect(r.improved).toEqual([
+      { exercise: 'lick-flat-seven-bend-', text: 'Lick: Bend the flat 7 up to the root: 60 → 68 bpm' },
+    ])
+  })
+
   it('reads plainly for every week of a realistic history', () => {
     const { attempts, sessions } = seededPractice('2026-12-20', 6)
     for (let w = 0; w < 6; w++) {

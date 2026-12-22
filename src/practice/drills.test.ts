@@ -14,6 +14,23 @@ describe('drillName', () => {
     expect(drillName('something-new')).toBe('something-new')
   })
 
+  it('names lick steps, lick cards and technique drills', () => {
+    expect(drillName('lick-flat-seven-bend-slow')).toBe('Lick: Bend the flat 7 up to the root, slow')
+    expect(drillName('lick-flat-seven-bend-positions')).toBe(
+      'Lick: Bend the flat 7 up to the root, three positions',
+    )
+    expect(drillName('lick-flat-seven-bend-keys')).toBe('Lick: Bend the flat 7 up to the root, three keys')
+    expect(drillName('lick-flat-seven-bend-solo')).toBe('Lick: Bend the flat 7 up to the root, in a solo')
+    expect(drillName('lick-flat-seven-bend-variation')).toBe(
+      'Lick: Bend the flat 7 up to the root, a variation',
+    )
+    expect(drillName('lick-flat-seven-bend-')).toBe('Lick: Bend the flat 7 up to the root')
+    expect(drillName('lick-own-1766400000000-keys')).toBe('Lick: your own lick, three keys')
+    expect(drillName('review-lick')).toBe('Lick cards')
+    expect(drillName('tech-bend')).toBe('Technique: Bends')
+    expect(drillName('tech-travis')).toBe('Technique: Travis picking')
+  })
+
   it('names every step of a degree card', () => {
     expect(['name', 'sing', 'play'].map((s) => drillName(`review-degree-${s}`))).toEqual([
       'Degree cards, named',

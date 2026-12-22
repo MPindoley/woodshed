@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Attempt } from '../data/db'
+import { LICKS } from '../theory/lick-catalog'
+import type { Lick } from '../theory/licks'
 import { addDays } from './calendar'
-import type { StageId } from './curriculum'
+import { stageLicks, type StageId } from './curriculum'
 import { todayRoutine, yesterdayDrill, type Length } from './routine'
+import { lickExercise } from './vocab'
 
 const minutes = (length: Length) => todayRoutine('2026-12-10', length).blocks.map((b) => [b.id, b.minutes])
 const at = (exercise: string, result: Attempt['result'], ms?: number): Attempt => ({
@@ -106,7 +109,7 @@ describe('todayRoutine at a stage', () => {
   it('takes the stage’s keys, climb, ear set and decks', () => {
     const r = todayRoutine('2026-12-15', 40, {}, { stage: 3 })
     expect(r).toMatchObject({ stage: 3, key: 'E', climb: 'boxes', earSet: 'blues' })
-    expect(r.decks).toEqual(['fret', 'triad', 'degree'])
+    expect(r.decks).toEqual(['fret', 'triad', 'degree', 'lick'])
     expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
       title: 'Pentatonic box',
       goal: 'Climb pentatonic box 4 in E',
@@ -149,6 +152,58 @@ describe('todayRoutine at a stage', () => {
     expect(todayRoutine('2026-12-15', 20, {}, { stage: 3, capstoneDay: 1 }).capstone?.title).toBe(
       'Slow blues in A, 3 choruses',
     )
+  })
+})
+
+describe('the lick of the day', () => {
+  const day = '2026-12-10'
+  const [first, second] = stageLicks(2, LICKS)
+  const learn = (id: string) => ['slow', 'positions', 'keys'].map((s) => at(`lick-${id}-${s}`, 'pass'))
+  const block = (r: ReturnType<typeof todayRoutine>, id: string) => r.blocks.find((b) => b.id === id)!
+
+  it('makes the Vocabulary block the stage’s first lick at its next step, and names it in Solo and Create', () => {
+    const r = todayRoutine(day, 40)
+    expect(r.lick).toEqual({ lick: first, step: 'slow' })
+    expect(block(r, 'vocab')).toMatchObject({
+      title: 'Lick of the day',
+      goal: `Technique first, then “${first!.title}” at half speed, note for note.`,
+    })
+    expect(r.goal).toBe(`Three notes only, over 1 5 6- 4 in C, and work in “${first!.title}”.`)
+    expect(block(r, 'solo').goal).toBe(r.goal)
+    expect(block(r, 'create').goal).toBe(`Record a variation of “${first!.title}” over a C vamp.`)
+  })
+
+  it('moves on a step as each passes, and to the next lick once steps 1–3 have', () => {
+    const slow = [at(lickExercise(first!.id, 'slow'), 'pass')]
+    const r = todayRoutine(day, 40, {}, { attempts: slow })
+    expect(r.lick?.step).toBe('positions')
+    expect(block(r, 'vocab').goal).toBe(`Technique first, then “${first!.title}” in three positions.`)
+    const keys = [at(lickExercise(first!.id, 'positions'), 'pass'), ...slow]
+    expect(todayRoutine(day, 60, {}, { attempts: keys }).lick?.step).toBe('keys')
+    expect(todayRoutine(day, 40, {}, { attempts: learn(first!.id) }).lick).toEqual({
+      lick: second,
+      step: 'slow',
+    })
+  })
+
+  it('leaves 20-minute days as they were (no Vocabulary block)', () => {
+    const r = todayRoutine(day, 20)
+    expect(r.lick).toBeUndefined()
+    expect(r.goal).toBe('Three notes only, over 1 5 6- 4 in C.')
+  })
+
+  it('draws Matt’s own licks at stage 7 only, ahead of the catalog’s at the same difficulty', () => {
+    const own: Lick = { ...first!, id: 'own-1', title: 'Mine', own: true }
+    expect(todayRoutine(day, 40, {}, { stage: 7, own: [own] }).lick?.lick.id).toBe('own-1')
+    expect(todayRoutine(day, 40, {}, { stage: 6, own: [own] }).lick?.lick.id).not.toBe('own-1')
+  })
+
+  it('lists every lick learned, own ones included, for the review’s lick deck', () => {
+    const own: Lick = { ...first!, id: 'own-1', own: true }
+    const attempts = [...learn(second!.id), ...learn('own-1'), ...learn('gone')]
+    const r = todayRoutine(day, 20, {}, { stage: 3, attempts, own: [own] })
+    expect(r.learned.map((l) => l.id)).toEqual([second!.id, 'own-1'])
+    expect(todayRoutine(day, 20).learned).toEqual([])
   })
 })
 

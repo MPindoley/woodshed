@@ -70,6 +70,7 @@ describe('review decks', () => {
     expect(cardPrompt('formula:m7b5')).toEqual({ deck: 'formula', quality: 'm7b5' })
     expect(cardPrompt('degree:b3')).toEqual({ deck: 'degree', degree: 'b3' })
     expect(cardPrompt('prog:2:1 6- 4 5')).toEqual({ deck: 'progression', level: 2, text: '1 6- 4 5' })
+    expect(cardPrompt('lick:flat-seven-bend')).toEqual({ deck: 'lick', id: 'flat-seven-bend' })
   })
 })
 
