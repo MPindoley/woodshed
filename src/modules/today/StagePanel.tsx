@@ -108,7 +108,10 @@ export function StagePanel(props: {
       >
         <p className="text-sm text-muted">The last 40 tries per area, out of 100.</p>
         <SkillMap mastery={map} compact />
-        <Link to="/progress" className="self-start font-semibold text-ink underline">
+        <Link
+          to="/progress"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-ink underline"
+        >
           Progress: every area in full
         </Link>
       </Disclosure>
