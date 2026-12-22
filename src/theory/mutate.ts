@@ -1,4 +1,5 @@
-// The lick mutator: new licks from one. Each result is a valid tab (`formatTab` → `parseTab` gives it back).
+// The lick mutator: new licks from one, each a tab that reads back from `formatTab` when the grid has room for its
+// marks (`formatTab` throws when a bend-release outgrows the steps before the next note on its string).
 import { Interval, Note } from 'tonal'
 import { chord, type QualityId } from './chords'
 import { neck } from './fretboard'

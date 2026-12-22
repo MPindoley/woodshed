@@ -43,7 +43,7 @@ export interface Lick {
   /** The tonic the tab is written in (its home key), e.g. 'A'. */
   tonic: string
   scale: ScaleId
-  /** Plain-text tab: six lines, high E first, one column per grid step. */
+  /** Plain-text tab: six lines, high E first, 3 characters per grid step (see `parseTab`). */
   tab: string
   /** Grid steps per beat: 4 = 16ths (default), 3 = triplets (12/8 and shuffle feels). */
   perBeat?: 3 | 4
@@ -57,15 +57,17 @@ export interface Lick {
   own?: boolean
 }
 
-// Tab text. Six lines, high E first; a line's name (`e|`) and bar lines (`|`) are optional and ignored. The tab is
-// read in columns across all six lines, one grid step each. A column holding notes is as wide as its widest note:
-// a note is its fret, its marks and one dash (`7-`, `10-`, `7b9r7-`), and h p / \ stand in for the dash (`5h7`).
-// Every other dash is one more step: `7-5-` is two 16ths on one string, `7--5-` two 8ths.
+// Tab text, on one fixed grid. Six lines, high E first; a line's name (`e|`) is optional and bar lines (`|`) are
+// ignored. A step is 3 characters (a 16th, or a triplet 8th when `perBeat` is 3): step k is characters 3k to 3k+2, so
+// the lines line up like ordinary tab, and after their names all six are the same length, a multiple of 3. A note
+// starts on a step with its fret; its marks follow (`7b9r7`, `5~`, `7x`) and may run into later steps on its own line.
+// `h p / \` sit anywhere between a note and the next one on its string: `10h12-` is two 16ths.
 
 // shortcut: tabs and re-fingering assume standard tuning, which every lick is written in.
 const TUNING = TUNINGS.standard
 /** Re-fingering stays on a 22-fret neck; typed tab may reach 24. */
 const LAST_FRET = neck().frets
+const STEP = 3
 const NAMES = ['e', 'B', 'G', 'D', 'A', 'E']
 const SLUR_OF: Record<string, NoteTech> = { h: 'hammer', p: 'pull', '/': 'slide-up', '\\': 'slide-down' }
 const SLUR_NAME: Partial<Record<NoteTech, string>> = {
@@ -84,7 +86,7 @@ const MARKS: Record<NoteTech, (n: LickNote) => string> = {
   'slide-up': () => '/',
   'slide-down': () => '\\',
 }
-const TOKEN = /(\d{1,2})((?:b\d{1,2}|r\d{0,2}|~|x)*)([hp/\\])?/y
+const TOKEN = /(\d{1,2})((?:b\d{1,2}|r\d{0,2}|~|x)*)/y
 const NOT_A_MARK = (c: string) => `"${c}" isn't a tab mark (b r h p / \\ ~ x).`
 
 const isSlur = (t: NoteTech) => t in SLUR_NAME
@@ -92,6 +94,20 @@ const rises = (t: NoteTech) => t === 'hammer' || t === 'slide-up'
 const mod = (n: number, m: number) => ((n % m) + m) % m
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 const byTime = (a: LickNote, b: LickNote) => a.at - b.at || b.string - a.string
+/** A note's fret and marks as tab, without its h p / \. */
+const token = (n: LickNote) =>
+  n.fret +
+  n.tech
+    .filter((t) => !isSlur(t))
+    .map((t) => MARKS[t](n))
+    .join('')
+/** Characters a note takes on its line before the next note there may start (a dash or h p / \ parts digits). */
+const room = (n: LickNote) => token(n).length + (/\d$/.test(token(n)) || n.tech.some(isSlur) ? 1 : 0)
+/** Does the note before `n` on its string leave it too few steps to write that note's marks? */
+const cramped = (notes: readonly LickNote[], n: LickNote) => {
+  const prev = notes.findLast((x) => x.string === n.string && x.at < n.at)
+  return !!prev && (n.at - prev.at) * STEP < room(prev)
+}
 
 /** A pitch's degree from the tonic (the scale's own name when the scale holds it, else the chromatic one), spelled. */
 export function spellFrom(tonic: string, midi: number, scale?: ScaleId) {
@@ -118,7 +134,7 @@ export function tidySlurs(notes: readonly LickNote[]): LickNote[] {
 
 /**
  * The notes of a tab (see above), sorted by time and low string first, with degrees spelled from `tonic`. Throws an
- * error naming the line and column of anything it can't read.
+ * error naming the line (and the typed column) of anything it can't read.
  */
 export function parseTab(tab: string, tonic: string, scale?: ScaleId): LickNote[] {
   const typed = tab
@@ -137,94 +153,98 @@ export function parseTab(tab: string, tonic: string, scale?: ScaleId): LickNote[
       }
     return { text, cols }
   })
-  function fail(li: number, p: number, why: string): never {
-    throw new Error(`Line ${li + 1} (${NAMES[li]} string), column ${lines[li]!.cols[p]}: ${why}`)
+  const where = (li: number) => `Line ${li + 1} (${NAMES[li]} string)`
+  function fail(li: number, i: number, why: string): never {
+    throw new Error(`${where(li)}, column ${lines[li]!.cols[i]}: ${why}`)
   }
-  const char = (li: number, p: number) => lines[li]!.text[p] ?? '-'
-  const length = Math.max(...lines.map((l) => l.text.length))
+  const length = lines[0]!.text.length
+  lines.forEach(({ text }, li) => {
+    if (text.length !== length)
+      throw new Error(
+        `${where(li)} has ${text.length} characters after its name and line 1 has ${length}; ` +
+          'all six lines need the same length.',
+      )
+  })
+  if (length % STEP)
+    throw new Error(
+      `${where(0)} has ${length} characters after its name; a step is ${STEP} characters, ` +
+        `so each line's length is a multiple of ${STEP}.`,
+    )
+
   const notes: LickNote[] = []
   const typedAt = new Map<LickNote, [number, number]>()
-
-  let step = 0
-  for (let p = 0; p < length; step++) {
-    let width = 1
-    let widest = 0
-    const ends = new Map<number, number>()
-    for (let li = 0; li < 6; li++) {
-      const c = char(li, p)
-      if (c === '-') continue
+  lines.forEach(({ text }, li) => {
+    let last: LickNote | undefined
+    for (let i = 0; i < text.length;) {
+      const c = text[i]!
+      if (c === '-') {
+        i++
+        continue
+      }
+      if (c in SLUR_OF) {
+        if (!last) fail(li, i, `"${c}" links two notes; it needs a note before it.`)
+        if (last.tech.some(isSlur)) fail(li, i, 'one h p / \\ between two notes.')
+        last.tech.push(SLUR_OF[c]!)
+        i++
+        continue
+      }
       if (!/\d/.test(c))
         fail(
           li,
-          p,
+          i,
           c === 'x'
             ? 'a muted note needs its fret first: 5x.'
-            : /[brhp/\\~]/.test(c)
-              ? `"${c}" needs a fret before it.`
+            : /[br~]/.test(c)
+              ? `"${c}" goes right after its fret: 7b9, 7b9r7, 7~.`
               : NOT_A_MARK(c),
         )
-      TOKEN.lastIndex = p
-      const m = TOKEN.exec(lines[li]!.text)!
+      const off = i % STEP
+      if (off)
+        fail(li, i, `a note starts on a step, every ${STEP} characters; this one is ${off} past a step.`)
+      TOKEN.lastIndex = i
+      const m = TOKEN.exec(text)!
       const fret = Number(m[1])
-      if (fret > 24) fail(li, p, `fret ${fret} is past the 24th; put a dash between two notes on one string.`)
+      if (fret > 24) fail(li, i, `fret ${fret} is past the 24th.`)
       const tech: NoteTech[] = []
       let bend: number | undefined
       for (const [mark, to, back] of m[2]!.matchAll(/b(\d+)|r(\d*)|[~x]/g)) {
         if (mark === '~') tech.push('vibrato')
         else if (mark === 'x') tech.push('mute')
         else if (to !== undefined) {
-          if (bend !== undefined) fail(li, p, 'one bend per note.')
+          if (bend !== undefined) fail(li, i, 'one bend per note.')
           bend = Number(to) - fret
-          if (bend <= 0) fail(li, p, `a bend goes up: ${fret}b${fret + 2} bends a whole step.`)
-          if (bend > 4) fail(li, p, 'bends go up 1 to 4 frets.')
+          if (bend <= 0) fail(li, i, `a bend goes up: ${fret}b${fret + 2} bends a whole step.`)
+          if (bend > 4) fail(li, i, 'bends go up 1 to 4 frets.')
           tech.push('bend')
         } else {
           if (bend === undefined || tech.includes('release'))
-            fail(li, p, `a release follows a bend: ${fret}b${fret + 2}r${fret}.`)
+            fail(li, i, `a release follows a bend: ${fret}b${fret + 2}r${fret}.`)
           if (back && Number(back) !== fret)
-            fail(li, p, `a release comes back to the fretted note: ${fret}b${fret + bend}r${fret}.`)
+            fail(li, i, `a release comes back to the fretted note: ${fret}b${fret + bend}r${fret}.`)
           tech.push('release')
         }
       }
-      if (m[3]) tech.push(SLUR_OF[m[3]]!)
       const midi = midiAt(TUNING, li + 1, fret)
       const note: LickNote = {
         string: li + 1,
         fret,
         midi,
         ...spellFrom(tonic, midi, scale),
-        at: step,
+        at: i / STEP,
         dur: 0,
         tech,
       }
       if (bend) note.bend = bend
       notes.push(note)
-      typedAt.set(note, [li, p])
-      ends.set(li, p + m[0].length)
-      const need = m[0].length + (m[3] ? 0 : 1)
-      if (need > width) [width, widest] = [need, li]
+      typedAt.set(note, [li, i])
+      last = note
+      i += m[0].length
     }
-    // The rest of the column is dashes.
-    for (let li = 0; li < 6; li++)
-      for (let q = ends.get(li) ?? p; q < p + width; q++) {
-        const c = char(li, q)
-        if (c === '-') continue
-        if (!/[\dx]/.test(c)) fail(li, q, NOT_A_MARK(c))
-        if (ends.has(li))
-          fail(li, q, 'a note needs a dash after it, or h p / \\ between it and the next one.')
-        fail(
-          li,
-          q,
-          `this starts inside the note at column ${lines[widest]!.cols[p]} on the ${NAMES[widest]} string; ` +
-            'a note takes its fret, its marks and one dash.',
-        )
-      }
-    p += width
-  }
+  })
 
   if (!notes.length) throw new Error('No notes yet: write frets on the six lines.')
   notes.sort(byTime)
-  for (const n of notes) n.dur = (notes.find((x) => x.at > n.at)?.at ?? step) - n.at
+  for (const n of notes) n.dur = (notes.find((x) => x.at > n.at)?.at ?? length / STEP) - n.at
   for (const n of notes) {
     const slur = n.tech.find(isSlur)
     if (slur && !slurHolds(notes, n, slur))
@@ -236,22 +256,38 @@ export function parseTab(tab: string, tonic: string, scale?: ScaleId): LickNote[
   return notes
 }
 
-/** The notes as tab: six named lines, a bar line every 4 beats. `parseTab` reads it back to the same notes. */
+/**
+ * The notes on the tab grid: six named lines, a bar line every 4 beats; `parseTab` reads it back to the same notes.
+ * Throws when a note's marks run into the next note on its string (the grid has no room to spell them).
+ */
 export function formatTab(notes: readonly LickNote[], perBeat = 4): string {
-  const end = Math.max(0, ...notes.map((n) => n.at + n.dur))
-  const rows = NAMES.map((name) => [`${name}|`])
-  const token = (n: LickNote) =>
-    n.fret + [...n.tech.filter((t) => !isSlur(t)), ...n.tech.filter(isSlur)].map((t) => MARKS[t](n)).join('')
-  for (let step = 0; step < end; step++) {
-    if (step && step % (4 * perBeat) === 0) for (const r of rows) r.push('|')
-    const tokens = rows.map((_, i) => {
-      const n = notes.find((x) => x.at === step && x.string === i + 1)
-      return n ? token(n) : ''
-    })
-    const width = Math.max(1, ...tokens.map((t) => (t ? t.length + (/[hp/\\]$/.test(t) ? 0 : 1) : 0)))
-    rows.forEach((r, i) => r.push(tokens[i]!.padEnd(width, '-')))
+  const sorted = [...notes].sort(byTime)
+  const end = Math.max(0, ...sorted.map((n) => n.at + Math.max(n.dur, Math.ceil(token(n).length / STEP))))
+  const rows = NAMES.map(() => Array<string>(end * STEP).fill('-'))
+  for (const n of sorted) {
+    const prev = sorted.findLast((x) => x.string === n.string && x.at < n.at)
+    if (prev && (n.at - prev.at) * STEP < room(prev))
+      throw new Error(
+        `Can't write this as tab: ${token(prev)} on the ${NAMES[n.string - 1]} string needs ` +
+          `${Math.ceil(room(prev) / STEP)} steps before the next note there, and has ${n.at - prev.at}.`,
+      )
+    const text =
+      token(n) +
+      n.tech
+        .filter(isSlur)
+        .map((t) => MARKS[t](n))
+        .join('')
+    rows[n.string - 1]!.splice(n.at * STEP, text.length, ...text)
   }
-  return rows.map((r) => `${r.join('')}|`).join('\n')
+  const bar = 4 * perBeat * STEP
+  return rows
+    .map((r, i) => {
+      const line = r.join('')
+      let out = `${NAMES[i]}|`
+      for (let k = 0; k < line.length; k += bar) out += `${line.slice(k, k + bar)}|`
+      return out
+    })
+    .join('\n')
 }
 
 // Re-fingering.
@@ -278,7 +314,7 @@ const less = (a: number[], b: number[]) => {
  * one, else the nearest spot outside (the idea of `placeInWindow` in caged.ts). A double stop keeps its string
  * spread, a slurred note its string, and bent, slid or shaken notes stay off open strings. Pitches, rhythm and marks
  * stay; marks that no longer lead anywhere go. Without `window`, the window that keeps the most notes inside, then
- * the most marks, then sits nearest the notes' frets.
+ * the most writable as tab, then the most marks, then sits nearest the notes' frets.
  */
 export function placeNotes(notes: readonly LickNote[], window?: number): LickNote[] {
   if (window === undefined) {
@@ -286,6 +322,7 @@ export function placeNotes(notes: readonly LickNote[], window?: number): LickNot
     const marks = sum(notes.map((n) => n.tech.length))
     const score = (w: number, ns: LickNote[]) => [
       ns.filter((n) => n.fret < w || n.fret > w + 4).length,
+      ns.filter((n) => cramped(ns, n)).length,
       marks - sum(ns.map((n) => n.tech.length)),
       Math.abs(w - near),
     ]
@@ -335,9 +372,11 @@ export function placeNotes(notes: readonly LickNote[], window?: number): LickNot
             i !== j && (s.string === t.string || (col[i]!.midi - col[j]!.midi) * (s.string - t.string) > 0),
         ),
       )
+      const before = [...placed.values()]
       const cost = [
         crossed ? 1 : 0,
         sum(spots.map((s) => away(s.fret))),
+        col.filter((n, i) => cramped(before, { ...n, string: on[i]! })).length,
         col.filter((n, i) => from.has(n) && placed.get(from.get(n)!)!.string !== on[i]).length,
         Math.abs(Math.max(...on) - Math.min(...on) - spread),
         sum(on),
@@ -418,12 +457,12 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     scale: 'minor-pentatonic',
     perBeat: 3,
     tab: [
-      'e|----------------------|',
-      'B|8-5-------------------|',
-      'G|----7b9r7--5----------|',
-      'D|--------------7~------|',
-      'A|----------------------|',
-      'E|----------------------|',
+      'e|------------------------------------|',
+      'B|8--5--------------------------------|',
+      'G|------7b9r7-5-----------------------|',
+      'D|------------------7~----------------|',
+      'A|------------------------------------|',
+      'E|------------------------------------|',
     ].join('\n'),
     techniques: ['bend', 'vibrato'],
     fits: '17',
@@ -437,12 +476,12 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     tonic: 'E',
     scale: 'dorian',
     tab: [
-      'e|----------------------------------|',
-      'B|----------------------------------|',
-      'G|-----------------7-7x-------------|',
-      'D|-----5-7-----7h9------9-7---------|',
-      'A|7-7x------7x--------------7x-9-7--|',
-      'E|----------------------------------|',
+      'e|------------------------------------------------|',
+      'B|------------------------------------------------|',
+      'G|------------------------7--7x-------------------|',
+      'D|------5--7--------7h-9--------9--7--------------|',
+      'A|7--7x----------7x-------------------7x-9--7-----|',
+      'E|------------------------------------------------|',
     ].join('\n'),
     techniques: ['mute', 'legato'],
     fits: '1-7',
@@ -456,12 +495,12 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     tonic: 'D',
     scale: 'major',
     tab: [
-      'e|-------------9----------------|',
-      'B|------10h12--10---------------|',
-      'G|9/-11--------------11---------|',
-      'D|----------------------12~-----|',
-      'A|------------------------------|',
-      'E|------------------------------|',
+      'e|------------------9-----------------------------|',
+      'B|---------10h12----10----------------------------|',
+      'G|9/----11----------------------11----------------|',
+      'D|---------------------------------12~------------|',
+      'A|------------------------------------------------|',
+      'E|------------------------------------------------|',
     ].join('\n'),
     techniques: ['slide', 'legato', 'double-stop', 'vibrato'],
     fits: '1maj7',

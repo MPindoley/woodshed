@@ -10,15 +10,19 @@ import {
 } from './licks'
 import { SCALES } from './scales'
 
-/** Six tab lines from the given ones, high E first; the rest are empty. */
-const tab = (...lines: string[]) =>
-  [...lines, ...Array(6 - lines.length).fill('-')].map((l) => l || '-').join('\n')
+/** Six tab lines from the given ones, high E first, padded with dashes to whole 3-character steps. */
+const tab = (...lines: string[]) => {
+  const rows = [...lines, ...Array<string>(6 - lines.length).fill('')]
+  const width = Math.ceil(Math.max(1, ...rows.map((l) => l.length)) / 3) * 3
+  return rows.map((l) => l.padEnd(width, '-')).join('\n')
+}
+const raw = (...lines: string[]) => lines.join('\n')
 const brief = (ns: LickNote[]) => ns.map((n) => `${n.string}:${n.fret}@${n.at}+${n.dur}`)
 const lick = (id: string) => SAMPLE_LICKS.find((l) => l.id === id)!
 
 describe('parseTab', () => {
   it('reads strings, frets, pitches and degrees from the tonic', () => {
-    const notes = parseTab(tab('------', '8-5---', '----7-'), 'A')
+    const notes = parseTab(tab('', '8--5', '------7'), 'A')
     expect(notes.map((n) => [n.string, n.fret, n.midi, n.note, n.degree])).toEqual([
       [2, 8, 67, 'G', 'b7'],
       [2, 5, 64, 'E', '5'],
@@ -26,43 +30,68 @@ describe('parseTab', () => {
     ])
   })
 
-  it('counts a note and its dash as one step; every further dash is another step', () => {
-    // Adjacent 16ths on one string, then a gap, then a string change.
-    expect(brief(parseTab(tab('7-5--3--'), 'C'))).toEqual(['1:7@0+1', '1:5@1+2', '1:3@3+2'])
-    expect(brief(parseTab(tab('---7-'), 'C'))).toEqual(['1:7@3+1'])
+  it('puts step k at characters 3k to 3k+2 on every line', () => {
+    expect(brief(parseTab(tab('7--5-----3'), 'C'))).toEqual(['1:7@0+1', '1:5@1+2', '1:3@3+1'])
+    expect(brief(parseTab(tab('7', '---5'), 'C'))).toEqual(['1:7@0+1', '2:5@1+1'])
   })
 
-  it('lasts each note until the next column with any note, the last one to the end', () => {
-    expect(brief(parseTab(tab('5-----', '--8---'), 'A'))).toEqual(['1:5@0+1', '2:8@1+3'])
+  it('lasts each note until the next step with any note, the last one to the end', () => {
+    expect(brief(parseTab(tab('5', '---8--------'), 'A'))).toEqual(['1:5@0+1', '2:8@1+3'])
   })
 
-  it('reads two-digit frets, even back to back on one string', () => {
-    expect(brief(parseTab(tab('10-12-15-'), 'E'))).toEqual(['1:10@0+1', '1:12@1+1', '1:15@2+1'])
+  it('reads aligned double stops, low string first', () => {
+    expect(parseTab(tab('9--', '10-'), 'D').map((n) => [n.string, n.note, n.at])).toEqual([
+      [2, 'A', 0],
+      [1, 'C#', 0],
+    ])
+    expect(brief(parseTab(tab('---9--10-', '---10-12-'), 'D'))).toEqual([
+      '2:10@1+1',
+      '1:9@1+1',
+      '2:12@2+1',
+      '1:10@2+1',
+    ])
+  })
+
+  it('reads a two-digit hammer-on in consecutive 16ths, the h anywhere between the notes', () => {
+    const notes = parseTab(tab('10h12-'), 'E')
+    expect(notes.map((n) => [n.fret, n.at, n.tech])).toEqual([
+      [10, 0, ['hammer']],
+      [12, 1, []],
+    ])
+    expect(parseTab(tab('7-h9--'), 'E')).toEqual(parseTab(tab('7h-9--'), 'E'))
+  })
+
+  it('lets a note spill into later steps on its line, the next note starting on a step after it', () => {
+    expect(brief(parseTab(tab('7b9r7-------5--'), 'A'))).toEqual(['1:7@0+4', '1:5@4+1'])
+    expect(brief(parseTab(tab('7b9r7-5', '---7'), 'A'))).toEqual(['1:7@0+1', '2:7@1+1', '1:5@2+1'])
   })
 
   it('ignores string names and bar lines', () => {
-    const plain = parseTab(tab('5-7-', '----', '--7-'), 'A')
-    const named = parseTab(['e|5-7-|', 'B|----|', 'G|--7-|', 'D|----|', 'A|----|', 'E|----|'].join('\n'), 'A')
+    const plain = parseTab(tab('5--7--', '', '---7--'), 'A')
+    const named = parseTab(
+      raw('e|5--7--|', 'B|------|', 'G|---7--|', 'D|------|', 'A|------|', 'E|------|'),
+      'A',
+    )
     expect(named).toEqual(plain)
-    const barred = parseTab(tab('5-|7-', '--|--', '--|--'), 'A')
-    expect(brief(barred)).toEqual(brief(parseTab(tab('5-7-'), 'A')))
+    const barred = raw('e|5--|7--|', 'B|---|---|', 'G|---|7--|', 'D|---|---|', 'A|---|---|', 'E|---|---|')
+    expect(parseTab(barred, 'A')).toEqual(plain)
   })
 
   it('skips blank lines around the tab', () => {
-    expect(parseTab(`\n${tab('5-')}\n\n`, 'A')).toEqual(parseTab(tab('5-'), 'A'))
+    expect(parseTab(`\n${tab('5')}\n\n`, 'A')).toEqual(parseTab(tab('5'), 'A'))
   })
 
   it('reads bends, releases, vibrato and mutes', () => {
-    const [bend, rel, vib, mute] = parseTab(tab('', '', '7b9--7b9r7--7~--7x-'), 'A')
-    expect([bend!.tech, bend!.bend]).toEqual([['bend'], 2])
-    expect([rel!.tech, rel!.bend]).toEqual([['bend', 'release'], 2])
-    expect(vib!.tech).toEqual(['vibrato'])
-    expect([mute!.tech, mute!.midi]).toEqual([['mute'], 62])
+    const [bend, rel, vib, mute] = parseTab(tab('', '', '7b9---7b9r7-7~-7x'), 'A')
+    expect([bend!.at, bend!.tech, bend!.bend]).toEqual([0, ['bend'], 2])
+    expect([rel!.at, rel!.tech, rel!.bend]).toEqual([2, ['bend', 'release'], 2])
+    expect([vib!.at, vib!.tech]).toEqual([4, ['vibrato']])
+    expect([mute!.at, mute!.tech, mute!.midi]).toEqual([5, ['mute'], 62])
     expect(parseTab(tab('', '', '7b10~'), 'A')[0]).toMatchObject({ tech: ['bend', 'vibrato'], bend: 3 })
   })
 
-  it('puts h p / \\ on the note before the move; the mark stands in for the dash', () => {
-    const notes = parseTab(tab('5h7p5-', '', '7/9-9\\7-'), 'A')
+  it('puts h p / \\ on the note before the move', () => {
+    const notes = parseTab(tab('5h-7p-5', '', '7/-9--9\\-7'), 'A')
     expect(notes.map((n) => [n.string, n.fret, n.at, n.tech.join()])).toEqual([
       [3, 7, 0, 'slide-up'],
       [1, 5, 0, 'hammer'],
@@ -74,76 +103,67 @@ describe('parseTab', () => {
     ])
   })
 
-  it('reads two notes in one column as a double stop, low string first', () => {
-    const notes = parseTab(tab('9--', '10-'), 'D')
-    expect(notes.map((n) => [n.string, n.note, n.at])).toEqual([
-      [2, 'A', 0],
-      [1, 'C#', 0],
-    ])
-  })
-
-  it('lines up a column to its widest note', () => {
-    expect(brief(parseTab(tab('7b9r7-5-', '5-----7-'), 'A'))).toEqual([
-      '2:5@0+1',
-      '1:7@0+1',
-      '2:7@1+1',
-      '1:5@1+1',
-    ])
-  })
-
   it('spells scale tones by the scale and the rest chromatically, from the tonic', () => {
-    const blues = parseTab(tab('', '', '', '', '6-'), 'A', 'blues')[0]!
+    const blues = parseTab(tab('', '', '', '', '6'), 'A', 'blues')[0]!
     expect([blues.degree, blues.note]).toEqual(['b5', 'Eb'])
-    const plain = parseTab(tab('', '', '', '', '6-'), 'A')[0]!
+    const plain = parseTab(tab('', '', '', '', '6'), 'A')[0]!
     expect([plain.degree, plain.note]).toEqual(['#4', 'D#'])
-    expect(parseTab(tab('11-'), 'Bb').map((n) => [n.degree, n.note])).toEqual([['4', 'Eb']])
-    expect(parseTab(tab('', '', '', '', '4-'), 'F#', 'major').map((n) => n.note)).toEqual(['C#'])
-    expect(parseTab(tab('', '', '', '', '', '1-'), 'F#', 'major').map((n) => n.note)).toEqual(['E#'])
+    expect(parseTab(tab('11'), 'Bb').map((n) => [n.degree, n.note])).toEqual([['4', 'Eb']])
+    expect(parseTab(tab('', '', '', '', '4'), 'F#', 'major').map((n) => n.note)).toEqual(['C#'])
+    expect(parseTab(tab('', '', '', '', '', '1'), 'F#', 'major').map((n) => n.note)).toEqual(['E#'])
   })
 
   it.each([
     ['six lines', '5-\n7-', /six lines/],
-    ['unknown marks', tab('5q'), /Line 1 \(e string\), column 2/],
-    ['marks without a fret', tab('', 'h5'), /Line 2 \(B string\), column 1: .*h/],
-    ['a bare mute', tab('', '', 'x-'), /Line 3 \(G string\), column 1: .*5x/],
-    ['frets past 24', tab('57-'), /fret 57/],
-    ['a bend down', tab('7b5-'), /bend goes up/],
-    ['a bend over 4 frets', tab('7b12-'), /1 to 4 frets/],
-    ['a release without a bend', tab('7r7-'), /release follows a bend/],
-    ['a release elsewhere', tab('7b9r8-'), /back to the fretted note/],
     [
-      'a hammer-on with nothing after it',
-      tab('5h--'),
-      /Line 1 \(e string\), column 1: .*higher note after it/,
+      'unequal line lengths',
+      raw('5-----', '------', '---', '------', '------', '------'),
+      /Line 3 \(G string\) has 3 .*line 1 has 6/,
     ],
-    ['a pull-off that goes up', tab('5p7-'), /lower note after it/],
-    ['a slide up that goes down', tab('', '', '9/7-'), /Line 3 \(G string\).*higher note/],
-    ['a note inside another note', tab('7b9r7-', '--5---'), /Line 2 \(B string\), column 3: .*inside/],
-    ['no notes', tab('----'), /No notes/],
-  ])('names the line and column of %s', (_, text, message) => {
+    ['a length off the grid', raw(...Array<string>(6).fill('5---')), /multiple of 3/],
+    ['a misaligned note', tab('5-7'), /Line 1 \(e string\), column 3: a note starts on a step/],
+    ['unknown marks', tab('5q'), /Line 1 \(e string\), column 2: "q"/],
+    ['a mark apart from its fret', tab('7-~'), /column 3: "~" goes right after its fret/],
+    ['h with no note before it', tab('', 'h5'), /Line 2 \(B string\), column 1: "h" links two notes/],
+    ['two links between two notes', tab('5hh7'), /column 3: one h p/],
+    ['a bare mute', tab('', '', 'x'), /Line 3 \(G string\), column 1: .*5x/],
+    ['frets past 24', tab('57'), /fret 57/],
+    ['a bend down', tab('7b5'), /bend goes up/],
+    ['a bend over 4 frets', tab('7b12'), /1 to 4 frets/],
+    ['a release without a bend', tab('7r7'), /release follows a bend/],
+    ['a release elsewhere', tab('7b9r8'), /back to the fretted note/],
+    ['a hammer-on with nothing after it', tab('5h'), /Line 1 \(e string\), column 1: .*higher note after it/],
+    ['a pull-off that goes up', tab('5p-7'), /lower note after it/],
+    ['a slide up that goes down', tab('', '', '9/-7'), /Line 3 \(G string\).*higher note/],
+    ['no notes', tab('---'), /No notes/],
+  ])('throws on %s, naming the line', (_, text, message) => {
     expect(() => parseTab(text, 'A')).toThrow(message)
   })
 
   it('counts columns in the typed line, string name included', () => {
-    expect(() => parseTab(['e|--5q', ...Array(5).fill('B|----')].join('\n'), 'A')).toThrow(/column 6/)
+    const typed = raw('e|----5-', 'B|------', 'G|------', 'D|------', 'A|------', 'E|------')
+    expect(() => parseTab(typed, 'A')).toThrow(/Line 1 \(e string\), column 7: a note starts on a step/)
   })
 })
 
 describe('formatTab', () => {
-  it('writes six named lines with a bar line every 4 beats', () => {
-    const text = formatTab(parseTab(tab('5-'.repeat(17)), 'A'))
-    const lines = text.split('\n')
+  it('writes six named lines on the grid with a bar line every 4 beats', () => {
+    const lines = formatTab(parseTab(tab('5--'.repeat(17)), 'A')).split('\n')
     expect(lines.map((l) => l.slice(0, 2))).toEqual(['e|', 'B|', 'G|', 'D|', 'A|', 'E|'])
-    expect(lines[0]).toBe(`e|${'5-'.repeat(16)}|5-|`)
-    expect(formatTab(parseTab(tab('5-'.repeat(13)), 'A'), 3).split('\n')[0]).toBe(`e|${'5-'.repeat(12)}|5-|`)
+    expect(lines[0]).toBe(`e|${'5--'.repeat(16)}|5--|`)
+    expect(lines[1]).toBe(`B|${'-'.repeat(48)}|---|`)
+    expect(formatTab(parseTab(tab('5--'.repeat(13)), 'A'), 3).split('\n')[0]).toBe(
+      `e|${'5--'.repeat(12)}|5--|`,
+    )
   })
 
   it.each([
-    ['16ths on one string', tab('7-5-3-')],
-    ['back-to-back two-digit frets', tab('10-12-', '', '', '9---')],
-    ['every mark', tab('', '', '7b9r7--5h7p5/7\\5~-5x-', '7b10-------------')],
+    ['16ths on one string', tab('7--5--3--')],
+    ['a two-digit hammer-on in consecutive 16ths', tab('10h12-15p12-', '', '', '9')],
+    ['spills', tab('', '', '7b9r7-------5--', '12b14r12-10~')],
+    ['every mark', tab('', '', '7b9r7-5h-7p-5/-7\\-5~-5x', '7b10')],
     ['double stops', tab('9--10-', '10-12-')],
-    ['leading and trailing rests', tab('---5----')],
+    ['leading and trailing rests', tab('------5--------')],
   ])('round-trips %s', (_, text) => {
     const notes = parseTab(text, 'A')
     expect(parseTab(formatTab(notes), 'A')).toEqual(notes)
@@ -151,6 +171,13 @@ describe('formatTab', () => {
 
   it('writes every sample lick back as its own tab', () => {
     for (const l of SAMPLE_LICKS) expect(formatTab(parseTab(l.tab, l.tonic, l.scale), l.perBeat)).toBe(l.tab)
+  })
+
+  it("throws when a note's marks run into the next note on its string", () => {
+    // In C the bend-release is 10b12r10: 8 characters and a dash, but the next G-string note is 2 steps on.
+    expect(() => formatTab(lickNotes(lick('blues-bend-release'), 'C'), 3)).toThrow(
+      /10b12r10 on the G string needs 3 steps before the next note there, and has 2/,
+    )
   })
 })
 
@@ -210,7 +237,7 @@ describe('lickNotes', () => {
   })
 
   it('goes up an octave instead of below the nut', () => {
-    const open: Lick = { ...lick('funk-sixteenths'), tab: tab('', '', '', '', '', '0-3-0-') }
+    const open: Lick = { ...lick('funk-sixteenths'), tab: tab('', '', '', '', '', '0--3--0') }
     expect(lickNotes(open, 'D').map((n) => n.fret)).toEqual([10, 13, 10])
     expect(lickNotes(open, 'F').map((n) => n.fret)).toEqual([1, 4, 1])
   })

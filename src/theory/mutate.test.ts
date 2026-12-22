@@ -5,17 +5,32 @@ import { formatTab, lickNotes, parseTab, SAMPLE_LICKS, type Lick, type LickNote 
 import { displace, invert, retarget, truncate } from './mutate'
 import { SCALES } from './scales'
 
-const tab = (...lines: string[]) =>
-  [...lines, ...Array(6 - lines.length).fill('-')].map((l) => l || '-').join('\n')
+/** Six tab lines from the given ones, high E first, padded with dashes to whole 3-character steps. */
+const tab = (...lines: string[]) => {
+  const rows = [...lines, ...Array<string>(6 - lines.length).fill('')]
+  const width = Math.ceil(Math.max(1, ...rows.map((l) => l.length)) / 3) * 3
+  return rows.map((l) => l.padEnd(width, '-')).join('\n')
+}
 const onsets = (ns: LickNote[]) => [...new Set(ns.map((n) => n.at))]
 
-/** Still a valid tab that reads back to the same notes, on the grid and in the scale. */
+/**
+ * On the grid and in the scale, and a tab that reads back to the same notes. The one exception: a bend-release on a
+ * two-digit fret can outgrow the 2 steps the blues lick gives it, and then formatTab says so.
+ */
 function holds(notes: LickNote[], l: Lick, scale = true) {
-  expect(parseTab(formatTab(notes, l.perBeat), l.tonic, l.scale)).toEqual(notes)
   for (const n of notes) {
     expect(Number.isInteger(n.at) && n.at >= 0 && Number.isInteger(n.dur) && n.dur > 0).toBe(true)
     if (scale) expect(SCALES[l.scale].formula).toContain(n.degree)
   }
+  let text: string
+  try {
+    text = formatTab(notes, l.perBeat)
+  } catch (e) {
+    expect(l.id).toBe('blues-bend-release')
+    expect(String(e)).toMatch(/Can't write this as tab: \d+b\d\dr\d+ on the \w string needs 3 steps/)
+    return
+  }
+  expect(parseTab(text, l.tonic, l.scale)).toEqual(notes)
 }
 
 describe.each(SAMPLE_LICKS.map((l) => [l.id, l] as const))('%s', (_, l) => {
@@ -82,7 +97,7 @@ describe('mutations', () => {
 
   it('mirrors the intervals: up a b3 becomes down to the nearest scale tone', () => {
     // A4, up to C5, down to G4 in A minor pentatonic.
-    const inv = invert(parseTab(tab('5-8---', '----8-'), 'A', 'minor-pentatonic'), 'A', 'minor-pentatonic')
+    const inv = invert(parseTab(tab('5--8', '------8'), 'A', 'minor-pentatonic'), 'A', 'minor-pentatonic')
     expect(inv.map((n) => [n.midi, n.degree, n.note])).toEqual([
       [69, '1', 'A'],
       [67, 'b7', 'G'],
@@ -91,7 +106,7 @@ describe('mutations', () => {
   })
 
   it('flips slurs with the motion', () => {
-    const inv = invert(parseTab(tab('', '', '5h7-'), 'A', 'minor-pentatonic'), 'A', 'minor-pentatonic')
+    const inv = invert(parseTab(tab('', '', '5h-7'), 'A', 'minor-pentatonic'), 'A', 'minor-pentatonic')
     expect(inv.map((n) => n.midi)).toEqual([60, 57])
     expect(inv[0]!.tech).toEqual(['pull'])
   })
