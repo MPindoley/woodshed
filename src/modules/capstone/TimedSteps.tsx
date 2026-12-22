@@ -90,18 +90,24 @@ export function TimedSteps(props: {
     setHeard([])
     setDone(null)
   }
-  // Whenever the run stops, so does its recording (a finished run has taken it already).
+  // When the run stops, so does its recording (a finished run has taken it already).
   useEffect(() => {
-    if (running) return
-    recorder.current?.stop()
-    recorder.current = null
+    if (!running) return
+    return () => {
+      recorder.current?.stop()
+      recorder.current = null
+    }
   }, [running])
-  // Gone or hidden (Today's pause): a run in progress is cut short, nothing reported.
+  // Gone or hidden (Today's pause): a run in progress is cut short, nothing reported. Only a run a render has
+  // shown is cut, so StrictMode's second effect pass (dev) leaves the auto start alone, as in SoloDrill.
+  const cutRef = useRef(() => {})
+  useEffect(() => {
+    cutRef.current = running ? () => setRunning(false) : () => {}
+  })
   useEffect(
     () => () => {
-      recorder.current?.stop()
+      cutRef.current()
       playback.current?.()
-      setRunning(false)
     },
     [],
   )
