@@ -206,6 +206,15 @@ describe('fretHeat', () => {
       '1:2': { right: 0, tries: 1 },
     })
   })
+
+  it('lists the positions in neck order, string 1 to 6 and each from the nut up, so Tab walks the map in order', () => {
+    const heat = fretHeat(
+      ['G on string 6', 'C on string 5', 'A on string 6', 'F on string 1', 'E on string 1'].map((item) =>
+        attempt('notes-find', { item }),
+      ),
+    )
+    expect([...heat.keys()]).toEqual(['1:0', '1:1', '5:3', '6:3', '6:5'])
+  })
 })
 
 describe('the attempts behind each number', () => {

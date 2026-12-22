@@ -1,4 +1,4 @@
-import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 
 const LABEL = 'text-sm font-semibold text-muted'
 const FRAME = 'rounded-sm border border-rule bg-bg px-3 text-ink hover:border-ink'
@@ -60,9 +60,17 @@ export function TextInput({
 }
 
 /** A titled section of a page, set off by a ruled line above it (no box). */
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({
+  title,
+  children,
+  ref,
+}: {
+  title: string
+  children: ReactNode
+  ref?: Ref<HTMLElement>
+}) {
   return (
-    <section className="flex flex-col gap-4 border-t border-ink pt-3">
+    <section ref={ref} className="flex flex-col gap-4 border-t border-ink pt-3">
       <h2 className="text-lg font-extrabold text-balance">{title}</h2>
       {children}
     </section>

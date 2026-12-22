@@ -247,8 +247,9 @@ export function cellOf(a: Attempt): string | null {
 }
 
 /**
- * Find the note per position, keyed 'string:fret' (absolute frets): its tries, passes and median time of the
- * mic-timed finds. Fret-note review cards save as Find the note too. The item names the note and string only
+ * Find the note per position, keyed 'string:fret' (absolute frets), in neck order (string 1 to 6, each from the nut
+ * up): its tries, passes and median time of the mic-timed finds. Fret-note review cards save as Find the note too.
+ * The item names the note and string only
  * ('C on string 5'); 'anywhere' prompts name no string and are left out.
  * shortcut: assumes standard tuning, no capo and the lowest fret (open, not 12th), as the item keeps neither;
  * save the fret with the attempt if other tunings or capo practice should show on the map.
@@ -264,11 +265,14 @@ export function fretHeat(attempts: Attempt[]): Map<string, HeatCell> {
     if (a.result === 'pass' && a.ms !== undefined) c.ms.push(a.ms)
     cells.set(key, c)
   }
+  const order = (k: string) => k.split(':').reduce((n, x) => 100 * n + Number(x), 0) // '5:3' → 503
   return new Map(
-    [...cells].map(([k, { right, tries, ms }]) => [
-      k,
-      { right, tries, ...(ms.length > 0 && { medianMs: median(ms) }) },
-    ]),
+    [...cells]
+      .sort(([a], [b]) => order(a) - order(b))
+      .map(([k, { right, tries, ms }]) => [
+        k,
+        { right, tries, ...(ms.length > 0 && { medianMs: median(ms) }) },
+      ]),
   )
 }
 
