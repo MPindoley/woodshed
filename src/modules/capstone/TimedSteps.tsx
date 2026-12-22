@@ -51,6 +51,8 @@ export function TimedSteps(props: {
   onDone?: (run: TimedRun) => void
   /** A parent that saves each recorded run's grade (a capstone). */
   onGrade?: (ok: boolean, source: 'mic' | 'self') => void
+  /** A new run starts: a run still waiting for its grade is dropped, ungraded. */
+  onStart?: () => void
   /** Start on mount (Today). */
   auto?: boolean
 }) {
@@ -144,6 +146,7 @@ export function TimedSteps(props: {
     setHeard(heardRef.current)
     setDone(null)
     setRunning(true)
+    props.onStart?.()
     if (micOn) {
       const { ctx } = audio()
       const latency = latencyMs !== null ? latencyMs / 1000 : (ctx.outputLatency || 0) + ctx.baseLatency

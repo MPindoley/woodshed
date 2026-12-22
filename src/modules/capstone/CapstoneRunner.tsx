@@ -157,6 +157,10 @@ function VoiceLed({ c, brief, onTake, auto }: Common) {
         if (n < heard.length) onTake?.({ summary: summary.current, grade: (ok) => save(ok, 'self') })
       }}
       onGrade={save}
+      // The last run, now never graded: the time-up card shows it without a grade to give.
+      onStart={() => {
+        if (summary.current) onTake?.({ summary: summary.current })
+      }}
     />
   )
 }
