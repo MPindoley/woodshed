@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { db, type Attempt, type PracticeSession, type TakeRecording } from '../../data/db'
 import { starTake } from '../../data/recordings'
@@ -48,6 +48,12 @@ export function Journal() {
   const [shown, setShown] = useState(WEEKS)
   const player = usePlayer()
   const [today] = useState(() => localDate(Date.now()))
+  // The last "Show earlier weeks" goes as it is pressed: focus that would fall to the page goes to the first week shown.
+  const earlier = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (document.activeElement === document.body)
+      earlier.current?.querySelector<HTMLElement>('summary, button')?.focus()
+  }, [shown])
 
   useEffect(() => {
     let live = true
@@ -95,12 +101,16 @@ export function Journal() {
         <TakesView takes={data.takes} player={player} onStar={star} />
       ) : (
         <>
-          {weeks.slice(0, shown).map(({ monday, sessions }) => {
+          {weeks.slice(0, shown).map(({ monday, sessions }, i) => {
             const range = `${short(monday)} – ${short(addDays(monday, 6))}`
             const name =
               monday === thisWeek ? 'This week' : monday === addDays(thisWeek, -7) ? 'Last week' : 'Week'
             return (
-              <Panel key={monday} title={`${name} · ${range}`}>
+              <Panel
+                key={monday}
+                ref={i && i === shown - WEEKS ? earlier : undefined}
+                title={`${name} · ${range}`}
+              >
                 <WeekReview review={weekReview(data.attempts, data.sessions, monday)} />
                 {monday === thisWeek && (
                   <FocusLine
