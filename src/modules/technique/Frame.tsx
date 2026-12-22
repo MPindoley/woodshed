@@ -94,7 +94,7 @@ export function Frame(props: {
             Last try: {grade.last.ok ? (grade.last.mic ? 'got it, heard by the mic' : 'got it') : 'missed'}.
           </p>
         )}
-        <p className="max-w-3xl border-t border-line pt-3 text-base">
+        <p className="border-t border-line pt-3 text-base">
           <span className="font-extrabold">How: </span>
           {d.how}
         </p>

@@ -19,9 +19,11 @@ export function Technique() {
     <TechniqueDrill
       id={tab}
       nav={
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-8">
           <Segmented label="Guitar" value={guitar} options={GUITARS} onChange={(v) => set({ guitar: v })} />
-          <Segmented label="Drill" variant="tabs" value={tab} options={tabs} onChange={setTab} />
+          <div className="min-w-0 lg:flex-1">
+            <Segmented label="Drill" variant="tabs" value={tab} options={tabs} onChange={setTab} />
+          </div>
         </div>
       }
     />

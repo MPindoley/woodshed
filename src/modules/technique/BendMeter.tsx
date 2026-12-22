@@ -28,7 +28,7 @@ export function BendMeter({ result, target, live }: { result: BendResult; target
         aria-valuemax={300}
         aria-valuenow={live ? result.now : 0}
         aria-valuetext={live ? `${result.now} cents up, target ${goal}` : 'nothing heard'}
-        className="grid h-72 shrink-0 grid-cols-[2.25rem_4.5rem] phone:h-60 short:h-52"
+        className="grid h-56 shrink-0 grid-cols-[2.25rem_4.5rem] short:h-48"
       >
         <div className="relative text-sm font-semibold text-muted tabular-nums" aria-hidden>
           {STEPS.map(([c, label]) => (

@@ -66,7 +66,7 @@ export const TECH: Record<TechniqueId, TechDrill> = {
   },
   fingerstyle: {
     title: 'Fingerstyle arpeggios',
-    goal: 'p i m a m i across the chord, one finger per string.',
+    goal: 'An even arpeggio across the chord, each finger on its own string, the bass ringing under it.',
     how: 'Thumb (p) on the bass, index (i) string 3, middle (m) string 2, ring (a) string 1.',
   },
   percussion: {
