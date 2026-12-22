@@ -152,6 +152,17 @@ export const isInverted = (a: number[], b: number[]) =>
     sign(b),
   )
 
+const merged = (m: number[]) => m.filter((x, i) => x !== m[i - 1])
+
+/**
+ * Somewhere in `heard`, the motif's intervals note for note, from any pitch (any key or octave). A repeated note
+ * counts once on both sides: the mic may hear a re-picked note as one.
+ */
+export function holdsShape(motif: number[], heard: number[]) {
+  const [a, b] = [merged(motif), merged(heard)]
+  return a.length > 1 && b.some((_, i) => same(steps(a), steps(b.slice(i, i + a.length))))
+}
+
 /** The motif, then at least two more notes. */
 export const isExtended = (a: number[], b: number[]) =>
   b.length >= a.length + 2 && isRepeat(a, b.slice(0, a.length))

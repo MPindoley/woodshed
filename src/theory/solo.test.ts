@@ -4,6 +4,7 @@ import {
   enclosure,
   guideDegrees,
   guideToneLine,
+  holdsShape,
   isExtended,
   isInverted,
   isRepeat,
@@ -131,5 +132,22 @@ describe('motif comparisons', () => {
     expect(isExtended(m, [60, 62, 64, 60, 62, 59])).toBe(true)
     expect(isExtended(m, [60, 62, 64, 60, 62])).toBe(false)
     expect(isExtended(m, [62, 64, 65, 62, 64, 60])).toBe(false)
+  })
+})
+
+describe('holdsShape', () => {
+  const lick = [60, 63, 65, 67]
+  it('finds the exact intervals anywhere in the heard notes, from any pitch or octave', () => {
+    expect(holdsShape(lick, [50, 60, 63, 65, 67, 40])).toBe(true)
+    expect(holdsShape(lick, [69, 72, 74, 76])).toBe(true) // another key
+    expect(holdsShape(lick, [48, 51, 53, 55])).toBe(true) // an octave down
+  })
+  it('wants every interval, not just the contour', () => {
+    expect(holdsShape(lick, [60, 62, 65, 67])).toBe(false)
+    expect(holdsShape(lick, [60, 63, 65])).toBe(false)
+  })
+  it('counts a repeated note once, in the lick and in what was heard', () => {
+    expect(holdsShape([60, 60, 63, 65], [70, 73, 73, 75])).toBe(true)
+    expect(holdsShape([60, 60], [62, 62])).toBe(false) // one pitch is no shape
   })
 })

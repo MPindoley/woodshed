@@ -9,6 +9,7 @@ import {
   saveSession,
   weekNumbers,
   type Attempt,
+  type OwnLick,
   type PracticeSession,
 } from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
@@ -40,15 +41,29 @@ const DAY = 24 * 3600 * 1000
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const DAYS = WEEKDAYS.map((d, i) => [i, d] as const)
 const FREE_DAYS = [[-1, 'None'], ...DAYS] as const
-/** How far back the skill map and the stage look (every capstone try is loaded too). */
+/** How far back the skill map and the stage look (every capstone try and lick step is loaded too). */
 const RECENT = 8 * 7 * DAY
+
+// shortcut: older capstone tries and lick steps by their exercise; a capstone pass opens a stage and a lick stays
+// learned however long ago it was.
+const before = (prefix: string, since: number) =>
+  db.attempts
+    .where('[exercise+time]')
+    .between([prefix, 0], [`${prefix}\uffff`, since])
+    .filter((a) => a.time < since)
+    .toArray()
 
 interface Saved {
   practiced: Set<string>
   /** Unset when the practice data couldn't be read. */
   week?: Awaited<ReturnType<typeof weekNumbers>>
-  /** The last 8 weeks' attempts and every capstone try: the skill map, the weekly review and the open stage. */
+  /**
+   * The last 8 weeks' attempts, every capstone try and every lick step: the skill map, the weekly review, the open
+   * stage and the lick of the day.
+   */
   attempts: Attempt[]
+  /** Matt's own licks (stage 7 draws them; learned ones are reviewed). */
+  own: OwnLick[]
   /** Sessions from last week's Monday on: the weekly review, and whether this week has started. */
   sessions: PracticeSession[]
 }
@@ -98,6 +113,7 @@ export function Today() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
+  const own = saved?.own
   const lastPlayed = useMemo(
     () =>
       [...(saved?.practiced ?? [])]
@@ -109,9 +125,9 @@ export function Today() {
   const routine = useMemo(
     () =>
       withCapstone(
-        todayRoutine(today, length, history ?? {}, { stage, lean, attempts, capstoneDay, lastPlayed }),
+        todayRoutine(today, length, history ?? {}, { stage, lean, attempts, capstoneDay, lastPlayed, own }),
       ),
-    [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed],
+    [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed, own],
   )
   useEffect(() => {
     let live = true
@@ -120,20 +136,17 @@ export function Today() {
       practicedDates(Date.now() - 90 * DAY),
       weekNumbers(),
       attemptsBetween(since, Infinity),
-      // shortcut: older capstone tries by their exercise; a capstone pass opens a stage however long ago it was.
-      db.attempts
-        .where('[exercise+time]')
-        .between(['capstone-', 0], ['capstone-\uffff', since])
-        .filter((a) => a.time < since)
-        .toArray(),
+      before('capstone-', since),
+      before('lick-', since),
       db.sessions.where('date').aboveOrEqual(addDays(monday, -7)).toArray(),
+      db.licks.toArray(),
     ]).then(
-      ([practiced, week, recent, capstones, sessions]) => {
-        if (live) setSaved({ practiced, week, attempts: [...capstones, ...recent], sessions })
+      ([practiced, week, recent, capstones, licks, sessions, own]) => {
+        if (live) setSaved({ practiced, week, attempts: [...capstones, ...licks, ...recent], sessions, own })
       },
       (e: unknown) => {
         console.warn('Could not read the practice data', e)
-        if (live) setSaved({ practiced: new Set(), attempts: [], sessions: [] })
+        if (live) setSaved({ practiced: new Set(), attempts: [], sessions: [], own: [] })
       },
     )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
