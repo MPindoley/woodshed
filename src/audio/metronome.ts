@@ -4,8 +4,12 @@ export interface MetronomeConfig {
   beats: number
   /** Clicks per beat: 1 quarters, 2 eighths, 3 triplets, 4 sixteenths. */
   subdivision: 1 | 2 | 3 | 4
-  /** Accent beat 1. */
+  /** Accent beat 1 (with `groups`, the first beat of each group). */
   accent: boolean
+  /** Beats grouped for the accents, e.g. 6/8 as [3, 3], 7/8 as [2, 2, 3]; they add up to `beats`. */
+  groups?: readonly number[]
+  /** Swing, 50 (straight) to 75: where the off-beat 8th (or 16th) falls, as a percent of its pair. */
+  swing?: number
   /** Click only on beats 2 and 4 (every second beat). */
   backbeat: boolean
   /** Subdivisions stay in the timing grid but are not sounded. */
@@ -41,9 +45,24 @@ export function barStart(cfg: MetronomeConfig, bar: number): number {
   return t
 }
 
+/** Where a click falls in its beat (0–1). Swing delays every second 8th (2 per beat) or 16th (4 per beat). */
+function subPos({ subdivision, swing = 50 }: MetronomeConfig, sub: number): number {
+  if (subdivision !== 2 && subdivision !== 4) return sub / subdivision
+  const pair = 2 / subdivision
+  return Math.floor(sub / 2) * pair + (sub % 2 ? (swing / 100) * pair : 0)
+}
+
+/** The beats that start a group (just beat 1 without groups). */
+export function groupStarts(cfg: Pick<MetronomeConfig, 'groups'>): number[] {
+  const out = [0]
+  for (const g of cfg.groups?.slice(0, -1) ?? []) out.push(out.at(-1)! + g)
+  return out
+}
+
 /** Every click (sounded or silent) in bars [from, to). */
 export function clickTimes(cfg: MetronomeConfig, from: number, to: number): Click[] {
   const out: Click[] = []
+  const starts = groupStarts(cfg)
   for (let bar = from; bar < to; bar++) {
     const start = barStart(cfg, bar)
     const beatLength = 60 / bpmAt(cfg, bar)
@@ -51,15 +70,24 @@ export function clickTimes(cfg: MetronomeConfig, from: number, to: number): Clic
     for (let beat = 0; beat < cfg.beats; beat++) {
       for (let sub = 0; sub < cfg.subdivision; sub++) {
         out.push({
-          time: start + (beat + sub / cfg.subdivision) * beatLength,
+          time: start + (beat + subPos(cfg, sub)) * beatLength,
           bar,
           beat,
           sub,
-          accent: cfg.accent && !cfg.backbeat && beat === 0 && sub === 0,
+          accent: cfg.accent && !cfg.backbeat && sub === 0 && starts.includes(beat),
           silent: gapped || (!!cfg.silentSubs && sub > 0) || (cfg.backbeat && sub === 0 && beat % 2 === 0),
         })
       }
     }
   }
   return out
+}
+
+/** Seconds from the start to grid step `step`, counting every click (sounded or silent) from bar 0. */
+export function gridTime(cfg: MetronomeConfig, step: number): number {
+  const perBar = cfg.beats * cfg.subdivision
+  const bar = Math.floor(step / perBar)
+  const i = step - bar * perBar
+  const beat = Math.floor(i / cfg.subdivision)
+  return barStart(cfg, bar) + (beat + subPos(cfg, i % cfg.subdivision)) * (60 / bpmAt(cfg, bar))
 }

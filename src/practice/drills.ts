@@ -1,5 +1,6 @@
 // Saved exercises in words, for the journal, Progress and the weekly review.
 import { CARDS } from './cards'
+import { COMPING } from './comping'
 import { stageOf, type StageId } from './curriculum'
 
 /** Saved-exercise prefixes and their drill names, the most specific first. */
@@ -27,6 +28,8 @@ const STEPS: Record<string, string> = { name: 'named', sing: 'sung', play: 'play
 export function drillName(exercise: string) {
   const card = CARDS.find((c) => `solo-${c.id}` === exercise)
   if (card) return `Solo: ${card.title}`
+  const comp = COMPING.find((p) => `rhythm-comp-${p.id}` === exercise)
+  if (comp) return `Comping: ${comp.title}`
   const stage = /^capstone-([2-7])$/.exec(exercise)?.[1]
   if (stage) return `Capstone ${stage}: ${stageOf(Number(stage) as StageId).capstone.title}`
   const [prefix, name] = NAMES.find(([p]) => exercise.startsWith(p)) ?? [exercise, exercise]

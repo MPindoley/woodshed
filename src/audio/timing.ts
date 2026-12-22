@@ -34,6 +34,14 @@ export function summarize(ms: number[]) {
   }
 }
 
+/** Hits per `bin` ms from −`range` to +`range` (rushing on the left, dragging on the right); hits past the ends count in the end bins. */
+export function histogram(ms: number[], bin = 10, range = 100): number[] {
+  const n = Math.round((2 * range) / bin)
+  const out = Array<number>(n).fill(0)
+  for (const x of ms) out[Math.max(0, Math.min(n - 1, Math.floor((x + range) / bin)))]!++
+  return out
+}
+
 export const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b)
   const m = s.length / 2

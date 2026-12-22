@@ -8,13 +8,21 @@ import { useSettings } from '../../ui/settings'
 
 /**
  * Run `cfg` while it is set (memoize it: a new object restarts the clicks). `click` is the click being heard
- * now, with the speaker's output latency taken off, and changes once per click; `onBar` hears each new bar.
+ * now, with the speaker's output latency taken off, and changes once per click; `onBar` hears each new bar;
+ * `onStep` hears each grid click as it is scheduled (ahead of time, on the audio clock).
  */
-export function useMetronome(cfg: MetronomeConfig | null, volume: number, onBar?: (bar: number) => void) {
+export function useMetronome(
+  cfg: MetronomeConfig | null,
+  volume: number,
+  onBar?: (bar: number) => void,
+  onStep?: (c: Click) => void,
+) {
   const vol = useRef(volume)
   const bar = useRef(onBar)
+  const step = useRef(onStep)
   useEffect(() => {
     bar.current = onBar
+    step.current = onStep
   })
   const run = useRef<RunningMetronome | null>(null)
   const [click, setClick] = useState<Click | null>(null)
@@ -24,7 +32,11 @@ export function useMetronome(cfg: MetronomeConfig | null, volume: number, onBar?
   useEffect(() => {
     if (!cfg) return
     const { ctx } = audio()
-    const m = startMetronome(cfg, () => vol.current)
+    const m = startMetronome(
+      cfg,
+      () => vol.current,
+      (c) => step.current?.(c),
+    )
     run.current = m
     let raf = 0
     let shown: Click | undefined

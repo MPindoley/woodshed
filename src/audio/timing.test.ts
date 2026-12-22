@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibrate, offsetsMs, summarize } from './timing'
+import { calibrate, histogram, offsetsMs, summarize } from './timing'
 
 describe('timing against a grid', () => {
   const grid = [1, 1.5, 2, 2.5, 3]
@@ -45,5 +45,28 @@ describe('latency calibration', () => {
   it('rejects hits that land before the clicks (playing ahead), allowing a few ms of anticipation', () => {
     expect(calibrate(Array(10).fill(-60)).ok).toBe(false)
     expect(calibrate(Array(10).fill(-8)).ok).toBe(true)
+  })
+})
+
+describe('rush-and-drag histogram', () => {
+  it('counts hits in 10 ms bins from −100 to +100 ms', () => {
+    const bins = histogram([-95, -31, -30, -1, 0, 9.9, 10, 29, 99])
+    expect(bins).toHaveLength(20)
+    // Bin i holds [−100 + 10i, −90 + 10i).
+    expect(bins[0]).toBe(1)
+    expect(bins[6]).toBe(1) // −31
+    expect(bins[7]).toBe(1) // −30
+    expect(bins[9]).toBe(1) // −1
+    expect(bins[10]).toBe(2) // 0 and 9.9
+    expect(bins[11]).toBe(1) // 10
+    expect(bins[12]).toBe(1) // 29
+    expect(bins[19]).toBe(1)
+    expect(bins.reduce((a, b) => a + b, 0)).toBe(9)
+  })
+
+  it('puts hits past ±100 ms in the end bins, so every hit is drawn', () => {
+    const bins = histogram([-400, -100, 100, 250])
+    expect(bins[0]).toBe(2)
+    expect(bins[19]).toBe(2)
   })
 })
