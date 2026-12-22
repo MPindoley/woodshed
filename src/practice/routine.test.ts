@@ -76,12 +76,12 @@ describe('todayRoutine', () => {
   it('alternates the groove drill and rotates the ear drill by day', () => {
     const days = [0, 1, 2, 3].map((d) => todayRoutine(addDays('2026-12-07', d), 20))
     expect(days.map((r) => r.groove)).toEqual(['motion', 'gap', 'motion', 'gap'])
-    expect(days.map((r) => r.ear)).toEqual(['degrees', 'intervals', 'sing', 'degrees'])
+    expect(days.map((r) => r.ear)).toEqual(['degrees', 'intervals', 'sing', 'call'])
     expect(days.map((r) => r.blocks.find((b) => b.id === 'ear')!.title)).toEqual([
       'Drone degrees',
       'Intervals',
       'Sing to fret',
-      'Drone degrees',
+      'Call and response',
     ])
   })
 
@@ -130,7 +130,7 @@ describe('todayRoutine at a stage', () => {
       'degrees',
       'intervals',
       'sing',
-      'degrees',
+      'call',
     ])
     const history = { ear: { drill: 'degrees', accuracy: 0.5 } }
     expect(days.map((d) => todayRoutine(d, 20, history, { lean: 'sing' }).ear)).toEqual([

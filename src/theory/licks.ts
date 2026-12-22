@@ -9,7 +9,8 @@ export type LickStyle = 'blues' | 'mayer' | 'funk' | 'country' | 'neo-soul'
 export type NoteTech = 'bend' | 'release' | 'hammer' | 'pull' | 'slide-up' | 'slide-down' | 'vibrato' | 'mute'
 
 /** A lick's techniques as tags; each maps to a Technique Lab drill. */
-export type LickTechnique = 'bend' | 'vibrato' | 'legato' | 'slide' | 'double-stop' | 'rake' | 'hybrid' | 'mute'
+export type LickTechnique =
+  'bend' | 'vibrato' | 'legato' | 'slide' | 'double-stop' | 'rake' | 'hybrid' | 'mute'
 
 /** One played note of a lick, in its home key and position. */
 export interface LickNote {

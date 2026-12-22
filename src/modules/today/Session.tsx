@@ -223,7 +223,10 @@ export function Session(props: {
   )
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
-  const fallback = block.id === 'ear' && routine.ear === 'sing' ? SING : (PEDAL[block.id] ?? {})
+  const fallback =
+    block.id === 'ear' && routine.ear === 'sing'
+      ? SING
+      : (PEDAL[block.id === 'ear' && routine.ear === 'call' ? 'vocab' : block.id] ?? {})
   // The pedal bar's → is the screen's one filled button, except in Reflect, where Finish session is.
   const pedalPrimary = block.id !== 'reflect'
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
@@ -474,6 +477,8 @@ function BlockView(props: {
         <DegreesDrill tonic={routine.key} set={routine.earSet} title="Drone degrees" />
       ) : routine.ear === 'intervals' ? (
         <IntervalsTab header={null} />
+      ) : routine.ear === 'call' ? (
+        <Vocab tonic={routine.key} sungOnly={props.check} />
       ) : (
         <SingTab keyOf={{ tonic: routine.key, mode: 'major' }} header={null} />
       )

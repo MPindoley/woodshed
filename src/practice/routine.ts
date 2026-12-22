@@ -30,7 +30,7 @@ export interface Block {
 /** The drills the rotating blocks choose from, and the saved exercises that belong to each. */
 export const ROTATIONS = {
   groove: { motion: 'rhythm-motion', gap: 'rhythm-gap' },
-  ear: { degrees: 'ear-degree', intervals: 'ear-interval', sing: 'ear-sing' },
+  ear: { degrees: 'ear-degree', intervals: 'ear-interval', sing: 'ear-sing', call: 'ear-call' },
 } as const
 type Rotating = keyof typeof ROTATIONS
 export type GrooveDrill = keyof (typeof ROTATIONS)['groove']
@@ -118,6 +118,7 @@ const EAR_TITLES: Record<EarDrillId, string> = {
   degrees: 'Drone degrees',
   intervals: 'Intervals',
   sing: 'Sing to fret',
+  call: 'Call and response',
 }
 
 /** A chart in the goal's words: 'Pop: 1 5 6- 4' → '1 5 6- 4', '12-bar blues' → 'a 12-bar blues'. */
@@ -174,6 +175,7 @@ export function todayRoutine(
         degrees: `Name, sing and play each degree of ${key} over the drone.`,
         intervals: `Name each interval, then sing and play its top note.`,
         sing: `Sing a line in ${key} and find it on the neck.`,
+        call: 'Hear a phrase, sing it back, then play it back.',
       }[ear],
     },
     { id: 'vocab', title: 'Call and response', goal: 'Hear a phrase, sing it back, then play it back.' },
