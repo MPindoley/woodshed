@@ -519,3 +519,9 @@ always come with it.
   - Stage material: stage 3 blues licks; stage 5 funk, country and Mayer double-stop licks, with double stops and
     embellishments (Travis on acoustic days); stage 6 neo-soul licks; stages 2 and 4 the easiest blues licks.
   - Data: Dexie v4 adds `licks` for Matt's own licks; the catalog lives in code.
+- **2026-12-22** Phase 7 build notes.
+  - In 6/8 and 7/8 the metronome's bpm counts 8th notes. Comping shares constant motion's "click on 2 and 4" setting;
+    its shapes assume standard tuning.
+  - Pitch tracks for bends and vibrato are fractional MIDI per analysis hop, split into picks at onsets (or a quarter
+    second without a clear pitch). A bend is measured from the lowest pitch the pick settles on, so a released
+    pre-bend counts. Vibrato width is scaled up for the pitch window's smoothing.
