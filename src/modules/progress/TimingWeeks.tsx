@@ -72,8 +72,9 @@ export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (
                 <line x1={0} x2={W} y1={H - 1.5} y2={H - 1.5} stroke="var(--color-rule)" strokeWidth={1} />
                 <line x1={W / 2} x2={W / 2} y1={0} y2={H} stroke="var(--color-ink)" strokeWidth={1} />
               </svg>
+              {/* -my-2.5: the figure keeps its 44 px tap area without spreading the rows. */}
               {w.ms.length ? (
-                <span className="-ml-1.5 flex items-center">
+                <span className="-my-2.5 -ml-1.5 flex items-center">
                   <Num
                     label={`${pct(on(w.ms))} within ±${ON_TIME_MS} ms, week of ${shortDay(w.week)}: ${w.ms.length} reps, ${s.early} early, ${s.late} late. Show them`}
                     onClick={() =>
@@ -89,7 +90,7 @@ export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (
                   <span className="text-sm text-muted tabular-nums">of {w.ms.length}</span>
                 </span>
               ) : (
-                <span className="min-h-11 text-sm text-muted">No timed reps</span>
+                <span className="text-sm text-muted">No timed reps</span>
               )}
             </li>
           )
@@ -98,7 +99,7 @@ export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (
       <p className="text-sm text-muted">
         Each bar is 10 ms of offsets from the beat: early to the left of the centre line, late to the right,
         beyond 60 ms in the end bars. The hatched band is ±{ON_TIME_MS} ms; the figure under each week is the
-        share inside it.
+        share inside it, and opens that week's reps.
       </p>
     </>
   )

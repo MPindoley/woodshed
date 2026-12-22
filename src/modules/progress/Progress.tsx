@@ -63,6 +63,7 @@ export function Progress() {
             })
           }}
         />
+        {scored > 0 && <p className="text-sm text-muted">Each score opens the tries behind it.</p>}
       </Panel>
       <Panel title="Fretboard notes">
         <HeatMap attempts={attempts} open={setBehind} />

@@ -62,7 +62,9 @@ export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open:
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted">Other: tune, review, create and reflect.</p>
+      <p className="text-sm text-muted">
+        Other: tune, review, create and reflect. Each figure opens the sessions behind it.
+      </p>
     </>
   )
 }

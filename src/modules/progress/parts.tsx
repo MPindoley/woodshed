@@ -6,7 +6,7 @@ export function Reading({ children }: { children: ReactNode }) {
   return <p className="text-lg">{children}</p>
 }
 
-/** A number that opens the attempts behind it. */
+/** A number that opens the attempts behind it: no underline until hovered, so it never reads as a link or tab. */
 export function Num({
   label,
   onClick,
@@ -22,7 +22,7 @@ export function Num({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="px-1.5 font-extrabold tabular-nums whitespace-nowrap phone:whitespace-nowrap underline decoration-rule decoration-1 hover:decoration-ink"
+      className="px-1.5 font-extrabold tabular-nums whitespace-nowrap phone:whitespace-nowrap"
     >
       {children}
     </Button>

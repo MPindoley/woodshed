@@ -113,6 +113,7 @@ export function EarBars({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
           <Bars title="By interval" set="intervals" tallies={intervals} attempts={attempts} open={open} />
         )}
       </div>
+      <p className="text-sm text-muted">Each figure opens the tries behind it.</p>
     </>
   )
 }
