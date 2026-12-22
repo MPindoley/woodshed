@@ -72,7 +72,18 @@ export function StagePanel(props: {
   const s = stageOf(stage)
   const map = useMemo(() => mastery(attempts, Infinity), [attempts])
   const passed = attempts.find((a) => a.exercise === s.capstone.exercise && a.result === 'pass')
-  const weakest = AREAS.filter((a) => map[a.id] !== null).sort((a, b) => map[a.id]! - map[b.id]!)[0]
+  const tried = AREAS.filter((a) => map[a.id] !== null).sort((a, b) => map[a.id]! - map[b.id]!)
+  const weakest = tried[0]
+  const untried = AREAS.length - tried.length
+  // "weakest" only among two or more areas; the untried ones are named as a count, not as weak.
+  const summary = weakest
+    ? [
+        `${tried.length > 1 ? 'weakest: ' : ''}${weakest.name} ${map[weakest.id]}`,
+        untried && `${untried} not tried yet`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : 'nothing saved yet'
   return (
     <Panel title={`Stage ${stage} of 7 · ${s.name}`}>
       <div className="flex flex-col items-start gap-2">
@@ -102,10 +113,7 @@ export function StagePanel(props: {
         )}
       </div>
       {props.focus && <FocusLine monday={props.monday} suggested={props.suggested} />}
-      <Disclosure
-        label="Skill map"
-        summary={weakest ? `weakest: ${weakest.name} ${map[weakest.id]}` : 'nothing saved yet'}
-      >
+      <Disclosure label="Skill map" summary={summary}>
         <p className="text-sm text-muted">The last 40 tries per area, out of 100.</p>
         <SkillMap mastery={map} compact />
         <Link to="/progress" className="self-start font-semibold text-ink underline">
