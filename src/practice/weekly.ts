@@ -2,6 +2,7 @@ import type { Attempt, PracticeSession } from '../data/db'
 import { accuracy } from './adaptive'
 import { addDays, localDate } from './calendar'
 import { CARDS } from './cards'
+import { drillName } from './drills'
 import { TEMPO_TARGETS, graded } from './progress'
 import type { Lean } from './routine'
 
@@ -14,7 +15,6 @@ export interface Line {
 interface Drill {
   /** Saved exercises starting with this belong to the drill. */
   prefix: string
-  name: string
   lean?: Lean
   /** An item's short name, e.g. '5 in G' → '5'; with `focus`, the suggestion names the weakest items. */
   label?: (item: string) => string
@@ -23,28 +23,27 @@ interface Drill {
 
 const degrees = { label: (i: string) => i.split(' in ')[0]!, focus: (w: string) => `Degrees ${w} by ear` }
 const DRILLS: Drill[] = [
-  { prefix: 'rhythm-motion', name: 'Constant motion', lean: 'motion' },
-  { prefix: 'rhythm-gap', name: 'Gap click', lean: 'gap' },
-  { prefix: 'ear-degree', name: 'Drone degrees', lean: 'degrees', ...degrees },
-  { prefix: 'review-degree', name: 'Degree cards', lean: 'degrees', ...degrees },
+  { prefix: 'rhythm-motion', lean: 'motion' },
+  { prefix: 'rhythm-gap', lean: 'gap' },
+  { prefix: 'ear-degree', lean: 'degrees', ...degrees },
+  { prefix: 'review-degree', lean: 'degrees', ...degrees },
   {
     prefix: 'ear-interval',
-    name: 'Intervals',
     lean: 'intervals',
     label: (i) => i.split(' ')[0]!,
     focus: (w) => `Intervals ${w} by ear`,
   },
-  { prefix: 'ear-sing-play', name: 'Sing to fret', lean: 'sing' },
-  { prefix: 'ear-call', name: 'Call and response' },
-  { prefix: 'ear-progression', name: 'Progressions by ear' },
-  { prefix: 'notes-find', name: 'Find the note', label: (i) => i, focus: (w) => `Find ${w}` },
-  { prefix: 'triads-climb', name: 'Climb the key' },
-  { prefix: 'triads-find', name: 'Find triads' },
-  { prefix: 'triads-progression', name: 'Triad progressions' },
-  { prefix: 'scales-box', name: 'Pentatonic box' },
-  { prefix: 'review-formula', name: 'Chord formulas' },
-  { prefix: 'review-progression', name: 'Progression cards' },
-  ...CARDS.map((c) => ({ prefix: `solo-${c.id}`, name: `Solo: ${c.title}` })),
+  { prefix: 'ear-sing-play', lean: 'sing' },
+  { prefix: 'ear-call' },
+  { prefix: 'ear-progression' },
+  { prefix: 'notes-find', label: (i) => i, focus: (w) => `Find ${w}` },
+  { prefix: 'triads-climb' },
+  { prefix: 'triads-find' },
+  { prefix: 'triads-progression' },
+  { prefix: 'scales-box' },
+  { prefix: 'review-formula' },
+  { prefix: 'review-progression' },
+  ...CARDS.map((c) => ({ prefix: `solo-${c.id}` })),
 ]
 
 const pct = (x: number) => `${Math.round(100 * x)}%`
@@ -101,17 +100,18 @@ export function weekReview(
     const [bpm, wasBpm] = [best(now), best(then)]
     const target = TEMPO_TARGETS[d.prefix]
     const line = (text: string) => ({ exercise: d.prefix, text })
+    const name = drillName(d.prefix)
     if (acc !== null && was !== null && n >= 5 && m >= 5 && acc - was >= 0.1)
-      improved.push({ ...line(`${d.name}: ${pct(was)} → ${pct(acc)}`), by: 100 * (acc - was) })
+      improved.push({ ...line(`${name}: ${pct(was)} → ${pct(acc)}`), by: 100 * (acc - was) })
     else if (bpm && wasBpm && bpm > wasBpm)
-      improved.push({ ...line(`${d.name}: ${wasBpm} → ${bpm} bpm`), by: bpm - wasBpm })
+      improved.push({ ...line(`${name}: ${wasBpm} → ${bpm} bpm`), by: bpm - wasBpm })
     else if (acc !== null && n >= 10 && acc < 0.8) {
       const weak = d.label && d.focus && weakest(d, now)
-      const focus = weak ? d.focus!(weak) : d.name
-      stuck.push({ ...line(`${d.name}: ${pct(acc)} over ${n} tries`), by: acc, focus, lean: d.lean })
+      const focus = weak ? d.focus!(weak) : name
+      stuck.push({ ...line(`${name}: ${pct(acc)} over ${n} tries`), by: acc, focus, lean: d.lean })
     } else if (target && bpm && bpm === wasBpm && bpm < target) {
-      const focus = `${d.name}: clean reps at ${bpm} bpm`
-      stuck.push({ ...line(`${d.name}: holding at ${bpm} bpm for 2 weeks`), by: 1, focus, lean: d.lean })
+      const focus = `${name}: clean reps at ${bpm} bpm`
+      stuck.push({ ...line(`${name}: holding at ${bpm} bpm for 2 weeks`), by: 1, focus, lean: d.lean })
     }
   }
   improved.sort((a, b) => b.by - a.by)

@@ -1,15 +1,10 @@
 import type { Attempt } from '../../data/db'
 import { dayNumber, localDate } from '../../practice/calendar'
+import { drillName } from '../../practice/drills'
 import { TEMPO_TARGETS, tempoHistory } from '../../practice/progress'
 import type { Behind } from './BehindSheet'
 import { day, pressKeys, shortDay } from './format'
 import { Reading } from './parts'
-
-const NAMES: Record<string, string> = {
-  'rhythm-motion': 'Constant motion',
-  'rhythm-gap': 'Gap click',
-  'ear-call': 'Call and response',
-}
 
 const W = 320
 const H = 150
@@ -26,7 +21,7 @@ function TempoChart(props: {
   open: (b: Behind) => void
 }) {
   const { exercise, target, attempts, open } = props
-  const name = NAMES[exercise] ?? exercise
+  const name = drillName(exercise)
   const days = tempoHistory(attempts, exercise)
   const last = days.at(-1)
   if (!last)
@@ -169,7 +164,7 @@ export function TempoCharts({ attempts, open }: { attempts: Attempt[]; open: (b:
   const drills = Object.entries(TEMPO_TARGETS)
   const latest = drills.flatMap(([e, target]) => {
     const last = tempoHistory(attempts, e).at(-1)
-    return last ? [`${NAMES[e]} ${last.bpm} of ${target}`] : []
+    return last ? [`${drillName(e)} ${last.bpm} of ${target}`] : []
   })
   return (
     <>

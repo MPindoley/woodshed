@@ -3,44 +3,11 @@ import type { BackingConfig } from '../../audio/player'
 import { median } from '../../audio/timing'
 import type { Attempt, PracticeSession, TakeRecording } from '../../data/db'
 import { addDays, localDate, weekday } from '../../practice/calendar'
-import { CARDS } from '../../practice/cards'
-import { stageOf, type StageId } from '../../practice/curriculum'
+import { drillName } from '../../practice/drills'
 import { graded } from '../../practice/progress'
 import { reentryRoutine } from '../../practice/reentry'
 
 export const mondayOf = (date: string) => addDays(date, -weekday(date))
-
-/** Saved-exercise prefixes and their drill names, the most specific first. */
-const NAMES: readonly (readonly [string, string])[] = [
-  ['ear-sing-play', 'Sing to fret'],
-  ['rhythm-motion', 'Constant motion'],
-  ['rhythm-gap', 'Gap click'],
-  ['notes-find', 'Find the note'],
-  ['triads-climb', 'Climb the key'],
-  ['triads-find', 'Find triads'],
-  ['triads-progression', 'Triad progressions'],
-  ['scales-box', 'Pentatonic box'],
-  ['review-formula', 'Chord formulas'],
-  ['review-progression', 'Progression cards'],
-  ['review-degree', 'Degree cards'],
-  ['ear-degree', 'Drone degrees'],
-  ['ear-interval', 'Intervals'],
-  ['ear-call', 'Call and response'],
-  ['ear-progression', 'Progressions by ear'],
-  ['create', 'Create'],
-]
-const STEPS: Record<string, string> = { name: 'named', sing: 'sung', play: 'played' }
-
-/** A saved exercise in words: 'ear-degree-sing' → 'Drone degrees, sung', 'solo-space' → 'Solo: Space'. */
-export function drillName(exercise: string) {
-  const card = CARDS.find((c) => `solo-${c.id}` === exercise)
-  if (card) return `Solo: ${card.title}`
-  const stage = /^capstone-([2-7])$/.exec(exercise)?.[1]
-  if (stage) return `Capstone ${stage}: ${stageOf(Number(stage) as StageId).capstone.title}`
-  const [prefix, name] = NAMES.find(([p]) => exercise.startsWith(p)) ?? [exercise, exercise]
-  const step = STEPS[exercise.slice(prefix.length + 1)]
-  return step ? `${name}, ${step}` : name
-}
 
 /** Map.groupBy, which the ES2023 lib lacks. */
 function groupBy<T>(xs: T[], key: (x: T) => string) {

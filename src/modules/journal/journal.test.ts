@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TakeRecording } from '../../data/db'
 import { at, attempt, attempts, session } from '../../practice/progress.fixture'
-import { drillLine, drillName, journalWeeks, listenPlan, sessionBlocks, takesByDrill } from './journal'
+import { drillLine, journalWeeks, listenPlan, sessionBlocks, takesByDrill } from './journal'
 
 const take = (exercise: string, date: string, over: Partial<TakeRecording> = {}): TakeRecording => ({
   exercise,
@@ -9,19 +9,6 @@ const take = (exercise: string, date: string, over: Partial<TakeRecording> = {})
   starred: false,
   summary: '',
   ...over,
-})
-
-describe('drillName', () => {
-  it('names drills, their steps, solo cards and capstones', () => {
-    expect(drillName('rhythm-gap')).toBe('Gap click')
-    expect(drillName('ear-degree-name')).toBe('Drone degrees, named')
-    expect(drillName('ear-call-sing')).toBe('Call and response, sung')
-    expect(drillName('ear-sing-play')).toBe('Sing to fret')
-    expect(drillName('solo-thirds')).toBe('Solo: Chord tones, 3rd on beat 1')
-    expect(drillName('capstone-3')).toMatch(/^Capstone 3: /)
-    expect(drillName('create')).toBe('Create')
-    expect(drillName('something-new')).toBe('something-new')
-  })
 })
 
 describe('drillLine', () => {

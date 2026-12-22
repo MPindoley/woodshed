@@ -4,7 +4,8 @@ import { beforeAfter } from '../../practice/progress'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { usePlayer } from '../journal/player'
-import { day, drillName } from './format'
+import { drillName } from '../../practice/drills'
+import { day } from './format'
 import { Reading } from './parts'
 
 function Side(props: { label: string; take: TakeRecording; playing: boolean; onPlay: () => void }) {

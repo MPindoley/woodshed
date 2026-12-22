@@ -3,7 +3,8 @@ import { localDate } from '../../practice/calendar'
 import { Check, Cross } from '../../ui/Button'
 import { music } from '../../ui/music'
 import { Sheet } from '../../ui/Sheet'
-import { day, drillName, seconds, signedMs } from './format'
+import { drillName } from '../../practice/drills'
+import { day, seconds, signedMs } from './format'
 
 /** What a number stands on: its attempts, or (for minutes) the sessions' minutes. */
 export interface Behind {
