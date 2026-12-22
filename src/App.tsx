@@ -23,6 +23,7 @@ import { Today } from './modules/today/Today'
 import { useRunning } from './modules/today/running'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
+import { Vocab } from './modules/vocab/Vocab'
 import { useMic } from './audio/mic'
 import { IconButton } from './ui/Button'
 import { MicPanel } from './ui/MicPanel'
@@ -36,6 +37,7 @@ const MODULES = [
   { path: '/solo', name: 'Soloing Gym', tab: 'Solo', group: 'Practice', element: <Solo /> },
   { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
   { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },
+  { path: '/vocab', name: 'Vocabulary', group: 'Practice', element: <Vocab /> },
   { path: '/technique', name: 'Technique Lab', group: 'Practice', element: <Technique /> },
   { path: '/journal', name: 'Journal', group: 'Practice', element: <Journal /> },
   { path: '/progress', name: 'Progress', group: 'Practice', element: <Progress /> },
