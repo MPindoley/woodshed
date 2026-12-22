@@ -467,7 +467,7 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     techniques: ['bend', 'vibrato'],
     fits: '17',
     difficulty: 1,
-    stage: 3,
+    stage: 2,
   },
   {
     id: 'funk-sixteenths',
