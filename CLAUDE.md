@@ -489,3 +489,33 @@ always come with it.
   - Inside a running session block the pedal bar holds the screen's one filled button; a drill's own primary is drawn
     outlined (`PedalOwnsPrimary`, `src/ui/primary.ts`). The 44 px touch rule sits in the base CSS layer, so taller
     size utilities win.
+- **2026-12-22** Phase 6.6 merged (PR 11) at Matt's ask, before the guitar test.
+- **2026-12-22** Phase 7 plan (Depth: Vocabulary Builder at `/vocab`, lick mutator, Technique Lab at `/technique`,
+  Rhythm Lab additions).
+  - Today: the Vocabulary block becomes the lick. It opens with 2 minutes on the technique the day's lick uses (a bend
+    meter for a bending lick, vibrato for a vibrato lick; Travis or fingerstyle on acoustic days), then the lick's next
+    step. Call and response joins the Ear and voice rotation (Drone degrees, Intervals, Sing to fret, Call and
+    response).
+  - 30 original licks, written as tab in a home key and position and stored as degrees, so they move to any key and
+    position: blues 10 (stage 3's core licks), Mayer-style 6, Tomo-style funk 5, country 4, neo-soul 5. Tags: style,
+    scale, degrees, technique, the chord it fits, difficulty 1–3, stage.
+  - Tab format (the catalog and Matt's own licks): six lines, high E on top, one column per 16th. `7b9` bends fret 7
+    up to fret 9's pitch, `r` releases, `h` hammer-on, `p` pull-off, `/` `\` slides, `~` vibrato, `x` muted.
+  - Five steps, saved as `lick-<id>-<step>`: slow (50%, mic checks the notes in order), three positions (the mic
+    checks the notes; Matt confirms the position), three keys, in a solo (the Application take holds the lick's
+    interval shape, or Matt's grade), a variation (a Create take, ungraded). The lick of the day stays until steps
+    1–3 pass, then joins an FSRS `lick` deck (hear it, play it back). Burst mode follows the slow step: the two halves
+    at target tempo with holds, then linked.
+  - Lick audio is the pluck synth at 50, 75 or 100% on our clock; the neck lights each note as it sounds. Standard
+    notation is a toggle drawn by VexFlow (approved by Matt), loaded only when the toggle is on.
+  - Mutator: displace by an 8th or a beat, invert (mirrored, snapped to the scale), truncate, move to another chord
+    (the last note lands on the nearest chord tone).
+  - Technique: bends of a half, whole and 1½ steps pass within ±20¢ held 300 ms; vibrato rate and width against a
+    target, wide and slow 50–100¢ at 4–6 Hz or narrow and fast 15–40¢ at 6–8 Hz (Matt to confirm). Saved as
+    `tech-<id>`. The guitar picked at Start swaps the content: electric bends, vibrato, legato, rakes; acoustic Travis
+    picking, fingerstyle arpeggios, thumb percussion, half bends, vibrato.
+  - Rhythm Lab: swing 50–75%, meters of 2–7 beats with 6/8 and 7/8 groupings, a strum / scratch / rest grid with
+    muting drills, a rush-and-drag histogram on the Rhythm page, 8 original comping patterns.
+  - Stage material: stage 3 blues licks; stage 5 funk, country and Mayer double-stop licks, with double stops and
+    embellishments (Travis on acoustic days); stage 6 neo-soul licks; stages 2 and 4 the easiest blues licks.
+  - Data: Dexie v4 adds `licks` for Matt's own licks; the catalog lives in code.
