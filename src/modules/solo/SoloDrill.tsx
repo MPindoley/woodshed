@@ -46,6 +46,7 @@ const FREE = {
   title: 'Free play',
   line: 'Play a phrase of your own: anything goes. Each take is saved.',
 }
+const warn = (e: unknown) => console.warn('Could not star the take', e)
 const titleOf = (card: SoloCard) => (card === 'free' ? FREE.title : CARDS.find((c) => c.id === card)!.title)
 
 interface Done {
@@ -203,7 +204,10 @@ export function SoloDrill(props: {
     `${d.band.bars.map((b) => b.map((c) => c.number).join(' ')).join(' ')}, ${d.band.style.name} ${d.band.bpm} bpm`
 
   const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
-    setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result } : x)))
+    // A capstone's passing take is kept (starred), so pruning never drops it.
+    const keep = !!goal && result === 'pass' && !!d.saved
+    setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result, starred: x.starred || keep } : x)))
+    if (keep) void d.saved!.then((id) => void (id !== undefined && starTake(id, true).catch(warn)))
     onTake?.({ summary: d.summary })
     const ms = d.take ? readout(d.take, placeNotes(d.take)).timingMs : null
     saveAttempt({

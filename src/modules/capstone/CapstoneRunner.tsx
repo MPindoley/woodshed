@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { STYLES, type Style } from '../../audio/styles'
 import { saveAttempt } from '../../data/db'
-import { saveTake } from '../../data/recordings'
+import { saveTake, starTake } from '../../data/recordings'
 import { localDate } from '../../practice/calendar'
 import { CARDS, check } from '../../practice/cards'
 import { stageKey, stageOf, type Capstone, type StageId } from '../../practice/curriculum'
@@ -118,8 +118,11 @@ function VoiceLed({ c, brief, onTake, auto }: Common) {
   const neck = useNeck()
   const steps = useMemo(() => voiceLedRun(neck), [neck])
   const summary = useRef('')
+  /** The last run's saved take: starred when it passes, so pruning never drops it. */
+  const saved = useRef<Promise<number | undefined> | null>(null)
   const save = (ok: boolean, source: 'mic' | 'self') => {
     onTake?.({ summary: summary.current })
+    if (ok) void saved.current?.then((id) => void (id !== undefined && starTake(id, true).catch(warn)))
     saveAttempt({
       exercise: c.exercise,
       item: `G C D G voice-led on strings 3-2-1, 4-3-2, 5-4-3, 6-5-4 at ${BPM_2} bpm`,
@@ -142,12 +145,15 @@ function VoiceLed({ c, brief, onTake, auto }: Common) {
           : 'Not recorded: the mic was off.'
         if (!take) return onTake?.({ summary: summary.current })
         // No band to save: the journal plays it as the audio alone.
-        saveTake({
+        saved.current = saveTake({
           exercise: c.exercise,
           summary: summary.current,
           audio: take.audio,
           take: { latency: take.latency, heard },
-        }).catch(warn)
+        }).catch((e: unknown) => {
+          warn(e)
+          return undefined
+        })
         if (n < heard.length) onTake?.({ summary: summary.current, grade: (ok) => save(ok, 'self') })
       }}
       onGrade={save}
