@@ -499,8 +499,13 @@ always come with it.
   - 30 original licks, written as tab in a home key and position and stored as degrees, so they move to any key and
     position: blues 10 (stage 3's core licks), Mayer-style 6, Tomo-style funk 5, country 4, neo-soul 5. Tags: style,
     scale, degrees, technique, the chord it fits, difficulty 1–3, stage.
-  - Tab format (the catalog and Matt's own licks): six lines, high E on top, one column per 16th. `7b9` bends fret 7
-    up to fret 9's pitch, `r` releases, `h` hammer-on, `p` pull-off, `/` `\` slides, `~` vibrato, `x` muted.
+  - Tab format (the catalog and Matt's own licks): six lines, high E on top, every step 3 characters, so a note's
+    column is its time (a step is a 16th, or a triplet 8th when the lick says so). Lines are the same length (a
+    multiple of 3, not counting the `e|` name or `|` bar lines) and every fret starts on a step: `7--5--` is two 16ths
+    on one string. `7b9` bends fret 7 up to fret 9's pitch, `r7` releases, `~` vibrato, `x` muted; these may run into
+    later steps on their own line. `h` hammer-on, `p` pull-off and `/` `\` slides go anywhere between a note and the
+    next on its string (`10h12-`). A bend-release too long for the gap to the next note on its string can't be
+    written as tab in that key (the notes still play and draw).
   - Five steps, saved as `lick-<id>-<step>`: slow (50%, mic checks the notes in order), three positions (the mic
     checks the notes; Matt confirms the position), three keys, in a solo (the Application take holds the lick's
     interval shape, or Matt's grade), a variation (a Create take, ungraded). The lick of the day stays until steps
@@ -519,3 +524,9 @@ always come with it.
   - Stage material: stage 3 blues licks; stage 5 funk, country and Mayer double-stop licks, with double stops and
     embellishments (Travis on acoustic days); stage 6 neo-soul licks; stages 2 and 4 the easiest blues licks.
   - Data: Dexie v4 adds `licks` for Matt's own licks; the catalog lives in code.
+- **2026-12-22** Phase 7 build notes.
+  - In 6/8 and 7/8 the metronome's bpm counts 8th notes. Comping shares constant motion's "click on 2 and 4" setting;
+    its shapes assume standard tuning.
+  - Pitch tracks for bends and vibrato are fractional MIDI per analysis hop, split into picks at onsets (or a quarter
+    second without a clear pitch). A bend is measured from the lowest pitch the pick settles on, so a released
+    pre-bend counts. Vibrato width is scaled up for the pitch window's smoothing.

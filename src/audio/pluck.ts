@@ -76,3 +76,28 @@ export function playNotes(midis: number[], gap = 0.03): number[] {
     return t0 + i * gap
   })
 }
+
+let noise: AudioBuffer | undefined
+
+/** A muted scratch at `when`: a short band-passed noise burst, the pick across dead strings. */
+export function scratch(when = 0, gain = 0.3) {
+  const { ctx: c, out: o } = audio()
+  if (!noise) {
+    noise = c.createBuffer(1, Math.round(c.sampleRate * 0.06), c.sampleRate)
+    noise.copyToChannel(
+      Float32Array.from({ length: noise.length }, () => Math.random() * 2 - 1),
+      0,
+    )
+  }
+  const src = c.createBufferSource()
+  src.buffer = noise
+  const band = c.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 1800
+  const env = c.createGain()
+  const at = Math.max(when, c.currentTime)
+  env.gain.setValueAtTime(gain, at)
+  env.gain.exponentialRampToValueAtTime(0.001, at + 0.05)
+  src.connect(band).connect(env).connect(o)
+  src.start(at)
+}

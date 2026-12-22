@@ -43,8 +43,15 @@ export interface RunningMetronome {
   stop: () => void
 }
 
-/** Start clicking `cfg` a moment from now; `volume` is read per click, so it can change while running. */
-export function startMetronome(cfg: MetronomeConfig, volume: () => number): RunningMetronome {
+/**
+ * Start clicking `cfg` a moment from now; `volume` is read per click, so it can change while running. `onStep` hears
+ * every grid click (silent ones too) as it is scheduled, to schedule its own sounds on the same grid.
+ */
+export function startMetronome(
+  cfg: MetronomeConfig,
+  volume: () => number,
+  onStep?: (c: Click) => void,
+): RunningMetronome {
   const t0 = audio().ctx.currentTime + 0.1
   let hint = 0 // the scheduler asks for later and later times, so search on from the last bar found
   const barOf = (t: number) => {
@@ -59,6 +66,7 @@ export function startMetronome(cfg: MetronomeConfig, volume: () => number): Runn
     for (const c of window) {
       clicks.push(c)
       if (!c.silent) click(c.time, c.accent ? 'accent' : c.sub ? 'sub' : 'beat', volume())
+      onStep?.(c)
     }
     if (clicks.length > 512) clicks.splice(0, 256)
   })

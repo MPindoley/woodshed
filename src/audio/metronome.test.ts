@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barStart, bpmAt, clickTimes, type MetronomeConfig } from './metronome'
+import { barStart, bpmAt, clickTimes, gridTime, type MetronomeConfig } from './metronome'
 
 const base: MetronomeConfig = { bpm: 120, beats: 4, subdivision: 1, accent: true, backbeat: false }
 
@@ -49,5 +49,59 @@ describe('metronome click times', () => {
   it('ramps down too, and never below the target', () => {
     const cfg = { ...base, bpm: 100, ramp: { step: -10, every: 1, to: 80 } }
     expect([0, 1, 2, 3, 9].map((b) => bpmAt(cfg, b))).toEqual([100, 90, 80, 80, 80])
+  })
+
+  it('swing moves the off-beat 8th late: 50% is straight, 66.7% a triplet feel, 75% a dotted 8th', () => {
+    const at = (swing: number) => clickTimes({ ...base, subdivision: 2, swing }, 0, 1).map((c) => c.time)
+    // 120 bpm: a beat is 0.5 s.
+    expect(at(50)).toEqual([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75])
+    expect(at(75)).toEqual([0, 0.375, 0.5, 0.875, 1, 1.375, 1.5, 1.875])
+    expect(at(200 / 3)[1]).toBeCloseTo(1 / 3, 12)
+  })
+
+  it('swing on 16ths moves the 2nd and 4th 16th of each beat; the & stays put', () => {
+    const bar = clickTimes({ ...base, subdivision: 4, swing: 60 }, 0, 1)
+    expect(bar.slice(0, 5).map((c) => c.time)).toEqual([0, 0.15, 0.25, 0.4, 0.5])
+  })
+
+  it('swing leaves quarters and triplets alone', () => {
+    expect(clickTimes({ ...base, swing: 70 }, 0, 1).map((c) => c.time)).toEqual([0, 0.5, 1, 1.5])
+    const trip = clickTimes({ ...base, subdivision: 3, swing: 70 }, 0, 1)
+    trip.forEach((c, i) => expect(c.time).toBeCloseTo((i * 0.5) / 3, 12))
+  })
+
+  it('meters of 2 to 7 beats', () => {
+    for (const beats of [2, 3, 5, 6, 7]) {
+      const bar = clickTimes({ ...base, beats }, 0, 2)
+      expect(bar).toHaveLength(2 * beats)
+      expect(bar[beats]!.time).toBe(beats * 0.5)
+      expect(bar.filter((c) => c.accent).map((c) => c.beat)).toEqual([0, 0])
+    }
+  })
+
+  it('groupings accent the first click of each group: 6/8 as 3+3, 7/8 as 2+2+3', () => {
+    const accents = (beats: number, groups: number[]) =>
+      clickTimes({ ...base, beats, groups, subdivision: 2 }, 0, 1)
+        .filter((c) => c.accent)
+        .map((c) => [c.beat, c.sub])
+    expect(accents(6, [3, 3])).toEqual([
+      [0, 0],
+      [3, 0],
+    ])
+    expect(accents(7, [2, 2, 3])).toEqual([
+      [0, 0],
+      [2, 0],
+      [4, 0],
+    ])
+    // The accent switch turns the group accents off too.
+    const quiet = clickTimes({ ...base, accent: false, beats: 6, groups: [3, 3] }, 0, 1)
+    expect(quiet.some((c) => c.accent)).toBe(false)
+  })
+
+  it('gridTime is the time of any grid step, swing included (for sounds scheduled on the grid)', () => {
+    const cfg = { ...base, subdivision: 4 as const, swing: 60 }
+    const bars = clickTimes(cfg, 0, 3)
+    bars.forEach((c, i) => expect(gridTime(cfg, i)).toBeCloseTo(c.time, 12))
+    expect(gridTime(cfg, 48)).toBe(6)
   })
 })
