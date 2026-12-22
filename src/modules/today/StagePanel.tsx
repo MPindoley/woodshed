@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
+import { Link } from 'react-router'
 import type { Attempt } from '../../data/db'
 import { formatDay, localDate } from '../../practice/calendar'
 import { STAGES, stageOf, type StageId } from '../../practice/curriculum'
-import { mastery } from '../../practice/progress'
+import { AREAS, mastery } from '../../practice/progress'
 import type { Lean } from '../../practice/routine'
 import { Actions, Button, Chip } from '../../ui/Button'
+import { Disclosure } from '../../ui/Disclosure'
 import { Panel } from '../../ui/Field'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -49,8 +51,8 @@ export function FirstRun({ onCheck }: { onCheck: () => void }) {
 }
 
 /**
- * The stage panel: where Today's material comes from, the stage's capstone (try it now), the week's focus, a
- * compact skill map and a quiet way to run the check again.
+ * The stage panel: where Today's material comes from, the stage's capstone (try it now, unless today's session runs
+ * it), the week's focus, a compact skill map folded under its weakest area, and a quiet way to run the check again.
  */
 export function StagePanel(props: {
   stage: StageId
@@ -70,6 +72,7 @@ export function StagePanel(props: {
   const s = stageOf(stage)
   const map = useMemo(() => mastery(attempts, Infinity), [attempts])
   const passed = attempts.find((a) => a.exercise === s.capstone.exercise && a.result === 'pass')
+  const weakest = AREAS.filter((a) => map[a.id] !== null).sort((a, b) => map[a.id]! - map[b.id]!)[0]
   return (
     <Panel title={`Stage ${stage} of 7 · ${s.name}`}>
       <div className="flex flex-col items-start gap-2">
@@ -92,15 +95,23 @@ export function StagePanel(props: {
               : `Capstone day is ${props.day}.`}
           </p>
         )}
-        <Button className="mt-1" onClick={props.onTry}>
-          Try the capstone
-        </Button>
+        {!props.due && (
+          <Button className="mt-1" onClick={props.onTry}>
+            Try the capstone
+          </Button>
+        )}
       </div>
       {props.focus && <FocusLine monday={props.monday} suggested={props.suggested} />}
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-muted">Skill map, last 40 tries per area</h3>
+      <Disclosure
+        label="Skill map"
+        summary={weakest ? `weakest: ${weakest.name} ${map[weakest.id]}` : 'nothing saved yet'}
+      >
+        <p className="text-sm text-muted">The last 40 tries per area, out of 100.</p>
         <SkillMap mastery={map} compact />
-      </section>
+        <Link to="/progress" className="self-start font-semibold text-ink underline">
+          Progress: every area in full
+        </Link>
+      </Disclosure>
       <div>
         <Button variant="ghost" className="-ml-4" onClick={props.onCheck}>
           Run the check again
