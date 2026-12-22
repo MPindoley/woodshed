@@ -49,9 +49,9 @@ export function drillName(exercise: string) {
   if (comp) return `Comping: ${comp.title}`
   const lick = parseLickExercise(exercise)
   if (lick) return `Lick: ${lickTitle(lick.id)}, ${LICK_STEPS[lick.step]}`
-  // A lick's own prefix (its tempo ladder and the weekly review): `lick-<id>-`.
-  const bare = /^lick-(.+)-$/.exec(exercise)?.[1]
-  if (bare) return `Lick: ${lickTitle(bare)}`
+  // Burst reps (`lick-<id>-burst`, the tempo ladder after step 1), and a lick's own prefix in the weekly review.
+  const [, id, burst] = /^lick-(.+)-(burst)?$/.exec(exercise) ?? []
+  if (id) return `Lick: ${lickTitle(id)}${burst ? ', burst' : ''}`
   const tech = /^tech-(.+)$/.exec(exercise)?.[1]
   if (tech && Object.hasOwn(TECH, tech)) return `Technique: ${TECH[tech as TechniqueId].title}`
   const stage = /^capstone-([2-7])$/.exec(exercise)?.[1]

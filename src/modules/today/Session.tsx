@@ -4,6 +4,7 @@ import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
 import type { Block, BlockId, Routine } from '../../practice/routine'
+import { techniqueFor, type TechniqueId } from '../../practice/vocab'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
@@ -29,6 +30,7 @@ import { useKeys } from '../../ui/useKeys'
 import { Readout } from '../../ui/Verdict'
 import { Confirm } from './Confirm'
 import { GrooveBlock } from './GrooveBlock'
+import { LickBlock, TECHNIQUE_MINUTES } from './LickBlock'
 import { Reflect, type Reflection } from './Reflect'
 import { useRunning, type Pedal } from './running'
 import { useHint, useLadder } from './useAdaptive'
@@ -115,6 +117,12 @@ export function Session(props: {
   )
   const ran = banked + (since === null ? 0 : (now - since) / 1000)
   const left = up ? 0 : Math.max(0, Math.ceil(total - ran))
+  // The Vocabulary block opens on technique: the lick's, or the acoustic day's.
+  const lick = block.id === 'vocab' && kind !== 'check' ? routine.lick : undefined
+  const technique =
+    lick && ran < TECHNIQUE_MINUTES * secondsPerMinute
+      ? techniqueFor(lick.lick, guitar ?? 'electric', routine.stage, localDate(started))
+      : null
 
   /** Record this block's time and save the session (saves run one after another, so the row keeps its id). */
   const finishBlock = (extra: Partial<PracticeSession> = {}) => {
@@ -363,6 +371,7 @@ export function Session(props: {
                     block={block}
                     routine={routine}
                     check={kind === 'check'}
+                    technique={technique}
                     onReflect={(r) => void end(reflectionOf(r))}
                     onReflectChange={(r) => (reflection.current = r)}
                     onTake={(t) => setLast({ block: i, take: t })}
@@ -373,7 +382,17 @@ export function Session(props: {
           </>
         )}
       </div>
-      <PedalBar {...(paused ? { primary: false } : feet)} next={next} letter={LETTERS[i + 1]}>
+      <PedalBar
+        {...(paused ? { primary: false } : feet)}
+        // While the technique runs, the bar names the lick that follows it in this block.
+        {...(technique && lick && !up
+          ? {
+              then: true,
+              next: { ...block, title: `“${lick.lick.title}”`, minutes: block.minutes - TECHNIQUE_MINUTES },
+              letter: LETTERS[i],
+            }
+          : { next, letter: LETTERS[i + 1] })}
+      >
         <span className="md:hidden">{menuButton()}</span>
       </PedalBar>
     </div>
@@ -398,6 +417,8 @@ function PedalBar(props: {
   primary: boolean
   next?: Block
   letter?: string
+  /** `next` is the rest of this block, not the next block. */
+  then?: boolean
   /** The session menu, beside "Next" on a phone. */
   children: ReactNode
 }) {
@@ -410,7 +431,7 @@ function PedalBar(props: {
       <div className="mb-1.5 flex min-h-11 min-w-0 items-center gap-2 text-base text-muted md:mr-auto md:mb-0 short:mr-auto short:mb-0">
         {next ? (
           <>
-            Next
+            {props.then ? 'Then' : 'Next'}
             <Mark size="sm">{props.letter}</Mark>
             <span className="truncate font-semibold text-ink">{next.title}</span>
             <span className="shrink-0">· {next.minutes} min</span>
@@ -450,6 +471,8 @@ function BlockView(props: {
   block: Block
   routine: Routine
   check: boolean
+  /** The Vocabulary block's technique while its minutes run. */
+  technique: TechniqueId | null
   onReflect: (r: Reflection) => void
   onReflectChange: (r: Reflection) => void
   onTake: (t: TakeNote) => void
@@ -463,7 +486,7 @@ function BlockView(props: {
     case 'notes':
       return <FindNoteDrill />
     case 'review':
-      return <ReviewBlock tonic={routine.key} decks={routine.decks} />
+      return <ReviewBlock tonic={routine.key} decks={routine.decks} licks={routine.learned} />
     case 'climb':
       return routine.climb === 'boxes' ? (
         <BoxDrill tonic={routine.key} box={routine.box} header={null} />
@@ -483,7 +506,12 @@ function BlockView(props: {
         <SingTab keyOf={{ tonic: routine.key, mode: 'major' }} header={null} />
       )
     case 'vocab':
-      return <Vocab tonic={routine.key} sungOnly={props.check} />
+      // The re-entry check's Vocabulary block is its Sing-match.
+      return routine.lick && !props.check ? (
+        <LickBlock {...routine.lick} tonic={routine.key} technique={props.technique} />
+      ) : (
+        <Vocab tonic={routine.key} sungOnly={props.check} />
+      )
     case 'solo':
       // Capstone day: the Application block is the stage's capstone.
       return routine.capstone ? (

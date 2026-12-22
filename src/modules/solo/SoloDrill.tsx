@@ -20,7 +20,7 @@ import {
 } from '../../practice/cards'
 import { placeNotes, readout, type Played, type Take } from '../../practice/take'
 import type { RealizedChord } from '../../theory/numbers'
-import { guideToneLine } from '../../theory/solo'
+import { guideToneLine, holdsShape } from '../../theory/solo'
 import type { Key } from '../../theory/types'
 import { Actions, Button, Chip, Cross } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
@@ -65,6 +65,8 @@ interface Done {
   /** The saved recording's id, once saved (none without the mic). */
   saved: Promise<number | undefined> | null
   starred: boolean
+  /** With a lick to work in: whether the mic heard its shape (null: no lick). */
+  lickHeard: boolean | null
 }
 
 /** What a take reports as it ends; `grade` is there while it still needs one (→ got it, ← missed). */
@@ -136,8 +138,15 @@ export function SoloDrill(props: {
   goal?: Goal
   /** Stop the take by itself after this many passes through the chart. */
   choruses?: number
+  /**
+   * A lick to work in (Today's Application block): a take holding its `shape` passes its step as a mic pass;
+   * otherwise grading the take grades the lick too.
+   */
+  lick?: { title: string; exercise: string; shape: number[] }
+  /** A take starred or unstarred (Today's Create keeps a variation by its star). */
+  onStar?: (starred: boolean) => void
 }) {
-  const { keyOf, bars, card, options, reference, onTake, goal } = props
+  const { keyOf, bars, card, options, reference, onTake, goal, lick } = props
   const neck = useNeck()
   const latencyMs = useSettings((s) => s.latencyMs)
   const micOn = useMic((m) => m.status === 'on')
@@ -205,7 +214,14 @@ export function SoloDrill(props: {
     `${name(d.card)}, ${keyOf.tonic} ${keyOf.mode}, ` +
     `${d.band.bars.map((b) => b.map((c) => c.number).join(' ')).join(' ')}, ${d.band.style.name} ${d.band.bpm} bpm`
 
+  const gradeLick = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') =>
+    saveAttempt({ exercise: lick!.exercise, item: d.item, result, source, bpm: d.band.bpm }).catch(
+      (e: unknown) => console.warn('Could not save the attempt', e),
+    )
+
   const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
+    // The player's grade covers the lick too, when the mic didn't hear it.
+    if (source === 'self' && d.lickHeard === false) void gradeLick(d, result, 'self')
     // A capstone's passing take is kept (starred), so pruning never drops it.
     const keep = !!goal && result === 'pass' && !!d.saved
     setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result, starred: x.starred || keep } : x)))
@@ -269,6 +285,19 @@ export function SoloDrill(props: {
     const result = checked && props.choruses ? endedEarly(checked, bs.length, limit) : checked
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
     const r = take && readout(take, placeNotes(take))
+    const lickHeard = lick
+      ? !!take &&
+        holdsShape(
+          lick.shape,
+          take.notes.map((n) => n.midi),
+        )
+      : null
+    const lickLine =
+      lickHeard === null
+        ? ''
+        : lickHeard
+          ? ` Heard ${lick!.title} in it.`
+          : ` Did you work in ${lick!.title}?`
     const d: Done = {
       n: (takes[0]?.n ?? 0) + 1,
       card,
@@ -279,14 +308,16 @@ export function SoloDrill(props: {
       result,
       graded: null,
       cut,
-      summary: !r
-        ? 'The mic heard no notes in this take.'
-        : result
-          ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
-            `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
-          : `${r.notes} notes over ${bs.length} bars, saved.`,
+      summary:
+        (!r
+          ? 'The mic heard no notes in this take.'
+          : result
+            ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
+              `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
+            : `${r.notes} notes over ${bs.length} bars, saved.`) + lickLine,
       saved: null,
       starred: false,
+      lickHeard,
     }
     if (rec && take)
       d.saved = saveTake({
@@ -301,8 +332,19 @@ export function SoloDrill(props: {
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
     if (cut) return
-    if (result?.pass) grade(d, 'pass', 'mic')
-    else if (!gradable(d)) onTake?.({ summary: d.summary })
+    if (lickHeard) void gradeLick(d, 'pass', 'mic')
+    if (result?.pass) {
+      grade(d, 'pass', 'mic')
+      // The card passed by the mic and the lick didn't: the time-up card grades the lick alone.
+      if (lickHeard === false)
+        onTake?.({
+          summary: d.summary,
+          grade: (ok) => {
+            void gradeLick(d, ok ? 'pass' : 'miss', 'self')
+            onTake({ summary: d.summary })
+          },
+        })
+    } else if (!gradable(d)) onTake?.({ summary: d.summary })
     else
       onTake?.({
         summary: d.summary,
@@ -463,6 +505,7 @@ export function SoloDrill(props: {
           gradable={gradable(view)}
           onGrade={(r) => grade(view, r, 'self')}
           onStar={(starred) => {
+            props.onStar?.(starred)
             setTakes((ts) => ts.map((x) => (x.n === view.n ? { ...x, starred } : x)))
             void view.saved?.then((id) => {
               if (id !== undefined) void starTake(id, starred)

@@ -25,6 +25,7 @@ describe('drillName', () => {
       'Lick: Bend the flat 7 up to the root, a variation',
     )
     expect(drillName('lick-flat-seven-bend-')).toBe('Lick: Bend the flat 7 up to the root')
+    expect(drillName('lick-flat-seven-bend-burst')).toBe('Lick: Bend the flat 7 up to the root, burst')
     expect(drillName('lick-own-1766400000000-keys')).toBe('Lick: your own lick, three keys')
     expect(drillName('review-lick')).toBe('Lick cards')
     expect(drillName('tech-bend')).toBe('Technique: Bends')

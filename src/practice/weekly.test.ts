@@ -118,8 +118,8 @@ describe('weekReview', () => {
     const r = weekReview(
       [
         ...attempts('tech-bend', MONDAY, 10, 5),
-        rep('lick-flat-seven-bend-slow', '2026-12-08', 60),
-        rep('lick-flat-seven-bend-keys', '2026-12-15', 68),
+        rep('lick-flat-seven-bend-burst', '2026-12-08', 60),
+        rep('lick-flat-seven-bend-burst', '2026-12-15', 68),
       ],
       [],
       MONDAY,
