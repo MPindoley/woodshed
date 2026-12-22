@@ -29,9 +29,9 @@ export function Progress() {
   const [data, setData] = useState<Data | null>(null)
   const [behind, setBehind] = useState<Behind | null>(null)
   useEffect(() => {
-    void Promise.all([db.attempts.toArray(), db.sessions.toArray(), db.recordings.toArray()]).then(
-      ([attempts, sessions, takes]) => setData({ attempts, sessions, takes, now: Date.now() }),
-    )
+    void Promise.all([db.attempts.toArray(), db.sessions.toArray(), db.recordings.toArray()])
+      .catch((): [Attempt[], PracticeSession[], TakeRecording[]] => [[], [], []]) // no IndexedDB: nothing saved
+      .then(([attempts, sessions, takes]) => setData({ attempts, sessions, takes, now: Date.now() }))
   }, [])
 
   if (!data)
