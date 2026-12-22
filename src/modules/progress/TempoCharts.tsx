@@ -12,6 +12,8 @@ const L = 34
 const R = 14
 const T = 16
 const B = 24
+/** Half a dot's tap target: about 44 px across on a phone. */
+const HIT = 19
 
 /** One drill's best clean tempo each day as a line, under its target (a dashed rule); each day opens its reps. */
 function TempoChart(props: {
@@ -104,8 +106,12 @@ function TempoChart(props: {
           strokeLinejoin="round"
           strokeLinecap="round"
         />
-        {days.map((d) => {
+        {days.map((d, i) => {
           const latest = d === last
+          // Only this box takes taps: it reaches halfway to the neighbours, so a tap on a dot opens that dot's day.
+          const cx = x(d.date)
+          const x0 = Math.max(cx - HIT, i ? (x(days[i - 1]!.date) + cx) / 2 : -Infinity)
+          const x1 = Math.min(cx + HIT, i < days.length - 1 ? (x(days[i + 1]!.date) + cx) / 2 : Infinity)
           const r = latest ? 6 : 4
           const said = `${day(d.date)}: best clean ${d.bpm} bpm`
           const go = () =>
@@ -127,17 +133,19 @@ function TempoChart(props: {
               className="group cursor-pointer outline-none"
             >
               <title>{said}</title>
-              <circle cx={x(d.date)} cy={y(d.bpm)} r={12} fill="transparent" />
+              <rect x={x0} y={y(d.bpm) - HIT} width={x1 - x0} height={2 * HIT} fill="transparent" />
               {/* No paper halo: it would cut the line into dashes, like the target's. */}
-              <circle cx={x(d.date)} cy={y(d.bpm)} r={r} fill="var(--color-ink)" />
-              <circle
-                cx={x(d.date)}
-                cy={y(d.bpm)}
-                r={r + 4}
-                fill="none"
-                strokeWidth={2}
-                className="stroke-transparent group-hover:stroke-rule group-focus-visible:stroke-ink"
-              />
+              <g className="pointer-events-none">
+                <circle cx={cx} cy={y(d.bpm)} r={r} fill="var(--color-ink)" />
+                <circle
+                  cx={cx}
+                  cy={y(d.bpm)}
+                  r={r + 4}
+                  fill="none"
+                  strokeWidth={2}
+                  className="stroke-transparent group-hover:stroke-rule group-focus-visible:stroke-ink"
+                />
+              </g>
             </g>
           )
         })}
