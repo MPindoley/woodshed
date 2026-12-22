@@ -48,7 +48,7 @@ export function Progress() {
       <Panel title="Skill map">
         <Reading>
           {scored
-            ? `${scored} of 7 areas have tries saved. Each score comes from the area's last 40 tries; 100 means the target under it is met.`
+            ? `${scored} of 7 areas have tries saved. Each score comes from the area's last 40 tries and opens them; 100 means the target under it is met.`
             : 'Nothing saved yet. Each area fills in as you play its drills; 100 means the target under it is met.'}
         </Reading>
         <SkillMap
@@ -63,7 +63,6 @@ export function Progress() {
             })
           }}
         />
-        {scored > 0 && <p className="text-sm text-muted">Each score opens the tries behind it.</p>}
       </Panel>
       <Panel title="Fretboard notes">
         <HeatMap attempts={attempts} open={setBehind} />
