@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { barsOf, chartOf, n, popTake } from '../../practice/take.fixture'
 import type { Take, TakeFrame } from '../../practice/take'
 import { STRING_SETS } from '../../theory/triads'
-import { changesLanded, comping, strumOffsets, voiceLedRun } from './capstones'
+import { changesLanded, comping, endedEarly, strumOffsets, voiceLedRun } from './capstones'
 
 describe('capstone 2: G C D G voice-led on each string set', () => {
   const run = voiceLedRun()
@@ -107,5 +107,25 @@ describe('capstone 5: comping in time', () => {
     )
     expect(r.pass).toBe(false)
     expect(r.self).toBe(true)
+  })
+})
+
+describe('a capstone take stopped before its last bar', () => {
+  const pass = { pass: true, detail: '1 of 1 changes landed on a chord tone' }
+
+  it('is no mic pass, and says why', () => {
+    expect(endedEarly(pass, 1, 36)).toEqual({
+      pass: false,
+      detail: '1 of 1 changes landed on a chord tone (take ended early)',
+    })
+  })
+
+  it('keeps the result of a take that played every bar', () => {
+    expect(endedEarly(pass, 36, 36)).toBe(pass)
+  })
+
+  it('keeps a result the player grades anyway', () => {
+    const self = { pass: false, self: true, detail: 'grade this one by ear' }
+    expect(endedEarly(self, 4, 16)).toEqual({ ...self, detail: 'grade this one by ear (take ended early)' })
   })
 })

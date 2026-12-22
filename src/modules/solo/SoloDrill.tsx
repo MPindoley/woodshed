@@ -31,6 +31,7 @@ import { Page } from '../../ui/Page'
 import { useNeck, useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
+import { endedEarly } from '../capstone/capstones'
 import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
 import { BeatLights, PlayButton } from '../rhythm/parts'
@@ -256,8 +257,10 @@ export function SoloDrill(props: {
       frames: rec.frames.filter((f) => f.t >= from),
       timed: latencyMs !== null,
     }
-    const result =
+    const checked =
       take && (goal ? goal.check(take, gate.current) : card !== 'free' ? check(card, options, take) : null)
+    // Stopped before its last chorus (→, or the block's time-up), the take's check saw only part of it.
+    const result = checked && props.choruses ? endedEarly(checked, bs.length, limit) : checked
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
     const r = take && readout(take, placeNotes(take))
     const d: Done = {
