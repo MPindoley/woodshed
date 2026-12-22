@@ -1,5 +1,9 @@
 import { AREAS, type Area } from '../../practice/progress'
+import { ChartLabel } from '../../ui/NumberLabel'
 import { Num } from './parts'
+
+/** A chart inside a target line (1 5 6- 4), drawn as Nashville numbers. */
+const CHART = /((?:[1-7]-? )+[1-7]-?)/
 
 /**
  * The seven areas, each with its mastery out of 100 (100 = SPEC's success target): a ruled scale hatched up to the
@@ -55,7 +59,19 @@ export function SkillMap({
                 </span>
               )}
             </div>
-            {!compact && <span className="text-sm text-muted">{a.target}</span>}
+            {!compact && (
+              <span className="text-sm text-muted">
+                {a.target.split(CHART).map((t, i) =>
+                  i % 2 ? (
+                    <span key={i} className="whitespace-nowrap">
+                      <ChartLabel text={t} />
+                    </span>
+                  ) : (
+                    t
+                  ),
+                )}
+              </span>
+            )}
           </li>
         )
       })}
