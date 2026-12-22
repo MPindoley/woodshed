@@ -2,7 +2,7 @@
 // Phase 7 shared types (CLAUDE.md 2026-12-22). The parser, re-fingering and catalog build on these.
 import { Interval, Note } from 'tonal'
 import { CHROMATIC } from './ear'
-import { midiAt, TUNINGS } from './fretboard'
+import { midiAt, neck, TUNINGS } from './fretboard'
 import { degreeToInterval } from './intervals'
 import { SCALES, type ScaleId } from './scales'
 import type { Degree } from './types'
@@ -65,7 +65,7 @@ export interface Lick {
 // shortcut: tabs and re-fingering assume standard tuning, which every lick is written in.
 const TUNING = TUNINGS.standard
 /** Re-fingering stays on a 22-fret neck; typed tab may reach 24. */
-const LAST_FRET = 22
+const LAST_FRET = neck().frets
 const NAMES = ['e', 'B', 'G', 'D', 'A', 'E']
 const SLUR_OF: Record<string, NoteTech> = { h: 'hammer', p: 'pull', '/': 'slide-up', '\\': 'slide-down' }
 const SLUR_NAME: Partial<Record<NoteTech, string>> = {
@@ -273,24 +273,30 @@ const less = (a: number[], b: number[]) => {
   return i >= 0 && a[i]! < b[i]!
 }
 
-/** The 5-fret window holding the most of the notes, the nearest to where they sit on a tie. */
-function bestWindow(notes: readonly LickNote[]) {
-  const near = Math.min(...notes.map((n) => n.fret))
-  const fit = (w: number) =>
-    notes.filter((n) => spotsFor(n.midi).some((s) => s.fret >= w && s.fret <= w + 4)).length
-  let best = Math.max(0, Math.min(near, LAST_FRET - 4))
-  for (let w = 0; w <= LAST_FRET - 4; w++)
-    if (fit(w) > fit(best) || (fit(w) === fit(best) && Math.abs(w - near) < Math.abs(best - near))) best = w
-  return best
-}
-
 /**
- * The notes re-fingered in the 5-fret window from `window` (by default the one that holds most of them): each pitch
- * on a string that keeps it inside, the highest one, else the nearest spot outside (the idea of `placeInWindow` in
- * caged.ts). A double stop keeps its string spread, a slurred note its string, and bent, slid or shaken notes stay
- * off open strings. Pitches, rhythm and marks stay; marks that no longer lead anywhere go.
+ * The notes re-fingered in the 5-fret window from `window`: each pitch on a string that keeps it inside, the highest
+ * one, else the nearest spot outside (the idea of `placeInWindow` in caged.ts). A double stop keeps its string
+ * spread, a slurred note its string, and bent, slid or shaken notes stay off open strings. Pitches, rhythm and marks
+ * stay; marks that no longer lead anywhere go. Without `window`, the window that keeps the most notes inside, then
+ * the most marks, then sits nearest the notes' frets.
  */
-export function placeNotes(notes: readonly LickNote[], window = bestWindow(notes)): LickNote[] {
+export function placeNotes(notes: readonly LickNote[], window?: number): LickNote[] {
+  if (window === undefined) {
+    const near = Math.min(...notes.map((n) => n.fret))
+    const marks = sum(notes.map((n) => n.tech.length))
+    const score = (w: number, ns: LickNote[]) => [
+      ns.filter((n) => n.fret < w || n.fret > w + 4).length,
+      marks - sum(ns.map((n) => n.tech.length)),
+      Math.abs(w - near),
+    ]
+    let best: { cost: number[]; notes: LickNote[] } | undefined
+    for (let w = 0; w + 4 <= LAST_FRET; w++) {
+      const placed = placeNotes(notes, w)
+      const cost = score(w, placed)
+      if (!best || less(cost, best.cost)) best = { cost, notes: placed }
+    }
+    return best!.notes
+  }
   const away = (f: number) => (f < window ? window - f : f > window + 4 ? f - window - 4 : 0)
   // shortcut: a pitch off the neck moves by octaves onto it; only an odd typed lick in a far window gets here.
   const sorted = notes
