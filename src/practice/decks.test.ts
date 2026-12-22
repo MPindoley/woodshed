@@ -21,8 +21,8 @@ describe('review decks', () => {
     expect(DECKS.fret.slice(42).every((id) => id.includes('#'))).toBe(true)
   })
 
-  it('introduces triads, then 7ths, then extensions', () => {
-    expect(DECKS.formula.slice(0, 6)).toEqual([
+  it('splits the formulas into triads and 7ths then extensions, keeping the formula: ids', () => {
+    expect(DECKS.triad).toEqual([
       'formula:maj',
       'formula:min',
       'formula:dim',
@@ -30,8 +30,11 @@ describe('review decks', () => {
       'formula:sus2',
       'formula:sus4',
     ])
-    expect(DECKS.formula.indexOf('formula:7')).toBeLessThan(DECKS.formula.indexOf('formula:9'))
-    expect(DECKS.formula.map((id) => id.slice(8)).sort()).toEqual(Object.keys(QUALITIES).sort())
+    expect(DECKS.seventh[0]).toBe('formula:7')
+    expect(DECKS.seventh.indexOf('formula:maj7')).toBeLessThan(DECKS.seventh.indexOf('formula:9'))
+    expect([...DECKS.triad, ...DECKS.seventh].map((id) => id.slice(8)).sort()).toEqual(
+      Object.keys(QUALITIES).sort(),
+    )
   })
 
   it('introduces degrees 1 5 3 4 6 2 7, then the chromatic ones', () => {
@@ -83,17 +86,17 @@ describe('reviewQueue', () => {
     expect(q.slice(2)).toEqual([
       'fret:6:E',
       'formula:maj',
+      'formula:7',
       'degree:5',
       'prog:1:' + DECKS.progression[0]!.slice(7),
       'fret:6:F',
       'formula:min',
-      'degree:3',
-      DECKS.progression[1],
+      'formula:maj7',
     ])
   })
 
   it('serves only as many new cards as are left for the day', () => {
-    expect(reviewQueue([], now, 3)).toEqual(['fret:6:C', 'formula:maj', 'degree:1'])
+    expect(reviewQueue([], now, 3)).toEqual(['fret:6:C', 'formula:maj', 'formula:7'])
     expect(reviewQueue([], now, 0)).toEqual([])
   })
 })

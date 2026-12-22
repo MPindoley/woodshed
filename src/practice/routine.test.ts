@@ -99,14 +99,14 @@ describe('todayRoutine', () => {
 describe('todayRoutine at a stage', () => {
   it('follows stage 2 by default', () => {
     const r = todayRoutine('2026-12-10', 40)
-    expect(r).toMatchObject({ stage: 2, climb: 'triads', earSet: 'chordTones', decks: ['fret', 'formula'] })
+    expect(r).toMatchObject({ stage: 2, climb: 'triads', earSet: 'chordTones', decks: ['fret', 'triad'] })
     expect(r.capstone).toBeUndefined()
   })
 
   it('takes the stage’s keys, climb, ear set and decks', () => {
     const r = todayRoutine('2026-12-15', 40, {}, { stage: 3 })
     expect(r).toMatchObject({ stage: 3, key: 'E', climb: 'boxes', earSet: 'blues' })
-    expect(r.decks).toEqual(['fret', 'formula', 'degree'])
+    expect(r.decks).toEqual(['fret', 'triad', 'degree'])
     expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
       title: 'Pentatonic box',
       goal: 'Climb pentatonic box 4 in E',

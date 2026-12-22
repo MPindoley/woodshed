@@ -48,7 +48,8 @@ const capstone = (stage: StageId, title: string, task: string, mic: string): Cap
 })
 
 const CHANGES = '80% of the changes landed on a chord tone.'
-const ALL_DECKS: readonly Deck[] = ['fret', 'formula', 'degree', 'progression']
+const STAGE_4_DECKS: readonly Deck[] = ['fret', 'triad', 'degree', 'progression']
+const ALL_DECKS: readonly Deck[] = [...STAGE_4_DECKS, 'seventh']
 
 /** The curriculum (CLAUDE.md, 2026-12-20): the stage picks Today's material; every page stays open. */
 export const STAGES: readonly Stage[] = [
@@ -57,7 +58,7 @@ export const STAGES: readonly Stage[] = [
     name: 'Re-map the neck',
     keys: 'circle',
     climb: 'triads',
-    decks: ['fret', 'formula'],
+    decks: ['fret', 'triad'],
     earSet: 'chordTones',
     charts: ['Three chords: 1 4 5 1', 'Pop: 1 5 6- 4'],
     cards: ['thirds', 'three'],
@@ -73,7 +74,7 @@ export const STAGES: readonly Stage[] = [
     name: 'Pentatonic and blues',
     keys: ['A', 'E', 'G'],
     climb: 'boxes',
-    decks: ['fret', 'formula', 'degree'],
+    decks: ['fret', 'triad', 'degree'],
     earSet: 'blues',
     charts: ['12-bar blues', 'Slow 12-bar blues'],
     cards: ['bends', 'space', 'string', 'three'],
@@ -89,7 +90,7 @@ export const STAGES: readonly Stage[] = [
     name: 'Numbers and chord tones',
     keys: 'circle',
     climb: 'triads',
-    decks: ALL_DECKS,
+    decks: STAGE_4_DECKS,
     earSet: 'major',
     charts: ['Pop: 1 5 6- 4', '2- 5 1', '1 6- 2- 5'],
     cards: ['thirds', 'guide', 'enclose'],
@@ -105,7 +106,7 @@ export const STAGES: readonly Stage[] = [
     name: 'Rhythm-lead hybrid',
     keys: ['E', 'A', 'D', 'G'],
     climb: 'triads',
-    decks: ALL_DECKS,
+    decks: STAGE_4_DECKS,
     earSet: 'major',
     charts: ['Funk vamp: 1-7 4', '1 6- 2- 5'],
     cards: ['rhythm', 'dynamics', 'space'],
