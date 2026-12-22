@@ -137,6 +137,11 @@ export function Today() {
     }
   }, [reads, monday])
 
+  // Attempts and takes point to the session until it is gone (its drills save as they unmount, after onEnd).
+  useEffect(() => {
+    if (!run) delete attemptContext.session
+  }, [run])
+
   /** Start a session: the day's routine, or the re-entry check. */
   const begin = async (routine: Routine, kind?: 'check') => {
     if (run) return
@@ -191,7 +196,6 @@ export function Today() {
         guitar={guitar}
         secondsPerMinute={secondsPerMinute}
         onEnd={() => {
-          delete attemptContext.session
           if (run.kind === 'check') setResult({ id: run.id, started: run.started })
           setRun(null)
           reload()
