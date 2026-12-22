@@ -533,3 +533,6 @@ always come with it.
   - Technique Lab: the guitar choice is the shared `guitar` setting (Today's Start sets it too); every drill's notes are
     in the week's key. 6ths are played on strings 3 and 1 with string 2 muted. Palm muting is an extra electric drill
     (licks can be tagged `mute`). A click drill (Travis, thumb slap, palm muting) saves one graded attempt per take.
+  - Vocabulary: a lick's target tempo comes from its style; step 3's three keys are the next three round the circle
+    from its home key. Burst reps save as `lick-<id>-burst` (not one of the five steps; they move the burst tempo
+    ladder). On screen the Mayer-style licks are labelled "Expressive pentatonic" (no artist name in the UI).
