@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router'
-import type { Click } from '../../audio/metronome'
-import { summarize } from '../../audio/timing'
+import { groupStarts, type Click } from '../../audio/metronome'
+import { histogram, median, summarize } from '../../audio/timing'
 import { Button } from '../../ui/Button'
 import { Panel } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
@@ -97,34 +97,38 @@ export function BpmControl({
 }
 
 /**
- * One box per beat, numbered. The beat heard now is filled, heavier and taller; an accented beat 1 has a heavier
- * box; silent beats are dashed.
+ * One box per beat, numbered. The beat heard now is filled, heavier and taller; an accented beat (beat 1, or the
+ * first of each group) has a heavier box and a wider gap before it; silent beats are dashed.
  */
 export function BeatLights({
   beats,
   click,
   accent,
   silent,
+  groups,
   size = 'md',
 }: {
   beats: number
   click: Pick<Click, 'beat'> | null
   accent: boolean
   silent: (beat: number) => boolean
+  /** Beats grouped for the accents (6/8 as [3, 3]). */
+  groups?: readonly number[]
   size?: 'md' | 'lg'
 }) {
   const lg = size === 'lg'
+  const starts = groupStarts({ groups })
   return (
     <div className={`flex items-end ${lg ? 'h-20 w-full max-w-lg gap-2' : 'h-12 gap-1.5'}`} aria-hidden>
       {Array.from({ length: beats }, (_, b) => {
         const look =
           click?.beat === b
             ? `border-[3px] border-ink bg-ink text-bg ${lg ? 'h-20' : 'h-12'}`
-            : `${lg ? 'h-14' : 'h-9'} ${silent(b) ? 'border border-dashed border-rule text-muted' : accent && b === 0 ? 'border-[2.5px] border-ink' : 'border border-ink'}`
+            : `${lg ? 'h-14' : 'h-9'} ${silent(b) ? 'border border-dashed border-rule text-muted' : accent && starts.includes(b) ? 'border-[2.5px] border-ink' : 'border border-ink'}`
         return (
           <span
             key={b}
-            className={`grid place-items-center rounded-sm font-extrabold tabular-nums ${lg ? 'max-w-20 min-w-0 flex-1 text-2xl' : 'w-9 text-base'} ${look}`}
+            className={`grid place-items-center rounded-sm font-extrabold tabular-nums ${lg ? 'max-w-20 min-w-0 flex-1 text-2xl' : 'w-9 text-base'} ${groups && b > 0 && starts.includes(b) ? (lg ? 'ml-3' : 'ml-2') : ''} ${look}`}
           >
             {b + 1}
           </span>
@@ -218,6 +222,94 @@ export function TimingStrip({
           </Button>
         )}
       </div>
+    </Panel>
+  )
+}
+
+/**
+ * This visit's hits as a histogram in 10 ms bins: rushing on the left, dragging on the right, the ±30 ms band hatched.
+ * Without a calibrated latency the mic can't tell a late hit from the round trip, so it says that instead.
+ */
+export function RushDrag({
+  offsets,
+  calibrated,
+  onClear,
+}: {
+  offsets: number[]
+  calibrated: boolean
+  onClear: () => void
+}) {
+  const hatch = useId()
+  const bins = histogram(offsets)
+  const top = Math.max(1, ...bins)
+  const s = summarize(offsets)
+  const mid = offsets.length ? Math.round(median(offsets)) : 0
+  return (
+    <Panel title="Rush and drag this visit">
+      {!calibrated ? (
+        <p className="text-base text-muted">
+          Calibrate the latency first: until then the mic can&rsquo;t tell a late hit from the trip the sound
+          takes through the phone.{' '}
+          <Link to="/rhythm?tab=calibrate" className="font-semibold text-ink underline">
+            Calibrate
+          </Link>
+        </p>
+      ) : offsets.length === 0 ? (
+        <p className="text-base text-muted">
+          Play along with the mic on: every pick attack on this page lands here, early on the left, late on
+          the right.
+        </p>
+      ) : (
+        <>
+          <svg viewBox="-100 0 200 40" preserveAspectRatio="none" className="h-28 w-full" aria-hidden>
+            <defs>
+              <pattern
+                id={hatch}
+                width={3}
+                height={3}
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <line x1={0} x2={0} y1={0} y2={3} stroke="var(--color-hatch)" strokeWidth={0.6} />
+              </pattern>
+            </defs>
+            <rect x={-30} y={0} width={60} height={40} fill={`url(#${hatch})`} />
+            {bins.map((c, i) => {
+              const h = (c / top) * 38
+              return (
+                <rect key={i} x={-100 + i * 10 + 1} y={40 - h} width={8} height={h} className="fill-ink" />
+              )
+            })}
+            <line x1={-100} x2={100} y1={40} y2={40} className="stroke-ink" strokeWidth={0.6} />
+            <line
+              x1={0}
+              x2={0}
+              y1={0}
+              y2={40}
+              className="stroke-ink"
+              strokeWidth={0.6}
+              strokeDasharray="2 2"
+            />
+          </svg>
+          <div className="grid grid-cols-3 gap-2 text-sm text-muted">
+            <span>Rushing 100 ms</span>
+            <span className="text-center">±30 ms</span>
+            <span className="text-right">Dragging 100 ms</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-lg tabular-nums">
+              <b className="font-extrabold">
+                {s.onTime} of {offsets.length}
+              </b>{' '}
+              within ±30 ms · {s.early} early, {s.late} late · median{' '}
+              {mid === 0 ? 'on the click' : `${Math.abs(mid)} ms ${mid < 0 ? 'early' : 'late'}`}
+            </p>
+            <Button size="sm" aria-label="Clear this visit's hits" onClick={onClear}>
+              Clear
+            </Button>
+          </div>
+        </>
+      )}
     </Panel>
   )
 }
