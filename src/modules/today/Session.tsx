@@ -225,7 +225,10 @@ export function Session(props: {
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
     ? grading
       ? {
-          left: { label: 'Missed', run: () => take.grade!(false) },
+          left: {
+            label: block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed',
+            run: () => take.grade!(false),
+          },
           right: { label: 'Got it', run: () => take.grade!(true) },
           primary: true,
         }
