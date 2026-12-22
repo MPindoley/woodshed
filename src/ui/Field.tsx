@@ -63,7 +63,7 @@ export function TextInput({
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 border-t border-ink pt-3">
-      <h2 className="text-lg font-extrabold">{title}</h2>
+      <h2 className="text-lg font-extrabold text-balance">{title}</h2>
       {children}
     </section>
   )

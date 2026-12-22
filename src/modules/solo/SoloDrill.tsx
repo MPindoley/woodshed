@@ -31,6 +31,7 @@ import { Page } from '../../ui/Page'
 import { useNeck, useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
+import { endedEarly } from '../capstone/capstones'
 import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
 import { BeatLights, PlayButton } from '../rhythm/parts'
@@ -45,6 +46,7 @@ const FREE = {
   title: 'Free play',
   line: 'Play a phrase of your own: anything goes. Each take is saved.',
 }
+const warn = (e: unknown) => console.warn('Could not star the take', e)
 const titleOf = (card: SoloCard) => (card === 'free' ? FREE.title : CARDS.find((c) => c.id === card)!.title)
 
 interface Done {
@@ -69,6 +71,8 @@ interface Done {
 export interface TakeNote {
   summary: string
   grade?: (ok: boolean) => void
+  /** A capstone take's saved recording, to listen back to before grading it. */
+  saved?: Promise<number | undefined>
 }
 
 /** A capstone's own name and check in place of the card's. Its takes are graded only once recorded. */
@@ -202,7 +206,10 @@ export function SoloDrill(props: {
     `${d.band.bars.map((b) => b.map((c) => c.number).join(' ')).join(' ')}, ${d.band.style.name} ${d.band.bpm} bpm`
 
   const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
-    setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result } : x)))
+    // A capstone's passing take is kept (starred), so pruning never drops it.
+    const keep = !!goal && result === 'pass' && !!d.saved
+    setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result, starred: x.starred || keep } : x)))
+    if (keep) void d.saved!.then((id) => void (id !== undefined && starTake(id, true).catch(warn)))
     onTake?.({ summary: d.summary })
     const ms = d.take ? readout(d.take, placeNotes(d.take)).timingMs : null
     saveAttempt({
@@ -256,8 +263,10 @@ export function SoloDrill(props: {
       frames: rec.frames.filter((f) => f.t >= from),
       timed: latencyMs !== null,
     }
-    const result =
+    const checked =
       take && (goal ? goal.check(take, gate.current) : card !== 'free' ? check(card, options, take) : null)
+    // Stopped before its last chorus (→, or the block's time-up), the take's check saw only part of it.
+    const result = checked && props.choruses ? endedEarly(checked, bs.length, limit) : checked
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
     const r = take && readout(take, placeNotes(take))
     const d: Done = {
@@ -294,7 +303,12 @@ export function SoloDrill(props: {
     if (cut) return
     if (result?.pass) grade(d, 'pass', 'mic')
     else if (!gradable(d)) onTake?.({ summary: d.summary })
-    else onTake?.({ summary: d.summary, grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self') })
+    else
+      onTake?.({
+        summary: d.summary,
+        grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self'),
+        ...(goal && d.saved && { saved: d.saved }),
+      })
   }
 
   // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows

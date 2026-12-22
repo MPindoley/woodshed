@@ -9,6 +9,7 @@ import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
 import { SingTab } from '../ear/SingTab'
+import { usePlayer } from '../journal/player'
 import { FindNoteDrill } from '../notes/FindNote'
 import { ReviewBlock } from '../review/ReviewBlock'
 import { BoxDrill } from '../scales/BoxDrill'
@@ -493,6 +494,27 @@ function Vocab({ tonic, sungOnly }: { tonic: string; sungOnly: boolean }) {
 
 const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })
 
+/** A capstone take on the time-up card, to hear before grading it (the pedal bar's → stays the one filled button). */
+function ListenBack({ saved }: { saved: Promise<number | undefined> }) {
+  const player = usePlayer()
+  const [id, setId] = useState<number>()
+  useEffect(() => {
+    let live = true
+    void saved.then((x) => live && setId(x))
+    return () => void (live = false)
+  }, [saved])
+  const on = id !== undefined && player.playing === id
+  return (
+    <Button
+      icon={<Icon name={on ? 'stop' : 'play'} />}
+      disabled={id === undefined}
+      onClick={() => id !== undefined && player.toggle(id)}
+    >
+      {on ? 'Stop playback' : 'Listen back'}
+    </Button>
+  )
+}
+
 /** The time-up card: a take still to grade, then the countdown to the next block. The pedal bar acts. */
 function UpNext(props: {
   done: Block
@@ -507,6 +529,7 @@ function UpNext(props: {
       <section aria-live="polite" className="flex flex-col items-start gap-5">
         <p className="text-xl font-extrabold">Time. {done.title} is done.</p>
         {take && <p className="text-lg">Last take: {take.summary}</p>}
+        {take?.grade && take.saved && <ListenBack saved={take.saved} />}
         {take?.grade ? (
           <div role="group" aria-label="Grade the last take" className="flex flex-col gap-2">
             <p className="text-3xl font-extrabold">Waiting for your grade</p>

@@ -21,6 +21,14 @@ export function voiceLedRun(opts: NeckOptions = {}): Step[] {
   })
 }
 
+/**
+ * A take meant to run `bars` bars (a capstone's choruses) that stopped after `played`: the mic can't pass it, as its
+ * check only saw the bars played. The player can still grade it.
+ */
+export function endedEarly(result: CardResult, played: number, bars: number): CardResult {
+  return played < bars ? { ...result, pass: false, detail: `${result.detail} (take ended early)` } : result
+}
+
 /** Capstones 3 and 6: a pass when 80% of the changes landed on a chord tone. */
 export function changesLanded(take: Take): CardResult {
   const { x, y } = readout(take, placeNotes(take)).landed

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
@@ -45,7 +45,8 @@ const RECENT = 8 * 7 * DAY
 
 interface Saved {
   practiced: Set<string>
-  week: Awaited<ReturnType<typeof weekNumbers>>
+  /** Unset when the practice data couldn't be read. */
+  week?: Awaited<ReturnType<typeof weekNumbers>>
   /** The last 8 weeks' attempts and every capstone try: the skill map, the weekly review and the open stage. */
   attempts: Attempt[]
   /** Sessions from last week's Monday on: the weekly review, and whether this week has started. */
@@ -76,7 +77,8 @@ export function Today() {
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
   const secondsPerMinute = params.has('fast') ? 3 : 60
   const [today] = useState(() => localDate(Date.now()))
-  const [history, setHistory] = useState<History>({})
+  /** Null until read. */
+  const [history, setHistory] = useState<History | null>(null)
   const picked = useSettings((s) => s.stage)
   const stage = picked ?? 2
   const placed = useSettings((s) => s.placed)
@@ -106,7 +108,9 @@ export function Today() {
   )
   const routine = useMemo(
     () =>
-      withCapstone(todayRoutine(today, length, history, { stage, lean, attempts, capstoneDay, lastPlayed })),
+      withCapstone(
+        todayRoutine(today, length, history ?? {}, { stage, lean, attempts, capstoneDay, lastPlayed }),
+      ),
     [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed],
   )
   useEffect(() => {
@@ -123,19 +127,31 @@ export function Today() {
         .filter((a) => a.time < since)
         .toArray(),
       db.sessions.where('date').aboveOrEqual(addDays(monday, -7)).toArray(),
-    ]).then(([practiced, week, recent, capstones, sessions]) => {
-      if (live) setSaved({ practiced, week, attempts: [...capstones, ...recent], sessions })
-    })
+    ]).then(
+      ([practiced, week, recent, capstones, sessions]) => {
+        if (live) setSaved({ practiced, week, attempts: [...capstones, ...recent], sessions })
+      },
+      (e: unknown) => {
+        console.warn('Could not read the practice data', e)
+        if (live) setSaved({ practiced: new Set(), attempts: [], sessions: [] })
+      },
+    )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
     // Yesterday's ear and groove drills: a failing one comes round again.
     const midnight = new Date().setHours(0, 0, 0, 0)
-    void attemptsBetween(midnight - DAY, midnight).then((a) => {
-      if (live) setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') })
-    })
+    void attemptsBetween(midnight - DAY, midnight).then(
+      (a) => live && setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') }),
+      () => live && setHistory({}),
+    )
     return () => {
       live = false
     }
   }, [reads, monday])
+
+  // Attempts and takes point to the session until it is gone (its drills save as they unmount, after onEnd).
+  useEffect(() => {
+    if (!run) delete attemptContext.session
+  }, [run])
 
   /** Start a session: the day's routine, or the re-entry check. */
   const begin = async (routine: Routine, kind?: 'check') => {
@@ -159,10 +175,33 @@ export function Today() {
   const check = () => void begin(reentryRoutine(today), 'check')
   const reload = () => setReads((n) => n + 1)
 
+  // Trying the capstone, its way back and the offer's answer take away the focused button: focus that would fall to
+  // the page goes to the new view's heading. Kept on the page when nothing had it (the keys and the pedal).
+  const refocus = useRef(false)
+  const heading = useRef<HTMLParagraphElement>(null)
+  const keepFocus = () => (refocus.current = document.activeElement !== document.body)
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (document.activeElement === document.body) heading.current?.focus()
+  })
+  const tryCapstone = (on: boolean) => {
+    keepFocus()
+    setTrying(on)
+  }
+
   const open = openStage(placed, attempts)
   const offer = saved && picked !== null && open > picked && open !== declined ? open : null
-  const moveUp = () => offer && set({ stage: offer })
-  const notYet = () => offer && set({ declined: offer })
+  const moveUp = () => {
+    if (!offer) return
+    keepFocus()
+    set({ stage: offer })
+  }
+  const notYet = () => {
+    if (!offer) return
+    keepFocus()
+    set({ declined: offer })
+  }
   const review = useMemo(
     () => saved && weekReview(saved.attempts, saved.sessions, addDays(monday, -7)),
     [saved, monday],
@@ -173,6 +212,8 @@ export function Today() {
 
   const free = !run && !anyway && weekday(today) === freeDay
   const away = run || free || result || trying
+  // Start waits for the saved data: without it a passed capstone looks due and the next-stage offer is missing.
+  const ready = !!saved && !!history
   useKeys(
     away
       ? {}
@@ -180,7 +221,9 @@ export function Today() {
         ? { ArrowRight: moveUp, ArrowLeft: notYet }
         : picked === null
           ? { ' ': check, ArrowRight: check }
-          : { ' ': start, ArrowRight: start },
+          : ready
+            ? { ' ': start, ArrowRight: start }
+            : {},
   )
 
   if (free) return <FreePlay onRoutine={() => setAnyway(true)} />
@@ -191,7 +234,6 @@ export function Today() {
         guitar={guitar}
         secondsPerMinute={secondsPerMinute}
         onEnd={() => {
-          delete attemptContext.session
           if (run.kind === 'check') setResult({ id: run.id, started: run.started })
           setRun(null)
           reload()
@@ -214,13 +256,13 @@ export function Today() {
         stage={stage}
         header={
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
-            <p className="text-lg">
+            <p ref={heading} tabIndex={-1} className="text-lg">
               <span className="font-extrabold">Stage {stage} capstone.</span> Outside the session: a pass
               still opens the next stage.
             </p>
             <Button
               onClick={() => {
-                setTrying(false)
+                tryCapstone(false)
                 reload()
               }}
             >
@@ -245,7 +287,7 @@ export function Today() {
       )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Goal text={routine.goal} />
+          <Goal text={routine.goal} ref={heading} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
@@ -293,6 +335,7 @@ export function Today() {
           size="lg"
           kbd={offer ? undefined : 'ArrowRight'}
           className="min-w-48 phone:w-full"
+          disabled={!ready}
           onClick={start}
         >
           Start
@@ -312,7 +355,7 @@ export function Today() {
         focus={!newWeek}
         due={!!routine.capstone}
         day={WEEKDAYS[capstoneDay]!}
-        onTry={() => setTrying(true)}
+        onTry={() => tryCapstone(true)}
         onCheck={check}
       />
       {saved && (
@@ -364,10 +407,14 @@ export function Today() {
 }
 
 /** The day's goal, its chart (1 5 6- 4) drawn as Nashville numbers and kept on one line. */
-function Goal({ text }: { text: string }) {
+function Goal({ text, ref }: { text: string; ref: Ref<HTMLParagraphElement> }) {
   const [before, chart, after] = text.split(/((?:[1-7]-? )+[1-7]-?)/)
   return (
-    <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">
+    <p
+      ref={ref}
+      tabIndex={-1}
+      className="max-w-3xl text-3xl leading-tight font-extrabold text-balance md:text-4xl"
+    >
       {music(before!)}
       {chart && (
         <span className="whitespace-nowrap">

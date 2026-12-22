@@ -51,6 +51,8 @@ export function TimedSteps(props: {
   onDone?: (run: TimedRun) => void
   /** A parent that saves each recorded run's grade (a capstone). */
   onGrade?: (ok: boolean, source: 'mic' | 'self') => void
+  /** A new run starts: a run still waiting for its grade is dropped, ungraded. */
+  onStart?: () => void
   /** Start on mount (Today). */
   auto?: boolean
 }) {
@@ -136,14 +138,29 @@ export function TimedSteps(props: {
     }
   }, [running, micOn, steps, barLength, latencyMs, run])
 
+  // The run's end and its grade swap the buttons around: focus that would fall to the page goes to what is next
+  // (the grade, then the next run's Start). Kept on the page when nothing had it (the keys and the pedal).
+  const refocus = useRef(false)
+  const prompt = useRef<HTMLParagraphElement>(null)
+  const playBox = useRef<HTMLSpanElement>(null)
+  const keepFocus = () => (refocus.current = document.activeElement !== document.body)
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (document.activeElement === document.body)
+      (prompt.current ?? playBox.current?.querySelector('button'))?.focus()
+  })
+
   const stopPlayback = () => playback.current?.()
   const start = () => {
     if (!n) return
+    keepFocus()
     stopPlayback()
     heardRef.current = steps.map(() => false)
     setHeard(heardRef.current)
     setDone(null)
     setRunning(true)
+    props.onStart?.()
     if (micOn) {
       const { ctx } = audio()
       const latency = latencyMs !== null ? latencyMs / 1000 : (ctx.outputLatency || 0) + ctx.baseLatency
@@ -162,6 +179,7 @@ export function TimedSteps(props: {
   const finish = useRef(() => {})
   useEffect(() => {
     finish.current = () => {
+      keepFocus()
       const take = recorder.current?.stop() ?? null
       recorder.current = null
       const result = { heard: heardRef.current, take }
@@ -203,6 +221,7 @@ export function TimedSteps(props: {
 
   const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
   const grade = (ok: boolean) => {
+    keepFocus()
     setDone((d) => d && { ...d, graded: ok ? 'pass' : 'miss' })
     props.onGrade!(ok, 'self')
   }
@@ -235,14 +254,16 @@ export function TimedSteps(props: {
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
   const count = heard.filter(Boolean).length
   const play = (
-    <PlayButton
-      variant={waiting ? 'secondary' : 'primary'}
-      size="lg"
-      kbd={waiting ? ' ' : 'ArrowRight'}
-      playing={running}
-      onClick={running ? cut : start}
-      className="self-start phone:self-stretch"
-    />
+    <span ref={playBox} className="contents">
+      <PlayButton
+        variant={waiting ? 'secondary' : 'primary'}
+        size="lg"
+        kbd={waiting ? ' ' : 'ArrowRight'}
+        playing={running}
+        onClick={running ? cut : start}
+        className="self-start phone:self-stretch"
+      />
+    </span>
   )
 
   return (
@@ -272,16 +293,14 @@ export function TimedSteps(props: {
                 <li
                   key={k}
                   aria-current={here ? 'step' : undefined}
-                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-sm px-1 py-1 ${here ? 'border-[2.5px] border-ink' : heard[k] ? 'hatch border border-rule' : 'border border-line'}`}
+                  // The Chip's current, done and idle looks (a bar is not a button).
+                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-sm px-1 py-1 ${here ? 'border-[2.5px] border-ink' : heard[k] ? 'border border-line text-muted' : 'border border-rule'}`}
                 >
                   {heard[k] && <Check className="absolute top-1 left-1 size-2.5" />}
-                  {/* Knocked out of the hatching, so it reads. */}
-                  <span className={`flex flex-col items-center px-1.5 ${heard[k] ? 'bg-bg' : ''}`}>
-                    <span className="text-lg font-extrabold">
-                      <NumberLabel label={s.number} />
-                    </span>
-                    <span className="text-sm">{music(s.symbol)}</span>
+                  <span className="text-lg font-extrabold">
+                    <NumberLabel label={s.number} />
                   </span>
+                  <span className="text-sm">{music(s.symbol)}</span>
                   {heard[k] && <span className="sr-only">, heard</span>}
                 </li>
               )
@@ -343,7 +362,9 @@ export function TimedSteps(props: {
           )}
           {waiting && (
             <>
-              <p className="text-lg">How did it go?</p>
+              <p ref={prompt} tabIndex={-1} className="text-lg">
+                How did it go?
+              </p>
               <Actions>
                 <Button kbd="ArrowLeft" onClick={() => grade(false)}>
                   Not yet

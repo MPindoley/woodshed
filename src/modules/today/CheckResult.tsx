@@ -3,7 +3,7 @@ import { attemptsBetween, db, type Attempt } from '../../data/db'
 import { STAGES, stageOf, type StageId } from '../../practice/curriculum'
 import { mastery } from '../../practice/progress'
 import { suggestStage } from '../../practice/reentry'
-import { Actions, Button } from '../../ui/Button'
+import { Button } from '../../ui/Button'
 import { Panel, Segmented } from '../../ui/Field'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -44,7 +44,7 @@ export function CheckResult({ id, started, onDone }: { id?: number; started: num
     <Page title="Check result">
       <section aria-label="The stage to start from" className="flex flex-col items-start gap-5">
         <div className="flex flex-col gap-2">
-          <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">
+          <p className="max-w-3xl text-3xl leading-tight font-extrabold text-balance md:text-4xl">
             The check suggests stage {suggested}, {stageOf(suggested).name}.
           </p>
           <p className="max-w-2xl text-lg text-muted">
@@ -59,17 +59,20 @@ export function CheckResult({ id, started, onDone }: { id?: number; started: num
           options={STAGES.map((s) => [s.id, String(s.id)] as const)}
           onChange={setPick}
         />
-        <p className="text-lg">
-          <span className="font-extrabold">Stage {chosen}</span> · {stageOf(chosen).name}
-        </p>
-        <Actions>
+        {chosen !== suggested && (
+          <p className="text-lg">
+            <span className="font-extrabold">Stage {chosen}</span> · {stageOf(chosen).name}
+          </p>
+        )}
+        {/* Stacked full width on a phone, so the primary stays on one line. */}
+        <div className="flex flex-wrap items-center gap-2 phone:flex-col phone:items-stretch phone:self-stretch">
           <Button size="lg" kbd="ArrowLeft" onClick={onDone}>
-            {stage ? `Keep stage ${stage}` : 'Not now'}
+            {stage === chosen ? 'Back to Today' : stage ? `Keep stage ${stage}` : 'Not now'}
           </Button>
           <Button variant="primary" size="lg" kbd="ArrowRight" onClick={startAt}>
             Start at stage {chosen}
           </Button>
-        </Actions>
+        </div>
       </section>
       <Panel title="What the check heard">
         <SkillMap mastery={map} compact />
