@@ -99,9 +99,9 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
                   <>
                     {k && (
                       <rect
-                        x={x + w / 2 - 15}
+                        x={x + w / 2 - Math.min(15, w / 2 - 1.5)}
                         y={y + h / 2 - 7.5}
-                        width={30}
+                        width={Math.min(30, w - 3)}
                         height={15}
                         rx={1}
                         fill="var(--color-bg)"
