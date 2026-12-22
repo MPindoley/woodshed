@@ -17,6 +17,7 @@ import { Progress } from './modules/progress/Progress'
 import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
+import { Technique } from './modules/technique/Technique'
 import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
 import { useRunning } from './modules/today/running'
@@ -35,6 +36,7 @@ const MODULES = [
   { path: '/solo', name: 'Soloing Gym', tab: 'Solo', group: 'Practice', element: <Solo /> },
   { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
   { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },
+  { path: '/technique', name: 'Technique Lab', group: 'Practice', element: <Technique /> },
   { path: '/journal', name: 'Journal', group: 'Practice', element: <Journal /> },
   { path: '/progress', name: 'Progress', group: 'Practice', element: <Progress /> },
   { path: '/studio', name: 'Fretboard Studio', group: 'Fretboard', element: <Studio /> },
