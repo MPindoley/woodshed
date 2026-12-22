@@ -12,6 +12,8 @@ const EDGE = 60
 const BINS = 2 * (EDGE / BIN + 1)
 const W = 140
 const H = 44
+/** Room under each histogram for the first one's axis labels, so every week's figure is the same height. */
+const AXIS = 12
 
 const late = (ms: number) =>
   ms > 0 ? `${Math.round(ms)} ms late` : ms < 0 ? `${Math.round(-ms)} ms early` : 'on the beat'
@@ -19,14 +21,18 @@ const late = (ms: number) =>
 /**
  * Timing by Monday week: for each of the last 8 weeks a small histogram of the reps' offsets (groove reps and solo
  * takes), early on the left, late on the right, in 10 ms bins with the ±30 ms band hatched; all weeks share one
- * scale. Each week's figure opens its reps.
+ * scale. Leading weeks with no reps are left out; the first histogram labels the band's edges, and this week is marked.
+ * Each week's figure opens its reps.
  */
 export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (b: Behind) => void }) {
   const hatch = useId()
-  const weeks = timingAttempts(props.attempts, WEEKS, props.today).map((w) => {
+  const all = timingAttempts(props.attempts, WEEKS, props.today).map((w) => {
     const ms = w.attempts.map((a) => a.ms!)
     return { ...w, ms, bins: histogram(ms, BIN, EDGE) }
   })
+  // From the first week with reps; with none, slice(-1) leaves an empty week and the reading below says so.
+  const weeks = all.slice(all.findIndex((w) => w.ms.length))
+  const thisWeek = all.at(-1)!.week
   const top = Math.max(1, ...weeks.flatMap((w) => w.bins))
   const latest = weeks.findLast((w) => w.ms.length)
   if (!latest)
@@ -40,19 +46,23 @@ export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (
   return (
     <>
       <Reading>
-        {latest.week === weeks.at(-1)!.week ? 'This week' : `The week of ${shortDay(latest.week)}`}: median{' '}
+        {latest.week === thisWeek ? 'This week' : `The week of ${shortDay(latest.week)}`}: median{' '}
         {late(median(latest.ms))}, {pct(on(latest.ms))} of {latest.ms.length} within ±{ON_TIME_MS} ms.
       </Reading>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-        {weeks.map((w) => {
+        {weeks.map((w, i) => {
           const s = summarize(w.ms)
           const said = w.ms.length
             ? `Week of ${shortDay(w.week)}: ${w.ms.length} reps, ${s.onTime} within ±${ON_TIME_MS} ms, ${s.early} early, ${s.late} late`
             : `Week of ${shortDay(w.week)}: no timed reps`
           return (
             <li key={w.week} className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-muted">{shortDay(w.week)}</span>
-              <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={said} className="w-full max-w-48">
+              {w.week === thisWeek ? (
+                <span className="text-sm font-extrabold">This week</span>
+              ) : (
+                <span className="text-sm font-semibold text-muted">{shortDay(w.week)}</span>
+              )}
+              <svg viewBox={`0 0 ${W} ${H + AXIS}`} role="img" aria-label={said} className="w-full max-w-48">
                 <defs>
                   <HatchPattern id={hatch} />
                 </defs>
@@ -71,6 +81,26 @@ export function TimingWeeks(props: { attempts: Attempt[]; today: string; open: (
                 )}
                 <line x1={0} x2={W} y1={H - 1.5} y2={H - 1.5} stroke="var(--color-rule)" strokeWidth={1} />
                 <line x1={W / 2} x2={W / 2} y1={0} y2={H} stroke="var(--color-ink)" strokeWidth={1} />
+                {i === 0 &&
+                  (
+                    [
+                      [0, 'start', 'early'],
+                      [W / 2 - zone, 'middle', `−${ON_TIME_MS}`],
+                      [W / 2 + zone, 'middle', `+${ON_TIME_MS}`],
+                      [W, 'end', 'late'],
+                    ] as const
+                  ).map(([x, anchor, text]) => (
+                    <text
+                      key={text}
+                      x={x}
+                      y={H + AXIS - 2}
+                      textAnchor={anchor}
+                      fontSize={9}
+                      fill="var(--color-muted)"
+                    >
+                      {text}
+                    </text>
+                  ))}
               </svg>
               {/* -my-2.5: the figure keeps its 44 px tap area without spreading the rows. */}
               {w.ms.length ? (
