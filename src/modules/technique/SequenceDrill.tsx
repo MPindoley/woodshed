@@ -32,8 +32,18 @@ function stepsFor(drill: DrillProps, neck: ReturnType<typeof useNeck>, kind: Kin
   }
   const shape = chordShape(tonic, neck)
   return id === 'hybrid'
-    ? { steps: pattern(shape, 'hybrid'), gap: 0.25, heading: `Hybrid picking on ${tonic}` }
-    : { steps: pattern(shape, 'fingerstyle'), gap: 0.28, heading: `p i m a m i on ${tonic}` }
+    ? {
+        steps: pattern(shape, 'hybrid'),
+        gap: 0.25,
+        heading: `Hybrid picking on ${tonic}`,
+        fingers: 'pick m a m pick m a m'.split(' '),
+      }
+    : {
+        steps: pattern(shape, 'fingerstyle'),
+        gap: 0.28,
+        heading: `p i m a m i on ${tonic}`,
+        fingers: 'p i m a m i'.split(' '),
+      }
 }
 
 /**
@@ -43,7 +53,7 @@ function stepsFor(drill: DrillProps, neck: ReturnType<typeof useNeck>, kind: Kin
 export function SequenceDrill(drill: DrillProps) {
   const neck = useNeck()
   const [kind, setKind] = useState<Kind>('thirds')
-  const { steps, gap, heading } = stepsFor(drill, neck, kind)
+  const { steps, gap, heading, fingers } = stepsFor(drill, neck, kind)
   const rake = drill.id === 'rake'
   // A rake: the pick drags across three muted strings (scratches) into the note.
   const demo = () => (rake ? playSteps([[], [], [], ...steps], 0.035) : playSteps(steps, gap))
@@ -87,7 +97,7 @@ export function SequenceDrill(drill: DrillProps) {
             }
           : undefined
       }
-      check={<Steps steps={steps} at={i} />}
+      check={<Steps steps={steps} at={i} fingers={fingers} />}
       status={
         grade.micPass ? (
           <Verdict
@@ -117,21 +127,27 @@ export function SequenceDrill(drill: DrillProps) {
 
 const names = (step: FretNote[]) => step.map((n) => music(n.note)).join(' + ')
 
-/** The steps in a row: heard ones quiet with a check, the next one in heavy ink. */
-function Steps({ steps, at }: { steps: FretNote[][]; at: number }) {
+/** The steps in a row: heard ones quiet with a check, the next one in heavy ink; the finger under each, if given. */
+function Steps({ steps, at, fingers }: { steps: FretNote[][]; at: number; fingers?: string[] }) {
   return (
-    <ol aria-label="Notes in order" className="flex flex-wrap gap-1.5">
+    <ol
+      aria-label="Notes in order"
+      className={`flex flex-wrap gap-x-1.5 ${fingers ? 'gap-y-7 pb-6' : 'gap-y-1.5'}`}
+    >
       {steps.map((s, i) => (
         <li
           key={i}
           aria-current={i === at ? 'step' : undefined}
-          aria-label={`${names(s)}${i < at ? ', heard' : ''}`}
+          aria-label={`${names(s)}${fingers ? `, ${fingers[i]}` : ''}${i < at ? ', heard' : ''}`}
           className={`relative flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm px-2 text-lg font-extrabold leading-tight ${i < at ? 'border border-line text-muted' : i === at ? 'border-[2.5px] border-ink' : 'border border-line font-semibold'}`}
         >
           {i < at && <Check className="absolute top-1 left-1 size-2.5" />}
           {[...s].reverse().map((n, j) => (
             <span key={j}>{music(n.note)}</span>
           ))}
+          {fingers && (
+            <span className="absolute top-full pt-0.5 text-sm font-semibold text-muted">{fingers[i]}</span>
+          )}
         </li>
       ))}
     </ol>
