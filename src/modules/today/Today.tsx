@@ -45,7 +45,8 @@ const RECENT = 8 * 7 * DAY
 
 interface Saved {
   practiced: Set<string>
-  week: Awaited<ReturnType<typeof weekNumbers>>
+  /** Unset when the practice data couldn't be read. */
+  week?: Awaited<ReturnType<typeof weekNumbers>>
   /** The last 8 weeks' attempts and every capstone try: the skill map, the weekly review and the open stage. */
   attempts: Attempt[]
   /** Sessions from last week's Monday on: the weekly review, and whether this week has started. */
@@ -76,7 +77,8 @@ export function Today() {
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
   const secondsPerMinute = params.has('fast') ? 3 : 60
   const [today] = useState(() => localDate(Date.now()))
-  const [history, setHistory] = useState<History>({})
+  /** Null until read. */
+  const [history, setHistory] = useState<History | null>(null)
   const picked = useSettings((s) => s.stage)
   const stage = picked ?? 2
   const placed = useSettings((s) => s.placed)
@@ -106,7 +108,9 @@ export function Today() {
   )
   const routine = useMemo(
     () =>
-      withCapstone(todayRoutine(today, length, history, { stage, lean, attempts, capstoneDay, lastPlayed })),
+      withCapstone(
+        todayRoutine(today, length, history ?? {}, { stage, lean, attempts, capstoneDay, lastPlayed }),
+      ),
     [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed],
   )
   useEffect(() => {
@@ -123,15 +127,22 @@ export function Today() {
         .filter((a) => a.time < since)
         .toArray(),
       db.sessions.where('date').aboveOrEqual(addDays(monday, -7)).toArray(),
-    ]).then(([practiced, week, recent, capstones, sessions]) => {
-      if (live) setSaved({ practiced, week, attempts: [...capstones, ...recent], sessions })
-    })
+    ]).then(
+      ([practiced, week, recent, capstones, sessions]) => {
+        if (live) setSaved({ practiced, week, attempts: [...capstones, ...recent], sessions })
+      },
+      (e: unknown) => {
+        console.warn('Could not read the practice data', e)
+        if (live) setSaved({ practiced: new Set(), attempts: [], sessions: [] })
+      },
+    )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
     // Yesterday's ear and groove drills: a failing one comes round again.
     const midnight = new Date().setHours(0, 0, 0, 0)
-    void attemptsBetween(midnight - DAY, midnight).then((a) => {
-      if (live) setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') })
-    })
+    void attemptsBetween(midnight - DAY, midnight).then(
+      (a) => live && setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') }),
+      () => live && setHistory({}),
+    )
     return () => {
       live = false
     }
@@ -178,6 +189,8 @@ export function Today() {
 
   const free = !run && !anyway && weekday(today) === freeDay
   const away = run || free || result || trying
+  // Start waits for the saved data: without it a passed capstone looks due and the next-stage offer is missing.
+  const ready = !!saved && !!history
   useKeys(
     away
       ? {}
@@ -185,7 +198,9 @@ export function Today() {
         ? { ArrowRight: moveUp, ArrowLeft: notYet }
         : picked === null
           ? { ' ': check, ArrowRight: check }
-          : { ' ': start, ArrowRight: start },
+          : ready
+            ? { ' ': start, ArrowRight: start }
+            : {},
   )
 
   if (free) return <FreePlay onRoutine={() => setAnyway(true)} />
@@ -297,6 +312,7 @@ export function Today() {
           size="lg"
           kbd={offer ? undefined : 'ArrowRight'}
           className="min-w-48 phone:w-full"
+          disabled={!ready}
           onClick={start}
         >
           Start
