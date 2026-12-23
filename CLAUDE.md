@@ -556,3 +556,7 @@ always come with it.
     labelled by their real fret span.
   - A technique try hears only picks that start after its grade or after the demo's end (+0.3 s), and a mic pass belongs
     to the try it was heard in. On a phone the Technique Lab picks the guitar and drill with two selects.
+  - On a phone, Motion picks its drill with a select too, its how-to follows the buttons, and the technique drills that
+    walk the neck (double stops, legato) spotlight the next step so the strip scrolls to it.
+- **2026-12-23** Phase 7 review round: a code review, a design review against Engraved, three fix agents, and 40-minute
+  pedal-only sessions (electric at stage 3, acoustic at stage 5) with every block saved.
