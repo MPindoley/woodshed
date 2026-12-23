@@ -293,6 +293,21 @@ describe('lickPositions', () => {
   )
 })
 
+describe('lickPositions windows', () => {
+  it('never offers the home window twice, even when a wide home fingering has a twin', () => {
+    // Home spans frets 2–9 in A; a re-fingering from fret 2 used to join it as a second "home".
+    const own: Lick = {
+      ...lick('blues-bend-release'),
+      tonic: 'C',
+      scale: 'minor-pentatonic',
+      tab: tab('', '', '5/----7-----9/----12~'),
+    }
+    const windows = lickPositions(own, 'A').map((p) => p.window)
+    expect(windows).toHaveLength(3)
+    expect(new Set(windows).size).toBe(3)
+  })
+})
+
 describe('lickPositions marks', () => {
   it('prefers windows that keep every slide, slur and bend', () => {
     const marks = (ns: LickNote[]) => ns.flatMap((n) => n.tech).join()

@@ -14,7 +14,7 @@ import { LickList } from './LickList'
 import { LickSteps } from './LickSteps'
 import { Mutator } from './Mutator'
 import { OwnLickForm } from './OwnLickForm'
-import { isMinor, keyOptions, STEP_NAMES, STYLE_NAMES, TECHNIQUE_NAMES } from './plan'
+import { fretSpan, isMinor, keyOptions, STEP_NAMES, STYLE_NAMES, TECHNIQUE_NAMES } from './plan'
 import { useLicks } from './useLicks'
 
 /** Where the lick view is: the lick's key, its position (a first fret; undefined = home) and its step. */
@@ -100,7 +100,7 @@ export function Vocab() {
       {content}
       <Disclosure
         label="Key and position"
-        summary={`${music(here.tonic)} ${minor ? 'minor' : 'major'} · frets ${Math.max(0, where - capo)}–${where + 4 - capo}${notation ? ' · notation' : ''}`}
+        summary={`${music(here.tonic)} ${minor ? 'minor' : 'major'} · frets ${fretSpan(notes, capo, where)}${notation ? ' · notation' : ''}`}
       >
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">
           <Select
@@ -116,7 +116,7 @@ export function Vocab() {
               (p) =>
                 [
                   p.window,
-                  `Frets ${Math.max(0, p.window - capo)}–${p.window + 4 - capo}${p.window === homeAt ? ' (home)' : ''}`,
+                  `Frets ${fretSpan(p.notes, capo, p.window)}${p.window === homeAt ? ' (home)' : ''}`,
                 ] as const,
             )}
             onChange={(w) => set({ window: w === homeAt ? undefined : w })}

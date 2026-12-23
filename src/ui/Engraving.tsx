@@ -84,7 +84,10 @@ export function Staff({
   )
 }
 
-/** Steps of one exercise (Name → Sing → Play): done steps hatched with a check, the current one filled. */
+/**
+ * Steps of one exercise (Name → Sing → Play): done steps hatched with a check, the current one filled. On a phone
+ * only the current step is named. A rule follows each step but the last, so a wrapped line never starts with one.
+ */
 export function Stepper({
   steps,
   current,
@@ -102,13 +105,13 @@ export function Stepper({
           aria-current={i === current ? 'step' : undefined}
           className={`flex items-center gap-2 ${i < current ? 'text-muted' : i > current ? 'text-muted' : 'text-ink'}`}
         >
-          {i > 0 && <span aria-hidden className="h-px w-4 bg-line" />}
           <span
             className={`inline-grid size-6 place-items-center border text-xs font-extrabold ${i === current ? 'border-ink bg-ink text-bg' : i < current ? 'hatch border-rule' : 'border-line'}`}
           >
             {i < current ? <Check className="size-3 text-ink" /> : i + 1}
           </span>
-          <span className={i === current ? 'font-extrabold' : ''}>{s}</span>
+          <span className={i === current ? 'font-extrabold' : 'max-md:sr-only'}>{s}</span>
+          {i < steps.length - 1 && <span aria-hidden className="h-px w-4 bg-line" />}
         </li>
       ))}
     </ol>

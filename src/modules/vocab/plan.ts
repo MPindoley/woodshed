@@ -127,6 +127,19 @@ export function nextKeys(tonic: string, minor: boolean) {
   return [1, 2, 3].map((k) => keys[(i + k) % keys.length]!)
 }
 
+/**
+ * The frets a fingering takes, as shown (from the capo): its window (the lowest fret by default) and 4 more, or on
+ * to the highest note when a wide home fingering reaches further.
+ */
+export function fretSpan(
+  notes: readonly LickNote[],
+  capo = 0,
+  window = Math.min(...notes.map((n) => n.fret)),
+) {
+  const hi = Math.max(window + 4, ...notes.map((n) => n.fret))
+  return `${Math.max(0, window - capo)}–${hi - capo}`
+}
+
 const TAG: Record<NoteTech, LickTechnique> = {
   bend: 'bend',
   release: 'bend',

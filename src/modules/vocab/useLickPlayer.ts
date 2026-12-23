@@ -19,6 +19,12 @@ export interface Run {
 }
 
 /**
+ * The audio-clock time the last lick note any player scheduled falls silent, plus the trip out of the speaker and
+ * back into the mic: until then the mic may be hearing the app, so `useFollow` takes nothing as Matt's.
+ */
+let quietUntil = 0
+
+/**
  * Plays a run on our lookahead clock (the pluck synth and the click) and follows it: `step` is the grid step
  * sounding now (output latency allowed for), null when stopped. `play` returns the run's start on the audio clock.
  */
@@ -42,6 +48,8 @@ export function useLickPlayer() {
           const bend = n.bend ? { semis: n.bend, release: n.tech.includes('release') } : undefined
           if (n.tech.includes('mute')) scratch(when)
           else pluck(n.midi, when, n.dur * run.sec, bend)
+          // A pluck rings 0.2 s past its length; a stopped run schedules no more, so its gate ends with its last note.
+          quietUntil = Math.max(quietUntil, when + n.dur * run.sec + 0.2 + (ctx.outputLatency || 0) + 0.3)
         }
       }
     })
@@ -71,7 +79,8 @@ export function useLickPlayer() {
 
 /**
  * While the mic is on, follows the lick's notes in order (`follow`), from scratch whenever `round` changes; `accept`
- * picks the heard notes that count by their audio-clock time. `onPass` fires once per round.
+ * picks the heard notes that count by their audio-clock time, and nothing counts while a lick still sounds from the
+ * app. `onPass` fires once per round.
  */
 export function useFollow(
   expected: readonly Expect[],
@@ -90,7 +99,7 @@ export function useFollow(
     let f = FOLLOW_START
     return onNote((n) => {
       const { expected: exp, accept: ok, onPass: pass } = latest.current
-      if (f.at >= exp.length || !ok(n.t)) return
+      if (f.at >= exp.length || n.t <= quietUntil || !ok(n.t)) return
       f = follow(f, n, exp)
       setState({ round, f })
       if (f.at >= exp.length) pass()

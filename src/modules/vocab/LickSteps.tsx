@@ -18,7 +18,7 @@ import { Burst } from './Burst'
 import { LickNeck, LickTab } from './LickTab'
 import { Notation } from './Notation'
 import { keySignature } from './notation'
-import { expectedNotes, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
+import { expectedNotes, fretSpan, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
 import { useFollow, useLickPlayer } from './useLickPlayer'
 
 /** Lays out a step's content and its neck: a page of its own by default, or a host's (the Vocabulary page). */
@@ -38,12 +38,18 @@ export interface LickStepsProps {
   notation?: boolean
 }
 
-/** What one try of a step plays: its notes and how it is named. */
+/** What one try of a step plays: its notes and how it is named, on the page and under the neck. */
 interface Item {
   notes: LickNote[]
   tonic: string
   prompt: string
   detail: string
+  /** Key and frets, for the neck's caption ("A minor · frets 5–9"). */
+  where: string
+  /** Which try it is, after `where` in the caption ("slow", "position 2 of 3"). */
+  what: string
+  /** The position's first fret (the lowest note's by default), spotlit on the neck. */
+  window?: number
 }
 
 const keyName = (tonic: string, minor: boolean) => `${music(tonic)} ${minor ? 'minor' : 'major'}`
@@ -69,32 +75,48 @@ export function LickSteps(props: LickStepsProps) {
   const list = useMemo((): Item[] => {
     const minor = isMinor(lick)
     if (step === 'positions')
-      return lickPositions(lick, tonic).map((p, k, all) => ({
-        notes: p.notes,
-        tonic,
-        prompt: `Position ${k + 1} of ${all.length}`,
-        detail: `${keyName(tonic, minor)} · frets ${Math.max(0, p.window - capo)}–${p.window + 4 - capo}`,
-      }))
+      return lickPositions(lick, tonic).map((p, k, all) => {
+        const where = `${keyName(tonic, minor)} · frets ${fretSpan(p.notes, capo, p.window)}`
+        return {
+          notes: p.notes,
+          tonic,
+          prompt: `Position ${k + 1} of ${all.length}`,
+          detail: where,
+          where,
+          what: `position ${k + 1} of ${all.length}`,
+          window: p.window,
+        }
+      })
     if (step === 'keys')
-      return nextKeys(tonic, minor).map((t, k) => ({
-        notes: lickNotes(lick, t),
-        tonic: t,
-        prompt: keyName(t, minor),
-        detail: `Key ${k + 1} of 3, round the circle from ${keyName(tonic, minor)}`,
-      }))
+      return nextKeys(tonic, minor).map((t, k) => {
+        const notes = lickNotes(lick, t)
+        return {
+          notes,
+          tonic: t,
+          prompt: keyName(t, minor),
+          detail: `Key ${k + 1} of 3, round the circle from ${keyName(tonic, minor)}`,
+          where: `${keyName(t, minor)} · frets ${fretSpan(notes, capo)}`,
+          what: `key ${k + 1} of 3`,
+        }
+      })
+    const notes = lickNotes(lick, tonic, window)
     return [
       {
-        notes: lickNotes(lick, tonic, window),
+        notes,
         tonic,
         prompt: 'Play it slowly',
         detail: keyName(tonic, minor),
+        where: `${keyName(tonic, minor)} · frets ${fretSpan(notes, capo, window)}`,
+        what: 'slow',
+        window,
       },
     ]
   }, [lick, step, tonic, window, capo])
   // After the slow step passes, burst mode follows (until the lick, step or key changes).
   const id = `${lick.id} ${step} ${tonic} ${window}`
   const [burstFor, setBurstFor] = useState<string | null>(null)
-  if (burstFor === id) return <Burst {...props} notes={list[0]!.notes} header={header} frame={frame} />
+  if (burstFor === id)
+    return <Burst {...props} notes={list[0]!.notes} where={list[0]!.where} header={header} frame={frame} />
   if (step === 'solo' || step === 'variation')
     return frame(
       <>
@@ -104,7 +126,8 @@ export function LickSteps(props: LickStepsProps) {
       <LickNeck
         notes={list[0]!.notes}
         step={null}
-        label={`${lick.title} in ${keyName(tonic, isMinor(lick))}`}
+        window={window}
+        label={`${list[0]!.where} · ${step === 'solo' ? 'in a solo' : 'a variation'}`}
       />,
     )
   return (
@@ -144,7 +167,9 @@ function Practice({
   const bpm = Math.round((targetBpm(lick) * speed) / 100)
   const last = k + 1 === list.length
 
-  const hear = () =>
+  const hear = () => {
+    // A follow half-walked before the playback starts over.
+    setRound((r) => r + 1)
     player.play({
       steps: length(item.notes),
       sec: 60 / bpm / perBeat,
@@ -152,6 +177,7 @@ function Practice({
       notes: item.notes,
       click: withClick,
     })
+  }
   const save = (result: 'pass' | 'miss', source: 'mic' | 'self') =>
     saveAttempt({
       exercise: lickExercise(lick.id, step),
@@ -192,29 +218,28 @@ function Practice({
             {step === 'slow' && ` · ${speed}% · ${bpm} bpm`}
           </p>
         </div>
-        <LickTab
-          notes={item.notes}
-          perBeat={perBeat}
-          current={player.step}
-          label={`${lick.title}, ${item.prompt}, as tab`}
-        />
-        {notation && (
-          <Notation notes={item.notes} perBeat={perBeat} keySig={keySignature(item.tonic, isMinor(lick))} />
-        )}
-        <Status className="min-h-7">
+        {/* On a phone the actions come first, under the prompt and above the neck; the tab follows. */}
+        <div className="flex flex-col gap-5 phone:order-2">
+          <LickTab
+            notes={item.notes}
+            perBeat={perBeat}
+            current={player.step}
+            label={`${lick.title}, ${item.prompt}, as tab`}
+          />
+          {notation && (
+            <Notation notes={item.notes} perBeat={perBeat} keySig={keySignature(item.tonic, isMinor(lick))} />
+          )}
+        </div>
+        <Status className="min-h-7 phone:order-1">
           {f.pass ? (
-            <Verdict
-              kind="pass"
-              title="Heard it"
-              detail={last ? 'every note, in order' : 'every note; → for the next'}
-            />
+            <Verdict kind="pass" title="Heard it" detail="every note, in order" />
           ) : message ? (
             <Verdict kind={unsure ? 'unsure' : 'info'} title={message} />
           ) : f.listening ? (
             <Verdict kind="info" title="Listening…" detail="play the notes in order" />
           ) : (
             <p className="text-lg text-muted">
-              {revealed ? 'Play it back, then grade it.' : 'Play it, then grade it; ← plays it first.'}
+              {revealed ? 'Play it back, then grade it.' : 'Play it, then grade it.'}
             </p>
           )}
         </Status>
@@ -244,7 +269,12 @@ function Practice({
   )
   return frame(
     content,
-    <LickNeck notes={item.notes} step={player.step} label={`${lick.title} · ${item.prompt}`} />,
+    <LickNeck
+      notes={item.notes}
+      step={player.step}
+      window={item.window}
+      label={`${item.where} · ${item.what}`}
+    />,
   )
 }
 
