@@ -4,6 +4,7 @@ import { Check } from '../../ui/Button'
 import { Segmented } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { useNeck } from '../../ui/settings'
+import { usePhone } from '../../ui/usePhone'
 import { useListen } from '../../ui/useListen'
 import { Verdict } from '../../ui/Verdict'
 import { playSteps } from './demo'
@@ -55,6 +56,7 @@ export function SequenceDrill(drill: DrillProps) {
   const [kind, setKind] = useState<Kind>('thirds')
   const { steps, gap, heading, fingers } = stepsFor(drill, neck, kind)
   const rake = drill.id === 'rake'
+  const phone = usePhone()
   // A rake: the pick drags across three muted strings (scratches) into the note.
   const demo = () => (rake ? playSteps([[], [], [], ...steps], 0.035) : playSteps(steps, gap))
   const grade = useGrade(drill.id, heading, demo, drill.onDone)
@@ -115,6 +117,14 @@ export function SequenceDrill(drill: DrillProps) {
       board={{
         notes: cells,
         rings: step ?? [],
+        // A phone strip shows a few frets: spotlight the next step so the strip scrolls to it (9 pairs span 7–15).
+        window:
+          phone && step?.length
+            ? [
+                Math.max(0, Math.min(...step.map((n) => n.fret)) - 1),
+                Math.max(...step.map((n) => n.fret)) + 1,
+              ]
+            : undefined,
         label: `${music(heading)}: ${steps.map(names).join(', ')}`,
         caption: rake
           ? `Rake into ${names(steps[0]!)} on string 1`

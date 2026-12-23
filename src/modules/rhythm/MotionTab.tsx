@@ -4,7 +4,7 @@ import { useMic } from '../../audio/mic'
 import { MUTING_DRILLS, strokes, type Stroke } from '../../practice/comping'
 import { Cross } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
-import { Segmented, Toggle } from '../../ui/Field'
+import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { useKeys } from '../../ui/useKeys'
 import { BpmControl, PlayButton, TimingStrip } from './parts'
@@ -55,21 +55,26 @@ export function MotionTab({ onHit }: { onHit: (ms: number) => void }) {
     ArrowUp: () => useRhythm.setState((s) => ({ motionBpm: clampBpm(s.motionBpm + 1) })),
     ArrowDown: () => useRhythm.setState((s) => ({ motionBpm: clampBpm(s.motionBpm - 1) })),
   })
+  const drills = MUTING_DRILLS.map((d) => [d.id, d.title] as const)
+  const pick = (id: string) => set({ pattern: strokes(MUTING_DRILLS.find((d) => d.id === id)!.grid) })
   const flip = (i: number) => set({ pattern: pattern.map((x, j) => (j === i ? NEXT[x] : x)) })
 
   return (
     <>
       <section aria-label="Strum pattern" className="flex flex-col gap-3">
-        <Segmented
-          label="Drill"
-          value={drill?.id ?? ''}
-          options={MUTING_DRILLS.map((d) => [d.id, d.title] as const)}
-          onChange={(id) => set({ pattern: strokes(MUTING_DRILLS.find((d) => d.id === id)!.grid) })}
-        />
+        <div className="phone:hidden">
+          <Segmented label="Drill" value={drill?.id ?? ''} options={drills} onChange={pick} />
+        </div>
+        {/* A phone has no room for the drill row: a select, which also names your own grid. */}
+        <div className="hidden phone:block">
+          <Select
+            label="Drill"
+            value={drill?.id ?? ''}
+            options={drill ? drills : [...drills, ['', 'Your own grid'] as const]}
+            onChange={(id) => id && pick(id)}
+          />
+        </div>
         <p className="max-w-3xl text-lg">{drill ? drill.line : 'Your own grid.'}</p>
-        <p className="text-base text-muted">
-          Down on every number and &amp;, up on every e and a. Tap a step to change it: strum, muted, rest.
-        </p>
         {/* One group per beat: 4 beats in a row, 2 rows of 8 steps on a phone. */}
         <div className="grid grid-cols-4 gap-2 phone:grid-cols-2">
           {[0, 1, 2, 3].map((beat) => (
@@ -100,17 +105,6 @@ export function MotionTab({ onHit }: { onHit: (ms: number) => void }) {
             </div>
           ))}
         </div>
-        <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-base text-muted">
-          <span className="flex items-center gap-2">
-            <Glyph stroke="strum" /> strum the chord
-          </span>
-          <span className="flex items-center gap-2">
-            <Glyph stroke="mute" /> muted
-          </span>
-          <span className="flex items-center gap-2">
-            <Glyph stroke="rest" /> rest: swing past the strings
-          </span>
-        </p>
         <p className="flex min-h-14 items-center gap-3 text-display font-extrabold" aria-hidden>
           {step !== null && (
             <>
@@ -130,6 +124,22 @@ export function MotionTab({ onHit }: { onHit: (ms: number) => void }) {
           onClick={toggle}
           className="self-start phone:self-stretch"
         />
+      </div>
+      <div className="flex flex-col gap-3">
+        <p className="text-base text-muted">
+          Down on every number and &amp;, up on every e and a. Tap a step to change it: strum, muted, rest.
+        </p>
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-base text-muted">
+          <span className="flex items-center gap-2">
+            <Glyph stroke="strum" /> strum the chord
+          </span>
+          <span className="flex items-center gap-2">
+            <Glyph stroke="mute" /> muted
+          </span>
+          <span className="flex items-center gap-2">
+            <Glyph stroke="rest" /> rest: swing past the strings
+          </span>
+        </p>
       </div>
       {/* Calibrated, the page's rush-and-drag histogram shows every hit. */}
       {micOn && !calibrated && <TimingStrip offsets={offsets} calibrated={false} onClear={clear} />}
