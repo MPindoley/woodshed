@@ -63,7 +63,6 @@ export function LickTab({
   )
 }
 
-/** The notes sounding at a grid step (all of them when nothing plays), and the rest as ghosts. */
 /** Each fretted place once (a lick repeats notes): the ones sounding at `step` lit, the rest ghosted. */
 function lit(notes: LickNote[], step: number | null) {
   const once = (list: LickNote[]) => [...new Map(list.map((n) => [`${n.string}:${n.fret}`, n])).values()]
@@ -72,10 +71,20 @@ function lit(notes: LickNote[], step: number | null) {
   return { notes: now, ghosts: once(notes.filter((n) => !on.has(`${n.string}:${n.fret}`))) }
 }
 
-/** The neck under a lick: the notes in play lit, the window of the position spotlit. */
-export function LickNeck({ notes, step, label }: { notes: LickNote[]; step: number | null; label: string }) {
+/** The neck under a lick: the notes in play lit, the position's window (from its lowest note by default) spotlit. */
+export function LickNeck({
+  notes,
+  step,
+  label,
+  window,
+}: {
+  notes: LickNote[]
+  step: number | null
+  label: string
+  window?: number
+}) {
   const frets = notes.map((n) => n.fret)
-  const [lo, hi] = [Math.min(...frets), Math.max(...frets)]
+  const [lo, hi] = [window ?? Math.min(...frets), Math.max(...frets)]
   return (
     <Fretboard
       {...lit(notes, step)}

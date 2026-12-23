@@ -28,9 +28,11 @@ export function Burst({
   header,
   frame,
   tonic = lick.tonic,
+  window,
   notation,
   onDone,
-}: LickStepsProps & { notes: LickNote[]; header: ReactNode; frame: Frame }) {
+  where,
+}: LickStepsProps & { notes: LickNote[]; header: ReactNode; frame: Frame; where: string }) {
   const perBeat = lick.perBeat ?? 4
   const exercise = `lick-${lick.id}-burst`
   const [bpm, setBpm] = useLadder(exercise, targetBpm(lick))
@@ -125,14 +127,18 @@ export function Burst({
           </p>
           <p className="text-lg text-muted">Each half at tempo, a bar’s hold, then the whole lick.</p>
         </div>
-        <LickTab notes={notes} perBeat={perBeat} current={cursor} label={`${lick.title} as tab`} />
-        {notation && <Notation notes={notes} perBeat={perBeat} keySig={keySignature(tonic, isMinor(lick))} />}
-        <Status className="min-h-7">
+        {/* On a phone the actions come first, under the prompt and above the neck; the tab follows. */}
+        <div className="flex flex-col gap-5 phone:order-2">
+          <LickTab notes={notes} perBeat={perBeat} current={cursor} label={`${lick.title} as tab`} />
+          {notation && (
+            <Notation notes={notes} perBeat={perBeat} keySig={keySignature(tonic, isMinor(lick))} />
+          )}
+        </div>
+        <Status className="min-h-7 phone:order-1">
           {mode === 'grade' ? (
             <Verdict
               kind={f.listening ? 'unsure' : 'info'}
               title={f.listening ? 'Not sure, try again' : 'Was the whole lick clean?'}
-              detail="→ Got it if it was, ← Missed if not"
             />
           ) : mode === 'rep' && f.message ? (
             <Verdict
@@ -155,13 +161,18 @@ export function Burst({
             {mode === 'grade' ? 'Got it' : mode === 'rep' ? 'Stop' : 'Start a rep'}
           </Button>
         </Actions>
-        {bpm !== null && <BpmControl bpm={bpm} onChange={setBpm} />}
-        <Button variant="ghost" className="self-start" onClick={onDone}>
-          Next step: three positions
-        </Button>
+        <div className="flex flex-col gap-5 phone:order-3">
+          {bpm !== null && <BpmControl bpm={bpm} onChange={setBpm} />}
+          <Button variant="ghost" className="self-start" onClick={onDone}>
+            Next step: three positions
+          </Button>
+        </div>
       </section>
       <MicOff>With the mic on, it follows the whole lick and passes a clean rep.</MicOff>
     </>
   )
-  return frame(content, <LickNeck notes={notes} step={cursor} label={`${lick.title} · burst mode`} />)
+  return frame(
+    content,
+    <LickNeck notes={notes} step={cursor} window={window} label={`${where} · burst mode`} />,
+  )
 }
