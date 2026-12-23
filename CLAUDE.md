@@ -536,3 +536,15 @@ always come with it.
   - Vocabulary: a lick's target tempo comes from its style; step 3's three keys are the next three round the circle
     from its home key. Burst reps save as `lick-<id>-burst` (not one of the five steps; they move the burst tempo
     ladder). On screen the Mayer-style licks are labelled "Expressive pentatonic" (no artist name in the UI).
+  - Today's lick: only on days with a Vocabulary block (20-minute days are unchanged). It plays in the week's key. Today
+    loads every `lick-` attempt (not only 8 weeks). At stage 7 Matt's own licks join the pool, ahead of the catalog at
+    each difficulty. Once step 3 passes inside the block, the keys step repeats for the rest of its time. The pedal bar
+    reads "Then <lick>" during the technique minutes.
+  - Application: a take holds the lick when its pitches contain the lick's exact semitone steps from any start (repeats
+    merged). The lick's pitches are a bend's target (and its release), the top of a double stop, no muted notes. When
+    the mic passed the card but not the lick, the time-up card grades the lick alone.
+  - Create suggests one mutation of the lick, rotating daily (an 8th later, a beat later, upside down, first half, last
+    half). Starring a take counts as the variation step (once per block).
+  - Lick review cards (stage 3 up) are made due the day a lick is learned; they play the lick in the week's key at its
+    style's tempo and the mic follows the notes. Vocabulary minutes count as soloing (the re-entry check's Sing-match
+    as audiation); the skill map counts lick steps 1–4, not variations or burst reps.

@@ -23,17 +23,8 @@ export function LickBlock(props: {
   const { lick, tonic, technique } = props
   const [step, setStep] = useState(props.step)
   const [learned, setLearned] = useState(0)
-  if (technique)
-    return (
-      <TechniqueDrill
-        id={technique}
-        nav={
-          <p className="text-lg text-muted">
-            Technique first, {TECHNIQUE_MINUTES} minutes, then &ldquo;{lick.title}&rdquo;.
-          </p>
-        }
-      />
-    )
+  // The block's goal and the pedal bar ("Then …") already name the lick that follows.
+  if (technique) return <TechniqueDrill id={technique} />
   const next = () =>
     step === 'keys' ? setLearned((n) => n + 1) : setStep(LICK_STEPS[LICK_STEPS.indexOf(step) + 1]!)
   return (
