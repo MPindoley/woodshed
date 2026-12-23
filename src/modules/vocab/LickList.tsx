@@ -120,12 +120,14 @@ export function LickList({
                 onClick={() => onPick(l.id)}
                 className="w-full items-stretch gap-2 px-3 py-2.5 text-left"
               >
-                <span className="flex items-start justify-between gap-3">
+                <span className="flex items-start justify-between gap-3 max-md:flex-col max-md:gap-2">
                   <span className="min-w-0">
                     <span className="block text-lg font-extrabold">{l.title}</span>
                     <span className="block text-base font-normal text-muted">
                       {l.own ? 'Yours · ' : ''}
-                      {STYLE_NAMES[l.style]} · difficulty {l.difficulty} · stage {l.stage}
+                      {STYLE_NAMES[l.style]} ·{' '}
+                      <span className="whitespace-nowrap">difficulty {l.difficulty}</span> ·{' '}
+                      <span className="whitespace-nowrap">stage {l.stage}</span>
                     </span>
                   </span>
                   <StepMarks passed={passedSteps(l.id, attempts)} />
