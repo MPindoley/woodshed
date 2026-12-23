@@ -560,3 +560,4 @@ always come with it.
     walk the neck (double stops, legato) spotlight the next step so the strip scrolls to it.
 - **2026-12-23** Phase 7 review round: a code review, a design review against Engraved, three fix agents, and 40-minute
   pedal-only sessions (electric at stage 3, acoustic at stage 5) with every block saved.
+- **2026-12-23** Phase 7 merged (PR 12) at Matt's ask, before the guitar test.
