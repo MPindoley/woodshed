@@ -21,7 +21,7 @@ const now = () => audio().ctx.currentTime + 0.05
 
 /**
  * A bend or slide demo: the target fretted first (so the ear knows where to go), then the note pushed up to it
- * over 300 ms and held.
+ * over 300 ms and held. Every demo returns the audio-clock time its last pick or movement ends.
  */
 export function playGlide(from: number, semis: number) {
   const t = now()
@@ -29,6 +29,7 @@ export function playGlide(from: number, semis: number) {
   const src = voice(from, t + 1.1)
   src.detune.setValueAtTime(0, t + 1.35)
   src.detune.linearRampToValueAtTime(semis * 100, t + 1.65)
+  return t + 1.65
 }
 
 /** A held note with vibrato at `rate` Hz and `width` cents peak to peak, starting after a quarter second. */
@@ -44,6 +45,7 @@ export function playVibrato(midi: number, rate: number, width: number) {
   lfo.connect(depth).connect(src.detune)
   lfo.start(t)
   lfo.stop(t + 2.5)
+  return t + 2.5
 }
 
 /**
@@ -56,4 +58,5 @@ export function playSteps(steps: Pick<FretNote, 'midi'>[][], gap: number, muted 
     if (!s.length) scratch(t + i * gap, 0.45)
     for (const n of s) pluck(n.midi, t + i * gap, muted ? 0.06 : undefined)
   })
+  return t + (steps.length - 1) * gap
 }

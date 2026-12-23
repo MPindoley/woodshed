@@ -69,6 +69,7 @@ export function SequenceDrill(drill: DrillProps) {
       if (i + 1 === steps.length) pass()
       setAt({ turn: grade.turn, i: i + 1 })
     },
+    grade.since,
   )
   const cells = [...new Map(steps.flat().map((n) => [`${n.string}:${n.fret}`, n])).values()]
 

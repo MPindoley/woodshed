@@ -6,15 +6,21 @@ import { onNote, onStrum, useMic } from '../audio/mic'
  * While the mic is on, listen for any one of `voicings`: its notes one at a time, or a strum. `onPass` fires once
  * per `round` with the mean cents of the notes heard (none for a strum). Returns whether it is listening, the
  * latest message ("Heard it", "Right note, 12¢ sharp", "Heard G3, expected …", "Not sure, try again") and the
- * MIDI notes heard right so far.
+ * MIDI notes heard right so far. Notes and strums before `since` (audio-clock seconds, e.g. the end of a demo) are
+ * not heard.
  */
-export function useListen(voicings: Expected[][], round: number, onPass: (cents?: number) => void) {
+export function useListen(
+  voicings: Expected[][],
+  round: number,
+  onPass: (cents?: number) => void,
+  since = -Infinity,
+) {
   const listening = useMic((m) => m.status === 'on')
   const key = `${round}:${voicings.map((v) => v.map((n) => n.midi).join()).join('|')}`
   const [state, setState] = useState({ key: '', message: '', got: [] as number[] })
-  const latest = useRef({ voicings, onPass })
+  const latest = useRef({ voicings, onPass, since })
   useEffect(() => {
-    latest.current = { voicings, onPass }
+    latest.current = { voicings, onPass, since }
   })
   useEffect(() => {
     const vs = latest.current.voicings
@@ -30,7 +36,7 @@ export function useListen(voicings: Expected[][], round: number, onPass: (cents?
       latest.current.onPass(c)
     }
     const offNote = onNote((n) => {
-      if (done) return
+      if (done || n.t < latest.current.since) return
       noteAt = n.t
       const r = checkNote(n, vs, got)
       if (r.got.length > got.length) cents.push(n.cents)
@@ -42,7 +48,7 @@ export function useListen(voicings: Expected[][], round: number, onPass: (cents?
     const offStrum = !vs.some((v) => v.length > 1)
       ? () => {}
       : onStrum((s) => {
-          if (done) return
+          if (done || s.t < latest.current.since) return
           const r = checkStrum(s.semis, vs)
           if (r.pass) finish(`${r.message} (strum match ${Math.round(r.score * 100)}%)`)
           // A single picked note also gets a strum check; when the note check already answered that pick, stay quiet.
