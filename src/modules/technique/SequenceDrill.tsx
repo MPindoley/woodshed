@@ -58,17 +58,18 @@ export function SequenceDrill(drill: DrillProps) {
   // A rake: the pick drags across three muted strings (scratches) into the note.
   const demo = () => (rake ? playSteps([[], [], [], ...steps], 0.035) : playSteps(steps, gap))
   const grade = useGrade(drill.id, heading, demo, drill.onDone)
-  const [at, setAt] = useState({ turn: 0, i: 0 })
-  const i = at.turn === grade.turn ? at.i : 0
+  const [at, setAt] = useState({ round: 0, i: 0 })
+  const i = at.round === grade.round ? at.i : 0
   const step = steps[i]
   const { pass } = grade
   const listen = useListen(
     step ? [step.map((n) => ({ note: n.note, midi: n.midi }))] : [],
-    grade.turn * 100 + i,
+    grade.round * 100 + i,
     () => {
       if (i + 1 === steps.length) pass()
-      setAt({ turn: grade.turn, i: i + 1 })
+      setAt({ round: grade.round, i: i + 1 })
     },
+    grade.since,
   )
   const cells = [...new Map(steps.flat().map((n) => [`${n.string}:${n.fret}`, n])).values()]
 
@@ -127,19 +128,24 @@ export function SequenceDrill(drill: DrillProps) {
 
 const names = (step: FretNote[]) => step.map((n) => music(n.note)).join(' + ')
 
-/** The steps in a row: heard ones quiet with a check, the next one in heavy ink; the finger under each, if given. */
+/**
+ * The steps in equal columns, up to 8 a row and the rows balanced (9 pairs go 5 + 4), so a phone never wraps a lone
+ * box: heard ones quiet with a check, the next one in heavy ink; the finger under each, if given.
+ */
 function Steps({ steps, at, fingers }: { steps: FretNote[][]; at: number; fingers?: string[] }) {
+  const cols = Math.ceil(steps.length / Math.ceil(steps.length / 8))
   return (
     <ol
       aria-label="Notes in order"
-      className={`flex flex-wrap gap-x-1.5 ${fingers ? 'gap-y-7 pb-6' : 'gap-y-1.5'}`}
+      className={`grid gap-x-1.5 ${fingers ? 'gap-y-7 pb-6' : 'gap-y-1.5'}`}
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 4.5rem))` }}
     >
       {steps.map((s, i) => (
         <li
           key={i}
           aria-current={i === at ? 'step' : undefined}
           aria-label={`${names(s)}${fingers ? `, ${fingers[i]}` : ''}${i < at ? ', heard' : ''}`}
-          className={`relative flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm px-2 text-lg font-extrabold leading-tight ${i < at ? 'border border-line text-muted' : i === at ? 'border-[2.5px] border-ink' : 'border border-line font-semibold'}`}
+          className={`relative flex min-h-11 flex-col items-center justify-center rounded-sm px-1 text-lg font-extrabold leading-tight ${i < at ? 'border border-line text-muted' : i === at ? 'border-[2.5px] border-ink' : 'border border-line font-semibold'}`}
         >
           {i < at && <Check className="absolute top-1 left-1 size-2.5" />}
           {[...s].reverse().map((n, j) => (

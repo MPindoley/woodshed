@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
+import { pickTracker } from '../../audio/dsp/track'
 import { TUNINGS } from '../../theory/fretboard'
 import { chart } from '../../theory/voicings'
-import { bendNotes, chordShape, doubleStops, GUITAR_DRILLS, pattern, slideNotes, TECH, trill } from './drills'
+import {
+  bendNotes,
+  chordShape,
+  doubleStops,
+  GUITAR_DRILLS,
+  pattern,
+  pickSince,
+  slideNotes,
+  TECH,
+  trill,
+} from './drills'
 
 const neck = { tuning: TUNINGS.standard, frets: 22, capo: 0 }
 const names = (ns: { note: string }[]) => ns.map((n) => n.note).join(' ')
@@ -70,3 +81,19 @@ const shapeFrets = (key: string) => {
   for (const n of chordShape(key, neck)) frets[6 - n.string] = n.fret
   return frets
 }
+
+describe('a try hears only its own picks', () => {
+  it('counts a pick that starts after the try began: not the demo, not a note still ringing', () => {
+    const next = pickTracker()
+    const pitch = { freq: 329.6, midi: 64, cents: 0, clarity: 0.95 }
+    const hop = (t: number, onset = false) => next({ t, pitch, onset: onset ? t : null }).track
+    let track = hop(1, true)
+    for (let t = 1.01; t < 2; t += 0.01) track = hop(t)
+    // Graded at 1.5 s with the bend still ringing: the same pick goes on, and it is not this try's.
+    expect(pickSince(track, 1.5)).toBe(false)
+    expect(pickSince(track, 0)).toBe(true)
+    track = hop(2.2, true)
+    expect(pickSince(track, 1.5)).toBe(true)
+    expect(pickSince([], 0)).toBe(false)
+  })
+})

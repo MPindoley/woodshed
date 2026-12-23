@@ -28,7 +28,7 @@ export function BendMeter({ result, target, live }: { result: BendResult; target
         aria-valuemax={300}
         aria-valuenow={live ? result.now : 0}
         aria-valuetext={live ? `${result.now} cents up, target ${goal}` : 'nothing heard'}
-        className="grid h-56 shrink-0 grid-cols-[2.25rem_4.5rem] short:h-48"
+        className="grid h-56 shrink-0 grid-cols-[2.25rem_4.5rem] phone:h-40"
       >
         <div className="relative text-sm font-semibold text-muted tabular-nums" aria-hidden>
           {STEPS.map(([c, label]) => (
@@ -63,10 +63,13 @@ export function BendMeter({ result, target, live }: { result: BendResult; target
           )}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col justify-end gap-5 pb-1">
+      <div className="flex min-w-0 flex-col justify-end gap-5 pb-1 phone:gap-3">
         <div>
           <p className="text-sm font-semibold text-muted">Reached</p>
-          <Readout value={live ? result.reached : '–'} unit="¢" size="md" />
+          <Readout
+            value={live ? result.reached : <span className="font-normal text-muted">–</span>}
+            unit="¢"
+          />
           <p className="text-sm text-muted">
             target {goal}¢ ±{IN_TUNE_CENTS}
           </p>

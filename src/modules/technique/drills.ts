@@ -1,6 +1,7 @@
 // The Technique Lab's drills (CLAUDE.md 2026-12-22): what each asks, and its notes in the week's key, spelled from
 // the key so the neck colors them by degree.
 import { Note } from 'tonal'
+import type { PitchPoint } from '../../audio/dsp/track'
 import type { TechniqueId } from '../../practice/vocab'
 import { degreeToInterval } from '../../theory/intervals'
 import { midiAt, neck as neckOf, type NeckOptions } from '../../theory/fretboard'
@@ -75,6 +76,9 @@ export const TECH: Record<TechniqueId, TechDrill> = {
     how: 'On 2 and 4, let the side of the thumb fall onto the strings over the soundhole so they slap the frets.',
   },
 }
+
+/** Whether a pick began at or after `since` (audio-clock seconds): this try's own, not a demo or the last try's. */
+export const pickSince = (track: PitchPoint[], since: number) => (track[0]?.t ?? -Infinity) >= since
 
 /** Each guitar's drills, in teaching order (the guitar picked at Today's Start chooses the set). */
 export const GUITAR_DRILLS: Record<Guitar, readonly TechniqueId[]> = {
