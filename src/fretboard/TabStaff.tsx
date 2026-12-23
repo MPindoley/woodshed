@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { usePhone } from '../ui/usePhone'
 import { FretMarker } from './FretMarker'
 
@@ -28,9 +29,12 @@ export interface TabCol {
 
 const COUNT = ['', 'e', '&', 'a']
 const BEND = ['', '½', 'full', '1½', '2']
-/** Degree markers under the staff are the neck's, a little smaller to fit a 16th's column. */
+/** Degree markers under the staff are the neck's, a little smaller, and smaller still to fit a narrow column. */
 const UNDER = 0.78
 const ROW = 24
+/** A step's width: stretched to fill the row, within these. */
+const MIN_STEP = 22
+const MAX_STEP = 40
 
 /** An arrowhead at (x, y) pointing up (or down). */
 const head = (x: number, y: number, up: boolean) =>
@@ -123,8 +127,8 @@ function StrokeMark({ x, y, up }: { x: number; y: number; up: boolean }) {
 }
 
 /**
- * Tab, high E on top: one bar of `perRow` steps per row, the count (1 e & a) and the pick's strokes above it, the
- * step heard now boxed in heavy ink.
+ * Tab, high E on top: one bar of `perRow` steps per row, as wide as the room allows, the count (1 e & a) and the
+ * pick's strokes above it, the step heard now boxed in heavy ink.
  */
 export function TabStaff({
   cols,
@@ -142,18 +146,23 @@ export function TabStaff({
   label: string
 }) {
   const phone = usePhone()
-  const w = phone ? 22 : 30
+  const box = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState(0)
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([e]) => setRoom(e!.contentRect.width))
+    ro.observe(box.current!)
+    return () => ro.disconnect()
+  }, [])
+  const left = 10
+  // Whole pixels, so the bar lines stay crisp.
+  const w = Math.floor(Math.min(MAX_STEP, Math.max(MIN_STEP, (room - 2 * left) / perRow)))
+  // A diamond marker is 30 units wide: two in neighbouring columns keep 2 px apart.
+  const under = Math.min(UNDER, (w - 2) / 30)
   const gap = phone ? 17 : 19
   // Room above the staff for bend arrows, vibrato and slurs on the top string; below it for the degree row.
   const marked = cols.some((c) => c.notes.some((n) => n.bend || n.vibrato || (n.slur && n.string === 1)))
   const top = (cols.some((c) => c.stroke) ? 44 : 24) + (marked ? 30 : 0)
-  // On a phone two 16ths' markers would touch: the second one drops a row.
-  const drop: number[] = []
-  cols.forEach(
-    (c, i) => (drop[i] = w < 26 && c.under?.length && cols[i - 1]?.under?.length && !drop[i - 1] ? 1 : 0),
-  )
-  const below = Math.max(0, ...cols.map((c, i) => (c.under?.length ? c.under.length + drop[i]! : 0))) * ROW
-  const left = 10
+  const below = Math.max(0, ...cols.map((c) => c.under?.length ?? 0)) * ROW
   const width = left * 2 + perRow * w
   const height = top + (strings - 1) * gap + 12 + below
   const rows = Array.from({ length: Math.ceil(cols.length / perRow) }, (_, r) =>
@@ -161,7 +170,7 @@ export function TabStaff({
   )
   const y = (s: number) => top + (s - 1) * gap
   return (
-    <div role="img" aria-label={label} className="flex flex-col gap-2 overflow-x-auto">
+    <div ref={box} role="img" aria-label={label} className="flex flex-col gap-2 overflow-x-auto">
       {rows.map((row, r) => (
         <svg key={r} width={width} height={height} className="shrink-0 text-ink" aria-hidden>
           {Array.from({ length: strings }, (_, i) => (
@@ -234,10 +243,7 @@ export function TabStaff({
                   </g>
                 ))}
                 {col.under?.map((d, j) => (
-                  <g
-                    key={j}
-                    transform={`translate(${x} ${y(strings) + 22 + (j + drop[r * perRow + k]!) * ROW}) scale(${UNDER})`}
-                  >
+                  <g key={j} transform={`translate(${x} ${y(strings) + 22 + j * ROW}) scale(${under})`}>
                     <FretMarker x={0} y={0} degree={d} text={d} />
                   </g>
                 ))}
