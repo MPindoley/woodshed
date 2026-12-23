@@ -548,3 +548,6 @@ always come with it.
   - Lick review cards (stage 3 up) are made due the day a lick is learned; they play the lick in the week's key at its
     style's tempo and the mic follows the notes. Vocabulary minutes count as soloing (the re-entry check's Sing-match
     as audiation); the skill map counts lick steps 1–4, not variations or burst reps.
+  - Rhythm: on a phone the tabs read Click, Motion, Comping, Calibrate. Once latency is calibrated, a tab shows the
+    rush-and-drag histogram instead of the timing strip (the latest hit's bar in heavy ink). Comping's neck always shows
+    one chord's shape, the later chords as ghosts. Tab rows on a phone scroll out to the screen edge.
