@@ -144,7 +144,9 @@ function Practice({
   const bpm = Math.round((targetBpm(lick) * speed) / 100)
   const last = k + 1 === list.length
 
-  const hear = () =>
+  const hear = () => {
+    // A follow half-walked before the playback starts over.
+    setRound((r) => r + 1)
     player.play({
       steps: length(item.notes),
       sec: 60 / bpm / perBeat,
@@ -152,6 +154,7 @@ function Practice({
       notes: item.notes,
       click: withClick,
     })
+  }
   const save = (result: 'pass' | 'miss', source: 'mic' | 'self') =>
     saveAttempt({
       exercise: lickExercise(lick.id, step),
