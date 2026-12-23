@@ -1,0 +1,75 @@
+// Standard notation from a lick's grid: note values per bar, and pitches as VexFlow writes them.
+import { Note } from 'tonal'
+import { spelledWithOctave } from '../../audio/check'
+import type { LickNote } from '../../theory/licks'
+
+/** One written note, chord or rest (`notes` empty): its value, and whether it is tied from the one before. */
+export interface Piece {
+  notes: LickNote[]
+  /** VexFlow duration: 'w' 'h' 'q' '8' '16'. */
+  dur: string
+  dots: number
+  tied: boolean
+}
+
+// Steps → note value: 16ths in 4/4, 8ths in 12/8 (triplet licks).
+const VALUE: Record<number, Record<number, [string, number]>> = {
+  4: { 1: ['16', 0], 2: ['8', 0], 3: ['8', 1], 4: ['q', 0], 8: ['h', 0], 16: ['w', 0] },
+  3: { 1: ['8', 0], 2: ['q', 0], 3: ['q', 1], 6: ['h', 1], 12: ['w', 1] },
+}
+
+/** A span of steps cut into writable values: whole beats from a beat (a half from beats 1 and 3), else to the beat. */
+function split(start: number, len: number, perBeat: number): [number, number][] {
+  const bar = 4 * perBeat
+  const out: [number, number][] = []
+  while (len > 0) {
+    const pos = start % bar
+    let l = Math.min(len, bar - pos)
+    if (pos % perBeat === 0 && l >= perBeat)
+      l = pos === 0 && l >= bar ? bar : pos % (2 * perBeat) === 0 && l >= 2 * perBeat ? 2 * perBeat : perBeat
+    else l = Math.min(l, perBeat - (pos % perBeat))
+    out.push([start, l])
+    start += l
+    len -= l
+  }
+  return out
+}
+
+/**
+ * The lick as written notes, bar by bar (4/4, or 12/8 for triplets): rests before the first note and to the end of
+ * the last bar, each note held to the next onset and tied over beats and bar lines where one value can't say it.
+ */
+export function pieces(notes: readonly LickNote[], perBeat: number): Piece[][] {
+  const bar = 4 * perBeat
+  const onsets = [...new Set(notes.map((n) => n.at))].sort((a, b) => a - b)
+  const end = Math.max(...notes.map((n) => n.at + n.dur))
+  const spans = [
+    { start: 0, len: onsets[0]!, notes: [] as LickNote[] },
+    ...onsets.map((at, i) => ({
+      start: at,
+      len: (onsets[i + 1] ?? end) - at,
+      notes: notes.filter((n) => n.at === at),
+    })),
+    { start: end, len: Math.ceil(end / bar) * bar - end, notes: [] },
+  ]
+  const bars: Piece[][] = []
+  for (const s of spans)
+    split(s.start, s.len, perBeat).forEach(([start, len], i) => {
+      const [dur, dots] = VALUE[perBeat]![len]!
+      ;(bars[Math.floor(start / bar)] ??= []).push({
+        notes: s.notes,
+        dur,
+        dots,
+        tied: i > 0 && s.notes.length > 0,
+      })
+    })
+  return bars
+}
+
+/** A note as VexFlow keys it, spelled from its name, an octave above the sound (guitar music is written up one). */
+export function writtenKey(n: Pick<LickNote, 'note' | 'midi'>) {
+  const { letter, acc, oct } = Note.get(spelledWithOctave(n.note, n.midi))
+  return `${letter.toLowerCase()}${acc}/${oct! + 1}`
+}
+
+export const keySignature = (tonic: string, minor: boolean) => `${tonic}${minor ? 'm' : ''}`

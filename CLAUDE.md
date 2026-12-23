@@ -489,3 +489,75 @@ always come with it.
   - Inside a running session block the pedal bar holds the screen's one filled button; a drill's own primary is drawn
     outlined (`PedalOwnsPrimary`, `src/ui/primary.ts`). The 44 px touch rule sits in the base CSS layer, so taller
     size utilities win.
+- **2026-12-22** Phase 6.6 merged (PR 11) at Matt's ask, before the guitar test.
+- **2026-12-22** Phase 7 plan (Depth: Vocabulary Builder at `/vocab`, lick mutator, Technique Lab at `/technique`,
+  Rhythm Lab additions).
+  - Today: the Vocabulary block becomes the lick. It opens with 2 minutes on the technique the day's lick uses (a bend
+    meter for a bending lick, vibrato for a vibrato lick; Travis or fingerstyle on acoustic days), then the lick's next
+    step. Call and response joins the Ear and voice rotation (Drone degrees, Intervals, Sing to fret, Call and
+    response).
+  - 30 original licks, written as tab in a home key and position and stored as degrees, so they move to any key and
+    position: blues 10 (stage 3's core licks), Mayer-style 6, Tomo-style funk 5, country 4, neo-soul 5. Tags: style,
+    scale, degrees, technique, the chord it fits, difficulty 1–3, stage.
+  - Tab format (the catalog and Matt's own licks): six lines, high E on top, every step 3 characters, so a note's
+    column is its time (a step is a 16th, or a triplet 8th when the lick says so). Lines are the same length (a
+    multiple of 3, not counting the `e|` name or `|` bar lines) and every fret starts on a step: `7--5--` is two 16ths
+    on one string. `7b9` bends fret 7 up to fret 9's pitch, `r7` releases, `~` vibrato, `x` muted; these may run into
+    later steps on their own line. `h` hammer-on, `p` pull-off and `/` `\` slides go anywhere between a note and the
+    next on its string (`10h12-`). A bend-release too long for the gap to the next note on its string can't be
+    written as tab in that key (the notes still play and draw).
+  - Five steps, saved as `lick-<id>-<step>`: slow (50%, mic checks the notes in order), three positions (the mic
+    checks the notes; Matt confirms the position), three keys, in a solo (the Application take holds the lick's
+    interval shape, or Matt's grade), a variation (a Create take, ungraded). The lick of the day stays until steps
+    1–3 pass, then joins an FSRS `lick` deck (hear it, play it back). Burst mode follows the slow step: the two halves
+    at target tempo with holds, then linked.
+  - Lick audio is the pluck synth at 50, 75 or 100% on our clock; the neck lights each note as it sounds. Standard
+    notation is a toggle drawn by VexFlow (approved by Matt), loaded only when the toggle is on.
+  - Mutator: displace by an 8th or a beat, invert (mirrored, snapped to the scale), truncate, move to another chord
+    (the last note lands on the nearest chord tone).
+  - Technique: bends of a half, whole and 1½ steps pass within ±20¢ held 300 ms; vibrato rate and width against a
+    target, wide and slow 50–100¢ at 4–6 Hz or narrow and fast 15–40¢ at 6–8 Hz (Matt to confirm). Saved as
+    `tech-<id>`. The guitar picked at Start swaps the content: electric bends, vibrato, legato, rakes; acoustic Travis
+    picking, fingerstyle arpeggios, thumb percussion, half bends, vibrato.
+  - Rhythm Lab: swing 50–75%, meters of 2–7 beats with 6/8 and 7/8 groupings, a strum / scratch / rest grid with
+    muting drills, a rush-and-drag histogram on the Rhythm page, 8 original comping patterns.
+  - Stage material: stage 3 blues licks; stage 5 funk, country and Mayer double-stop licks, with double stops and
+    embellishments (Travis on acoustic days); stage 6 neo-soul licks; stages 2 and 4 the easiest blues licks.
+  - Data: Dexie v4 adds `licks` for Matt's own licks; the catalog lives in code.
+- **2026-12-22** Phase 7 build notes.
+  - In 6/8 and 7/8 the metronome's bpm counts 8th notes. Comping shares constant motion's "click on 2 and 4" setting;
+    its shapes assume standard tuning.
+  - Pitch tracks for bends and vibrato are fractional MIDI per analysis hop, split into picks at onsets (or a quarter
+    second without a clear pitch). A bend is measured from the lowest pitch the pick settles on, so a released
+    pre-bend counts. Vibrato width is scaled up for the pitch window's smoothing.
+  - Technique Lab: the guitar choice is the shared `guitar` setting (Today's Start sets it too); every drill's notes are
+    in the week's key. 6ths are played on strings 3 and 1 with string 2 muted. Palm muting is an extra electric drill
+    (licks can be tagged `mute`). A click drill (Travis, thumb slap, palm muting) saves one graded attempt per take.
+  - Vocabulary: a lick's target tempo comes from its style; step 3's three keys are the next three round the circle
+    from its home key. Burst reps save as `lick-<id>-burst` (not one of the five steps; they move the burst tempo
+    ladder). On screen the Mayer-style licks are labelled "Expressive pentatonic" (no artist name in the UI).
+  - Today's lick: only on days with a Vocabulary block (20-minute days are unchanged). It plays in the week's key. Today
+    loads every `lick-` attempt (not only 8 weeks). At stage 7 Matt's own licks join the pool, ahead of the catalog at
+    each difficulty. Once step 3 passes inside the block, the keys step repeats for the rest of its time. The pedal bar
+    reads "Then <lick>" during the technique minutes.
+  - Application: a take holds the lick when its pitches contain the lick's exact semitone steps from any start (repeats
+    merged). The lick's pitches are a bend's target (and its release), the top of a double stop, no muted notes. When
+    the mic passed the card but not the lick, the time-up card grades the lick alone.
+  - Create suggests one mutation of the lick, rotating daily (an 8th later, a beat later, upside down, first half, last
+    half). Starring a take counts as the variation step (once per block).
+  - Lick review cards (stage 3 up) are made due the day a lick is learned; they play the lick in the week's key at its
+    style's tempo and the mic follows the notes. Vocabulary minutes count as soloing (the re-entry check's Sing-match
+    as audiation); the skill map counts lick steps 1–4, not variations or burst reps.
+  - Rhythm: on a phone the tabs read Click, Motion, Comping, Calibrate. Once latency is calibrated, a tab shows the
+    rush-and-drag histogram instead of the timing strip (the latest hit's bar in heavy ink). Comping's neck always shows
+    one chord's shape, the later chords as ghosts. Tab rows on a phone scroll out to the screen edge.
+  - The mic takes no note as Matt's while the app's own lick playback still sounds (each played note's end, plus output
+    latency and 0.3 s), on the Vocabulary page, in Today's lick steps and on lick review cards. Lick positions are
+    labelled by their real fret span.
+  - A technique try hears only picks that start after its grade or after the demo's end (+0.3 s), and a mic pass belongs
+    to the try it was heard in. On a phone the Technique Lab picks the guitar and drill with two selects.
+  - On a phone, Motion picks its drill with a select too, its how-to follows the buttons, and the technique drills that
+    walk the neck (double stops, legato) spotlight the next step so the strip scrolls to it.
+- **2026-12-23** Phase 7 review round: a code review, a design review against Engraved, three fix agents, and 40-minute
+  pedal-only sessions (electric at stage 3, acoustic at stage 5) with every block saved.
+- **2026-12-23** Phase 7 merged (PR 12) at Matt's ask, before the guitar test.

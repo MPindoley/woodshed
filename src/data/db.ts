@@ -4,6 +4,7 @@ import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
 import type { StageId } from '../practice/curriculum'
 import type { Schedule } from '../practice/review'
+import type { Lick } from '../theory/licks'
 import type { HintLevel } from '../ui/settings'
 
 /** One graded try at one drill item. */
@@ -70,6 +71,9 @@ export interface TakeData {
   take: unknown
 }
 
+/** One of Matt's own licks, typed as tab on the Vocabulary page (the built-in catalog lives in code). */
+export type OwnLick = Lick & { own: true; /** Date.now() when saved. */ time: number }
+
 /** Practice data, on this device only (IndexedDB). */
 export const db = new Dexie('woodshed') as Dexie & {
   attempts: EntityTable<Attempt, 'id'>
@@ -77,6 +81,7 @@ export const db = new Dexie('woodshed') as Dexie & {
   cards: EntityTable<Schedule, 'id'>
   recordings: EntityTable<TakeRecording, 'id'>
   takeAudio: EntityTable<TakeData, 'id'>
+  licks: EntityTable<OwnLick, 'id'>
 }
 db.version(1).stores({ attempts: '++id, [exercise+time]' })
 db.version(2).stores({ attempts: '++id, [exercise+time], time', sessions: '++id, date' })
@@ -87,6 +92,7 @@ db.version(3).stores({
   recordings: '++id, exercise, time',
   takeAudio: 'id',
 })
+db.version(4).stores({ licks: 'id, time' })
 
 /** Stamped on every attempt saved: the running Today session and, in a hint-fade block, the neck's hint level. */
 export const attemptContext: Pick<Attempt, 'session' | 'hint'> = {}
@@ -144,25 +150,27 @@ export async function weekNumbers(now = Date.now()) {
 }
 
 /**
- * Every attempt, session and review card, the saved takes' details (not their audio) and the settings given, as
+ * Every attempt, session, review card and own lick, the saved takes' details (not their audio) and the settings given, as
  * JSON: a backup the player keeps (import comes in Phase 9).
  */
 export async function exportJson(settings?: object) {
-  const [attempts, sessions, cards, takes] = await Promise.all([
+  const [attempts, sessions, cards, takes, licks] = await Promise.all([
     db.attempts.orderBy('id').toArray(),
     db.sessions.orderBy('id').toArray(),
     db.cards.toArray(),
     db.recordings.orderBy('id').toArray(),
+    db.licks.orderBy('time').toArray(),
   ])
   return JSON.stringify(
     {
       app: 'woodshed',
-      version: 3,
+      version: 4,
       exported: new Date().toISOString(),
       attempts,
       sessions,
       cards,
       takes,
+      licks,
       settings,
     },
     null,

@@ -34,6 +34,7 @@ export function reentryRoutine(date: string): Routine {
     groove: 'gap',
     ear: 'degrees',
     blocks,
+    learned: [],
   }
 }
 

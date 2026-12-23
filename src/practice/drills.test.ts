@@ -10,7 +10,26 @@ describe('drillName', () => {
     expect(drillName('solo-thirds')).toBe('Solo: Chord tones, 3rd on beat 1')
     expect(drillName('capstone-3')).toMatch(/^Capstone 3: /)
     expect(drillName('create')).toBe('Create')
+    expect(drillName('rhythm-comp-ninth')).toBe('Comping: Ninth-chord funk')
     expect(drillName('something-new')).toBe('something-new')
+  })
+
+  it('names lick steps, lick cards and technique drills', () => {
+    expect(drillName('lick-flat-seven-bend-slow')).toBe('Lick: Bend the flat 7 up to the root, slow')
+    expect(drillName('lick-flat-seven-bend-positions')).toBe(
+      'Lick: Bend the flat 7 up to the root, three positions',
+    )
+    expect(drillName('lick-flat-seven-bend-keys')).toBe('Lick: Bend the flat 7 up to the root, three keys')
+    expect(drillName('lick-flat-seven-bend-solo')).toBe('Lick: Bend the flat 7 up to the root, in a solo')
+    expect(drillName('lick-flat-seven-bend-variation')).toBe(
+      'Lick: Bend the flat 7 up to the root, a variation',
+    )
+    expect(drillName('lick-flat-seven-bend-')).toBe('Lick: Bend the flat 7 up to the root')
+    expect(drillName('lick-flat-seven-bend-burst')).toBe('Lick: Bend the flat 7 up to the root, burst')
+    expect(drillName('lick-own-1766400000000-keys')).toBe('Lick: your own lick, three keys')
+    expect(drillName('review-lick')).toBe('Lick cards')
+    expect(drillName('tech-bend')).toBe('Technique: Bends')
+    expect(drillName('tech-travis')).toBe('Technique: Travis picking')
   })
 
   it('names every step of a degree card', () => {

@@ -1,5 +1,7 @@
 import type { Attempt } from '../data/db'
 import type { DegreeSetId } from '../theory/ear'
+import { LICKS } from '../theory/lick-catalog'
+import type { Lick } from '../theory/licks'
 import { STRING_SETS, type StringSet } from '../theory/triads'
 import { accuracy } from './adaptive'
 import { dayNumber } from './calendar'
@@ -8,12 +10,14 @@ import {
   ANCHOR,
   capstoneDue,
   stageKey,
+  stageLicks,
   stageOf,
   type Capstone,
   type MajorKey,
   type StageId,
 } from './curriculum'
 import type { Deck } from './decks'
+import { learnedLicks, lickCard, lickOfTheDay, type LickStep } from './vocab'
 
 export type Length = 20 | 40 | 60
 /** `notes` (Find the note) and `box` (the pentatonic box climb) run in the re-entry check. */
@@ -30,7 +34,7 @@ export interface Block {
 /** The drills the rotating blocks choose from, and the saved exercises that belong to each. */
 export const ROTATIONS = {
   groove: { motion: 'rhythm-motion', gap: 'rhythm-gap' },
-  ear: { degrees: 'ear-degree', intervals: 'ear-interval', sing: 'ear-sing' },
+  ear: { degrees: 'ear-degree', intervals: 'ear-interval', sing: 'ear-sing', call: 'ear-call' },
 } as const
 type Rotating = keyof typeof ROTATIONS
 export type GrooveDrill = keyof (typeof ROTATIONS)['groove']
@@ -64,14 +68,20 @@ export interface Routine {
   blocks: Block[]
   /** The stage's capstone, when it is due (the Application block becomes it). */
   capstone?: Capstone
+  /** The lick of the day and its next step, on days with a Vocabulary block (Solo and Create work it in too). */
+  lick?: { lick: Lick; step: LickStep }
+  /** Every lick learned (steps 1–3 passed), own ones included: the review's `lick` cards. */
+  learned: Lick[]
 }
 
 export interface RoutineOptions {
   /** Stage 2 by default. */
   stage?: StageId
   lean?: Lean
-  /** The capstone attempts saved so far: a passed capstone is never due again. */
+  /** The attempts saved so far, every capstone and lick step among them: a passed capstone is never due again. */
   attempts?: Attempt[]
+  /** Matt's own licks: in the pool at stage 7 (ahead of the catalog's at a difficulty), reviewed once learned. */
+  own?: readonly Lick[]
   /** The capstone weekday, 0 = Monday (Friday by default). */
   capstoneDay?: number
   /** The last day played before today: a capstone day missed runs at the next session. */
@@ -118,6 +128,15 @@ const EAR_TITLES: Record<EarDrillId, string> = {
   degrees: 'Drone degrees',
   intervals: 'Intervals',
   sing: 'Sing to fret',
+  call: 'Call and response',
+}
+
+const LICK_GOALS: Record<LickStep, string> = {
+  slow: 'at half speed, note for note',
+  positions: 'in three positions',
+  keys: 'in three keys',
+  solo: 'in a solo',
+  variation: 'as a variation of your own',
 }
 
 /** A chart in the goal's words: 'Pop: 1 5 6- 4' → '1 5 6- 4', '12-bar blues' → 'a 12-bar blues'. */
@@ -153,7 +172,15 @@ export function todayRoutine(
   const groove = grooves.find((d) => d === opts.lean) ?? rotate(grooves, day, history.groove)
   const ear = ears.find((d) => d === opts.lean) ?? rotate(ears, day, history.ear)
   const card = CARDS.find((c) => c.id === solo.card)!.title
-  const goal = `${card}, over ${chartWords(solo.chart)} in ${key}.`
+  const col = [20, 40, 60].indexOf(length)
+  const own = opts.own ?? []
+  const attempts = opts.attempts ?? []
+  const pool = stageLicks(stage.id, stage.id === 7 ? [...own, ...LICKS] : LICKS)
+  // 20-minute days have no Vocabulary block, and no lick anywhere.
+  const lick = MINUTES.vocab[col]! > 0 ? lickOfTheDay(pool, attempts) : undefined
+  const named = lick && `“${lick.lick.title}”`
+  const goal = `${card}, over ${chartWords(solo.chart)} in ${key}${named ? `, and work in ${named}` : ''}.`
+  const cards = new Set(learnedLicks([...LICKS, ...own], attempts))
   const all: Omit<Block, 'minutes'>[] = [
     { id: 'tune', title: 'Tune', goal: 'Tune every string.' },
     groove === 'motion'
@@ -174,16 +201,26 @@ export function todayRoutine(
         degrees: `Name, sing and play each degree of ${key} over the drone.`,
         intervals: `Name each interval, then sing and play its top note.`,
         sing: `Sing a line in ${key} and find it on the neck.`,
+        call: 'Hear a phrase, sing it back, then play it back.',
       }[ear],
     },
-    { id: 'vocab', title: 'Call and response', goal: 'Hear a phrase, sing it back, then play it back.' },
+    {
+      id: 'vocab',
+      title: 'Lick of the day',
+      goal: lick ? `Technique first, then ${named} ${LICK_GOALS[lick.step]}.` : '',
+    },
     { id: 'solo', title: 'Solo', goal },
-    { id: 'create', title: 'Create', goal: `Record one phrase of your own over a ${key} vamp.` },
+    {
+      id: 'create',
+      title: 'Create',
+      goal: named
+        ? `Record a variation of ${named} over a ${key} vamp.`
+        : `Record one phrase of your own over a ${key} vamp.`,
+    },
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
   ]
-  const col = [20, 40, 60].indexOf(length)
   const blocks = all.map((b) => ({ ...b, minutes: MINUTES[b.id][col]! })).filter((b) => b.minutes > 0)
-  const due = capstoneDue(stage.id, date, opts.attempts ?? [], opts.capstoneDay, opts.lastPlayed)
+  const due = capstoneDue(stage.id, date, attempts, opts.capstoneDay, opts.lastPlayed)
   return {
     stage: stage.id,
     key,
@@ -198,5 +235,7 @@ export function todayRoutine(
     ear,
     blocks,
     ...(due && { capstone: stage.capstone }),
+    ...(lick && { lick }),
+    learned: [...LICKS, ...own].filter((l) => cards.has(lickCard(l.id))),
   }
 }

@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { db } from '../../data/db'
 import { cardPrompt, DECKS, reviewQueue, type Deck } from '../../practice/decks'
 import { NEW_PER_DAY, newToday, review, type Schedule } from '../../practice/review'
+import { lickCard } from '../../practice/vocab'
+import type { Lick } from '../../theory/licks'
 import type { Degree } from '../../theory/types'
 import { Page } from '../../ui/Page'
 import { Status, Verdict } from '../../ui/Verdict'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { FindNoteDrill } from '../notes/FindNote'
 import { FormulaCard } from './FormulaCard'
+import { LickCard } from './LickCard'
 import { ProgressionCard } from './ProgressionCard'
 
 const NATURAL = /^[1-7]$/
@@ -22,9 +25,19 @@ function rate(stored: Map<string, Schedule>, id: string, ok: boolean) {
 /**
  * Today's spaced-repetition review: the cards due, then up to 8 new ones a day from the stage's `decks`, each in its
  * own drill. A right answer (or a mic pass) rates the card Good, a miss Again; a missed card comes round again at
- * the end.
+ * the end. With the `lick` deck, each learned lick without a card gets one, due now; a card whose lick is gone (an
+ * own lick deleted) is skipped.
  */
-export function ReviewBlock({ tonic, decks }: { tonic: string; decks: readonly Deck[] }) {
+export function ReviewBlock({
+  tonic,
+  decks,
+  licks = [],
+}: {
+  tonic: string
+  decks: readonly Deck[]
+  /** The licks learned (steps 1–3 passed). */
+  licks?: readonly Lick[]
+}) {
   const [queue, setQueue] = useState<string[] | null>(null)
   const [done, setDone] = useState(0)
   const stored = useRef(new Map<string, Schedule>())
@@ -42,14 +55,23 @@ export function ReviewBlock({ tonic, decks }: { tonic: string; decks: readonly D
       const others = Object.entries(DECKS).flatMap(([deck, ids]) =>
         decks.includes(deck as Deck) ? [] : ids.map((id) => ({ id, due: Infinity })),
       )
-      setQueue(reviewQueue([...cards, ...others], now, Math.max(0, NEW_PER_DAY - newToday(cards, now))))
+      const learned = decks.includes('lick')
+        ? licks.map((l) => ({ id: lickCard(l.id), due: now })).filter((c) => !stored.current.has(c.id))
+        : []
+      const known = new Set(licks.map((l) => lickCard(l.id)))
+      const queue = reviewQueue(
+        [...cards, ...learned, ...others],
+        now,
+        Math.max(0, NEW_PER_DAY - newToday(cards, now)),
+      )
+      setQueue(queue.filter((id) => !id.startsWith('lick:') || known.has(id)))
     }
     db.cards
       .toArray()
       .then(start)
       .catch(() => start([])) // no IndexedDB: review new cards for this session only
     return () => void (live = false)
-  }, [decks])
+  }, [decks, licks])
 
   if (!queue) return null
   const id = queue[0]
@@ -92,6 +114,15 @@ export function ReviewBlock({ tonic, decks }: { tonic: string; decks: readonly D
         )
       case 'progression':
         return <ProgressionCard key={key} tonic={tonic} text={p.text} onNext={onNext} />
+      case 'lick':
+        return (
+          <LickCard
+            key={key}
+            lick={licks.find((l) => lickCard(l.id) === id)!}
+            tonic={tonic}
+            onNext={onNext}
+          />
+        )
     }
   }
   return (

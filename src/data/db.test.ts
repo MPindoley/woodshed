@@ -5,6 +5,7 @@ import {
   attemptContext,
   db,
   exportJson,
+  type OwnLick,
   onAttempt,
   practicedDates,
   recentAttempts,
@@ -65,13 +66,19 @@ describe('saved practice', () => {
     expect(week.map((a) => a.result)).toEqual(['pass', 'miss'])
     expect(week[0]).toMatchObject({ source: 'mic', cents: 4 })
 
+    const own: OwnLick = {
+      ...{ id: 'own-1', title: 'Mine', style: 'blues', tonic: 'A', scale: 'blues', tab: '', techniques: [] },
+      ...{ fits: '1-7', difficulty: 1, stage: 3, own: true, time: now },
+    }
+    await db.licks.add(own)
     const dump = JSON.parse(await exportJson({ stage: 3, set: () => {} }))
+    expect(dump.licks).toMatchObject([{ id: 'own-1', own: true }])
     expect(dump.app).toBe('woodshed')
     expect(dump.attempts).toHaveLength(4)
     expect(dump.attempts.find((a: { ms?: number }) => a.ms === 1800).item).toBe('F# on string 3')
     expect(dump.sessions).toMatchObject([{ date: '2026-12-10' }])
     expect(dump.settings).toEqual({ stage: 3 })
-    await Promise.all([db.attempts.clear(), db.sessions.clear()])
+    await Promise.all([db.attempts.clear(), db.sessions.clear(), db.licks.clear()])
   })
 
   it('saves a session block by block, and counts a day with a session or any attempt as practiced', async () => {

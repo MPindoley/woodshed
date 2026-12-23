@@ -1,4 +1,6 @@
 import type { Attempt, PracticeSession } from '../data/db'
+import { TECH } from '../modules/technique/drills'
+import { LICKS } from '../theory/lick-catalog'
 import { accuracy } from './adaptive'
 import { addDays, localDate } from './calendar'
 import { CARDS } from './cards'
@@ -44,6 +46,9 @@ const DRILLS: Drill[] = [
   { prefix: 'review-formula' },
   { prefix: 'review-progression' },
   ...CARDS.map((c) => ({ prefix: `solo-${c.id}` })),
+  ...Object.keys(TECH).map((id) => ({ prefix: `tech-${id}` })),
+  // Every step of a lick together (its tempo ladder is `lick-<id>-` too).
+  ...LICKS.map((l) => ({ prefix: `lick-${l.id}-` })),
 ]
 
 const pct = (x: number) => `${Math.round(100 * x)}%`

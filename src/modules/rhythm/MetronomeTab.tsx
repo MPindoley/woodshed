@@ -11,26 +11,47 @@ import { clampBpm, useRhythm } from './store'
 import { useMetronome, useOffsets } from './useMetronome'
 
 const BARS = [1, 2, 4, 8] as const
+/** 6/8 and 7/8: the beats are 8ths, grouped for the accents. */
+const GROUPS: Record<number, number[]> = { 6: [3, 3], 7: [2, 2, 3] }
+const METERS = [
+  ...[2, 3, 4, 5, 6, 7].map((n) => [String(n), `${n} beats`] as const),
+  ['6/8', '6/8 (3+3)'],
+  ['7/8', '7/8 (2+2+3)'],
+] as const
+const SUBS = [
+  [1, 'Quarters'],
+  [2, '8ths'],
+  [3, 'Triplets'],
+  [4, '16ths'],
+] as const
+const swingWord = (s: number) =>
+  s === 50 ? 'straight' : Math.abs(s - 200 / 3) < 1 ? 'triplet feel' : `${s}%`
 
-export function MetronomeTab() {
+export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
   const r = useRhythm()
   const micOn = useMic((m) => m.status === 'on')
   const [playing, setPlaying] = useState(false)
   const { bpm, beats, subdivision, accent, backbeat, useGap, gap, useRamp, ramp } = r
+  const groups = r.grouped ? GROUPS[beats] : undefined
+  // Swing moves the off-beat 8ths or 16ths: quarters and triplets have none.
+  const swings = subdivision === 2 || subdivision === 4
+  const swing = swings ? r.swing : 50
   const cfg = useMemo<MetronomeConfig>(
     () => ({
       bpm,
       beats,
+      groups,
       subdivision,
+      swing,
       accent,
       backbeat,
       gap: useGap ? gap : undefined,
       ramp: useRamp && ramp.to > bpm ? ramp : undefined,
     }),
-    [bpm, beats, subdivision, accent, backbeat, useGap, gap, useRamp, ramp],
+    [bpm, beats, groups, subdivision, swing, accent, backbeat, useGap, gap, useRamp, ramp],
   )
   const { run, click } = useMetronome(playing ? cfg : null, r.volume)
-  const { offsets, clear, calibrated } = useOffsets(run, playing && micOn)
+  const { offsets, clear, calibrated } = useOffsets(run, playing && micOn, onHit)
   const toggle = () => setPlaying((p) => !p)
   useKeys({
     ' ': toggle,
@@ -67,6 +88,7 @@ export function MetronomeTab() {
             beats={beats}
             click={click}
             accent={accent && !backbeat}
+            groups={groups}
             silent={(b) => backbeat && b % 2 === 0}
           />
         </section>
@@ -80,26 +102,48 @@ export function MetronomeTab() {
           className="self-start phone:self-stretch"
         />
       </div>
-      {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
-      <Disclosure label="Click options">
+      {/* Calibrated, the page's rush-and-drag histogram shows every hit. */}
+      {micOn && !calibrated && <TimingStrip offsets={offsets} calibrated={false} onClear={clear} />}
+      <Disclosure
+        label="Click options"
+        summary={[
+          groups ? `${beats}/8` : `${beats} beats`,
+          SUBS.find(([v]) => v === subdivision)![1].toLowerCase(),
+          swings && `swing ${swingWord(swing)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      >
         <Controls>
           <Select
-            label="Beats per bar"
-            value={beats}
-            options={[2, 3, 4, 5, 6, 7]}
-            onChange={(v) => r.set({ beats: v })}
+            label="Meter"
+            value={groups ? `${beats}/8` : String(beats)}
+            options={METERS}
+            onChange={(v) => r.set({ beats: parseInt(v), grouped: v.endsWith('/8') })}
           />
           <Segmented
             label="Clicks per beat"
             value={subdivision}
-            options={[
-              [1, 'Quarters'],
-              [2, '8ths'],
-              [3, 'Triplets'],
-              [4, '16ths'],
-            ]}
+            options={SUBS}
             onChange={(v) => r.set({ subdivision: v })}
           />
+          {swings && (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
+              <span>
+                Swing · <span className="text-ink">{swingWord(swing)}</span>
+              </span>
+              <input
+                type="range"
+                min={50}
+                max={75}
+                step={1}
+                value={swing}
+                aria-valuetext={swingWord(swing)}
+                onChange={(e) => r.set({ swing: Number(e.target.value) })}
+                className="h-11 w-48"
+              />
+            </label>
+          )}
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
             Volume
             <input
@@ -109,7 +153,7 @@ export function MetronomeTab() {
               step={0.05}
               value={r.volume}
               onChange={(e) => r.set({ volume: Number(e.target.value) })}
-              className="h-11 w-40 accent-[var(--color-ink)]"
+              className="h-11 w-40"
             />
           </label>
         </Controls>

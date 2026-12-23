@@ -4,8 +4,11 @@ import { formatBars } from '../theory/numbers'
 import { seeded } from '../theory/phrases'
 import type { Degree } from '../theory/types'
 
-/** `triad` and `seventh` (7ths, then extensions) split the chord formulas; both keep `formula:<quality>` ids. */
-export type Deck = 'fret' | 'triad' | 'seventh' | 'degree' | 'progression'
+/**
+ * `triad` and `seventh` (7ths, then extensions) split the chord formulas; both keep `formula:<quality>` ids. `lick`
+ * cards (`lick:<id>`) are made as licks are learned, due the day they are.
+ */
+export type Deck = 'fret' | 'triad' | 'seventh' | 'degree' | 'progression' | 'lick'
 
 const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const SHARPS = ['C#', 'D#', 'F#', 'G#', 'A#']
@@ -49,6 +52,7 @@ export const DECKS: Record<Deck, string[]> = {
   seventh: formulas(SEVENTHS),
   degree: [...FIRST_DEGREES, ...LATER_DEGREES].map((d) => `degree:${d}`),
   progression: progressions(),
+  lick: [],
 }
 
 export type CardPrompt =
@@ -56,6 +60,7 @@ export type CardPrompt =
   | { deck: 'formula'; quality: QualityId }
   | { deck: 'degree'; degree: Degree }
   | { deck: 'progression'; level: number; text: string }
+  | { deck: 'lick'; id: string }
 
 /** A card id back into what to ask. */
 export function cardPrompt(id: string): CardPrompt {
@@ -63,6 +68,7 @@ export function cardPrompt(id: string): CardPrompt {
   if (deck === 'fret') return { deck, string: Number(a), note: b }
   if (deck === 'formula') return { deck, quality: a as QualityId }
   if (deck === 'degree') return { deck, degree: a }
+  if (deck === 'lick') return { deck, id: a }
   return { deck: 'progression', level: Number(a), text: b }
 }
 

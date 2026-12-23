@@ -62,7 +62,7 @@ const AREA_DRILLS: Record<Area, RegExp> = {
   triads: /^(triads-|capstone-2$)/,
   ear: /^(ear|review)-degree-name$/,
   audiation: /(-sing|^ear-sing-play)$/,
-  soloing: /^solo-/,
+  soloing: /^(solo-|lick-.+-(slow|positions|keys|solo)$)/,
   numbers: /^(ear|review)-progression$/,
   groove: /^rhythm-(motion|gap)$/,
 }
@@ -96,7 +96,7 @@ export function mastery(attempts: Attempt[], now: number): Record<Area, number |
     ear: ratio(accuracy(recent.ear), 0.9),
     // audiation: the chance of a sung answer right within 3 tries, 1 − (1 − accuracy)³, over 90%.
     audiation: ratio(((p) => (p === null ? null : 1 - (1 - p) ** 3))(accuracy(recent.audiation)), 0.9),
-    // soloing: solo takes passing their card's check (landing the changes), over 90%.
+    // soloing: solo takes passing their card's check (landing the changes) and lick steps passing, over 90%.
     soloing: ratio(accuracy(recent.soloing), 0.9),
     // numbers: progressions named right by ear (drill and review cards), over 90%.
     numbers: ratio(accuracy(recent.numbers), 0.9),
@@ -214,7 +214,6 @@ const BLOCK_AREA: Partial<Record<string, Area>> = {
   box: 'triads',
   notes: 'notes',
   ear: 'ear',
-  vocab: 'audiation',
   solo: 'soloing',
 }
 
@@ -223,7 +222,12 @@ export function minutesByArea(sessions: PracticeSession[]): Record<Area | 'other
   const out: Record<Area | 'other', number> = Object.fromEntries(
     [...AREAS.map((a) => a.id), 'other'].map((k) => [k, 0]),
   ) as Record<Area | 'other', number>
-  for (const b of sessions.flatMap((s) => s.blocks)) out[BLOCK_AREA[b.id] ?? 'other'] += b.seconds / 60
+  for (const s of sessions)
+    for (const b of s.blocks) {
+      // The Vocabulary block is the lick of the day; in the re-entry check it is the Sing-match.
+      const vocab = s.kind === 'check' ? 'audiation' : 'soloing'
+      out[b.id === 'vocab' ? vocab : (BLOCK_AREA[b.id] ?? 'other')] += b.seconds / 60
+    }
   return out
 }
 

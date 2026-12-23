@@ -50,18 +50,33 @@ function voice(c: AudioContext, midi: number) {
   return v
 }
 
-/** Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s. */
-export function pluck(midi: number, when = 0, dur?: number) {
+/**
+ * Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s.
+ * `bend` pushes the string up that many semitones just after the pick (and lets it back down by the end with
+ * `release`).
+ */
+export function pluck(midi: number, when = 0, dur?: number, bend?: { semis: number; release?: boolean }) {
   const { ctx: c, out: o } = audio()
   const { buffer, freq } = voice(c, midi)
   const src = c.createBufferSource()
   src.buffer = buffer
-  src.playbackRate.value = midiToFreq(midi) / freq
+  const rate = midiToFreq(midi) / freq
+  src.playbackRate.value = rate
   const gain = c.createGain()
   gain.gain.value = 0.35
   src.connect(gain).connect(o)
   const at = Math.max(when, c.currentTime)
   src.start(at)
+  if (bend) {
+    const span = dur ?? 1
+    const up = rate * 2 ** (bend.semis / 12)
+    src.playbackRate.setValueAtTime(rate, at + 0.04)
+    src.playbackRate.linearRampToValueAtTime(up, at + 0.04 + Math.min(0.15, span / 3))
+    if (bend.release) {
+      src.playbackRate.setValueAtTime(up, at + span * 0.6)
+      src.playbackRate.linearRampToValueAtTime(rate, at + span * 0.6 + Math.min(0.12, span / 4))
+    }
+  }
   if (dur !== undefined) {
     gain.gain.setTargetAtTime(0, at + dur, 0.02)
     src.stop(at + dur + 0.2)
@@ -75,4 +90,29 @@ export function playNotes(midis: number[], gap = 0.03): number[] {
     pluck(m, t0 + i * gap)
     return t0 + i * gap
   })
+}
+
+let noise: AudioBuffer | undefined
+
+/** A muted scratch at `when`: a short band-passed noise burst, the pick across dead strings. */
+export function scratch(when = 0, gain = 0.3) {
+  const { ctx: c, out: o } = audio()
+  if (!noise) {
+    noise = c.createBuffer(1, Math.round(c.sampleRate * 0.06), c.sampleRate)
+    noise.copyToChannel(
+      Float32Array.from({ length: noise.length }, () => Math.random() * 2 - 1),
+      0,
+    )
+  }
+  const src = c.createBufferSource()
+  src.buffer = noise
+  const band = c.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 1800
+  const env = c.createGain()
+  const at = Math.max(when, c.currentTime)
+  env.gain.setValueAtTime(gain, at)
+  env.gain.exponentialRampToValueAtTime(0.001, at + 0.05)
+  src.connect(band).connect(env).connect(o)
+  src.start(at)
 }

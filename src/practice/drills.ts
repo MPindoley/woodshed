@@ -1,6 +1,10 @@
 // Saved exercises in words, for the journal, Progress and the weekly review.
+import { TECH } from '../modules/technique/drills'
+import { LICKS } from '../theory/lick-catalog'
 import { CARDS } from './cards'
+import { COMPING } from './comping'
 import { stageOf, type StageId } from './curriculum'
+import { parseLickExercise, type LickStep, type TechniqueId } from './vocab'
 
 /** Saved-exercise prefixes and their drill names, the most specific first. */
 const NAMES: readonly (readonly [string, string])[] = [
@@ -19,14 +23,37 @@ const NAMES: readonly (readonly [string, string])[] = [
   ['ear-interval', 'Intervals'],
   ['ear-call', 'Call and response'],
   ['ear-progression', 'Progressions by ear'],
+  ['review-lick', 'Lick cards'],
   ['create', 'Create'],
 ]
 const STEPS: Record<string, string> = { name: 'named', sing: 'sung', play: 'played' }
+const LICK_STEPS: Record<LickStep, string> = {
+  slow: 'slow',
+  positions: 'three positions',
+  keys: 'three keys',
+  solo: 'in a solo',
+  variation: 'a variation',
+}
+/** Matt's own licks live in Dexie, out of reach here. */
+const lickTitle = (id: string) =>
+  LICKS.find((l) => l.id === id)?.title ?? (id.startsWith('own-') ? 'your own lick' : id)
 
-/** A saved exercise in words: 'ear-degree-sing' → 'Drone degrees, sung', 'solo-space' → 'Solo: Space'. */
+/**
+ * A saved exercise in words: 'ear-degree-sing' → 'Drone degrees, sung', 'solo-space' → 'Solo: Space',
+ * 'lick-<id>-keys' → 'Lick: <title>, three keys', 'tech-bend' → 'Technique: Bends'.
+ */
 export function drillName(exercise: string) {
   const card = CARDS.find((c) => `solo-${c.id}` === exercise)
   if (card) return `Solo: ${card.title}`
+  const comp = COMPING.find((p) => `rhythm-comp-${p.id}` === exercise)
+  if (comp) return `Comping: ${comp.title}`
+  const lick = parseLickExercise(exercise)
+  if (lick) return `Lick: ${lickTitle(lick.id)}, ${LICK_STEPS[lick.step]}`
+  // Burst reps (`lick-<id>-burst`, the tempo ladder after step 1), and a lick's own prefix in the weekly review.
+  const [, id, burst] = /^lick-(.+)-(burst)?$/.exec(exercise) ?? []
+  if (id) return `Lick: ${lickTitle(id)}${burst ? ', burst' : ''}`
+  const tech = /^tech-(.+)$/.exec(exercise)?.[1]
+  if (tech && Object.hasOwn(TECH, tech)) return `Technique: ${TECH[tech as TechniqueId].title}`
   const stage = /^capstone-([2-7])$/.exec(exercise)?.[1]
   if (stage) return `Capstone ${stage}: ${stageOf(Number(stage) as StageId).capstone.title}`
   const [prefix, name] = NAMES.find(([p]) => exercise.startsWith(p)) ?? [exercise, exercise]

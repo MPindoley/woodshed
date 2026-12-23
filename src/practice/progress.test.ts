@@ -84,6 +84,14 @@ describe('mastery', () => {
   it('scores soloing and numbers by takes and progressions passing, against 90%', () => {
     expect(mastery(attempts('solo-thirds', '2026-12-18', 10, 9), NOW).soloing).toBe(100)
     expect(mastery(attempts('solo-guide', '2026-12-18', 10, 0), NOW).soloing).toBe(0)
+    // Lick steps count too; a variation is taken, not graded, so it stays out.
+    const licks = [
+      ...attempts('lick-flat-seven-bend-slow', '2026-12-18', 5, 5),
+      ...attempts('lick-flat-seven-bend-solo', '2026-12-18', 5, 4),
+      ...attempts('lick-flat-seven-bend-variation', '2026-12-18', 5, 5),
+    ]
+    expect(mastery(licks, NOW).soloing).toBe(100)
+    expect(areaAttempts(licks, NOW).soloing).toHaveLength(10)
     const heard = [
       ...attempts('ear-progression', '2026-12-18', 4, 2),
       ...attempts('review-progression', '2026-12-18', 5, 2),
@@ -174,14 +182,16 @@ describe('minutesByArea', () => {
   it('adds up the blocks played, by area', () => {
     const m = minutesByArea([
       session('2026-12-14', { tune: 1, groove: 4, review: 3, climb: 4, ear: 4, solo: 6, reflect: 2 }),
-      session('2026-12-15', { notes: 2, box: 2, vocab: 1, groove: 2.5 }),
+      { ...session('2026-12-15', { notes: 2, box: 2, vocab: 1, groove: 2.5 }), kind: 'check' },
+      // Since Phase 7 the Vocabulary block is the lick of the day (the check's is its Sing-match).
+      session('2026-12-16', { vocab: 6 }),
     ])
     expect(m).toEqual({
       notes: 2,
       triads: 6,
       ear: 4,
       audiation: 1,
-      soloing: 6,
+      soloing: 12,
       numbers: 0,
       groove: 6.5,
       other: 6,

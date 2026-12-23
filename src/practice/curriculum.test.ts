@@ -42,11 +42,11 @@ describe('STAGES', () => {
   it('adds review decks stage by stage and never drops one', () => {
     expect(STAGES.map((s) => s.decks)).toEqual([
       ['fret', 'triad'],
-      ['fret', 'triad', 'degree'],
-      ['fret', 'triad', 'degree', 'progression'],
-      ['fret', 'triad', 'degree', 'progression'],
-      ['fret', 'triad', 'degree', 'progression', 'seventh'],
-      ['fret', 'triad', 'degree', 'progression', 'seventh'],
+      ['fret', 'triad', 'degree', 'lick'],
+      ['fret', 'triad', 'degree', 'lick', 'progression'],
+      ['fret', 'triad', 'degree', 'lick', 'progression'],
+      ['fret', 'triad', 'degree', 'lick', 'progression', 'seventh'],
+      ['fret', 'triad', 'degree', 'lick', 'progression', 'seventh'],
     ])
   })
 
