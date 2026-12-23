@@ -20,10 +20,10 @@ const MIN_HOPS = 5
 /** A pick long enough to read, begun in this try. */
 const counts = (track: PitchPoint[], since: number) => track.length >= MIN_HOPS && pickSince(track, since)
 
-/** The last pick heard, kept on screen after it dies away, until the try is graded. */
-function useLastPick<T>(turn: number) {
-  const [last, setLast] = useState<{ turn: number; value: T } | null>(null)
-  return [last?.turn === turn ? last.value : null, (value: T) => setLast({ turn, value })] as const
+/** The last pick heard, kept on screen after it dies away, until the try is graded or the demo plays. */
+function useLastPick<T>(round: number) {
+  const [last, setLast] = useState<{ round: number; value: T } | null>(null)
+  return [last?.round === round ? last.value : null, (value: T) => setLast({ round, value })] as const
 }
 
 /**
@@ -40,7 +40,7 @@ export function GlideDrill(drill: DrillProps) {
   const words = BENDS.find(([s]) => s === target)![1].toLowerCase()
   const heading = slide ? 'Slide up a whole step' : `Bend up ${target === 3 ? '' : 'a '}${words}`
   const grade = useGrade(drill.id, heading, () => playGlide(from.midi, target), drill.onDone)
-  const [last, setLast] = useLastPick<BendResult>(grade.turn)
+  const [last, setLast] = useLastPick<BendResult>(grade.round)
   const track = usePitchTrack((t) => counts(t, grade.since) && setLast(bendResult(t, target)))
   const live = counts(track, grade.since)
   const shown = live ? bendResult(track, target) : last
@@ -119,7 +119,7 @@ export function VibratoDrill(drill: DrillProps) {
     () => playVibrato(note.midi, mid(target.rate), mid(target.width)),
     drill.onDone,
   )
-  const [last, setLast] = useLastPick<PitchPoint[]>(grade.turn)
+  const [last, setLast] = useLastPick<PitchPoint[]>(grade.round)
   const track = usePitchTrack((t) => counts(t, grade.since) && setLast(recent(t)))
   const live = counts(track, grade.since)
   const shown = live ? recent(track) : (last ?? [])

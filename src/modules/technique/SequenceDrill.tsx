@@ -58,16 +58,16 @@ export function SequenceDrill(drill: DrillProps) {
   // A rake: the pick drags across three muted strings (scratches) into the note.
   const demo = () => (rake ? playSteps([[], [], [], ...steps], 0.035) : playSteps(steps, gap))
   const grade = useGrade(drill.id, heading, demo, drill.onDone)
-  const [at, setAt] = useState({ turn: 0, i: 0 })
-  const i = at.turn === grade.turn ? at.i : 0
+  const [at, setAt] = useState({ round: 0, i: 0 })
+  const i = at.round === grade.round ? at.i : 0
   const step = steps[i]
   const { pass } = grade
   const listen = useListen(
     step ? [step.map((n) => ({ note: n.note, midi: n.midi }))] : [],
-    grade.turn * 100 + i,
+    grade.round * 100 + i,
     () => {
       if (i + 1 === steps.length) pass()
-      setAt({ turn: grade.turn, i: i + 1 })
+      setAt({ round: grade.round, i: i + 1 })
     },
     grade.since,
   )
