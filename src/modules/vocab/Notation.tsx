@@ -4,6 +4,7 @@ import { usePhone } from '../../ui/usePhone'
 import { pieces, writtenKey } from './notation'
 
 type VexFlow = typeof import('vexflow/bravura')
+const RULE = 'var(--color-rule)'
 
 /** Draws the lick on a treble staff (written an octave up, the clef's 8 says so) into `el`. */
 function draw(
@@ -32,7 +33,11 @@ function draw(
         .addClef('treble', 'default', '8vb')
         .addKeySignature(key)
         .addTimeSignature(perBeat === 3 ? '12/8' : '4/4')
+    // The staff's lines (ledger lines too) are the tab's hairlines: 1 px of the rule grey. The rest is ink.
+    stave.setDefaultLedgerLineStyle({ strokeStyle: RULE, lineWidth: 1 })
+    ctx.setStrokeStyle(RULE)
     stave.setContext(ctx).draw()
+    ctx.setStrokeStyle('currentColor')
     x += stave.getWidth()
     const staveNotes = bar.map((p) => {
       const n = new StaveNote({
