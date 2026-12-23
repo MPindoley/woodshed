@@ -551,3 +551,6 @@ always come with it.
   - Rhythm: on a phone the tabs read Click, Motion, Comping, Calibrate. Once latency is calibrated, a tab shows the
     rush-and-drag histogram instead of the timing strip (the latest hit's bar in heavy ink). Comping's neck always shows
     one chord's shape, the later chords as ghosts. Tab rows on a phone scroll out to the screen edge.
+  - The mic takes no note as Matt's while the app's own lick playback still sounds (each played note's end, plus output
+    latency and 0.3 s), on the Vocabulary page, in Today's lick steps and on lick review cards. Lick positions are
+    labelled by their real fret span.
