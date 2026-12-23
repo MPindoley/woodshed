@@ -554,3 +554,5 @@ always come with it.
   - The mic takes no note as Matt's while the app's own lick playback still sounds (each played note's end, plus output
     latency and 0.3 s), on the Vocabulary page, in Today's lick steps and on lick review cards. Lick positions are
     labelled by their real fret span.
+  - A technique try hears only picks that start after its grade or after the demo's end (+0.3 s), and a mic pass belongs
+    to the try it was heard in. On a phone the Technique Lab picks the guitar and drill with two selects.
