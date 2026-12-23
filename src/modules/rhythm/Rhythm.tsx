@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Field'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
+import { usePhone } from '../../ui/usePhone'
 import { useTab } from '../../ui/useTab'
 import { CalibrateTab } from './CalibrateTab'
 import { CompTab } from './CompTab'
@@ -15,9 +16,17 @@ const TABS = [
   ['comp', 'Comping'],
   ['calibrate', 'Calibrate'],
 ] as const
+/** On a phone all four fit across. */
+const SHORT = [
+  ['metronome', 'Click'],
+  ['motion', 'Motion'],
+  ['comp', 'Comping'],
+  ['calibrate', 'Calibrate'],
+] as const
 
 export function Rhythm() {
   const [tab, setTab] = useTab(TABS)
+  const phone = usePhone()
   const calibrated = useSettings((s) => s.latencyMs !== null)
   // Every calibrated hit on this page since it opened, for the rush-and-drag histogram.
   const [visit, setVisit] = useState<number[]>([])
@@ -26,7 +35,7 @@ export function Rhythm() {
   }, [])
   const frame = (content: ReactNode, board?: ReactNode) => (
     <Page title="Rhythm" board={board}>
-      <Segmented label="View" variant="tabs" value={tab} options={TABS} onChange={setTab} />
+      <Segmented label="View" variant="tabs" value={tab} options={phone ? SHORT : TABS} onChange={setTab} />
       {content}
       {tab !== 'calibrate' && (
         <RushDrag offsets={visit} calibrated={calibrated} onClear={() => setVisit([])} />
