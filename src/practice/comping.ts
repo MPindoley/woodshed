@@ -219,7 +219,7 @@ export function shapeNotes(shape: CompShape): FretNote[] {
   }))
 }
 
-/** Every note the pattern uses, once each (the board while it is idle). */
+/** Every note the pattern uses, once each (the shapes not in hand show as ghosts on the board). */
 export function patternNotes(p: CompPattern): FretNote[] {
   const all = Object.values(p.shapes).flatMap(shapeNotes)
   return all.filter((x, i) => all.findIndex((y) => y.string === x.string && y.fret === x.fret) === i)

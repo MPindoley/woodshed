@@ -102,7 +102,8 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
           className="self-start phone:self-stretch"
         />
       </div>
-      {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
+      {/* Calibrated, the page's rush-and-drag histogram shows every hit. */}
+      {micOn && !calibrated && <TimingStrip offsets={offsets} calibrated={false} onClear={clear} />}
       <Disclosure
         label="Click options"
         summary={[
@@ -139,7 +140,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
                 value={swing}
                 aria-valuetext={swingWord(swing)}
                 onChange={(e) => r.set({ swing: Number(e.target.value) })}
-                className="h-11 w-48 accent-[var(--color-ink)]"
+                className="h-11 w-48"
               />
             </label>
           )}
@@ -152,7 +153,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
               step={0.05}
               value={r.volume}
               onChange={(e) => r.set({ volume: Number(e.target.value) })}
-              className="h-11 w-40 accent-[var(--color-ink)]"
+              className="h-11 w-40"
             />
           </label>
         </Controls>

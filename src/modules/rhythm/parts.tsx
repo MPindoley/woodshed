@@ -90,7 +90,7 @@ export function BpmControl({
         max={300}
         value={bpm}
         onChange={(e) => onChange(clampBpm(Number(e.target.value)))}
-        className="h-11 w-full accent-[var(--color-ink)]"
+        className="h-11 w-full"
       />
     </div>
   )
@@ -181,8 +181,24 @@ export function TimingStrip({
           </pattern>
         </defs>
         <rect x={-30} y={3} width={60} height={18} fill={`url(#${hatch})`} />
-        <line x1={-100} x2={100} y1={21} y2={21} className="stroke-ink" strokeWidth={0.5} />
-        <line x1={0} x2={0} y1={0} y2={24} className="stroke-ink" strokeWidth={0.6} />
+        <line
+          x1={-100}
+          x2={100}
+          y1={21}
+          y2={21}
+          className="stroke-ink"
+          strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1={0}
+          x2={0}
+          y1={0}
+          y2={24}
+          className="stroke-ink"
+          strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
+        />
         {recent.map((x, i) => {
           const last = i === recent.length - 1
           return (
@@ -218,7 +234,7 @@ export function TimingStrip({
         </p>
         {offsets.length > 0 && (
           <Button size="sm" onClick={onClear}>
-            Clear
+            Clear hits
           </Button>
         )}
       </div>
@@ -226,9 +242,13 @@ export function TimingStrip({
   )
 }
 
+/** Where a signed ms offset sits on the ±100 ms scale, as a CSS left. */
+const at = (ms: number) => `${(clampMs(ms) + 100) / 2}%`
+
 /**
- * This visit's hits as a histogram in 10 ms bins: rushing on the left, dragging on the right, the ±30 ms band hatched.
- * Without a calibrated latency the mic can't tell a late hit from the round trip, so it says that instead.
+ * This visit's hits as a histogram in 10 ms bins: rushing on the left, dragging on the right, the ±30 ms band hatched,
+ * the median as a needle, and the bar holding the latest hit in heavy ink (where you are), so it also does the live
+ * strip's job. Without a calibrated latency the mic can't tell a late hit from the round trip, so it says that instead.
  */
 export function RushDrag({
   offsets,
@@ -239,11 +259,14 @@ export function RushDrag({
   calibrated: boolean
   onClear: () => void
 }) {
-  const hatch = useId()
   const bins = histogram(offsets)
   const top = Math.max(1, ...bins)
   const s = summarize(offsets)
   const mid = offsets.length ? Math.round(median(offsets)) : 0
+  const last = offsets.at(-1) ?? 0
+  const latest = histogram([last]).indexOf(1)
+  const words = (ms: number) =>
+    ms === 0 ? 'on the click' : `${Math.abs(ms)} ms ${ms < 0 ? 'early' : 'late'}`
   return (
     <Panel title="Rush and drag this visit">
       {!calibrated ? (
@@ -254,60 +277,64 @@ export function RushDrag({
             Calibrate
           </Link>
         </p>
-      ) : offsets.length === 0 ? (
-        <p className="text-base text-muted">
-          Play along with the mic on: every pick attack on this page lands here, early on the left, late on
-          the right.
-        </p>
       ) : (
         <>
-          <svg viewBox="-100 0 200 40" preserveAspectRatio="none" className="h-28 w-full" aria-hidden>
-            <defs>
-              <pattern
-                id={hatch}
-                width={3}
-                height={3}
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(45)"
-              >
-                <line x1={0} x2={0} y1={0} y2={3} stroke="var(--color-hatch)" strokeWidth={0.6} />
-              </pattern>
-            </defs>
-            <rect x={-30} y={0} width={60} height={40} fill={`url(#${hatch})`} />
-            {bins.map((c, i) => {
-              const h = (c / top) * 38
-              return (
-                <rect key={i} x={-100 + i * 10 + 1} y={40 - h} width={8} height={h} className="fill-ink" />
-              )
-            })}
-            <line x1={-100} x2={100} y1={40} y2={40} className="stroke-ink" strokeWidth={0.6} />
-            <line
-              x1={0}
-              x2={0}
-              y1={0}
-              y2={40}
-              className="stroke-ink"
-              strokeWidth={0.6}
-              strokeDasharray="2 2"
-            />
-          </svg>
-          <div className="grid grid-cols-3 gap-2 text-sm text-muted">
-            <span>Rushing 100 ms</span>
-            <span className="text-center">±30 ms</span>
-            <span className="text-right">Dragging 100 ms</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-lg tabular-nums">
-              <b className="font-extrabold">
-                {s.onTime} of {offsets.length}
-              </b>{' '}
-              within ±30 ms · {s.early} early, {s.late} late · median{' '}
-              {mid === 0 ? 'on the click' : `${Math.abs(mid)} ms ${mid < 0 ? 'early' : 'late'}`}
-            </p>
-            <Button size="sm" aria-label="Clear this visit's hits" onClick={onClear}>
-              Clear
-            </Button>
-          </div>
+          <p className="text-base text-muted">
+            {offsets.length === 0 &&
+              'Play along with the mic on: every pick attack on this page lands here. '}
+            Use headphones or an audio interface, so the mic hears your guitar and not the click.
+          </p>
+          {offsets.length > 0 && (
+            <>
+              <div className="relative h-28" aria-hidden>
+                <span
+                  className="hatch absolute inset-y-0 border-x border-rule"
+                  style={{ left: at(-30), right: at(-30) }}
+                />
+                {bins.map(
+                  (c, i) =>
+                    c > 0 && (
+                      <span
+                        key={i}
+                        className={`absolute bottom-0 border-b-0 border-ink bg-bg ${i === latest ? 'border-[3px]' : 'border'}`}
+                        style={{ left: `${i * 5 + 0.75}%`, width: '3.5%', height: `${(c / top) * 92}%` }}
+                      />
+                    ),
+                )}
+                <span className="absolute inset-x-0 bottom-0 h-px bg-ink" />
+                <span className="absolute inset-y-0 left-1/2 border-l border-dashed border-ink" />
+                <span
+                  className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-ink motion-safe:transition-[left] motion-safe:duration-150 motion-safe:ease-out"
+                  style={{ left: at(mid) }}
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-sm text-muted">
+                <span>Rushing 100 ms</span>
+                <span className="text-center">±30 ms</span>
+                <span className="text-right">Dragging 100 ms</span>
+              </div>
+              <p className="flex flex-wrap gap-x-5 gap-y-1 text-base">
+                <span className="flex items-center gap-2">
+                  <span aria-hidden className="h-5 w-[3px] bg-ink" /> median {words(mid)}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span aria-hidden className="h-4 w-3.5 border-[3px] border-b-0 border-ink" /> last hit{' '}
+                  {words(Math.round(last))}
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-lg tabular-nums">
+                  <b className="font-extrabold">
+                    {s.onTime} of {offsets.length}
+                  </b>{' '}
+                  within ±30 ms · {s.early} early, {s.late} late
+                </p>
+                <Button size="sm" onClick={onClear}>
+                  Clear this visit
+                </Button>
+              </div>
+            </>
+          )}
         </>
       )}
     </Panel>

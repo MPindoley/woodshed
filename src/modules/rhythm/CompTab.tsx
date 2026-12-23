@@ -67,11 +67,11 @@ export function CompTab({
           : notes.map((n) => ({ string: n.string, text: s.stroke === 'mute' ? 'x' : String(n.fret - capo) })),
     }
   })
-  const held = step === null ? undefined : heldAt(steps, step)
-  const shape = held ? p.shapes[held]! : undefined
-  const now = shape ? shapeNotes(shape) : []
-  const all = patternNotes(p)
-  const ghosts = all.filter((n) => !now.some((m) => m.string === n.string && m.fret === n.fret))
+  // Idle, the first chord stands for the pattern: one root at a time, so one color keeps one interval.
+  const held = step === null ? steps.find((s) => s.shape)!.shape! : heldAt(steps, step)!
+  const shape = p.shapes[held]!
+  const now = shapeNotes(shape)
+  const ghosts = patternNotes(p).filter((n) => !now.some((m) => m.string === n.string && m.fret === n.fret))
   const [latest, ...older] = c.reps
 
   const content = (
@@ -97,15 +97,6 @@ export function CompTab({
             {p.swing && ` · swing ${p.swing}%`}
           </span>
         </p>
-        <p className="max-w-3xl text-lg">{p.line}</p>
-        <TabStaff
-          cols={cols}
-          current={mode === 'idle' ? null : step}
-          label={`${p.title} as tab, one 16th per column`}
-        />
-        <p className="text-base text-muted">
-          Numbers are frets, x a muted scratch; a faint arrow is a rest, the pick swinging past the strings.
-        </p>
       </section>
       <div className="flex flex-col gap-4">
         <p className="min-h-8 text-2xl font-extrabold" aria-live="polite">
@@ -124,9 +115,24 @@ export function CompTab({
             {mode === 'reps' ? 'Stop' : 'Start reps'}
           </Button>
         </Actions>
+        <p className="max-w-3xl text-lg">
+          <b className="font-extrabold">How:</b> {p.line}
+        </p>
       </div>
+      {/* The tab follows the actions, so Start is on a phone's first screen. */}
+      <div className="flex flex-col gap-4">
+        <TabStaff
+          cols={cols}
+          current={mode === 'idle' ? null : step}
+          label={`${p.title} as tab, one 16th per column`}
+        />
+        <p className="text-base text-muted">
+          Numbers are frets, x a muted scratch; a faint arrow is a rest, the pick swinging past the strings.
+        </p>
+      </div>
+      {/* Calibrated, the page's rush-and-drag histogram shows every hit. */}
       {c.micOn ? (
-        <TimingStrip offsets={c.offsets} calibrated={c.calibrated} onClear={c.clear} />
+        !c.calibrated && <TimingStrip offsets={c.offsets} calibrated={false} onClear={c.clear} />
       ) : (
         <MicOff>Turn the mic on to score the reps. The click and the demo run without it.</MicOff>
       )}
@@ -161,14 +167,10 @@ export function CompTab({
   )
   const board = (
     <Fretboard
-      notes={shape ? now : all}
-      ghosts={shape ? ghosts : []}
-      label={`${p.title}: ${shape ? music(shape.name) : 'every shape'} on the neck`}
-      caption={
-        shape
-          ? `${music(shape.name)} · ${stringFrets([now], capo)}`
-          : `${music(p.chord)} · every shape in the pattern`
-      }
+      notes={now}
+      ghosts={ghosts}
+      label={`${p.title}: ${music(shape.name)} on the neck`}
+      caption={`${music(shape.name)} · ${stringFrets([now], capo)}`}
     />
   )
   return frame(content, board)
