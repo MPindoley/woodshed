@@ -18,7 +18,7 @@ import { Burst } from './Burst'
 import { LickNeck, LickTab } from './LickTab'
 import { Notation } from './Notation'
 import { keySignature } from './notation'
-import { expectedNotes, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
+import { expectedNotes, fretSpan, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
 import { useFollow, useLickPlayer } from './useLickPlayer'
 
 /** Lays out a step's content and its neck: a page of its own by default, or a host's (the Vocabulary page). */
@@ -73,7 +73,7 @@ export function LickSteps(props: LickStepsProps) {
         notes: p.notes,
         tonic,
         prompt: `Position ${k + 1} of ${all.length}`,
-        detail: `${keyName(tonic, minor)} · frets ${Math.max(0, p.window - capo)}–${p.window + 4 - capo}`,
+        detail: `${keyName(tonic, minor)} · frets ${fretSpan(p.notes, capo, p.window)}`,
       }))
     if (step === 'keys')
       return nextKeys(tonic, minor).map((t, k) => ({

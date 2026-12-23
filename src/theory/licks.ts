@@ -443,7 +443,8 @@ export function lickPositions(lick: Lick, tonic = lick.tonic): LickPosition[] {
   const differs = (p: LickPosition, q: LickPosition) => spots(p).join() !== spots(q).join()
   const picked: LickPosition[] = [{ window: homeAt, notes: home }]
   for (const ok of [apart, differs])
-    for (const p of all) if (picked.length < 3 && picked.every((q) => ok(p, q))) picked.push(p)
+    for (const p of all)
+      if (picked.length < 3 && p.window !== homeAt && picked.every((q) => ok(p, q))) picked.push(p)
   return picked.sort((a, b) => a.window - b.window)
 }
 

@@ -6,6 +6,7 @@ import {
   expectedNotes,
   follow,
   FOLLOW_START,
+  fretSpan,
   isMinor,
   keyOptions,
   nextKeys,
@@ -147,6 +148,20 @@ describe('keys', () => {
 
   it('reads a lick as minor from its scale', () => {
     expect(SAMPLE_LICKS.map(isMinor)).toEqual([true, true, false])
+  })
+})
+
+describe('fretSpan', () => {
+  const notes = parseTab(tab('', '', '5/----7-----9/----12~'), 'C', 'minor-pentatonic')
+  it('names a window and 4 frets more, from the capo', () => {
+    expect(fretSpan(notes.slice(0, 2))).toBe('5–9')
+    expect(fretSpan(notes.slice(0, 2), 0, 4)).toBe('4–8')
+    expect(fretSpan(notes.slice(0, 2), 2, 4)).toBe('2–6')
+    expect(fretSpan(notes.slice(0, 2), 5, 4)).toBe('0–3')
+  })
+
+  it('reaches the highest note of a wide fingering', () => {
+    expect(fretSpan(notes)).toBe('5–12')
   })
 })
 
