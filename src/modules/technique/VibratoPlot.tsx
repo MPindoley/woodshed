@@ -8,7 +8,8 @@ export const PLOT_SEC = 2
 
 /**
  * The last 2 seconds of pitch as a line, in cents around the note's centre. The target width is hatched: the peaks
- * should reach into the bands above and below. Rate and width read out against the target.
+ * should reach into the bands above and below. Rate and width read out against the target, beside the plot from
+ * `md` up so the grade buttons stay above the fold.
  */
 export function VibratoPlot({
   track,
@@ -30,8 +31,8 @@ export function VibratoPlot({
   const [lo, hi] = target.width.map((w) => w / 2) as [number, number]
   const on = (v: number, [a, b]: readonly [number, number]) => v >= a && v <= b
   return (
-    <div className="flex flex-col gap-4">
-      <div className="relative h-44 border-y border-rule short:h-32" aria-hidden>
+    <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
+      <div className="relative h-44 border-y border-rule short:h-32 md:flex-1" aria-hidden>
         <span className="hatch absolute inset-x-0" style={band(lo, hi)} />
         <span className="hatch absolute inset-x-0" style={band(-hi, -lo)} />
         <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
@@ -52,7 +53,11 @@ export function VibratoPlot({
           </svg>
         )}
       </div>
-      <div className="flex flex-wrap gap-x-10 gap-y-3" role="group" aria-label="Vibrato reading">
+      <div
+        className="flex flex-wrap gap-x-10 gap-y-3 md:flex-col md:flex-nowrap md:gap-y-4"
+        role="group"
+        aria-label="Vibrato reading"
+      >
         {(
           [
             [
@@ -73,7 +78,7 @@ export function VibratoPlot({
         ).map(([label, value, unit, [a, b], ok]) => (
           <div key={label}>
             <p className="text-sm font-semibold text-muted">{label}</p>
-            <Readout value={value ?? '–'} unit={unit} size="md" />
+            <Readout value={value ?? <span className="font-normal text-muted">–</span>} unit={unit} />
             <p className="text-sm text-muted">
               target {a}–{b} {unit}
               {result && (

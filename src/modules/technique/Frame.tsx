@@ -22,7 +22,8 @@ export interface DrillProps {
 
 /**
  * A drill's page: what to play and what passes, the check (a meter, a plot, the notes heard), the verdict and the
- * grade buttons, then how to play it and the drill's settings folded; the neck below shows where.
+ * grade buttons (on a phone the verdict and the buttons come before the check), then how to play it and the drill's
+ * settings folded; the neck below shows where.
  */
 export function Frame(props: {
   drill: DrillProps
@@ -45,13 +46,15 @@ export function Frame(props: {
       {drill.nav}
       <section aria-label={d.title} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="text-2xl font-extrabold">{music(props.heading)}</h2>
-            <span className="text-base text-muted">in {music(drill.tonic)}, the week&rsquo;s key</span>
-          </div>
+          {/* Lines balanced, and a finger pattern (p i m a m i) never split between them. */}
+          <h2 className="text-display font-extrabold text-balance">
+            {music(props.heading).replace(/\b(\w) (?=\w\b)/g, '$1\u00a0')}
+          </h2>
+          <p className="text-lg text-muted">in {music(drill.tonic)}, the week&rsquo;s key</p>
           <p className="max-w-3xl text-lg">{d.goal}</p>
         </div>
-        {props.check}
+        {/* On a phone the check goes below the actions, so the status and the pedal's buttons sit above the neck. */}
+        <div className="phone:order-1">{props.check}</div>
         <Status className="min-h-7">{props.status}</Status>
         <Actions>
           {take?.running ? (
@@ -94,7 +97,7 @@ export function Frame(props: {
             Last try: {grade.last.ok ? (grade.last.mic ? 'got it, heard by the mic' : 'got it') : 'missed'}.
           </p>
         )}
-        <p className="border-t border-line pt-3 text-base">
+        <p className="border-t border-line pt-3 text-base phone:order-1">
           <span className="font-extrabold">How: </span>
           {d.how}
         </p>
