@@ -130,8 +130,9 @@ export function CompTab({
           Numbers are frets, x a muted scratch; a faint arrow is a rest, the pick swinging past the strings.
         </p>
       </div>
+      {/* Calibrated, the page's rush-and-drag histogram shows every hit. */}
       {c.micOn ? (
-        <TimingStrip offsets={c.offsets} calibrated={c.calibrated} onClear={c.clear} />
+        !c.calibrated && <TimingStrip offsets={c.offsets} calibrated={false} onClear={c.clear} />
       ) : (
         <MicOff>Turn the mic on to score the reps. The click and the demo run without it.</MicOff>
       )}

@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
+import { useMic } from '../../audio/mic'
 import { Segmented } from '../../ui/Field'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -28,6 +29,7 @@ export function Rhythm() {
   const [tab, setTab] = useTab(TABS)
   const phone = usePhone()
   const calibrated = useSettings((s) => s.latencyMs !== null)
+  const micOn = useMic((m) => m.status === 'on')
   // Every calibrated hit on this page since it opened, for the rush-and-drag histogram.
   const [visit, setVisit] = useState<number[]>([])
   const onHit = useCallback((ms: number) => {
@@ -37,7 +39,8 @@ export function Rhythm() {
     <Page title="Rhythm" board={board}>
       <Segmented label="View" variant="tabs" value={tab} options={phone ? SHORT : TABS} onChange={setTab} />
       {content}
-      {tab !== 'calibrate' && (
+      {/* Uncalibrated with the mic on, the tab's own timing strip asks for calibration. */}
+      {tab !== 'calibrate' && (calibrated || !micOn) && (
         <RushDrag offsets={visit} calibrated={calibrated} onClear={() => setVisit([])} />
       )}
     </Page>

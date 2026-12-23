@@ -131,7 +131,8 @@ export function MotionTab({ onHit }: { onHit: (ms: number) => void }) {
           className="self-start phone:self-stretch"
         />
       </div>
-      {micOn && <TimingStrip offsets={offsets} calibrated={calibrated} onClear={clear} />}
+      {/* Calibrated, the page's rush-and-drag histogram shows every hit. */}
+      {micOn && !calibrated && <TimingStrip offsets={offsets} calibrated={false} onClear={clear} />}
       <Disclosure label="Click options" summary={backbeat ? 'click on 2 and 4' : 'click on every beat'}>
         <Toggle
           label="Click on 2 and 4 only"
