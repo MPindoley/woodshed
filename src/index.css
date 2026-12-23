@@ -186,6 +186,38 @@ body {
       min-height: 2.75rem;
     }
   }
+
+  /* Sliders, engraved: a 1 px rule for the track and a square ink thumb; the whole 44 px row takes the touch, and
+     keyboard focus rings it like any other control. */
+  input[type='range'] {
+    appearance: none;
+    height: 2.75rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 1px;
+    background: var(--color-rule);
+  }
+  input[type='range']::-moz-range-track {
+    height: 1px;
+    background: var(--color-rule);
+  }
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: calc(0.5px - 0.625rem);
+    border-radius: 2px;
+    background: var(--color-ink);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 0;
+    border-radius: 2px;
+    background: var(--color-ink);
+  }
 }
 
 body {

@@ -90,7 +90,7 @@ export function BpmControl({
         max={300}
         value={bpm}
         onChange={(e) => onChange(clampBpm(Number(e.target.value)))}
-        className="h-11 w-full accent-[var(--color-ink)]"
+        className="h-11 w-full"
       />
     </div>
   )
