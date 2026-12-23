@@ -54,7 +54,7 @@ export function Mutator({
     if (kind === 'invert') return invert(notes, tonic, lick.scale)
     if (kind === 'first') return truncate(notes, half, 'start', perBeat)
     if (kind === 'last') return truncate(notes, half, 'end', perBeat)
-    return retarget(notes, tonic, target)
+    return retarget(notes, tonic, target, lick.scale)
   }, [kind, notes, perBeat, tonic, lick.scale, onsets, target])
   const name = KINDS.find(([k]) => k === kind)![1].toLowerCase()
 

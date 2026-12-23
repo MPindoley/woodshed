@@ -1,6 +1,7 @@
 import { Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
 import { chord, type QualityId } from './chords'
+import { LICKS } from './lick-catalog'
 import { formatTab, lickNotes, parseTab, SAMPLE_LICKS, type Lick, type LickNote } from './licks'
 import { displace, invert, retarget, truncate } from './mutate'
 import { SCALES } from './scales'
@@ -78,7 +79,7 @@ describe.each(SAMPLE_LICKS.map((l) => [l.id, l] as const))('%s', (_, l) => {
     ['B', 'min'],
     ['Ab', 'm7b5'],
   ] as const)('moves to %s%s: the last note on its nearest chord tone, the shape kept', (root, quality) => {
-    const moved = retarget(notes, l.tonic, { root, quality: quality as QualityId })
+    const moved = retarget(notes, l.tonic, { root, quality: quality as QualityId }, l.scale)
     const tones = chord(root, quality).notes.map((n) => Note.chroma(n.note))
     expect(tones).toContain(moved.at(-1)!.midi % 12)
     const k = moved[0]!.midi - notes[0]!.midi
@@ -121,17 +122,33 @@ describe('mutations', () => {
 
   it('keeps a lick that already ends on a chord tone where it is', () => {
     const notes = lickNotes(blues)
-    expect(retarget(notes, 'A', { root: 'A', quality: '7' })).toEqual(notes)
+    expect(retarget(notes, 'A', { root: 'A', quality: '7' }, blues.scale)).toEqual(notes)
   })
 
   it('takes the smaller move to the chord, a tie going down', () => {
     // The blues lick ends on A; over C major the nearest tone is G (down 2), over Bb major Bb (up 1).
     const notes = lickNotes(blues)
-    expect(retarget(notes, 'A', { root: 'C', quality: 'maj' }).at(-1)!.midi - notes.at(-1)!.midi).toBe(-2)
-    expect(retarget(notes, 'A', { root: 'Bb', quality: 'maj' }).at(-1)!.midi - notes.at(-1)!.midi).toBe(1)
+    expect(
+      retarget(notes, 'A', { root: 'C', quality: 'maj' }, blues.scale).at(-1)!.midi - notes.at(-1)!.midi,
+    ).toBe(-2)
+    expect(
+      retarget(notes, 'A', { root: 'Bb', quality: 'maj' }, blues.scale).at(-1)!.midi - notes.at(-1)!.midi,
+    ).toBe(1)
     // Over B major, B up 2 beats F# down 3; over G major, G down 2 ties B up 2 and goes down.
-    expect(retarget(notes, 'A', { root: 'B', quality: 'maj' }).at(-1)!.midi - notes.at(-1)!.midi).toBe(2)
-    expect(retarget(notes, 'A', { root: 'G', quality: 'maj' }).at(-1)!.midi - notes.at(-1)!.midi).toBe(-2)
+    expect(
+      retarget(notes, 'A', { root: 'B', quality: 'maj' }, blues.scale).at(-1)!.midi - notes.at(-1)!.midi,
+    ).toBe(2)
+    expect(
+      retarget(notes, 'A', { root: 'G', quality: 'maj' }, blues.scale).at(-1)!.midi - notes.at(-1)!.midi,
+    ).toBe(-2)
+  })
+
+  it('spells the moved notes in the lick’s scale: a blues ♭5 stays D♭, never C♯', () => {
+    const walk = LICKS.find((l) => l.id === 'unison-bend-walk-down')!
+    const moved = retarget(lickNotes(walk), 'G', { root: 'A', quality: 'm7b5' }, walk.scale)
+    const flat5 = moved.filter((n) => n.midi % 12 === 1)
+    expect(flat5.length).toBeGreaterThan(0)
+    expect(flat5.map((n) => [n.degree, n.note])).toEqual(flat5.map(() => ['b5', 'Db']))
   })
 
   it('cannot displace a lick before its start or keep fewer than one note', () => {
