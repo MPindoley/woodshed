@@ -78,6 +78,40 @@ describe('noteRole', () => {
   )
 })
 
+describe('noteRole: a note against the chord’s own 3rd or 7th', () => {
+  const C: Key = { tonic: 'C', mode: 'major' }
+  const Am: Key = { tonic: 'A', mode: 'minor' }
+  // Hand-written reference: [key, root, quality, MIDI, role, note, degree from the chord root]
+  const table: [Key, string, QualityId, number, string, string, string][] = [
+    [A, 'A', '7', 68, 'outside', 'G#', '7'], // 7 over b7
+    [A, 'D', '7', 61, 'outside', 'C#', '7'],
+    [A, 'E', 'm7', 63, 'outside', 'D#', '7'],
+    [C, 'C', 'm7', 64, 'outside', 'E', '3'], // the 1-7 of a funk vamp in a major key
+    [C, 'C', 'm7', 71, 'outside', 'B', '7'],
+    [C, 'C', 'maj7', 70, 'outside', 'Bb', 'b7'], // b7 over 7
+    [G, 'C', 'maj7', 70, 'outside', 'Bb', 'b7'], // the key's blue b3, but against a major 7th
+    [C, 'F', 'min', 69, 'outside', 'A', '3'], // 3 over a minor chord
+    [C, 'D', 'm7', 66, 'outside', 'F#', '3'], // the blue b5 of the key, against a minor 3rd
+    [C, 'E', '7', 67, 'outside', 'G', 'b3'], // b3 over 3: in the key, but no blue note of it
+    [C, 'A', '7', 60, 'outside', 'C', 'b3'],
+    [C, 'E', '7', 63, 'outside', 'D#', '7'], // the key's b3, as the 7 of 37
+    [C, 'B', 'dim7', 69, 'outside', 'A', 'b7'], // b7 over bb7
+    // Kept: the blue notes over major and dominant chords, and the #11.
+    [C, 'C', 'maj', 63, 'scale', 'Eb', 'b3'],
+    [C, 'C', '7', 63, 'scale', 'Eb', 'b3'],
+    [A, 'E', '7', 67, 'scale', 'G', 'b3'], // the b7 of the key over its 57: the minor pentatonic there
+    [Am, 'E', '7', 67, 'scale', 'G', 'b3'],
+    [C, 'C', '7', 66, 'scale', 'Gb', 'b5'], // the passing b5
+    [C, 'G', '7', 66, 'scale', 'F#', '7'],
+    [A, 'D', '7', 68, 'scale', 'G#', '#4'], // the #11 of a dominant
+    [C, 'C', 'maj', 70, 'scale', 'Bb', 'b7'], // a triad has no 7th to contradict
+    [C, 'E', '7#9', 67, 'chord', 'F##', '#9'],
+  ]
+  it.each(table)('in %o over %s%s, MIDI %i is %s %s (%s)', (key, root, quality, midi, role, note, degree) => {
+    expect(noteRole(midi, { root, quality }, key)).toMatchObject({ role, note, degree })
+  })
+})
+
 describe('guideDegrees', () => {
   it('is the 3rd and 7th, or the 3rd and 5th of a triad', () => {
     expect(guideDegrees('7')).toEqual(['3', 'b7'])

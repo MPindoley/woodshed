@@ -55,10 +55,18 @@ const BLUE = ['b3', 'b5', 'b7']
 /** Degrees a note may be named by over a chord; anything else (b1, #7, b4…) is renamed chromatically. */
 const NAMEABLE = new Set([...CHROMATIC, '#2', '#5', 'b5', 'bb7', '9', 'b9', '#9', '11', '#11', '13', 'b13'])
 
+/** The semitones above a chord's root that contradict its own 3rd or 7th: 3 over b3, 7 over b7, b7 over 7… */
+const AGAINST: Record<Degree, number> = { '3': 3, b3: 4, '7': 10, b7: 11, bb7: 10 }
+
+/** The blue clashes: over a chord with a major 3rd, the key's b3 or b7 as its b3, and the key's b5 as its 7. */
+const isBlue = (aboveRoot: number, aboveTonic: number) =>
+  (aboveRoot === 3 && [3, 10].includes(aboveTonic)) || (aboveRoot === 11 && aboveTonic === 6)
+
 /**
  * What a played pitch is over a chord in a key: a chord tone; a scale tone (the key's scale, the key's blue
- * notes b3 b5 b7, or the chord's own scale); or outside. Spelled from the first of those that has it; an
- * outside note is named chromatically from the chord root.
+ * notes b3 b5 b7, or the chord's own scale); or outside, as is a note that contradicts the chord's own 3rd or 7th
+ * (but the blue notes keep their rub over major and dominant chords). Spelled from the first of those that has it;
+ * an outside note is named chromatically from the chord root.
  */
 export function noteRole(midi: number, c: ChordRef, key: Key): HeardRole {
   const pc = mod(midi, 12)
@@ -69,11 +77,15 @@ export function noteRole(midi: number, c: ChordRef, key: Key): HeardRole {
     hit(keyScale(key)) ??
     hit(scale(c.root, PARENT[c.quality])) ??
     hit(BLUE.map((d) => ({ note: spell(key.tonic, d), degree: d })))
-  const role: Role = inChord ? 'chord' : asScale ? 'scale' : 'outside'
+  const above = mod(pc - chroma(c.root), 12)
+  const clash =
+    tones.some((t) => AGAINST[t.degree] === above) &&
+    !(tones.some((t) => t.degree === '3') && isBlue(above, mod(pc - chroma(key.tonic), 12)))
+  const role: Role = inChord ? 'chord' : asScale && !clash ? 'scale' : 'outside'
   let note = (inChord ?? asScale)?.note
   let degree = inChord ? inChord.degree : note ? degreeBetween(c.root, note) : ''
   if (!note || !NAMEABLE.has(degree)) {
-    degree = CHROMATIC[mod(pc - chroma(c.root), 12)]!
+    degree = CHROMATIC[above]!
     note = spell(c.root, degree)
   }
   return { role, note, degree, keyDegree: degreeBetween(key.tonic, note) }
