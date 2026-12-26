@@ -36,18 +36,19 @@ export const ROTATIONS = {
   groove: { motion: 'rhythm-motion', gap: 'rhythm-gap' },
   ear: { degrees: 'ear-degree', intervals: 'ear-interval', sing: 'ear-sing', call: 'ear-call' },
 } as const
-type Rotating = keyof typeof ROTATIONS
 export type GrooveDrill = keyof (typeof ROTATIONS)['groove']
 export type EarDrillId = keyof (typeof ROTATIONS)['ear']
 /** The week's focus: a drill its rotation plays every day. */
 export type Lean = GrooveDrill | EarDrillId
 
 export interface Yesterday {
-  drill: string
+  drill: EarDrillId
   /** 0–1. */
   accuracy: number
 }
-export type History = Partial<Record<Rotating, Yesterday>>
+export interface History {
+  ear?: Yesterday
+}
 
 export interface Routine {
   stage: StageId
@@ -108,22 +109,22 @@ const MINUTES: Record<BlockId, [number, number, number]> = {
   reflect: [2, 2, 2],
 }
 
-/** The day's pick in a rotation: yesterday's drill again only when it was under 80%, and never twice otherwise. */
-function rotate<T extends string>(drills: T[], day: number, y?: Yesterday): T {
-  const again = drills.find((d) => d === y?.drill)
-  if (again && y!.accuracy < 0.8) return again
+/** The day's ear drill: yesterday's again only when it was under 80%, and never twice otherwise. */
+function rotateEar(drills: EarDrillId[], day: number, y?: Yesterday): EarDrillId {
+  if (y && y.accuracy < 0.8) return y.drill
   const pick = drills[mod(day, drills.length)]!
-  return pick === again ? drills[mod(day + 1, drills.length)]! : pick
+  return pick === y?.drill ? drills[mod(day + 1, drills.length)]! : pick
 }
 
-/** Which drill of a rotating block was played most in these attempts, and how well. */
-export function yesterdayDrill(attempts: Attempt[], block: Rotating): Yesterday | undefined {
-  const mine = Object.entries(ROTATIONS[block]).map(([drill, prefix]) => ({
-    drill,
+/** The ear drill played most in these attempts, and its graded answers' accuracy (an unsure one never fails). */
+export function yesterdayDrill(attempts: Attempt[]): Yesterday | undefined {
+  const mine = Object.entries(ROTATIONS.ear).map(([drill, prefix]) => ({
+    drill: drill as EarDrillId,
     tries: attempts.filter((a) => a.exercise.startsWith(prefix)),
   }))
   const most = mine.sort((a, b) => b.tries.length - a.tries.length)[0]!
-  return most.tries.length ? { drill: most.drill, accuracy: accuracy(most.tries) ?? 1 } : undefined
+  if (!most.tries.length) return undefined
+  return { drill: most.drill, accuracy: accuracy(most.tries.filter((a) => a.result !== 'unsure')) ?? 1 }
 }
 
 const EAR_TITLES: Record<EarDrillId, string> = {
@@ -150,7 +151,7 @@ function chartWords(chart: string) {
 
 /**
  * The day's session at a stage (stage 2 by default). The key moves once a week (stageKey); the climb's string
- * set and box, the solo chart and card, the groove drill and the ear drill rotate daily (a failing drill
+ * set and box, the solo chart and card, the groove drill and the ear drill rotate daily (a failing ear drill
  * repeats; a lean plays its drill every day). Blocks scale to the length; 20-minute days keep groove, review,
  * ear and application.
  */
@@ -171,8 +172,8 @@ export function todayRoutine(
   }
   const grooves = Object.keys(ROTATIONS.groove) as GrooveDrill[]
   const ears = Object.keys(ROTATIONS.ear) as EarDrillId[]
-  const groove = grooves.find((d) => d === opts.lean) ?? rotate(grooves, day, history.groove)
-  const ear = ears.find((d) => d === opts.lean) ?? rotate(ears, day, history.ear)
+  const groove = grooves.find((d) => d === opts.lean) ?? grooves[mod(day, grooves.length)]!
+  const ear = ears.find((d) => d === opts.lean) ?? rotateEar(ears, day, history.ear)
   const card = CARDS.find((c) => c.id === solo.card)!.title
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []

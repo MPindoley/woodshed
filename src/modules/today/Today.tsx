@@ -159,10 +159,10 @@ export function Today() {
       },
     )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
-    // Yesterday's ear and groove drills: a failing one comes round again.
+    // Yesterday's ear drill: a failing one comes round again.
     const midnight = new Date().setHours(0, 0, 0, 0)
     void attemptsBetween(midnight - DAY, midnight).then(
-      (a) => live && setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') }),
+      (a) => live && setHistory({ ear: yesterdayDrill(a) }),
       () => live && setHistory({}),
     )
     return () => {

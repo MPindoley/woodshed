@@ -88,14 +88,13 @@ describe('todayRoutine', () => {
     ])
   })
 
-  it('repeats yesterday’s drill only when it was under 80%, and never repeats one that passed', () => {
+  it('repeats yesterday’s ear drill only when it was under 80%, and never repeats one that passed', () => {
     const day = '2026-12-08' // rotation: gap, intervals
-    expect(todayRoutine(day, 20, { groove: { drill: 'motion', accuracy: 0.7 } }).groove).toBe('motion')
-    expect(todayRoutine(day, 20, { groove: { drill: 'motion', accuracy: 0.9 } }).groove).toBe('gap')
     expect(todayRoutine(day, 20, { ear: { drill: 'degrees', accuracy: 0.5 } }).ear).toBe('degrees')
     // A drill repeated yesterday (so the rotation would pick it again) moves on once it passes.
-    expect(todayRoutine(day, 20, { groove: { drill: 'gap', accuracy: 0.85 } }).groove).toBe('motion')
     expect(todayRoutine(day, 20, { ear: { drill: 'intervals', accuracy: 0.95 } }).ear).toBe('sing')
+    // The groove drill alternates by day whatever yesterday was.
+    expect(todayRoutine(day, 20, { ear: { drill: 'degrees', accuracy: 0.5 } }).groove).toBe('gap')
   })
 })
 
@@ -135,7 +134,7 @@ describe('todayRoutine at a stage', () => {
       'sing',
       'call',
     ])
-    const history = { ear: { drill: 'degrees', accuracy: 0.5 } }
+    const history = { ear: { drill: 'degrees', accuracy: 0.5 } } as const
     expect(days.map((d) => todayRoutine(d, 20, history, { lean: 'sing' }).ear)).toEqual([
       'sing',
       'sing',
@@ -210,7 +209,7 @@ describe('the lick of the day', () => {
 })
 
 describe('yesterdayDrill', () => {
-  it('finds the drill played most and its accuracy', () => {
+  it('finds the ear drill played most and its accuracy', () => {
     const attempts = [
       at('ear-degree-name', 'pass'),
       at('ear-degree-sing', 'miss'),
@@ -218,15 +217,15 @@ describe('yesterdayDrill', () => {
       at('ear-interval-name', 'pass'),
       at('notes-find', 'miss'),
     ]
-    expect(yesterdayDrill(attempts, 'ear')).toEqual({ drill: 'degrees', accuracy: 2 / 3 })
-    expect(yesterdayDrill(attempts, 'groove')).toBeUndefined()
+    expect(yesterdayDrill(attempts)).toEqual({ drill: 'degrees', accuracy: 2 / 3 })
+    expect(yesterdayDrill([at('rhythm-gap', 'miss')])).toBeUndefined()
   })
 
-  it('counts an unsure groove rep as unclean only when it was timed', () => {
-    const attempts = [at('rhythm-gap', 'pass', 4), at('rhythm-gap', 'unsure', 41), at('rhythm-gap', 'unsure')]
-    expect(yesterdayDrill(attempts, 'groove')).toEqual({ drill: 'gap', accuracy: 0.5 })
-    expect(yesterdayDrill([at('rhythm-motion', 'unsure')], 'groove')).toEqual({
-      drill: 'motion',
+  it('never counts an unsure answer as failing, timed or not', () => {
+    const unsure = [at('ear-call-play', 'unsure', 41), at('ear-call-sing', 'unsure')]
+    expect(yesterdayDrill(unsure)).toEqual({ drill: 'call', accuracy: 1 })
+    expect(yesterdayDrill([...unsure, at('ear-call-play', 'pass', 4)])).toEqual({
+      drill: 'call',
       accuracy: 1,
     })
   })
