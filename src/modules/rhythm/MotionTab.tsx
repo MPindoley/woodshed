@@ -75,35 +75,38 @@ export function MotionTab({ onHit }: { onHit: (ms: number) => void }) {
           />
         </div>
         <p className="max-w-3xl text-lg">{drill ? drill.line : 'Your own grid.'}</p>
-        {/* One group per beat: 4 beats in a row, 2 rows of 8 steps on a phone. */}
-        <div className="grid grid-cols-4 gap-2 phone:grid-cols-2">
-          {[0, 1, 2, 3].map((beat) => (
-            <div key={beat} className="grid grid-cols-4 gap-1">
-              {pattern.slice(beat * 4, beat * 4 + 4).map((x, k) => {
-                const i = beat * 4 + k
-                const now = step === i
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={`${COUNT[i]}: ${i % 2 ? 'up' : 'down'}, ${WORD[x]}`}
-                    onClick={() => flip(i)}
-                    className={`flex flex-col items-center gap-1 rounded-sm pt-1.5 pb-2 ${now ? 'border-[3px] border-ink' : 'border border-line hover:border-ink'}`}
-                  >
-                    <span className={`text-base ${k === 0 ? 'font-extrabold' : 'text-muted'}`}>
-                      {COUNT[i]}
-                    </span>
-                    <span className={x === 'rest' ? 'opacity-35' : ''}>
-                      <Arrow up={i % 2 === 1} />
-                    </span>
-                    <span aria-hidden className="grid h-4 place-items-center">
-                      <Glyph stroke={x} />
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          ))}
+        {/* One group per beat. Under a finger every step is at least 44 px wide, so the beats go 2 and 2 where 4 don't
+            fit; a mouse on a small laptop keeps the one row, and Start on the first screen. */}
+        <div className="@container">
+          <div className="grid grid-cols-2 gap-2 @min-[48rem]:grid-cols-4 md:pointer-fine:grid-cols-4">
+            {[0, 1, 2, 3].map((beat) => (
+              <div key={beat} className="grid grid-cols-4 gap-[3px]">
+                {pattern.slice(beat * 4, beat * 4 + 4).map((x, k) => {
+                  const i = beat * 4 + k
+                  const now = step === i
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`${COUNT[i]}: ${i % 2 ? 'up' : 'down'}, ${WORD[x]}`}
+                      onClick={() => flip(i)}
+                      className={`flex flex-col items-center gap-1 rounded-sm pt-1.5 pb-2 ${now ? 'border-[3px] border-ink' : 'border border-line hover:border-ink'}`}
+                    >
+                      <span className={`text-base ${k === 0 ? 'font-extrabold' : 'text-muted'}`}>
+                        {COUNT[i]}
+                      </span>
+                      <span className={x === 'rest' ? 'opacity-35' : ''}>
+                        <Arrow up={i % 2 === 1} />
+                      </span>
+                      <span aria-hidden className="grid h-4 place-items-center">
+                        <Glyph stroke={x} />
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
         </div>
         <p className="flex min-h-14 items-center gap-3 text-display font-extrabold" aria-hidden>
           {step !== null && (
