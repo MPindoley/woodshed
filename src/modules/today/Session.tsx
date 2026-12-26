@@ -37,6 +37,8 @@ import { useHint, useLadder } from './useAdaptive'
 
 /** Seconds the time-up card counts down before the next block starts by itself. */
 const COUNTDOWN = 5
+/** Whether the machine slept since `wall` (Date.now(), as performance.now() may stop in sleep): a timer came late. */
+const slept = (wall: number) => Date.now() - wall > 5000
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /**
@@ -58,8 +60,8 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  * bar saying what ← and → do. While a block runs its drill owns Space and the arrows. When time is up the drill
  * gives way to a card that grades a take still waiting for one (→ / ←), then counts down to the next block (→ or
  * Space starts it now, ← holds). The last block (Reflect) ends the session when its time is up. Pause hides the
- * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. Ending
- * or leaving asks first.
+ * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. It also
+ * pauses by itself when the page is hidden or the machine sleeps. Ending or leaving asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -115,7 +117,8 @@ export function Session(props: {
         ? `solo-${routine.solo.card}`
         : null,
   )
-  const ran = banked + (since === null ? 0 : (now - since) / 1000)
+  const ranAt = (t: number) => banked + (since === null ? 0 : (t - since) / 1000)
+  const ran = ranAt(now)
   const left = up ? 0 : Math.max(0, Math.ceil(total - ran))
   // The Vocabulary block opens on technique: the lick's, or the acoustic day's.
   const lick = block.id === 'vocab' && kind !== 'check' ? routine.lick : undefined
@@ -124,9 +127,12 @@ export function Session(props: {
       ? techniqueFor(lick.lick, guitar ?? 'electric', routine.stage, localDate(started))
       : null
 
-  /** Record this block's time and save the session (saves run one after another, so the row keeps its id). */
+  /**
+   * Record this block's time, never more than it was planned for, and save the session (saves run one after another,
+   * so the row keeps its id).
+   */
   const finishBlock = (extra: Partial<PracticeSession> = {}) => {
-    const seconds = Math.round(banked + (since === null ? 0 : (performance.now() - since) / 1000))
+    const seconds = Math.min(total, Math.round(ranAt(performance.now())))
     if (seconds > 0) played.current = [...played.current, { id: block.id, seconds }]
     const blocks = played.current
     if (!blocks.length) return saving.current
@@ -152,10 +158,10 @@ export function Session(props: {
     setUp(false)
     setCount(null)
   }
-  const pause = () => {
+  const pause = (t = performance.now()) => {
     // Set now, before the drill hides: a take that hiding stops is cut short, not graded.
     useRunning.setState({ paused: true })
-    setBanked(banked + (performance.now() - since!) / 1000)
+    setBanked(ranAt(t))
     setSince(null)
   }
   const resume = () => {
@@ -182,14 +188,23 @@ export function Session(props: {
     setCount(COUNTDOWN)
     playNotes([79, 84], 0.15)
   })
+  const asleep = useEffectEvent((t: number) => pause(t))
   useEffect(() => {
     if (since === null || up) return
-    const tick = setInterval(() => setNow(performance.now()), 250)
-    const end = setTimeout(timeUp, (total - banked) * 1000 - (performance.now() - since))
-    return () => {
-      clearInterval(tick)
-      clearTimeout(end)
-    }
+    let last = performance.now()
+    let wall = Date.now()
+    const tick = setInterval(() => {
+      const t = performance.now()
+      const late = slept(wall)
+      const over = banked + (t - since) / 1000 >= total
+      if (late || over) clearInterval(tick)
+      if (late) return asleep(last)
+      if (over) return timeUp()
+      last = t
+      wall = Date.now()
+      setNow(t)
+    }, 250)
+    return () => clearInterval(tick)
   }, [since, up, total, banked])
 
   // The countdown waits while a take still needs its grade.
@@ -197,9 +212,25 @@ export function Session(props: {
   const startNext = useEffectEvent(() => advance())
   useEffect(() => {
     if (count === null || grading) return
-    const t = setTimeout(() => (count <= 1 ? startNext() : setCount(count - 1)), 1000)
+    const wall = Date.now()
+    const t = setTimeout(
+      () => (slept(wall) ? setCount(null) : count <= 1 ? startNext() : setCount(count - 1)),
+      1000,
+    )
     return () => clearTimeout(t)
   }, [count, grading])
+
+  // Nobody practices a page they can't see: hiding it pauses the block, or holds the countdown.
+  const hide = useEffectEvent(() => {
+    if (!document.hidden) return
+    if (!up && !paused) pause()
+    else if (up && !grading) setCount(null)
+  })
+  useEffect(() => {
+    const onChange = () => hide()
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
 
   // While a session runs the shell hides its page links; any other way out (back, a typed URL, closing the
   // tab) asks first.
