@@ -123,7 +123,9 @@ export function lane(i: LaneInput): Lane {
           i.neck,
         ).filter((n) => inside(n) && Math.abs(n.midi - s.midi) <= 2 && Math.abs(n.fret - s.fret) <= 2)
       })
-      return { notes, ghosts: [...spots, ...around].map(relabel), rings: spots }
+      // Targets at one pitch on neighboring strings share a neighbor: show each spot once.
+      const ghosts = new Map([...spots, ...around].map((n) => [`${n.string}:${n.fret}`, relabel(n)]))
+      return { notes, ghosts: [...ghosts.values()], rings: spots }
     }
     case 'thirds': {
       const notes = place(tones(i.chord))

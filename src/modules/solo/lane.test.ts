@@ -87,4 +87,9 @@ describe('lane', () => {
     // F# (3 of D7), with G# above it (A major's next scale tone) and E# a half step below.
     expect(names(l.ghosts)).toEqual(['E#=#2', 'F#=3', 'G#=#4'])
   })
+
+  it('Enclosures ghost each spot once, though two targets a string apart share a neighbor', () => {
+    const ghosts = cells(lane(base({ card: 'enclose', coming: D7, window: undefined })).ghosts)
+    expect(ghosts).toEqual([...new Set(ghosts)])
+  })
 })
