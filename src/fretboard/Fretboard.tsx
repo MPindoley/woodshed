@@ -45,6 +45,8 @@ export interface FretboardProps {
   window?: [number, number]
   /** The notes are a drill's answer: a phone scrolls to them, or to their lowest shape when they don't all fit. */
   reveal?: boolean
+  /** What this board writes on its notes, whatever the Neck sheet says (an answer shown by its name). */
+  labels?: LabelMode
   /** What the board shows, for screen readers. */
   label: string
   /** One line above the board saying what it shows. */
@@ -64,7 +66,8 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
 
 export function Fretboard(props: FretboardProps) {
   const { notes, ghosts = [], rings = [], lines = [], window, reveal, label, caption } = props
-  const { labels, hint: chosen, leftHanded, wood } = useSettings()
+  const { labels: chosenLabels, hint: chosen, leftHanded, wood } = useSettings()
+  const labels = props.labels ?? chosenLabels
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
   const routine = useRunning((s) => s.hint)
   const hint = useContext(HintContext) ?? routine ?? chosen
