@@ -132,6 +132,7 @@ export function FindNoteDrill({
           notes={drill.revealed ? answer : []}
           rings={answer.filter((n) => listen.got.includes(n.midi))}
           window={[neck.capo, neck.capo + 12]}
+          reveal
           label={drill.revealed ? `Answer: ${name}` : `Find ${name}`}
         />
       }
