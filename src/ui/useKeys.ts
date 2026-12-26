@@ -31,7 +31,8 @@ export function handleKey(e: KeyboardEvent, handlers: Handlers, byPointer: boole
   e.preventDefault()
   // A focused button would also "click" on Space; drop focus so the key only does one thing.
   if (el.tagName === 'BUTTON') el.blur()
-  run()
+  // A held key or pedal repeats: it counts once.
+  if (!e.repeat) run()
 }
 
 /**

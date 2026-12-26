@@ -26,6 +26,11 @@ describe('who gets a key', () => {
     expect(press(body, 'PageUp')).toEqual({ ran: ['ArrowLeft'], taken: true })
   })
 
+  it('counts a held key once, and keeps its repeats from scrolling the page', () => {
+    expect(press(body, 'PageDown', false, { repeat: true })).toEqual({ ran: [], taken: true })
+    expect(press(body, ' ', false, { repeat: true })).toEqual({ ran: [], taken: true })
+  })
+
   it('leaves keys no drill uses, and shortcuts, alone', () => {
     expect(press(body, 'ArrowUp')).toEqual({ ran: [], taken: false })
     expect(press(body, 'ArrowLeft', false, { altKey: true })).toEqual({ ran: [], taken: false })
