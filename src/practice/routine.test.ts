@@ -50,12 +50,13 @@ describe('todayRoutine', () => {
     expect(todayRoutine(addDays('2026-12-07', 7 * 6), 20).key).toBe('F#')
   })
 
-  it('changes the string set every day, on the climb block', () => {
-    const sets = [0, 1, 2, 3, 4].map((d) => todayRoutine(addDays('2026-12-07', d), 40).set)
-    expect(sets).toEqual(['3-2-1', '4-3-2', '5-4-3', '6-5-4', '3-2-1'])
-    expect(todayRoutine('2026-12-10', 40).blocks.find((b) => b.id === 'climb')!.goal).toBe(
-      'Climb C major triads on strings 6-5-4',
-    )
+  it('changes the climb’s string set every day, and its inversion once the four sets have gone round', () => {
+    const days = Array.from({ length: 13 }, (_, d) => todayRoutine(addDays('2026-12-07', d), 40))
+    expect(days.slice(0, 5).map((r) => r.set)).toEqual(['3-2-1', '4-3-2', '5-4-3', '6-5-4', '3-2-1'])
+    expect(days.map((r) => r.inversion)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 0])
+    const goal = (d: number) => days[d]!.blocks.find((b) => b.id === 'climb')!.goal
+    expect(goal(3)).toBe('Climb C major triads on strings 6-5-4, root position')
+    expect(goal(4)).toBe('Climb C major triads on strings 3-2-1, 1st inversion')
   })
 
   it('steps the solo card every day, and the chart once the cards have gone round', () => {

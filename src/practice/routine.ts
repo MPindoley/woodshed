@@ -4,7 +4,7 @@ import { LICKS } from '../theory/lick-catalog'
 import { lickFits, type Lick } from '../theory/licks'
 import { parseBars } from '../theory/numbers'
 import { PROGRESSIONS } from '../theory/progressions'
-import { STRING_SETS, type StringSet } from '../theory/triads'
+import { STRING_SETS, type Inversion, type StringSet } from '../theory/triads'
 import { accuracy } from './adaptive'
 import { dayNumber } from './calendar'
 import { CARDS, type CardId } from './cards'
@@ -57,6 +57,8 @@ export interface Routine {
   stage: StageId
   key: MajorKey
   set: StringSet
+  /** The triad climb's inversion. */
+  inversion: Inversion
   /** What the climb block climbs: the key's triads on the day's string set, or the day's pentatonic box. */
   climb: 'triads' | 'boxes'
   box: 1 | 2 | 3 | 4 | 5
@@ -142,6 +144,10 @@ const EAR_TITLES: Record<EarDrillId, string> = {
   call: 'Call and response',
 }
 
+const INVERSIONS = ['root position', '1st inversion', '2nd inversion'] as const
+export const climbGoal = (key: string, set: StringSet, inversion: Inversion) =>
+  `Climb ${key} major triads on strings ${set}, ${INVERSIONS[inversion]}`
+
 const LICK_GOALS: Record<LickStep, string> = {
   slow: 'at half speed, note for note',
   positions: 'in three positions',
@@ -186,7 +192,7 @@ function soloOf({ cards, charts }: Stage, day: number, lick?: Lick, own?: string
 /**
  * The day's session at a stage (stage 2 by default). The key moves once a week (stageKey); the climb's string
  * set and box, the solo card, the groove drill and the ear drill rotate daily (a failing ear drill repeats; a lean
- * plays its drill every day). Blocks scale to the length; 20-minute days keep groove, review,
+ * plays its drill every day), the climb's inversion once the sets have gone round. Blocks scale to the length; 20-minute days keep groove, review,
  * ear and application.
  */
 export function todayRoutine(
@@ -199,6 +205,7 @@ export function todayRoutine(
   const day = dayNumber(date) - ANCHOR
   const key = stageKey(stage.id, date)
   const set = SETS[mod(day, SETS.length)]!
+  const inversion = mod(Math.floor(day / SETS.length), 3) as Inversion
   const box = (mod(day, 5) + 1) as Routine['box']
   const grooves = Object.keys(ROTATIONS.groove) as GrooveDrill[]
   const ears = Object.keys(ROTATIONS.ear) as EarDrillId[]
@@ -226,7 +233,7 @@ export function todayRoutine(
       : { id: 'groove', title: 'Gap click', goal: 'Keep the time through the silent bars.' },
     { id: 'review', title: 'Review', goal: 'The cards due today, then up to 8 new ones.' },
     stage.climb === 'triads'
-      ? { id: 'climb', title: 'Climb the key', goal: `Climb ${key} major triads on strings ${set}` }
+      ? { id: 'climb', title: 'Climb the key', goal: climbGoal(key, set, inversion) }
       : { id: 'climb', title: 'Pentatonic box', goal: `Climb pentatonic box ${box} in ${key}` },
     {
       id: 'ear',
@@ -259,6 +266,7 @@ export function todayRoutine(
     stage: stage.id,
     key,
     set,
+    inversion,
     climb: stage.climb,
     box,
     earSet: stage.earSet,

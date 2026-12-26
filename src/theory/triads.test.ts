@@ -2,7 +2,8 @@ import { Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
 import { chord } from './chords'
 import { TUNINGS } from './fretboard'
-import { STRING_SETS, TRIAD_QUALITIES, triads, type Inversion, climb } from './triads'
+import { chordsInScale, MAJOR_KEYS } from './scales'
+import { STRING_SETS, TRIAD_QUALITIES, triads, type Inversion, type StringSet, climb } from './triads'
 import type { FretNote } from './types'
 
 const frets = (vs: FretNote[][]) => vs.map((v) => v.map((n) => n.fret).join('-'))
@@ -66,23 +67,41 @@ describe('triads', () => {
 })
 
 describe('climbing the diatonic triads', () => {
-  const f = (v: { fret: number }[]) => v.map((n) => n.fret).join('-')
+  const f = (v: { notes: { fret: number }[] }) => v.notes.map((n) => n.fret).join('-')
 
-  it('climbs C major up strings 4-3-2 in root position', () => {
-    expect(climb({ tonic: 'C', mode: 'major' }, '4-3-2', 0).map(f)).toEqual([
-      '10-9-8',
-      '12-10-10',
-      '14-12-12',
-      '15-14-13',
-      '17-16-15',
-      '19-17-17',
-      '21-19-18',
+  it('climbs all seven chords of C major up strings 4-3-2, from the lowest one that fits', () => {
+    const steps = climb({ tonic: 'C', mode: 'major' }, '4-3-2', 0)
+    expect(steps.map((c) => `${c.symbol} ${f(c)}`)).toEqual([
+      'Em 2-0-0',
+      'F 3-2-1',
+      'G 5-4-3',
+      'Am 7-5-5',
+      'Bdim 9-7-6',
+      'C 10-9-8',
+      'Dm 12-10-10',
     ])
   })
 
-  it('names the chords of a minor key and keeps the bass rising', () => {
+  it('has all seven in scale order in every key, set and inversion, by fret 14 (15 in two)', () => {
+    const over: string[] = []
+    for (const tonic of MAJOR_KEYS)
+      for (const set of Object.keys(STRING_SETS) as StringSet[])
+        for (const inversion of [0, 1, 2] as const) {
+          const steps = climb({ tonic, mode: 'major' }, set, inversion)
+          const scale = chordsInScale(tonic, 'major').map((c) => c.symbol)
+          const from = scale.indexOf(steps[0]!.symbol)
+          expect(steps.map((c) => c.symbol)).toEqual([...scale.slice(from), ...scale.slice(0, from)])
+          steps.slice(1).forEach((c, i) => expect(c.notes[0]!.midi).toBeGreaterThan(steps[i]!.notes[0]!.midi))
+          const top = Math.max(...steps.flatMap((c) => c.notes.map((n) => n.fret)))
+          if (top > 14) over.push(`${tonic} ${set} ${inversion}: ${top}`)
+        }
+    expect(over).toEqual(['Db 5-4-3 0: 15', 'Ab 6-5-4 0: 15'])
+  })
+
+  it('names the chords of a minor key', () => {
     const steps = climb({ tonic: 'A', mode: 'minor' }, '6-5-4', 1)
-    expect(steps.map((t) => t.map((n) => n.note).join(' '))[0]).toBe('C E A')
-    steps.slice(1).forEach((t, i) => expect(t[0]!.midi).toBeGreaterThan(steps[i]![0]!.midi))
+    expect(steps).toHaveLength(7)
+    const a = steps.find((c) => c.root === 'A')!
+    expect(a.notes.map((n) => n.note).join(' ')).toBe('C E A')
   })
 })
