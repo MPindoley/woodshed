@@ -47,3 +47,7 @@ export function ask(d: Graded, lickTitle?: string): Ask | null {
       }
     : null
 }
+
+/** The player's own grade, named as theirs: the readout beside it may say the mic heard something else. */
+export const yourGrade = (grade: string, miss = 'missed') =>
+  `Your grade: ${grade === 'pass' ? 'got it' : miss}`

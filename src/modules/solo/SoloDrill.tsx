@@ -36,7 +36,7 @@ import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
 import { BeatLights, PlayButton } from '../rhythm/parts'
 import { usePedal, useRunning } from '../today/running'
-import { ask, type Ask, type Graded } from './grade'
+import { ask, yourGrade, type Ask, type Graded } from './grade'
 import { lane, positionsFor, type Reference } from './lane'
 import { PianoRoll } from './PianoRoll'
 import { ReadoutView } from './Readout'
@@ -560,7 +560,7 @@ function Review(props: {
           <Verdict
             kind={d.graded}
             size="lg"
-            title={d.result?.pass ? 'Heard it' : d.graded === 'pass' ? 'Got it' : 'Missed'}
+            title={d.result?.pass ? 'Heard it' : yourGrade(d.graded, goal && 'not yet')}
             detail={d.result ? music(`${d.result.detail} · saved`) : 'Saved'}
           />
         ) : !d.scored ? (
@@ -585,7 +585,7 @@ function Review(props: {
           <Verdict
             kind={d.lick === 'miss' ? 'miss' : 'pass'}
             size="lg"
-            title={d.lick === 'heard' ? 'Heard it' : d.lick === 'pass' ? 'Got it' : 'Missed'}
+            title={d.lick === 'heard' ? 'Heard it' : yourGrade(d.lick)}
             detail={`${props.lick} · saved`}
           />
         )}
