@@ -21,6 +21,7 @@ import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
 import { labelSpot, neckLayout, scrollToShow } from './geometry'
 import { NeckArt } from './NeckArt'
+import { useStrip } from './useStrip'
 
 export interface Cell {
   string: number
@@ -71,7 +72,7 @@ export function Fretboard(props: FretboardProps) {
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
   const svg = useRef<SVGSVGElement>(null)
-  const strip = useRef<HTMLDivElement>(null)
+  const strip = useStrip(leftHanded)
   const dragging = useRef(false)
   // A touch waits to see whether it is a tap (play), a drag across strings (path) or a swipe (scroll, plays nothing).
   const touch = useRef<Cell | null>(null)
@@ -109,7 +110,7 @@ export function Fretboard(props: FretboardProps) {
     )
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (left !== null) el.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
-  }, [span, n])
+  }, [span, n, strip])
 
   const midi = (c: Cell) => midiAt(tuning, c.string, c.fret)
   const flash = (c: Cell) => setPulse({ ...c, id: ++pulseId.current })
