@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 type Handlers = Record<string, () => void>
 
@@ -35,6 +35,12 @@ export function handleKey(e: KeyboardEvent, handlers: Handlers, byPointer: boole
   if (!e.repeat) run()
 }
 
+// The key handlers of the drill (and session) on the page now.
+const live = new Set<RefObject<Handlers>>()
+
+/** Whether an arrow pressed on the neck is the drill's: it has a use for it, and the neck was tapped, not tabbed to. */
+export const drillTakes = (key: string) => byPointer && [...live].some((r) => r.current[key])
+
 /**
  * Window key handlers by `KeyboardEvent.key` (' ', 'ArrowRight', …), so a page-turner pedal drives the page.
  * Keys typed into a text field are left alone; so are the arrows and Space on a control reached with Tab.
@@ -47,6 +53,10 @@ export function useKeys(handlers: Handlers) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => handleKey(e, ref.current, byPointer)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    live.add(ref)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      live.delete(ref)
+    }
   }, [])
 }

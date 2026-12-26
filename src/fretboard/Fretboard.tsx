@@ -16,6 +16,7 @@ import { intervalName } from '../theory/intervals'
 import type { FretNote } from '../theory/types'
 import { useRunning } from '../modules/today/running'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
+import { drillTakes } from '../ui/useKeys'
 import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
 import { labelSpot, neckLayout, scrollToShow } from './geometry'
@@ -116,6 +117,7 @@ export function Fretboard(props: FretboardProps) {
   const play = (c: Cell) => {
     pluck(midi(c))
     flash(c)
+    setCursor(c)
     const spelled = notes.find((x) => same(x, c))?.note ?? Note.pitchClass(Note.fromMidiSharps(midi(c)))
     setSaid(`${spelled}, string ${c.string}, fret ${c.fret - capo}`)
   }
@@ -167,6 +169,7 @@ export function Fretboard(props: FretboardProps) {
     else setPath([])
   }
   const onKeyDown = (e: KeyboardEvent) => {
+    if (drillTakes(e.key)) return
     const dir = leftHanded ? -1 : 1
     const moves: Record<string, [number, number]> = {
       ArrowRight: [0, dir],
