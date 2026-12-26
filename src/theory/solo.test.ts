@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { QUALITIES, chord, type QualityId } from './chords'
+import { scale } from './scales'
 import {
   PARENT,
   enclosure,
@@ -19,6 +21,24 @@ const Em: Key = { tonic: 'E', mode: 'minor' }
 const A7 = { root: 'A', quality: '7' as const }
 const D7 = { root: 'D', quality: '7' as const }
 const E7 = { root: 'E', quality: '7' as const }
+
+describe('PARENT', () => {
+  const qualities = Object.keys(QUALITIES) as QualityId[]
+
+  it.each(qualities)('the scale of a %s chord holds every chord tone, spelled the same', (quality) => {
+    for (const root of ['C', 'E', 'Bb', 'F#']) {
+      const names = scale(root, PARENT[quality]).map((n) => n.note)
+      expect(names).toEqual(expect.arrayContaining(chord(root, quality).notes.map((n) => n.note)))
+    }
+  })
+
+  it('names the scales of the altered chords', () => {
+    expect(PARENT['7b9']).toBe('phrygian-dominant')
+    expect(PARENT['7#9']).toBe('minor-pentatonic-3')
+    expect(PARENT.aug).toBe('whole-tone')
+    expect(PARENT.dim7).toBe('whole-half-diminished')
+  })
+})
 
 describe('noteRole', () => {
   // Hand-written reference: [key, chord, midi, role, note, degree from chord root, degree from tonic]

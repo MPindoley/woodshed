@@ -74,7 +74,7 @@ function Explore({ header }: { header: ReactNode }) {
 
   const playScale = () => {
     const base = Note.midi(`${root}3`)!
-    const up = SCALES[id].formula.map((d) => base + Interval.semitones(degreeToInterval(d))!)
+    const up = SCALES[id].formula.map((d) => base + (Interval.semitones(degreeToInterval(d))! % 12))
     playNotes([...up, base + 12], 0.3)
   }
 
@@ -146,7 +146,7 @@ function Explore({ header }: { header: ReactNode }) {
       </section>
       {caged ? (
         <section aria-label="Shapes" className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-muted">{nps.length ? 'CAGED positions' : 'Boxes'}</h3>
+          <h3 className="text-sm font-semibold text-muted">{partner ? 'Boxes' : 'CAGED positions'}</h3>
           <div className={CHIP_ROW} onFocus={reveal}>
             <Chip state={shape ? 'idle' : 'selected'} aria-pressed={!shape} onClick={() => setView(-1)}>
               Whole neck

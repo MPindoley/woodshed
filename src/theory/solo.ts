@@ -7,7 +7,7 @@ import { degreeBetween, degreeToInterval } from './intervals'
 import { scale, type ScaleId } from './scales'
 import type { Degree, FretNote, Key, SpelledNote } from './types'
 
-/** The scale a chord comes from, on its own root (CLAUDE.md decision log, 2026-12-10). */
+/** The scale a chord comes from, on its own root: it always holds the chord's own tones. */
 export const PARENT: Record<QualityId, ScaleId> = {
   maj: 'major',
   '6': 'major',
@@ -16,18 +16,18 @@ export const PARENT: Record<QualityId, ScaleId> = {
   sus2: 'major',
   sus4: 'major',
   add9: 'major',
-  aug: 'major',
+  aug: 'whole-tone',
   '7': 'mixolydian',
   '9': 'mixolydian',
   '11': 'mixolydian',
   '13': 'mixolydian',
-  '7#9': 'mixolydian',
-  '7b9': 'mixolydian',
+  '7#9': 'minor-pentatonic-3',
+  '7b9': 'phrygian-dominant',
   min: 'dorian',
   m7: 'dorian',
   m9: 'dorian',
   dim: 'locrian',
-  dim7: 'locrian',
+  dim7: 'whole-half-diminished',
   m7b5: 'locrian',
 }
 
