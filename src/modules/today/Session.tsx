@@ -403,6 +403,7 @@ export function Session(props: {
                     routine={routine}
                     check={kind === 'check'}
                     technique={technique}
+                    onDone={advance}
                     onReflect={(r) => void end(reflectionOf(r))}
                     onReflectChange={(r) => (reflection.current = r)}
                     onTake={(t) => setLast({ block: i, take: t })}
@@ -504,6 +505,8 @@ function BlockView(props: {
   check: boolean
   /** The Vocabulary block's technique while its minutes run. */
   technique: TechniqueId | null
+  /** The block has nothing left before its time is up: go on. */
+  onDone: () => void
   onReflect: (r: Reflection) => void
   onReflectChange: (r: Reflection) => void
   onTake: (t: TakeNote) => void
@@ -517,7 +520,14 @@ function BlockView(props: {
     case 'notes':
       return <FindNoteDrill />
     case 'review':
-      return <ReviewBlock tonic={routine.key} decks={routine.decks} licks={routine.learned} />
+      return (
+        <ReviewBlock
+          tonic={routine.key}
+          decks={routine.decks}
+          licks={routine.learned}
+          onDone={props.onDone}
+        />
+      )
     case 'climb':
       return routine.climb === 'boxes' ? (
         <BoxDrill tonic={routine.key} box={routine.box} header={null} />
