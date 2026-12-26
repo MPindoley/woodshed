@@ -177,7 +177,10 @@ export function SoloDrill(props: {
   const window = positions[props.position]?.window
   const flat = useMemo(() => chart.flat(), [chart])
   const line = useMemo(
-    () => (flat.length ? guideToneLine(flat, window ?? positions[1]?.window ?? [0, 5], neck) : []),
+    () =>
+      flat.length
+        ? guideToneLine(flat, window ?? positions[1]?.window ?? [neck.capo, neck.capo + 5], neck)
+        : [],
     [flat, window, positions, neck],
   )
 

@@ -7,6 +7,7 @@ import { degreeBetween, degreeToInterval } from '../../theory/intervals'
 import type { RealizedChord } from '../../theory/numbers'
 import { enclosure, guideDegrees } from '../../theory/solo'
 import type { FretNote, Key, SpelledNote } from '../../theory/types'
+import { standardIntervals, type TuningId } from '../../ui/settings'
 import { Note } from 'tonal'
 
 export type Reference = 'chord' | 'key'
@@ -18,10 +19,13 @@ export interface Position {
 
 /**
  * Where to solo: the whole neck, or the key's five pentatonic boxes (minor boxes in a minor key or a blues, whose
- * home chord is a dominant 7), each widened by a fret either side so the chord tones around it show.
+ * home chord is a dominant 7), each widened by a fret either side so the chord tones around it show. Boxes need the
+ * standard intervals between strings: other tunings get the whole neck only.
  */
 export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptions): Position[] {
-  const { capo, frets } = neckOf(opts)
+  const { capo, frets, tuning } = neckOf(opts)
+  const whole = { name: 'Whole neck', window: undefined }
+  if (!standardIntervals(tuning.id as TuningId)) return [whole]
   const home = chart[0]?.[0]
   const minor = key.mode === 'minor' || (home?.root === key.tonic && guideDegrees(home.quality)[1] === 'b7')
   // Each box fits in more than one octave; take its lowest place on the neck.
@@ -33,7 +37,7 @@ export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptio
     .sort((a, b) => a.number - b.number || a.lo - b.lo)
     .filter((b, i, all) => all[i - 1]?.number !== b.number)
   return [
-    { name: 'Whole neck', window: undefined },
+    whole,
     ...boxes.map((b) => ({
       name: `Box ${b.number} · from fret ${b.lo - capo}`,
       window: [Math.max(capo, b.lo - 1), Math.min(frets, b.hi + 1)] as [number, number],

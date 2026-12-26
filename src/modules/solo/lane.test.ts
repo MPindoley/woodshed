@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_OPTIONS } from '../../practice/cards'
 import { chartOf } from '../../practice/take.fixture'
+import { TUNINGS } from '../../theory/fretboard'
 import type { Key } from '../../theory/types'
 import { lane, positionsFor, type LaneInput } from './lane'
 
@@ -46,6 +47,14 @@ describe('positionsFor', () => {
       'Box 4',
       'Box 5',
     ])
+  })
+
+  it('offers only the whole neck in a tuning without the standard intervals', () => {
+    const names = (tuning: keyof typeof TUNINGS) =>
+      positionsFor(A, blues, { tuning: TUNINGS[tuning] }).map((x) => x.name)
+    expect(names('dadgad')).toEqual(['Whole neck'])
+    expect(names('drop-d')).toEqual(['Whole neck'])
+    expect(names('half-step-down')).toHaveLength(6)
   })
 })
 

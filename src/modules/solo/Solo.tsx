@@ -124,12 +124,14 @@ export function Solo() {
               </p>
             </div>
             <Controls>
-              <Select
-                label="Position"
-                value={Math.min(s.position, positions.length - 1)}
-                options={positions.map((p, i) => [i, p.name] as const)}
-                onChange={(position) => s.set({ position })}
-              />
+              {positions.length > 1 && (
+                <Select
+                  label="Position"
+                  value={Math.min(s.position, positions.length - 1)}
+                  options={positions.map((p, i) => [i, p.name] as const)}
+                  onChange={(position) => s.set({ position })}
+                />
+              )}
               <Segmented
                 label="Label notes from"
                 value={s.reference}
@@ -140,6 +142,11 @@ export function Solo() {
                 onChange={(reference) => s.set({ reference })}
               />
             </Controls>
+            {positions.length === 1 && (
+              <p className="text-base text-muted">
+                Positions assume standard tuning, so only the whole neck is shown.
+              </p>
+            )}
           </Panel>
         </>
       }
