@@ -36,6 +36,7 @@ import { gateAbove, measureFloor } from '../ear/listen'
 import { useBacking } from '../harmony/useBacking'
 import { BeatLights, PlayButton } from '../rhythm/parts'
 import { usePedal, useRunning } from '../today/running'
+import { ask, type Ask, type Graded } from './grade'
 import { lane, positionsFor, type Reference } from './lane'
 import { PianoRoll } from './PianoRoll'
 import { ReadoutView } from './Readout'
@@ -49,7 +50,7 @@ const FREE = {
 const warn = (e: unknown) => console.warn('Could not star the take', e)
 const titleOf = (card: SoloCard) => (card === 'free' ? FREE.title : CARDS.find((c) => c.id === card)!.title)
 
-interface Done {
+interface Done extends Graded {
   n: number
   card: SoloCard
   item: string
@@ -57,22 +58,20 @@ interface Done {
   take: Take | null
   rec: Recording | null
   result: CardResult | null
-  graded: 'pass' | 'miss' | null
-  /** Cut short by Today's pause: shown, never graded (no attempt saved, no tempo move). */
-  cut: boolean
   /** One line for Today's time-up card. */
   summary: string
   /** The saved recording's id, once saved (none without the mic). */
   saved: Promise<number | undefined> | null
   starred: boolean
-  /** With a lick to work in: whether the mic heard its shape (null: no lick). */
-  lickHeard: boolean | null
 }
 
 /** What a take reports as it ends; `grade` is there while it still needs one (→ got it, ← missed). */
 export interface TakeNote {
   summary: string
+  /** Answers `ask`; a take with another question left then reports again. */
   grade?: (ok: boolean) => void
+  /** What `grade` answers, and the words for ← and → (without it: the plain ones). */
+  ask?: Ask
   /** A capstone take's saved recording, to listen back to before grading it. */
   saved?: Promise<number | undefined>
 }
@@ -140,7 +139,7 @@ export function SoloDrill(props: {
   choruses?: number
   /**
    * A lick to work in (Today's Application block): a take holding its `shape` passes its step as a mic pass;
-   * otherwise grading the take grades the lick too.
+   * otherwise the lick gets its own → / ← once the card is graded.
    */
   lick?: { title: string; exercise: string; shape: number[] }
   /** A take starred or unstarred (Today's Create keeps a variation by its star). */
@@ -161,8 +160,10 @@ export function SoloDrill(props: {
   const gate = useRef(0)
   const run = useRef(0)
   const name = (c: SoloCard) => goal?.title ?? titleOf(c)
-  /** Free play has no grade; a goal grades only a recorded take. */
-  const gradable = (d: Done) => !d.graded && !d.cut && (goal ? !!d.rec : d.card !== 'free')
+  const open = (d: Done) => {
+    const q = ask(d, lick?.title)
+    return q && goal ? { ...q, left: 'Not yet' } : q
+  }
 
   const cfg: BackingConfig = frozen ?? {
     ...props.band,
@@ -214,19 +215,29 @@ export function SoloDrill(props: {
     `${name(d.card)}, ${keyOf.tonic} ${keyOf.mode}, ` +
     `${d.band.bars.map((b) => b.map((c) => c.number).join(' ')).join(' ')}, ${d.band.style.name} ${d.band.bpm} bpm`
 
-  const gradeLick = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') =>
+  /** Tell Today about the take, with its next open question if there is one. */
+  const report = (d: Done) => {
+    const q = open(d)
+    onTake?.({
+      summary: d.summary,
+      ...(q && { ask: q, grade: (ok) => answer(d, ok ? 'pass' : 'miss') }),
+      ...(q && goal && d.saved && { saved: d.saved }),
+    })
+  }
+  const settle = (d: Done, patch: Partial<Done>) => {
+    setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, ...patch } : x)))
+    report({ ...d, ...patch })
+  }
+
+  const saveLick = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') =>
     saveAttempt({ exercise: lick!.exercise, item: d.item, result, source, bpm: d.band.bpm }).catch(
       (e: unknown) => console.warn('Could not save the attempt', e),
     )
 
-  const grade = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
-    // The player's grade covers the lick too, when the mic didn't hear it.
-    if (source === 'self' && d.lickHeard === false) void gradeLick(d, result, 'self')
+  const gradeCard = (d: Done, result: 'pass' | 'miss', source: 'mic' | 'self') => {
     // A capstone's passing take is kept (starred), so pruning never drops it.
     const keep = !!goal && result === 'pass' && !!d.saved
-    setTakes((ts) => ts.map((x) => (x.n === d.n ? { ...x, graded: result, starred: x.starred || keep } : x)))
     if (keep) void d.saved!.then((id) => void (id !== undefined && starTake(id, true).catch(warn)))
-    onTake?.({ summary: d.summary })
     const ms = d.take ? readout(d.take, placeNotes(d.take)).timingMs : null
     saveAttempt({
       exercise: goal?.exercise ?? `solo-${d.card}`,
@@ -236,6 +247,14 @@ export function SoloDrill(props: {
       bpm: d.band.bpm,
       ...(ms !== null && { ms: Math.round(ms) }),
     }).catch((e: unknown) => console.warn('Could not save the attempt', e))
+    settle(d, { graded: result, ...(keep && { starred: true }) })
+  }
+
+  /** The player's grade, for the take's open question. */
+  function answer(d: Done, result: 'pass' | 'miss') {
+    if (open(d)?.about !== 'lick') return gradeCard(d, result, 'self')
+    void saveLick(d, result, 'self')
+    settle(d, { lick: result })
   }
 
   const start = () => {
@@ -285,19 +304,13 @@ export function SoloDrill(props: {
     const result = checked && props.choruses ? endedEarly(checked, bs.length, limit) : checked
     const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
     const r = take && readout(take, placeNotes(take))
-    const lickHeard = lick
-      ? !!take &&
-        holdsShape(
-          lick.shape,
-          take.notes.map((n) => n.midi),
-        )
-      : null
-    const lickLine =
-      lickHeard === null
-        ? ''
-        : lickHeard
-          ? ` Heard ${lick!.title} in it.`
-          : ` Did you work in ${lick!.title}?`
+    const lickHeard =
+      !!lick &&
+      !!take &&
+      holdsShape(
+        lick.shape,
+        take.notes.map((n) => n.midi),
+      )
     const d: Done = {
       n: (takes[0]?.n ?? 0) + 1,
       card,
@@ -306,18 +319,21 @@ export function SoloDrill(props: {
       take,
       rec,
       result,
-      graded: null,
       cut,
+      scored: goal ? !!rec : card !== 'free',
+      recorded: !!rec,
+      graded: null,
+      lick: !lick ? null : lickHeard ? 'heard' : 'ask',
       summary:
         (!r
           ? 'The mic heard no notes in this take.'
           : result
             ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
               `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
-            : `${r.notes} notes over ${bs.length} bars, saved.`) + lickLine,
+            : `${r.notes} notes over ${bs.length} bars, saved.`) +
+        (lickHeard ? ` Heard ${lick.title} in it.` : ''),
       saved: null,
       starred: false,
-      lickHeard,
     }
     if (rec && take)
       d.saved = saveTake({
@@ -332,25 +348,9 @@ export function SoloDrill(props: {
     setTakes((ts) => [d, ...ts].slice(0, 3))
     setShown(0)
     if (cut) return
-    if (lickHeard) void gradeLick(d, 'pass', 'mic')
-    if (result?.pass) {
-      grade(d, 'pass', 'mic')
-      // The card passed by the mic and the lick didn't: the time-up card grades the lick alone.
-      if (lickHeard === false)
-        onTake?.({
-          summary: d.summary,
-          grade: (ok) => {
-            void gradeLick(d, ok ? 'pass' : 'miss', 'self')
-            onTake({ summary: d.summary })
-          },
-        })
-    } else if (!gradable(d)) onTake?.({ summary: d.summary })
-    else
-      onTake?.({
-        summary: d.summary,
-        grade: (ok) => grade(d, ok ? 'pass' : 'miss', 'self'),
-        ...(goal && d.saved && { saved: d.saved }),
-      })
+    if (lickHeard) void saveLick(d, 'pass', 'mic')
+    if (result?.pass) gradeCard(d, 'pass', 'mic')
+    else report(d)
   }
 
   // Today ends a block by unmounting the drill, and pauses it by hiding it: finish the take so its readout shows
@@ -368,17 +368,14 @@ export function SoloDrill(props: {
   }, [over])
 
   const latest = takes[0]
-  const waiting = !playing && latest && gradable(latest)
+  const waiting = !playing && latest ? open(latest) : null
   // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
     ' ': () => (playing ? stop() : start()),
-    ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
-    ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
+    ArrowRight: () => (playing ? stop() : waiting ? answer(latest!, 'pass') : start()),
+    ...(waiting && { ArrowLeft: () => answer(latest!, 'miss') }),
   })
-  usePedal(
-    waiting ? (goal ? 'Not yet' : 'Missed') : undefined,
-    playing ? 'Stop' : waiting ? 'Got it' : 'Start',
-  )
+  usePedal(waiting?.left, playing ? 'Stop' : (waiting?.right ?? 'Start'))
   const startRef = useRef(start)
   useEffect(() => {
     startRef.current = start
@@ -502,8 +499,9 @@ export function SoloDrill(props: {
         <Review
           d={view}
           goal={goal}
-          gradable={gradable(view)}
-          onGrade={(r) => grade(view, r, 'self')}
+          lick={lick?.title}
+          open={open(view)}
+          onGrade={(r) => answer(view, r)}
           onStar={(starred) => {
             props.onStar?.(starred)
             setTakes((ts) => ts.map((x) => (x.n === view.n ? { ...x, starred } : x)))
@@ -521,11 +519,13 @@ export function SoloDrill(props: {
 function Review(props: {
   d: Done
   goal?: Goal
-  gradable: boolean
+  lick?: string
+  /** What it still asks. */
+  open: Ask | null
   onGrade: (r: 'pass' | 'miss') => void
   onStar: (starred: boolean) => void
 }) {
-  const { d, goal, onGrade } = props
+  const { d, goal, open, onGrade } = props
   const placed = d.take ? placeNotes(d.take) : []
   const title = goal?.title ?? titleOf(d.card)
   const motif = d.card === 'motif' && d.take ? motifSteps(d.take, placed).motif : []
@@ -558,7 +558,7 @@ function Review(props: {
             title={d.result?.pass ? 'Heard it' : d.graded === 'pass' ? 'Got it' : 'Missed'}
             detail={d.result ? `${d.result.detail} · saved` : 'Saved'}
           />
-        ) : !props.gradable ? (
+        ) : !d.scored ? (
           <Verdict
             kind="info"
             size="lg"
@@ -566,23 +566,33 @@ function Review(props: {
             detail="Turn the mic on to record a take and grade it."
           />
         ) : (
+          d.result && (
+            // A capstone the mic can't judge (no pass by design, or not calibrated) is the player's call.
+            <Verdict
+              kind={goal && d.result.self ? 'info' : 'unsure'}
+              size="lg"
+              title={goal && d.result.self ? 'Listen back' : 'Not sure'}
+              detail={d.result.detail}
+            />
+          )
+        )}
+        {d.lick && d.lick !== 'ask' && (
+          <Verdict
+            kind={d.lick === 'miss' ? 'miss' : 'pass'}
+            size="lg"
+            title={d.lick === 'heard' ? 'Heard it' : d.lick === 'pass' ? 'Got it' : 'Missed'}
+            detail={`${props.lick} · saved`}
+          />
+        )}
+        {open && (
           <>
-            {d.result && (
-              // A capstone the mic can't judge (no pass by design, or not calibrated) is the player's call.
-              <Verdict
-                kind={goal && d.result.self ? 'info' : 'unsure'}
-                size="lg"
-                title={goal && d.result.self ? 'Listen back' : 'Not sure'}
-                detail={d.result.detail}
-              />
-            )}
-            <p className="text-lg">How did it go?</p>
+            <p className="text-lg">{open.question}</p>
             <Actions>
               <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
-                {goal ? 'Not yet' : 'Missed'}
+                {open.left}
               </Button>
               <Button variant="primary" kbd="ArrowRight" onClick={() => onGrade('pass')}>
-                Got it
+                {open.right}
               </Button>
             </Actions>
           </>

@@ -241,10 +241,10 @@ export function Session(props: {
     ? grading
       ? {
           left: {
-            label: block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed',
+            label: take.ask?.left ?? (block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed'),
             run: () => take.grade!(false),
           },
-          right: { label: 'Got it', run: () => take.grade!(true) },
+          right: { label: take.ask?.right ?? 'Got it', run: () => take.grade!(true) },
           primary: true,
         }
       : {
@@ -574,10 +574,8 @@ function UpNext(props: {
         {take?.grade && take.saved && <ListenBack saved={take.saved} />}
         {take?.grade ? (
           <div role="group" aria-label="Grade the last take" className="flex flex-col gap-2">
-            <p className="text-3xl font-extrabold">Waiting for your grade</p>
-            <p className="text-lg text-muted">
-              Got it or missed? The next block counts down once it&rsquo;s graded.
-            </p>
+            <p className="text-3xl font-extrabold">{take.ask?.question ?? 'How did it go?'}</p>
+            <p className="text-lg text-muted">Waiting for your grade: the next block counts down after it.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
