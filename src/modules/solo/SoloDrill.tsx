@@ -455,7 +455,9 @@ export function SoloDrill(props: {
           </p>
         )}
         <p className="text-lg">
-          {goal?.line ?? (card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options))}
+          {music(
+            goal?.line ?? (card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options)),
+          )}
         </p>
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
         <PlayButton
@@ -556,7 +558,7 @@ function Review(props: {
             kind={d.graded}
             size="lg"
             title={d.result?.pass ? 'Heard it' : d.graded === 'pass' ? 'Got it' : 'Missed'}
-            detail={d.result ? `${d.result.detail} · saved` : 'Saved'}
+            detail={d.result ? music(`${d.result.detail} · saved`) : 'Saved'}
           />
         ) : !d.scored ? (
           <Verdict
@@ -572,7 +574,7 @@ function Review(props: {
               kind={goal && d.result.self ? 'info' : 'unsure'}
               size="lg"
               title={goal && d.result.self ? 'Listen back' : 'Not sure'}
-              detail={d.result.detail}
+              detail={music(d.result.detail)}
             />
           )
         )}

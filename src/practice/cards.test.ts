@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_OPTIONS, barLevels, bendTarget, check, findBends, type CardOptions } from './cards'
+import { CARDS, DEFAULT_OPTIONS, barLevels, bendTarget, check, findBends, type CardOptions } from './cards'
 import type { Take, TakeFrame } from './take'
 import { n, popTake } from './take.fixture'
 const o = (patch: Partial<CardOptions> = {}): CardOptions => ({ ...DEFAULT_OPTIONS, ...patch })
 /** G D Em C: 3rds B F# G E, 7ths-or-5ths D A B G. Bars start at 10, 12, 14, 16, … */
 const THIRDS = [59, 66, 67, 64]
+
+describe('check details', () => {
+  it('have no closing full stop: they are joined into a sentence', () => {
+    for (const c of CARDS)
+      for (const take of [popTake([]), popTake([], 2)])
+        expect(check(c.id, o(), take).detail).not.toMatch(/\.$/)
+  })
+})
 
 describe('three notes only', () => {
   const set = o({ degrees: ['1', '2', '3'] }) // G A B
@@ -104,7 +112,7 @@ describe('motif', () => {
   it('asks for a 3 to 5 note idea first', () => {
     expect(check('motif', o(), popTake([n(55, 10)], 12))).toMatchObject({
       pass: false,
-      detail: 'State a 3 to 5 note idea in bars 1–2.',
+      detail: 'State a 3 to 5 note idea in bars 1–2',
     })
   })
 })
