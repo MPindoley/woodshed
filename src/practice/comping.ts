@@ -225,6 +225,14 @@ export function patternNotes(p: CompPattern): FretNote[] {
   return all.filter((x, i) => all.findIndex((y) => y.string === x.string && y.fret === x.fret) === i)
 }
 
+/** The pattern as played over a capo: as written when every shape sits above it, else the same shapes 12 frets up. */
+export function overCapo(p: CompPattern, capo: number): CompPattern {
+  const shapes = Object.entries(p.shapes)
+  if (shapes.every(([, s]) => s.notes.every((n) => n.fret >= capo))) return p
+  const up = (s: CompShape) => ({ ...s, notes: s.notes.map((n) => ({ ...n, fret: n.fret + 12 })) })
+  return { ...p, shapes: Object.fromEntries(shapes.map(([k, s]) => [k, up(s)])) }
+}
+
 export interface CompStep {
   stroke: Stroke
   /** The shape strummed, or held under a scratch. */

@@ -90,6 +90,7 @@ const TOKEN = /(\d{1,2})((?:b\d{1,2}|r\d{0,2}|~|x)*)/y
 const NOT_A_MARK = (c: string) => `"${c}" isn't a tab mark (b r h p / \\ ~ x).`
 
 const isSlur = (t: NoteTech) => t in SLUR_NAME
+const isSlide = (t: NoteTech) => t.startsWith('slide')
 const rises = (t: NoteTech) => t === 'hammer' || t === 'slide-up'
 const mod = (n: number, m: number) => ((n % m) + m) % m
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
@@ -132,15 +133,29 @@ export function tidySlurs(notes: readonly LickNote[]): LickNote[] {
   })
 }
 
+const linesOf = (tab: string) =>
+  tab
+    .split('\n')
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim())
+
+/** A line named for another string (a drop-D tab's `D|`), in words, as the parser reads it in standard tuning. */
+export function misnamedLine(tab: string): string {
+  const lines = linesOf(tab)
+  for (const [i, line] of lines.entries()) {
+    const name = /^\s*([A-Ga-g][#b]?)\s*\|/.exec(line)?.[1]
+    if (name && NAMES[i] && name.toLowerCase() !== NAMES[i].toLowerCase())
+      return `Line ${i + 1} is named ${name}, but it is read as the ${NAMES[i]} string: licks are written for standard tuning.`
+  }
+  return ''
+}
+
 /**
  * The notes of a tab (see above), sorted by time and low string first, with degrees spelled from `tonic`. Throws an
  * error naming the line (and the typed column) of anything it can't read.
  */
 export function parseTab(tab: string, tonic: string, scale?: ScaleId): LickNote[] {
-  const typed = tab
-    .split('\n')
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim())
+  const typed = linesOf(tab)
   if (typed.length !== 6) throw new Error(`A tab has six lines, high E first; this one has ${typed.length}.`)
   // Each line without its name and bar lines, keeping every character's column in the typed line.
   const lines = typed.map((line) => {
@@ -294,12 +309,32 @@ export function formatTab(notes: readonly LickNote[], perBeat = 4): string {
 
 type Spot = { string: number; fret: number }
 
-/** Every string and fret (0–22) that sounds a pitch. */
-const spotsFor = (midi: number): Spot[] =>
+/** Every string and fret (the capo to 22) that sounds a pitch. */
+const spotsFor = (midi: number, capo: number): Spot[] =>
   [1, 2, 3, 4, 5, 6].flatMap((string) => {
     const fret = midi - midiAt(TUNING, string, 0)
-    return fret >= 0 && fret <= LAST_FRET ? [{ string, fret }] : []
+    return fret >= capo && fret <= LAST_FRET ? [{ string, fret }] : []
   })
+
+/** Is a finger bending, shaking or sliding this note (or sliding into it)? Then it can't be an open string. */
+const pressed = (notes: readonly LickNote[], n: LickNote) =>
+  n.tech.some((t) => t === 'bend' || t === 'vibrato' || isSlide(t)) ||
+  !!notes.findLast((x) => x.string === n.string && x.at < n.at)?.tech.some(isSlide)
+
+/** Can a fingering move `d` frets and stay on the neck, not behind the capo, its pressed notes off the open strings? */
+export const canShift = (notes: readonly LickNote[], d: number, capo: number) =>
+  notes.every((n) => n.fret + d >= capo + (pressed(notes, n) ? 1 : 0) && n.fret + d <= LAST_FRET)
+
+/** The phrase moved as a whole by the octaves that keep the most notes on the neck, then in the window. */
+function toOctave(notes: readonly LickNote[], capo: number, window?: number) {
+  const missed = (o: number) => {
+    const spots = notes.map((n) => spotsFor(n.midi + o, capo))
+    const inside = (s: Spot) => window === undefined || (s.fret >= window && s.fret <= window + 4)
+    return [spots.filter((s) => !s.length).length, spots.filter((s) => !s.some(inside)).length]
+  }
+  const o = [0, -12, 12, -24, 24].reduce((best, x) => (less(missed(x), missed(best)) ? x : best), 0)
+  return notes.map((n) => ({ ...n, midi: n.midi + o }))
+}
 
 const product = <T>(lists: T[][]): T[][] =>
   lists.reduce<T[][]>((acc, l) => acc.flatMap((a) => l.map((x) => [...a, x])), [[]])
@@ -309,39 +344,45 @@ const less = (a: number[], b: number[]) => {
   return i >= 0 && a[i]! < b[i]!
 }
 
+/** A bend of a whole step or more on strings 4 to 6, which no hand wants to push. */
+const thickBends = (notes: readonly LickNote[]) =>
+  notes.filter((n) => (n.bend ?? 0) >= 2 && n.string >= 4).length
+
 /**
  * The notes re-fingered in the 5-fret window from `window`: each pitch on a string that keeps it inside, the highest
- * one, else the nearest spot outside (the idea of `placeInWindow` in caged.ts). A double stop keeps its string
- * spread, a slurred note its string, and bent, slid or shaken notes stay off open strings. Pitches, rhythm and marks
- * stay; marks that no longer lead anywhere go. Without `window`, the window that keeps the most notes inside, then
- * the most writable as tab, then the most marks, then sits nearest the notes' frets.
+ * one, else the nearest spot outside (the idea of `placeInWindow` in caged.ts), never behind the capo. A double stop
+ * keeps its string spread, a slurred note its string, and bent, slid or shaken notes stay off open strings. Pitches
+ * (or the whole phrase an octave off, when the neck needs it), rhythm and marks stay; marks that no longer lead
+ * anywhere go. Without `window`, the window that keeps the most marks, then the fewest wide bends on thick strings, then
+ * the most notes inside, then the most writable as tab, then sits nearest the notes' frets.
  */
-export function placeNotes(notes: readonly LickNote[], window?: number): LickNote[] {
+export function placeNotes(notes: readonly LickNote[], window?: number, capo = 0): LickNote[] {
   if (window === undefined) {
     const near = Math.min(...notes.map((n) => n.fret))
     const marks = sum(notes.map((n) => n.tech.length))
     const score = (w: number, ns: LickNote[]) => [
+      marks - sum(ns.map((n) => n.tech.length)),
+      thickBends(ns),
       ns.filter((n) => n.fret < w || n.fret > w + 4).length,
       ns.filter((n) => cramped(ns, n)).length,
-      marks - sum(ns.map((n) => n.tech.length)),
       Math.abs(w - near),
     ]
     let best: { cost: number[]; notes: LickNote[] } | undefined
-    for (let w = 0; w + 4 <= LAST_FRET; w++) {
-      const placed = placeNotes(notes, w)
+    for (let w = capo; w + 4 <= LAST_FRET; w++) {
+      const placed = placeNotes(notes, w, capo)
       const cost = score(w, placed)
       if (!best || less(cost, best.cost)) best = { cost, notes: placed }
     }
     return best!.notes
   }
   const away = (f: number) => (f < window ? window - f : f > window + 4 ? f - window - 4 : 0)
-  // shortcut: a pitch off the neck moves by octaves onto it; only an odd typed lick in a far window gets here.
-  const sorted = notes
+  const sorted = toOctave(notes, capo)
     .map((n) => {
+      // shortcut: only a typed lick wider than the neck still has notes off it; those fold by octaves one by one.
       let midi = n.midi
-      while (midi < midiAt(TUNING, 6, 0)) midi += 12
+      while (midi < midiAt(TUNING, 6, capo)) midi += 12
       while (midi > midiAt(TUNING, 1, LAST_FRET)) midi -= 12
-      return midi === n.midi ? n : { ...n, midi }
+      return { ...n, midi }
     })
     .sort(byTime)
   const from = new Map<LickNote, LickNote>()
@@ -349,13 +390,10 @@ export function placeNotes(notes: readonly LickNote[], window?: number): LickNot
     const prev = sorted.findLast((x) => x.string === n.string && x.at < n.at)
     if (prev?.tech.some(isSlur)) from.set(n, prev)
   }
-  const fretted = (n: LickNote) =>
-    n.tech.some((t) => t === 'bend' || t === 'vibrato' || t.startsWith('slide')) ||
-    !!from.get(n)?.tech.some((t) => t.startsWith('slide'))
   const options = (n: LickNote) => {
-    const all = spotsFor(n.midi)
-    const off = all.filter((s) => s.fret > 0)
-    return fretted(n) && off.length ? off : all
+    const all = spotsFor(n.midi, capo)
+    const off = all.filter((s) => s.fret > capo)
+    return pressed(sorted, n) && off.length ? off : all
   }
 
   const placed = new Map<LickNote, LickNote>()
@@ -390,27 +428,21 @@ export function placeNotes(notes: readonly LickNote[], window?: number): LickNot
 
 /**
  * A lick's notes moved to `tonic`: the same degrees, the home fingering shifted to the nearest octave that stays on
- * the neck. With `window` (a first fret), re-fingered inside the 5 frets from there, at the octave that fits best.
+ * the neck and above the capo (bent, slid and shaken notes off the open strings). With `window` (a first fret),
+ * re-fingered inside the 5 frets from there, at the octave that fits best.
  */
-export function lickNotes(lick: Lick, tonic = lick.tonic, window?: number): LickNote[] {
+export function lickNotes(lick: Lick, tonic = lick.tonic, window?: number, capo = 0): LickNote[] {
   const home = parseTab(lick.tab, lick.tonic, lick.scale)
   const k = mod(Note.chroma(tonic)! - Note.chroma(lick.tonic)!, 12)
-  const fits = (d: number) => home.every((n) => n.fret + d >= 0 && n.fret + d <= LAST_FRET)
-  const d = [k, k - 12].sort((a, b) => Math.abs(a) - Math.abs(b)).find(fits)
+  const d = [k, k - 12, k + 12].sort((a, b) => Math.abs(a) - Math.abs(b)).find((d) => canShift(home, d, capo))
   const moved = home.map((n) => ({
     ...n,
     fret: n.fret + (d ?? k),
     midi: n.midi + (d ?? k),
     note: Note.transpose(tonic, degreeToInterval(n.degree)),
   }))
-  if (window === undefined) return d === undefined ? placeNotes(moved) : moved
-  const fit = (o: number) =>
-    moved.filter((n) => spotsFor(n.midi + o).some((s) => s.fret >= window && s.fret <= window + 4)).length
-  const o = [0, -12, 12, -24, 24].reduce((best, x) => (fit(x) > fit(best) ? x : best), 0)
-  return placeNotes(
-    moved.map((n) => ({ ...n, midi: n.midi + o })),
-    window,
-  )
+  if (window === undefined) return d === undefined ? placeNotes(moved, undefined, capo) : moved
+  return placeNotes(toOctave(moved, capo, window), window, capo)
 }
 
 export interface LickPosition {
@@ -420,24 +452,26 @@ export interface LickPosition {
 }
 
 /**
- * Step 2's three positions, in neck order: the home fingering plus the two windows (frets 0–17) nearest it that
- * hold every note and share no spot with it (or, failing that, finger it differently). Windows that keep every
- * slide, slur and bend come first.
+ * Step 2's positions, up to three in neck order: the home fingering plus the two windows (from the capo to fret 17)
+ * nearest it that hold every note and share no spot with it (or, failing that, finger it differently). A window that
+ * would drop a slide or a slur, or bend a thick string a whole step where the lick itself doesn't, is not offered.
  */
-export function lickPositions(lick: Lick, tonic = lick.tonic): LickPosition[] {
-  const home = lickNotes(lick, tonic)
+export function lickPositions(lick: Lick, tonic = lick.tonic, capo = 0): LickPosition[] {
+  const written = parseTab(lick.tab, lick.tonic, lick.scale)
+  const home = lickNotes(lick, tonic, undefined, capo)
   const homeAt = Math.min(...home.map((n) => n.fret))
-  const all: LickPosition[] = []
-  for (let window = 0; window + 4 <= 17; window++) {
-    const notes = lickNotes(lick, tonic, window)
-    if (notes.every((n) => n.fret >= window && n.fret <= window + 4)) all.push({ window, notes })
-  }
   const marks = (notes: LickNote[]) => notes.flatMap((n) => n.tech).join()
-  const lost = (p: LickPosition) => (marks(p.notes) === marks(home) ? 0 : 1)
-  all.sort(
-    (a, b) =>
-      lost(a) - lost(b) || Math.abs(a.window - homeAt) - Math.abs(b.window - homeAt) || a.window - b.window,
-  )
+  const all: LickPosition[] = []
+  for (let window = capo; window + 4 <= 17; window++) {
+    const notes = lickNotes(lick, tonic, window, capo)
+    if (
+      notes.every((n) => n.fret >= window && n.fret <= window + 4) &&
+      marks(notes) === marks(written) &&
+      (!thickBends(notes) || thickBends(written))
+    )
+      all.push({ window, notes })
+  }
+  all.sort((a, b) => Math.abs(a.window - homeAt) - Math.abs(b.window - homeAt) || a.window - b.window)
   const spots = (p: LickPosition) => p.notes.map((n) => `${n.string}:${n.fret}`)
   const apart = (p: LickPosition, q: LickPosition) => !spots(p).some((s) => spots(q).includes(s))
   const differs = (p: LickPosition, q: LickPosition) => spots(p).join() !== spots(q).join()

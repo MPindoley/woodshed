@@ -3,7 +3,9 @@ import {
   formatTab,
   lickNotes,
   lickPositions,
+  misnamedLine,
   parseTab,
+  placeNotes,
   SAMPLE_LICKS,
   type Lick,
   type LickNote,
@@ -309,10 +311,67 @@ describe('lickPositions windows', () => {
 })
 
 describe('lickPositions marks', () => {
-  it('prefers windows that keep every slide, slur and bend', () => {
+  it('offers only windows that keep every slide, slur and bend, and no note an octave off', () => {
     const marks = (ns: LickNote[]) => ns.flatMap((n) => n.tech).join()
     for (const l of SAMPLE_LICKS)
-      for (const p of lickPositions(l, 'D'))
-        expect(marks(p.notes), `${l.id} at ${p.window}`).toBe(marks(lickNotes(l, 'D')))
+      for (const tonic of ['A', 'D', 'Eb'])
+        for (const p of lickPositions(l, tonic)) {
+          const home = lickNotes(l, tonic)
+          expect(marks(p.notes), `${l.id} at ${p.window}`).toBe(marks(home))
+          const moved = new Set(p.notes.map((n, i) => n.midi - home[i]!.midi))
+          expect(moved.size, `${l.id} at ${p.window}`).toBe(1)
+        }
+  })
+})
+
+describe('a placement moves the phrase as a whole', () => {
+  it('goes up an octave together when one note would fall off the neck', () => {
+    // From fret 0 the low window fits every note but the first an octave down: below the low E.
+    const low = parseTab(tab('', '', '', '', '', '0--3--5'), 'E')
+    const down = low.map((n) => ({ ...n, midi: n.midi - 1 }))
+    const placed = placeNotes(down, 0)
+    expect(placed.map((n) => n.midi - down[placed.indexOf(n)]!.midi)).toEqual([12, 12, 12])
+  })
+})
+
+describe('with a capo', () => {
+  const blues = lick('blues-bend-release')
+
+  it('keeps the home shape when it sits above the capo, else plays it 12 frets up', () => {
+    const home = lickNotes(blues)
+    expect(lickNotes(blues, 'A', undefined, 3)).toEqual(home)
+    const up = lickNotes(blues, 'A', undefined, 7)
+    expect(up.map((n) => [n.string, n.fret])).toEqual(home.map((n) => [n.string, n.fret + 12]))
+    expect(up.map((n) => n.tech)).toEqual(home.map((n) => n.tech))
+  })
+
+  it('never bends, slides or shakes the open string at the capo', () => {
+    const shake: Lick = { ...blues, tab: tab('5~-8--') }
+    expect(lickNotes(shake, 'A', undefined, 4).map((n) => n.fret)).toEqual([5, 8])
+    expect(lickNotes(shake, 'A', undefined, 5).map((n) => n.fret)).toEqual([17, 20])
+  })
+
+  it('offers positions at or above the capo only, home among them', () => {
+    for (const l of SAMPLE_LICKS)
+      for (const capo of [2, 5, 7, 9]) {
+        const ps = lickPositions(l, l.tonic, capo)
+        expect(ps.map((p) => p.notes)).toContainEqual(lickNotes(l, l.tonic, undefined, capo))
+        for (const p of ps) {
+          expect(p.window, `${l.id} capo ${capo}`).toBeGreaterThanOrEqual(capo)
+          for (const n of p.notes) expect(n.fret >= capo && n.fret <= 22, `${l.id} capo ${capo}`).toBe(true)
+        }
+      }
+  })
+})
+
+describe('misnamedLine', () => {
+  it('says when a line is named for another string: tab is read in standard tuning', () => {
+    const six = (...names: string[]) => names.map((n) => `${n}|---`).join('\n')
+    expect(misnamedLine(six('e', 'B', 'G', 'D', 'A', 'D'))).toBe(
+      'Line 6 is named D, but it is read as the E string: licks are written for standard tuning.',
+    )
+    expect(misnamedLine(six('e', 'B', 'G', 'D', 'A', 'Eb'))).toMatch(/^Line 6 is named Eb/)
+    expect(misnamedLine(six('E', 'b', 'g', 'd', 'a', 'e'))).toBe('')
+    expect(misnamedLine('---\n---\n---\n---\n---\n---')).toBe('')
   })
 })

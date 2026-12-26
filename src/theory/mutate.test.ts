@@ -151,6 +151,13 @@ describe('mutations', () => {
     expect(flat5.map((n) => [n.degree, n.note])).toEqual(flat5.map(() => ['b5', 'Db']))
   })
 
+  it('never puts a mutation behind the capo', () => {
+    const notes = lickNotes(blues, 'A', undefined, 5)
+    const inverted = invert(notes, 'A', blues.scale, 5)
+    const moved = retarget(notes, 'A', { root: 'G', quality: 'maj' }, blues.scale, 5)
+    for (const n of [...inverted, ...moved]) expect(n.fret).toBeGreaterThanOrEqual(5)
+  })
+
   it('cannot displace a lick before its start or keep fewer than one note', () => {
     expect(() => displace(lickNotes(blues), -2)).toThrow(RangeError)
     expect(() => truncate(lickNotes(blues), 0, 'end')).toThrow(RangeError)
