@@ -96,6 +96,7 @@ export function Today() {
   const [history, setHistory] = useState<History | null>(null)
   const picked = useSettings((s) => s.stage)
   const stage = picked ?? 2
+  const stageSince = useSettings((s) => s.stageSince)
   const placed = useSettings((s) => s.placed)
   const declined = useSettings((s) => s.declined)
   const capstoneDay = useSettings((s) => s.capstoneDay)
@@ -125,9 +126,17 @@ export function Today() {
   const routine = useMemo(
     () =>
       withCapstone(
-        todayRoutine(today, length, history ?? {}, { stage, lean, attempts, capstoneDay, lastPlayed, own }),
+        todayRoutine(today, length, history ?? {}, {
+          stage,
+          stageSince,
+          lean,
+          attempts,
+          capstoneDay,
+          lastPlayed,
+          own,
+        }),
       ),
-    [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed, own],
+    [today, length, history, stage, stageSince, lean, attempts, capstoneDay, lastPlayed, own],
   )
   useEffect(() => {
     let live = true

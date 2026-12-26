@@ -152,6 +152,8 @@ describe('todayRoutine at a stage', () => {
     expect(todayRoutine('2026-12-15', 20, {}, { stage: 3, capstoneDay: 1 }).capstone?.title).toBe(
       'Slow blues in A, 3 choruses',
     )
+    const today = { stage: 3, stageSince: '2026-12-18' } as const
+    expect(todayRoutine('2026-12-18', 20, {}, today).capstone).toBeUndefined()
   })
 })
 

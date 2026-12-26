@@ -86,6 +86,8 @@ export interface RoutineOptions {
   capstoneDay?: number
   /** The last day played before today: a capstone day missed runs at the next session. */
   lastPlayed?: string
+  /** The day the stage began, when known: its first capstone waits at least 3 days. */
+  stageSince?: string | null
 }
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
@@ -220,7 +222,7 @@ export function todayRoutine(
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
   ]
   const blocks = all.map((b) => ({ ...b, minutes: MINUTES[b.id][col]! })).filter((b) => b.minutes > 0)
-  const due = capstoneDue(stage.id, date, attempts, opts.capstoneDay, opts.lastPlayed)
+  const due = capstoneDue(stage.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.stageSince)
   return {
     stage: stage.id,
     key,

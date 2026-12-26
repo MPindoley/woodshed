@@ -192,13 +192,22 @@ export function stageKey(stage: StageId, date: string): MajorKey {
 /**
  * Whether the stage's capstone is up today: from the capstone weekday (0 = Monday; Friday by default) to the end of
  * that week, or at the first session after it (`lastPlayed`, the last day played before today, is before it), until
- * it is tried; never again once it has passed.
+ * it is tried; never again once it has passed. A new stage waits for its first capstone day at least 3 days after
+ * the day it began (`began`, when known).
  */
-export function capstoneDue(stage: StageId, date: string, attempts: Attempt[], day = 4, lastPlayed?: string) {
+export function capstoneDue(
+  stage: StageId,
+  date: string,
+  attempts: Attempt[],
+  day = 4,
+  lastPlayed?: string,
+  began?: string | null,
+) {
   const { exercise } = stageOf(stage).capstone
   const tries = attempts.filter((a) => a.exercise === exercise)
   if (tries.some((a) => a.result === 'pass')) return false
   const since = addDays(date, -mod(weekday(date) - day, 7))
+  if (began && since < addDays(began, 3)) return false
   if (tries.some((a) => localDate(a.time) >= since)) return false
   return weekday(date) >= day || (lastPlayed !== undefined && lastPlayed < since)
 }
