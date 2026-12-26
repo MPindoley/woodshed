@@ -12,6 +12,7 @@ import {
   CARDS,
   barLevels,
   bendTarget,
+  cardOptions,
   check,
   motifSteps,
   type CardId,
@@ -139,14 +140,14 @@ export function SoloDrill(props: {
   /** Stop the take by itself after this many passes through the chart. */
   choruses?: number
   /**
-   * A lick to work in (Today's Application block): a take holding its `shape` passes its step as a mic pass;
+   * A lick to work in (Today's Solo block): a take holding its `shape` passes its step as a mic pass;
    * otherwise grading the take grades the lick too.
    */
   lick?: { title: string; exercise: string; shape: number[] }
   /** A take starred or unstarred (Today's Create keeps a variation by its star). */
   onStar?: (starred: boolean) => void
 }) {
-  const { keyOf, bars, card, options, reference, onTake, goal, lick } = props
+  const { keyOf, bars, card, reference, onTake, goal, lick } = props
   const neck = useNeck()
   const latencyMs = useSettings((s) => s.latencyMs)
   const micOn = useMic((m) => m.status === 'on')
@@ -175,6 +176,7 @@ export function SoloDrill(props: {
   const positions = useMemo(() => positionsFor(keyOf, chart, neck), [keyOf, chart, neck])
   const window = positions[props.position]?.window
   const flat = useMemo(() => chart.flat(), [chart])
+  const options = cardOptions(props.options, keyOf, flat)
   const line = useMemo(
     () => (flat.length ? guideToneLine(flat, window ?? positions[1]?.window ?? [0, 5], neck) : []),
     [flat, window, positions, neck],

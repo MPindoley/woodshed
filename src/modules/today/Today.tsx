@@ -19,6 +19,7 @@ import { reentryRoutine } from '../../practice/reentry'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
 import { weekReview } from '../../practice/weekly'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
+import { useHarmony } from '../harmony/store'
 import { FocusLine } from '../journal/FocusLine'
 import { WeekReview } from '../journal/WeekReview'
 import { Button } from '../../ui/Button'
@@ -115,6 +116,8 @@ export function Today() {
   const [reads, setReads] = useState(0)
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
   const own = saved?.own
+  /** Stage 7 solos over the Harmony Lab chart. */
+  const chart = useHarmony((h) => h.text)
   const lastPlayed = useMemo(
     () =>
       [...(saved?.practiced ?? [])]
@@ -134,9 +137,10 @@ export function Today() {
           capstoneDay,
           lastPlayed,
           own,
+          chart,
         }),
       ),
-    [today, length, history, stage, stageSince, lean, attempts, capstoneDay, lastPlayed, own],
+    [today, length, history, stage, stageSince, lean, attempts, capstoneDay, lastPlayed, own, chart],
   )
   useEffect(() => {
     let live = true
@@ -429,9 +433,9 @@ export function Today() {
   )
 }
 
-/** The day's goal, its chart (1 5 6- 4) drawn as Nashville numbers and kept on one line. */
+/** The day's goal, its chart (1 5 6- 4, 1-7 4) drawn as Nashville numbers and kept on one line. */
 function Goal({ text, ref }: { text: string; ref: Ref<HTMLParagraphElement> }) {
-  const [before, chart, after] = text.split(/((?:[1-7]-? )+[1-7]-?)/)
+  const [before, chart, after] = text.split(/((?:b?[1-7](?:-|maj)?7? )+b?[1-7](?:-|maj)?7?)/)
   return (
     <p
       ref={ref}

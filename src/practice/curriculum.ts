@@ -166,12 +166,15 @@ export const STAGES: readonly Stage[] = [
 
 export const stageOf = (id: StageId) => STAGES.find((s) => s.id === id)!
 
-/** The stage's lick pool from a catalog, easiest first (catalog order within a difficulty). */
+/**
+ * The stage's lick pool from a catalog, easiest first (catalog order within a difficulty). Stage 7 draws every lick,
+ * the latest stage's first (Matt's own are stage 7), so it goes on from stage 6 instead of starting over.
+ */
 export function stageLicks(stage: StageId, catalog: readonly Lick[]) {
   const { styles, hardest } = stageOf(stage).licks
   return catalog
     .filter((l) => (styles === 'all' || styles.includes(l.style)) && l.difficulty <= hardest)
-    .sort((a, b) => a.difficulty - b.difficulty)
+    .sort((a, b) => (styles === 'all' ? b.stage - a.stage : 0) || a.difficulty - b.difficulty)
 }
 
 /** The highest stage open: the placed one or one past the highest capstone passed (stage 2 by default). */

@@ -1,9 +1,11 @@
 // Licks: original phrases written as tab in a home key and position, kept as degrees so they move anywhere.
 // Phase 7 shared types (CLAUDE.md 2026-12-22). The parser, re-fingering and catalog build on these.
 import { Interval, Note } from 'tonal'
+import { QUALITIES } from './chords'
 import { CHROMATIC } from './ear'
 import { midiAt, neck, TUNINGS } from './fretboard'
 import { degreeToInterval } from './intervals'
+import { parseNashville, type NumberChord } from './numbers'
 import { SCALES, type ScaleId } from './scales'
 import type { Degree } from './types'
 
@@ -446,6 +448,18 @@ export function lickPositions(lick: Lick, tonic = lick.tonic): LickPosition[] {
     for (const p of all)
       if (picked.length < 3 && p.window !== homeAt && picked.every((q) => ok(p, q))) picked.push(p)
   return picked.sort((a, b) => a.window - b.window)
+}
+
+/**
+ * Whether a chart has the chord a lick fits: a chord on the same degree with all its tones. A 9th, 11th or 13th is
+ * the lick's own color, so a plain 7th chord takes it.
+ */
+export function lickFits(lick: Pick<Lick, 'fits'>, bars: readonly NumberChord[][]) {
+  const want = parseNashville(lick.fits)[0]!
+  const tones = QUALITIES[want.quality].formula.filter((d) => !/9|11|13/.test(d))
+  return bars
+    .flat()
+    .some((c) => c.degree === want.degree && tones.every((d) => QUALITIES[c.quality].formula.includes(d)))
 }
 
 // Three original sample licks; the catalog adds the rest.
