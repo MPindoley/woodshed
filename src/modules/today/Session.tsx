@@ -42,15 +42,13 @@ const slept = (wall: number) => Date.now() - wall > 5000
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /**
- * What each foot does in a block whose drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). The other drills
- * (groove, the useDrill cards, the ear drills, solo and create) publish their live actions with usePedal.
+ * What each foot does in a block whose drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). The other drills publish
+ * their live actions with usePedal.
  */
 const PEDAL: Partial<Record<BlockId, Pedal>> = {
   tune: { right: 'Tuned' },
-  vocab: { right: 'Start / stop' },
   reflect: { left: 'Lower', right: 'Higher' },
 }
-const SING: Pedal = { right: 'Start / next' }
 
 /** Sends a pedal key to the drill, as the pedal would. */
 const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
@@ -262,10 +260,6 @@ export function Session(props: {
   )
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
-  const fallback =
-    block.id === 'ear' && routine.ear === 'sing'
-      ? SING
-      : (PEDAL[block.id === 'ear' && routine.ear === 'call' ? 'vocab' : block.id] ?? {})
   // The pedal bar's → is the screen's one filled button, except in Reflect, where Finish session is.
   const pedalPrimary = block.id !== 'reflect'
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
@@ -283,7 +277,7 @@ export function Session(props: {
           right: { label: 'Start now', run: advance },
           primary: true,
         }
-    : feetOf(drillPedal ?? fallback, pedalPrimary)
+    : feetOf(drillPedal ?? PEDAL[block.id] ?? {}, pedalPrimary)
   /** A session menu choice: close the menu, then act. */
   const choose = (item: 'pause' | 'next' | 'end') => {
     setMenu(false)

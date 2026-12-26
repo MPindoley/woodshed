@@ -12,6 +12,7 @@ import { Controls, Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { BpmControl } from '../rhythm/parts'
+import { usePedal } from '../today/running'
 import { useEar, type CallStyle } from './store'
 import { useCall, type Answer } from './useCall'
 
@@ -99,6 +100,7 @@ export function CallTab(props: {
     sungOnly,
   })
   useKeys({ ' ': () => setPlaying((p) => !p), ArrowRight: () => setPlaying((p) => !p) })
+  usePedal(undefined, playing ? 'Stop' : 'Start')
   const hint =
     section === null
       ? `A drum groove at ${bpm} bpm; the count-in plays ${music(tonic)}, home.`
