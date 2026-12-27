@@ -61,7 +61,7 @@ export function Harmony() {
   const setNumbering = (numbering: typeof h.numbering) => {
     if (numbering === h.numbering) return
     const [a, b] = numbering === 'tonic' ? [relative(key), key] : [key, relative(key)]
-    h.set({ numbering, ...(!error && { text: formatBars(renumber(numbers, a.tonic, b.tonic)) }) })
+    h.set({ numbering, text: formatBars(renumber(read, a.tonic, b.tonic)) })
   }
 
   return (
@@ -164,6 +164,8 @@ export function Harmony() {
                 ['relative', music(`Relative major (${relative(key).tonic} = 1)`)],
                 ['tonic', music(`Its own tonic (${key.tonic} = 1)`)],
               ]}
+              // Renumbering needs a chart that reads: typed numbers would mean other chords.
+              disabled={!!problem}
               onChange={setNumbering}
             />
           )}
