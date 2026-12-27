@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barStart, bpmAt, clickTimes, gridTime, type MetronomeConfig } from './metronome'
+import { barStart, bpmAt, clickTimes, clickTrack, gridTime, type MetronomeConfig } from './metronome'
 
 const base: MetronomeConfig = { bpm: 120, beats: 4, subdivision: 1, accent: true, backbeat: false }
 
@@ -120,5 +120,69 @@ describe('metronome click times', () => {
     const bars = clickTimes(cfg, 0, 3)
     bars.forEach((c, i) => expect(gridTime(cfg, i)).toBeCloseTo(c.time, 12))
     expect(gridTime(cfg, 48)).toBe(6)
+  })
+})
+
+describe('bpmAt', () => {
+  it('a speed-up whose target is not above the tempo leaves the tempo alone', () => {
+    expect(bpmAt({ ...base, bpm: 130, ramp: { step: 2, every: 1, to: 120 } }, 5)).toBe(130)
+    expect(bpmAt({ ...base, bpm: 120, ramp: { step: 2, every: 1, to: 120 } }, 5)).toBe(120)
+  })
+})
+
+describe('a click track', () => {
+  const at = (cs: { time: number; bar: number; beat: number }[]) =>
+    cs.map((c) => [Number(c.time.toFixed(6)), c.bar, c.beat])
+
+  it('gives every click once, window by window', () => {
+    const track = clickTrack({ ...base, subdivision: 2 }, 10)
+    const all = Array.from({ length: 50 }, (_, i) => track.between(9.9 + i / 10, 10 + i / 10)).flat()
+    expect(all.map((c) => c.time)).toEqual(Array.from({ length: 20 }, (_, i) => 10 + i / 4))
+  })
+
+  it('a new tempo takes over at the next beat, and the bar goes on', () => {
+    const track = clickTrack({ ...base, subdivision: 2 }, 0) // 120 bpm: beats every 0.5 s
+    expect(at(track.between(0, 0.6))).toEqual([
+      [0, 0, 0],
+      [0.25, 0, 0],
+      [0.5, 0, 1],
+    ])
+    track.retune({ ...base, subdivision: 2, bpm: 60 })
+    // The & of beat 2 is still at the old tempo; beat 3 is where the new one starts.
+    expect(at(track.between(0.6, 4.1))).toEqual([
+      [0.75, 0, 1],
+      [1, 0, 2],
+      [1.5, 0, 2],
+      [2, 0, 3],
+      [2.5, 0, 3],
+      [3, 1, 0],
+      [3.5, 1, 0],
+      [4, 1, 1],
+    ])
+  })
+
+  it('many changes before the next beat leave one: the last', () => {
+    const track = clickTrack(base, 0)
+    track.between(0, 0.1)
+    for (let bpm = 119; bpm >= 60; bpm--) track.retune({ ...base, bpm })
+    const later = track.between(0.1, 9)
+    expect(at(later).slice(0, 5)).toEqual([
+      [0.5, 0, 1],
+      [1.5, 0, 2],
+      [2.5, 0, 3],
+      [3.5, 1, 0],
+      [4.5, 1, 1],
+    ])
+    expect(later.filter((c) => c.accent)).toHaveLength(2)
+  })
+
+  it('keeps a speed-up going from the bar it has reached', () => {
+    const ramp = { step: 10, every: 1, to: 200 }
+    const track = clickTrack({ ...base, bpm: 60, ramp }, 0)
+    track.between(0, 4.1) // bar 0 at 60 bpm; bar 1 (70 bpm) starts at 4 s
+    track.retune({ ...base, bpm: 80, ramp })
+    const [second, third] = track.between(4.1, 7)
+    expect(second!.time).toBeCloseTo(4 + 60 / 70, 9)
+    expect(third!.time - second!.time).toBeCloseTo(60 / 90, 9)
   })
 })

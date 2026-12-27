@@ -32,7 +32,8 @@ export interface Click {
 }
 
 export function bpmAt({ bpm, ramp }: MetronomeConfig, bar: number): number {
-  if (!ramp || ramp.step === 0) return bpm
+  // Nothing to climb when the tempo is already at (or past) the target.
+  if (!ramp || (ramp.to - bpm) * ramp.step <= 0) return bpm
   const raw = bpm + ramp.step * Math.floor(bar / ramp.every)
   return ramp.step > 0 ? Math.min(raw, ramp.to) : Math.max(raw, ramp.to)
 }
@@ -95,4 +96,49 @@ export function gridTime(cfg: MetronomeConfig, step: number): number {
   const i = step - bar * perBar
   const beat = Math.floor(i / cfg.subdivision)
   return barStart(cfg, bar) + (beat + subPos(cfg, i % cfg.subdivision)) * (60 / bpmAt(cfg, bar))
+}
+
+/** A click this close to a window's edge (1 µs, in seconds) counts as on it. */
+const EDGE = 1e-6
+
+/**
+ * The clicks of a running metronome that started at `t0` (audio-clock seconds), read window by window. `retune` swaps
+ * the config for one with the same meter: it takes over at the next beat not read yet, and the bar goes on.
+ */
+export function clickTrack(cfg: MetronomeConfig, t0: number) {
+  // Each config with the bar-0 time that puts its beats where they belong, and the time it takes over.
+  let parts = [{ cfg, t0, from: t0 }]
+  let read = t0
+  // Windows only move on, so search from the last bar found.
+  let hint = 0
+  const barOf = (p: (typeof parts)[number], t: number) => {
+    while (barStart(p.cfg, hint + 1) <= t - p.t0) hint++
+    return hint
+  }
+  return {
+    between(from: number, to: number): Click[] {
+      parts = parts.filter((_, i) => i === parts.length - 1 || parts[i + 1]!.from > from)
+      read = Math.max(read, to)
+      return parts.flatMap((p, i) => {
+        const start = Math.max(from, p.from) - EDGE
+        const end = Math.min(to, parts[i + 1]?.from ?? Infinity) - EDGE
+        if (end <= start) return []
+        return clickTimes(p.cfg, barOf(p, start), barOf(p, end) + 1)
+          .map((c) => ({ ...c, time: c.time + p.t0 }))
+          .filter((c) => c.time >= start && c.time < end)
+      })
+    },
+    retune(next: MetronomeConfig) {
+      // A change still waiting for its beat gives way to this one.
+      parts = parts.filter((p, i) => i === 0 || p.from < read)
+      const now = parts.at(-1)!
+      const at = read - now.t0
+      let bar = barOf(now, read)
+      let beat = Math.ceil(((at - barStart(now.cfg, bar)) * bpmAt(now.cfg, bar)) / 60 - EDGE)
+      if (beat === now.cfg.beats) [bar, beat] = [bar + 1, 0]
+      const time = (c: MetronomeConfig) => barStart(c, bar) + (beat * 60) / bpmAt(c, bar)
+      const from = now.t0 + time(now.cfg)
+      parts.push({ cfg: next, t0: from - time(next), from })
+    },
+  }
 }

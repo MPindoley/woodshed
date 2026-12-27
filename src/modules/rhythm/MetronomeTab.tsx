@@ -39,6 +39,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
   // Only a bar of 2, 4 or 6/8 has a backbeat.
   const backbeats = groups ? (beats === 6 ? '8th 4' : null) : ({ 2: '2', 4: '2 and 4' }[beats] ?? null)
   const backbeat = r.backbeat && !!backbeats
+  const climbs = useRamp && ramp.to > bpm
   const cfg = useMemo<MetronomeConfig>(
     () => ({
       bpm,
@@ -49,7 +50,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
       accent,
       backbeat,
       gap: useGap ? gap : undefined,
-      ramp: useRamp && ramp.to > bpm ? ramp : undefined,
+      ramp: useRamp ? ramp : undefined,
     }),
     [bpm, beats, groups, subdivision, swing, accent, backbeat, useGap, gap, useRamp, ramp],
   )
@@ -80,7 +81,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
             )}
             <p className="text-right text-lg tabular-nums" aria-live="polite">
               {click && <span className="text-muted">Bar {click.bar + 1}</span>}
-              {click && cfg.ramp && (
+              {click && climbs && (
                 <span className="block font-extrabold">Now {bpmAt(cfg, click.bar)} bpm</span>
               )}
               {gapped && <span className="block font-extrabold">Silent bar: keep playing</span>}
@@ -213,6 +214,11 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
                   onChange={(v) => r.set({ ramp: { ...ramp, to: v } })}
                 />
               </Controls>
+              {!climbs && (
+                <p className="pt-2 text-sm text-muted">
+                  The click is at {bpm} bpm already, so it stays there. Pick a higher “Up to” to speed up.
+                </p>
+              )}
             </div>
           )}
         </div>
