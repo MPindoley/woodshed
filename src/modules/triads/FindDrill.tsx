@@ -57,6 +57,7 @@ export function FindDrill({ header }: { header: ReactNode }) {
         <CaptionedNeck
           notes={drill.revealed ? answer.flat() : []}
           rings={answer.flat().filter((n) => listen.got.includes(n.midi))}
+          reveal
           label={drill.revealed ? `Answer: ${name}` : 'Answer hidden'}
         />
       }
