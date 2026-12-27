@@ -11,9 +11,12 @@ export interface Spot {
   chord: number
 }
 
+/** Columns a split bar takes, by its number of chords: on a phone one each, so every number stays readable. */
+const SPAN = ['', '', 'col-span-2 md:col-span-1', 'col-span-3 md:col-span-2', 'col-span-4 md:col-span-2']
+
 /**
  * One measure per bar: the number (or numeral), the chord symbol and its function rule. The chord the band is on
- * is boxed in heavy ink; while stopped, the selected chord is filled.
+ * is boxed in heavy ink; while stopped, the selected chord is. The chords of a split bar share one frame.
  */
 export function Timeline(props: {
   bars: RealizedChord[][]
@@ -30,7 +33,10 @@ export function Timeline(props: {
   return (
     <ol aria-label="Chart" className="grid grid-cols-4 gap-1.5">
       {bars.map((bar, b) => (
-        <li key={b} className="flex min-w-0 gap-1">
+        <li
+          key={b}
+          className={`flex min-w-0 flex-wrap ${bar.length > 1 ? 'pt-px pl-px' : ''} ${SPAN[bar.length] ?? 'col-span-4'}`}
+        >
           {bar.map((c, i) => {
             const { func, note } = functions[n++]!
             const now = !!heard && heard.bar === b && heard.chord === i
@@ -45,7 +51,7 @@ export function Timeline(props: {
                 aria-current={now || undefined}
                 aria-pressed={picked}
                 onClick={() => onSelect({ bar: b, chord: i })}
-                className={`flex min-h-20 min-w-0 flex-1 flex-col gap-1 rounded-sm px-2 pt-2 pb-1.5 text-left transition-colors duration-150 ${now || picked ? 'border-[3px] border-ink' : 'border border-rule hover:border-ink'}`}
+                className={`relative flex min-h-20 min-w-0 flex-col gap-1 px-2 pt-2 pb-1.5 text-left transition-colors duration-150 ${bar.length > 1 ? '-mt-px -ml-px' : 'rounded-sm'} ${bar.length > 4 ? 'basis-1/4 md:min-w-20 md:flex-1' : 'flex-1'} ${now || picked ? 'z-10 border-[3px] border-ink' : 'border border-rule hover:z-10 hover:border-ink'}`}
               >
                 <span aria-hidden className={`block w-full ${fn.rule}`} />
                 <span className="flex w-full items-baseline justify-between gap-1">
