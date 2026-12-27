@@ -27,7 +27,7 @@ import { PedalOwnsPrimary } from '../../ui/primary'
 import { HintContext } from '../../ui/settings'
 import { Sheet } from '../../ui/Sheet'
 import { useKeys } from '../../ui/useKeys'
-import { Readout } from '../../ui/Verdict'
+import { Readout, Status } from '../../ui/Verdict'
 import { Confirm } from './Confirm'
 import { GrooveBlock } from './GrooveBlock'
 import { LickBlock, TECHNIQUE_MINUTES } from './LickBlock'
@@ -254,6 +254,9 @@ export function Session(props: {
       window.removeEventListener('beforeunload', ask)
     }
   }, [])
+  // Start and each new block put the focus on the block's title, so a screen reader reads it out.
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => title.current?.focus({ preventScroll: true }), [i])
   // The routine's hint level, shown locked in the Neck sheet (outside this session's HintContext).
   useEffect(() => {
     useRunning.setState({ hint })
@@ -329,7 +332,11 @@ export function Session(props: {
           <p className="text-base text-band-muted short:hidden">
             {i + 1} of {routine.blocks.length} · {block.minutes} min
           </p>
-          <h2 className="mt-1 flex items-center gap-2.5 text-2xl leading-tight font-extrabold phone:text-xl short:mt-0 short:text-lg">
+          <h2
+            ref={title}
+            tabIndex={-1}
+            className="mt-1 flex items-center gap-2.5 text-2xl leading-tight font-extrabold outline-none! phone:text-xl short:mt-0 short:text-lg"
+          >
             <Mark filled>{LETTERS[i]}</Mark>
             <span className="min-w-0">{block.title}</span>
           </h2>
@@ -381,6 +388,15 @@ export function Session(props: {
           onLeave={() => void end()}
         />
       )}
+      {/* The time-up card in words, said once: its countdown would speak every second. */}
+      <Status className="sr-only">
+        {up &&
+          next &&
+          `Time. ${block.title} is done. ${take ? `Last take: ${music(take.summary)} ` : ''}` +
+            (grading
+              ? (take.ask?.question ?? 'Waiting for your grade.')
+              : `${count === null ? 'Held.' : `In ${COUNTDOWN} seconds:`} ${next.title}, ${next.minutes} minutes.`)}
+      </Status>
       <div className="min-h-0 flex-1">
         {up && next ? (
           <UpNext done={block} next={next} letter={LETTERS[i + 1]!} take={take} count={count} />
@@ -622,7 +638,7 @@ function UpNext(props: {
   const { done, next, letter, take, count } = props
   return (
     <Page title={`${done.title}: time`}>
-      <section aria-live="polite" className="flex flex-col items-start gap-5">
+      <section className="flex flex-col items-start gap-5">
         <p className="text-xl font-extrabold">Time. {done.title} is done.</p>
         {take && <p className="text-lg">Last take: {music(take.summary)}</p>}
         {take?.grade && take.saved && <ListenBack saved={take.saved} />}
