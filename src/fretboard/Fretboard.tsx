@@ -16,10 +16,12 @@ import { intervalName } from '../theory/intervals'
 import type { FretNote, Tuning } from '../theory/types'
 import { useRunning } from '../modules/today/running'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
+import { drillTakes } from '../ui/useKeys'
 import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
 import { labelSpot, neckLayout, scrollToShow } from './geometry'
 import { NeckArt } from './NeckArt'
+import { useStrip } from './useStrip'
 
 export interface Cell {
   string: number
@@ -43,6 +45,10 @@ export interface FretboardProps {
   window?: [number, number]
   /** Draw and sound the neck in this tuning, not the one it is set to (material written for standard tuning). */
   tuning?: Tuning
+  /** The notes are a drill's answer: a phone scrolls to them, or to their lowest shape when they don't all fit. */
+  reveal?: boolean
+  /** What this board writes on its notes, whatever the Neck sheet says (an answer shown by its name). */
+  labels?: LabelMode
   /** What the board shows, for screen readers. */
   label: string
   /** One line above the board saying what it shows. */
@@ -61,8 +67,9 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
   })[mode]
 
 export function Fretboard(props: FretboardProps) {
-  const { notes, ghosts = [], rings = [], lines = [], window, label, caption } = props
-  const { labels, hint: chosen, leftHanded, wood } = useSettings()
+  const { notes, ghosts = [], rings = [], lines = [], window, reveal, label, caption } = props
+  const { labels: chosenLabels, hint: chosen, leftHanded, wood } = useSettings()
+  const labels = props.labels ?? chosenLabels
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
   const routine = useRunning((s) => s.hint)
   const hint = useContext(HintContext) ?? routine ?? chosen
@@ -71,7 +78,7 @@ export function Fretboard(props: FretboardProps) {
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
   const svg = useRef<SVGSVGElement>(null)
-  const strip = useRef<HTMLDivElement>(null)
+  const strip = useStrip(leftHanded)
   const dragging = useRef(false)
   // A touch waits to see whether it is a tap (play), a drag across strings (path) or a swipe (scroll, plays nothing).
   const touch = useRef<Cell | null>(null)
@@ -84,24 +91,21 @@ export function Fretboard(props: FretboardProps) {
   const [said, setSaid] = useState('')
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
-  // Phone strip: bring the notes in play (or the drill's window) into view when they fit on screen. Keyed on the
-  // fret span, not the notes array, so a re-render never pulls the strip back from where the player swiped it.
+  // Phone strip: bring the answer, the drill's window or the notes in play into view when they fit on screen. Keyed
+  // on the fret span, not the notes array, so a re-render never pulls the strip back from where the player swiped it.
+  const answer = reveal && notes.length > 0
   const span_ =
-    window ??
+    (!answer && window) ||
     (notes.length ? [Math.min(...notes.map((x) => x.fret)), Math.max(...notes.map((x) => x.fret))] : null)
-  const span = span_ && `${span_[0]}:${span_[1]}:${window ? 'window' : 'notes'}`
+  const span = span_ && `${span_[0]}:${span_[1]}:${answer || window ? 'trim' : 'whole'}`
   useEffect(() => {
     const el = strip.current
     if (!span || !el || el.scrollWidth <= el.clientWidth) return
-    const [a, to, from] = span.split(':') as [string, string, string]
+    const [a, to, fit] = span.split(':') as [string, string, string]
     const scale = el.scrollWidth / n.width
     let b = Number(to)
-    // A drill's window wider than the screen: show as much of it as fits, from its lowest fret.
-    while (
-      from === 'window' &&
-      b > +a &&
-      (Math.abs(n.noteX(b) - n.noteX(+a)) + 4 * R) * scale > el.clientWidth
-    )
+    // An answer or a drill's window wider than the screen: show as much of it as fits, from its lowest fret.
+    while (fit === 'trim' && b > +a && (Math.abs(n.noteX(b) - n.noteX(+a)) + 4 * R) * scale > el.clientWidth)
       b--
     const xs = [n.noteX(+a), n.noteX(b)]
     const left = scrollToShow(
@@ -112,13 +116,14 @@ export function Fretboard(props: FretboardProps) {
     )
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (left !== null) el.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
-  }, [span, n])
+  }, [span, n, strip])
 
   const midi = (c: Cell) => midiAt(tuning, c.string, c.fret)
   const flash = (c: Cell) => setPulse({ ...c, id: ++pulseId.current })
   const play = (c: Cell) => {
     pluck(midi(c))
     flash(c)
+    setCursor(c)
     const spelled = notes.find((x) => same(x, c))?.note ?? Note.pitchClass(Note.fromMidiSharps(midi(c)))
     setSaid(`${spelled}, string ${c.string}, fret ${c.fret - capo}`)
   }
@@ -170,6 +175,7 @@ export function Fretboard(props: FretboardProps) {
     else setPath([])
   }
   const onKeyDown = (e: KeyboardEvent) => {
+    if (drillTakes(e.key)) return
     const dir = leftHanded ? -1 : 1
     const moves: Record<string, [number, number]> = {
       ArrowRight: [0, dir],

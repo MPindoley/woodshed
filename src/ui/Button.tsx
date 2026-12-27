@@ -37,7 +37,13 @@ export function Button({
 }: Props) {
   const look = variant === 'primary' && use(PedalOwnsPrimary) ? 'secondary' : variant
   return (
-    <button type="button" {...rest} className={`${BASE} ${SIZE[size]} ${VARIANT[look]} ${className}`}>
+    <button
+      type="button"
+      // The browser clicks again for every repeat of a held Enter: a drill's button counts it once, like its key.
+      onKeyDown={kbd ? (e) => e.repeat && e.key === 'Enter' && e.preventDefault() : undefined}
+      {...rest}
+      className={`${BASE} ${SIZE[size]} ${VARIANT[look]} ${className}`}
+    >
       {kbd && <Kbd k={kbd} />}
       {icon}
       {children}

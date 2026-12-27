@@ -290,7 +290,7 @@ function Later({ step }: { step: 'solo' | 'variation' }) {
       <p className="text-display font-extrabold">{solo ? 'Work it into a solo' : 'Make a variation'}</p>
       <p className="max-w-2xl text-lg">
         {solo
-          ? 'Today’s Application block listens for the lick’s shape in your solo, in any key or octave, and passes this step when it hears it. You can try it over the band in the Soloing Gym any time.'
+          ? 'On days when its card and chart suit the lick, Today’s Solo block listens for its shape, in any key or octave, and passes this step when it hears it. You can try it over the band in the Soloing Gym any time.'
           : 'Today’s Create block asks for a variation of the lick and keeps your take. The mutator below suggests a few to start from.'}
       </p>
       <Link to={solo ? '/solo' : '/today'} className="self-start text-lg font-semibold text-ink underline">

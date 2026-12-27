@@ -7,11 +7,13 @@ import { lickExercise, lickShape, variationFor } from '../../practice/vocab'
 import { lickNotes } from '../../theory/licks'
 import { parseBars } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
+import { relativeMinor } from '../../theory/scales'
+import type { Key } from '../../theory/types'
 import { Disclosure } from '../../ui/Disclosure'
 import { useNeck } from '../../ui/settings'
 import { StandardTuning } from '../../ui/StandardTuning'
 import { Readout } from '../../ui/Verdict'
-import { realizeBars, useHarmony } from '../harmony/store'
+import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
 import { SoloDrill, type TakeNote } from './SoloDrill'
 import { useSolo } from './store'
@@ -37,11 +39,20 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
   const s = useSolo()
   const own = useHarmony()
   const p = chartOf(routine.solo.chart, own)
-  const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
-  const bars = useMemo(() => realizeBars(parseBars(p.text), key), [p.text, key])
+  // The Harmony Lab chart keeps its mode and numbering, as in the Gym: a minor one plays in the week's relative minor.
+  const minor = p === own && asKey(own.key).mode === 'minor'
+  const key = useMemo<Key>(
+    () =>
+      minor ? { tonic: relativeMinor(routine.key), mode: 'minor' } : { tonic: routine.key, mode: 'major' },
+    [routine.key, minor],
+  )
+  const bars = useMemo(
+    () => realizeBars(parseBars(p.text), numberedFrom(key, own.numbering)),
+    [p.text, key, own.numbering],
+  )
   const style = STYLES[p.style]
   const [bpm, setBpm] = useLadder(`solo-${routine.solo.card}`, style.bpm)
-  const l = routine.lick?.lick
+  const l = routine.solo.lick
   const lick = useMemo(
     () =>
       l && {

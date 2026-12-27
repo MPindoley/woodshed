@@ -56,6 +56,7 @@ export function LickCard(props: { lick: Lick; tonic: string; onNext: (ok: boolea
       <StandardTuning />
       <DrillCard
         drill={drill}
+        tally={false}
         prompt={`“${lick.title}”: play it back`}
         detail={`In ${music(tonic)}, by ear`}
         listen={{ listening: f.listening, message: f.message, got: [] }}

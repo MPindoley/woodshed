@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatTab,
+  lickFits,
   lickNotes,
   lickPositions,
   misnamedLine,
@@ -10,6 +11,7 @@ import {
   type Lick,
   type LickNote,
 } from './licks'
+import { parseBars } from './numbers'
 import { SCALES } from './scales'
 
 /** Six tab lines from the given ones, high E first, padded with dashes to whole 3-character steps. */
@@ -373,5 +375,29 @@ describe('misnamedLine', () => {
     expect(misnamedLine(six('e', 'B', 'G', 'D', 'A', 'Eb'))).toMatch(/^Line 6 is named Eb/)
     expect(misnamedLine(six('E', 'b', 'g', 'd', 'a', 'e'))).toBe('')
     expect(misnamedLine('---\n---\n---\n---\n---\n---')).toBe('')
+  })
+})
+
+describe('lickFits', () => {
+  const fits = (chord: string, chart: string) => lickFits({ fits: chord }, parseBars(chart))
+
+  it('takes a chart that has the lick’s chord on the same degree, plain or extended', () => {
+    expect(fits('17', '17 47 17 57')).toBe(true)
+    expect(fits('17', '19 49')).toBe(true)
+    expect(fits('1', '1 5 6- 4')).toBe(true)
+    expect(fits('1', '4maj7 1maj7')).toBe(true)
+    expect(fits('2-7', '(2-7 57) 1maj7')).toBe(true)
+  })
+
+  it('leaves a 9th to the lick: a 7th chord takes it', () => {
+    expect(fits('1-9', '1-7 47')).toBe(true)
+    expect(fits('1maj9', '2-7 57 1maj7')).toBe(true)
+  })
+
+  it('leaves out a chart whose chord clashes, lacks the 7th or sits on another degree', () => {
+    expect(fits('17', '1 5 6- 4')).toBe(false)
+    expect(fits('17', '1maj7 57')).toBe(false)
+    expect(fits('1-7', '17 47')).toBe(false)
+    expect(fits('1maj7', '1 4')).toBe(false)
   })
 })

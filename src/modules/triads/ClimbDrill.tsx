@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { MAJOR_KEYS, chordsInScale } from '../../theory/scales'
+import { MAJOR_KEYS } from '../../theory/scales'
 import { climb, type Inversion, type StringSet } from '../../theory/triads'
 import { Disclosure } from '../../ui/Disclosure'
 import { Select } from '../../ui/Field'
@@ -9,21 +9,22 @@ import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { StepDrill, type Step } from './StepDrill'
 
-/** Drill: climb a key's diatonic triads up one string set in one inversion. */
-export function ClimbDrill(props: { header: ReactNode; initialKey?: string; initialSet?: StringSet }) {
+/** Drill: climb a key's seven triads up one string set in one inversion, from the lowest on the neck. */
+export function ClimbDrill(props: {
+  header: ReactNode
+  initialKey?: string
+  initialSet?: StringSet
+  initialInversion?: Inversion
+}) {
   const { header } = props
   const neck = useNeck()
   const [key, setKey] = useState(props.initialKey ?? 'C')
   const [set, setSet] = useState(props.initialSet ?? '4-3-2')
-  const [inversion, setInversion] = useState<Inversion>(0)
-  const steps = useMemo((): Step[] => {
-    const names = chordsInScale(key, 'major')
-    return climb({ tonic: key, mode: 'major' }, set, inversion, neck).map((notes, k) => ({
-      symbol: names[k]!.symbol,
-      number: names[k]!.number,
-      notes,
-    }))
-  }, [key, set, inversion, neck])
+  const [inversion, setInversion] = useState<Inversion>(props.initialInversion ?? 0)
+  const steps = useMemo(
+    (): Step[] => climb({ tonic: key, mode: 'major' }, set, inversion, neck),
+    [key, set, inversion, neck],
+  )
 
   const setup = (
     <Disclosure
@@ -57,7 +58,7 @@ export function ClimbDrill(props: { header: ReactNode; initialKey?: string; init
       intro={
         steps.length < 7
           ? `Only ${steps.length} of the 7 chords fit on the neck in this inversion. Try another.`
-          : `Key of ${music(key)} major, chord by chord up the neck`
+          : `Key of ${music(key)} major, chord by chord up the neck from the lowest`
       }
     />
   )

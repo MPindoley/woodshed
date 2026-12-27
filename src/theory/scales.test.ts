@@ -54,11 +54,20 @@ const OTHER_SCALES: [string, ScaleId, string][] = [
   ['B', 'locrian', 'B C D E F G A'],
   ['G', 'major-pentatonic', 'G A B D E'],
   ['E', 'minor-pentatonic', 'E G A B D'],
+  ['E', 'phrygian-dominant', 'E F G# A B C D'], // A harmonic minor from its 5
+  ['G', 'phrygian-dominant', 'G Ab B C D Eb F'],
+  ['B', 'whole-half-diminished', 'B C# D E F G Ab A#'],
+  ['C', 'whole-half-diminished', 'C D Eb F Gb Ab Bbb B'],
+  ['E', 'half-whole-diminished', 'E F F## G# A# B C# D'],
+  ['C', 'half-whole-diminished', 'C Db D# E F# G A Bb'],
+  ['C', 'whole-tone', 'C D E F# G# Bb'],
+  ['E', 'minor-pentatonic-3', 'E F## G# A B D'],
+  ['A', 'minor-pentatonic-3', 'A B# C# D E G'],
 ]
 
 describe('scale spelling', () => {
-  it('has the 13 SPEC scales', () => {
-    expect(Object.keys(SCALES)).toHaveLength(13)
+  it('has the 13 SPEC scales and the 5 that fit 7b9, dim7, aug and 7#9', () => {
+    expect(Object.keys(SCALES)).toHaveLength(18)
   })
 
   it.each(MAJOR_SCALES)('%s major = %s', (root, expected) => {
