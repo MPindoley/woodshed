@@ -150,8 +150,8 @@ export function SoloDrill(props: {
    * otherwise the lick gets its own → / ← once the card is graded.
    */
   lick?: { title: string; exercise: string; shape: number[] }
-  /** Free play on a lick (Today's Create): its degrees of the key and its place on the neck, not the position's. */
-  vary?: { degrees: string[]; window: [number, number] | undefined }
+  /** Free play on a lick (Today's Create): its scale, its degrees of the key and its place on the neck. */
+  vary?: { scale: string; degrees: string[]; window: [number, number] | undefined }
   /** A take starred or unstarred (Today's Create keeps a variation by its star). */
   onStar?: (starred: boolean) => void
 }) {
@@ -469,7 +469,7 @@ export function SoloDrill(props: {
             !now
               ? 'No chart yet'
               : card === 'free'
-                ? `${music(keyOf.tonic)} ${keyOf.mode} pentatonic`
+                ? music(props.vary?.scale ?? `${keyOf.tonic} ${keyOf.mode} pentatonic`)
                 : `${music(now.symbol)} · ${titleOf(card)}` +
                   (coming ? ` · next ${music(coming.symbol)}, faded` : '')
           }

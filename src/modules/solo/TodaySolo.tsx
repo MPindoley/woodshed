@@ -20,6 +20,7 @@ import { useSolo } from './store'
 import { useLadder } from '../today/useAdaptive'
 import { LickTab } from '../vocab/LickTab'
 import { lickTonic } from '../vocab/plan'
+import { scaleName } from '../scales/shapes'
 
 const MUTE = { drums: false, bass: false, keys: false }
 
@@ -108,6 +109,7 @@ export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t:
   const v = useMemo(() => l && variationFor(l, key.tonic, today, neck.capo), [l, key.tonic, today, neck.capo])
   const vary = l &&
     v && {
+      scale: scaleName(key.tonic, l.scale),
       // Its scale, plus any note of it from outside that scale.
       degrees: [...new Set([...SCALES[l.scale].formula, ...v.notes.map((n) => n.degree)])],
       window: lickWindow(
