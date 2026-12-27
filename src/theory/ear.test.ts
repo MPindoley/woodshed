@@ -8,6 +8,7 @@ import {
   homeMidi,
   intervalPrompt,
   snapToScale,
+  type IntervalId,
 } from './ear'
 
 describe('ear degrees', () => {
@@ -69,5 +70,23 @@ describe('intervals', () => {
       to: { note: 'G', midi: 55 },
     })
     expect(intervalPrompt('3m', 'up', 61).to).toEqual({ note: 'E', midi: 64 })
+  })
+
+  it('names a black-key root the way that needs the fewest sharps and flats', () => {
+    const names = (id: IntervalId, dir: 'up' | 'down', midi: number) => {
+      const { from, to } = intervalPrompt(id, dir, midi)
+      return `${from.note} ${to.note}`
+    }
+    expect(names('7M', 'up', 56)).toBe('Ab G')
+    expect(names('2m', 'up', 56)).toBe('G# A')
+    expect(names('2m', 'down', 56)).toBe('Ab G')
+    expect(names('4A', 'up', 54)).toBe('Gb C')
+    // A tie keeps the names the root lists use.
+    expect([49, 51, 54, 56, 58].map((m) => names('5P', 'up', m))).toEqual(
+      ['Db Ab', 'Eb Bb', 'F# C#', 'Ab Eb', 'Bb F'], // hand-written
+    )
+    for (const { id } of INTERVALS)
+      for (const dir of ['up', 'down'] as const)
+        for (let midi = 40; midi < 52; midi++) expect(names(id, dir, midi)).not.toMatch(/##|bb/)
   })
 })

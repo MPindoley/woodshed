@@ -1,5 +1,5 @@
 import { Note } from 'tonal'
-import { degreeToInterval } from '../theory/intervals'
+import { degreeToInterval, signs } from '../theory/intervals'
 import type { Degree } from '../theory/types'
 import { music } from './music'
 
@@ -13,10 +13,9 @@ export type Root = (typeof ROOTS)[number]
 export function rootFor(root: Root, formula: readonly Degree[]): string {
   if (!root.endsWith('b')) return root
   const sharp = Note.enharmonic(root)
-  const signs = (r: string) =>
-    formula.reduce((sum, d) => sum + Note.get(Note.transpose(r, degreeToInterval(d))).acc.length, 0)
+  const steps = formula.map(degreeToInterval)
   const minor = formula.includes('b3') && !formula.includes('3')
-  return signs(sharp) - signs(root) < (minor ? 1 : 0) ? sharp : root
+  return signs(sharp, steps) - signs(root, steps) < (minor ? 1 : 0) ? sharp : root
 }
 
 /** The twelve roots for a Select, named for the chord or scale on show. The value stays put when the name changes. */

@@ -1,6 +1,6 @@
 import { Note } from 'tonal'
-import { degreeToInterval } from './intervals'
-import { SCALES } from './scales'
+import { degreeToInterval, signs } from './intervals'
+import { MAJOR_KEYS, SCALES } from './scales'
 import type { Degree, Key } from './types'
 
 /** The 12 degrees of a key, named the way ear training names them. */
@@ -73,14 +73,21 @@ export const INTERVALS = [
 
 export type IntervalId = (typeof INTERVALS)[number]['id']
 
-/** Both notes of an interval from a root, the second spelled from the first: ('3m', 'up', C#) → E. */
+/**
+ * Both notes of an interval from a root, the second spelled from the first: ('3m', 'up', 61) → C# E. A black-key root
+ * takes the name that gives the fewest sharps and flats (Ab to G, not G# to F##); a tie keeps Db Eb F# Ab Bb.
+ */
 export function intervalPrompt(id: IntervalId, dir: 'up' | 'down', rootMidi: number) {
-  const from = Note.pitchClass(Note.fromMidiSharps(rootMidi))
+  const step = dir === 'up' ? id : `-${id}`
+  const count = (root: string) => signs(root, ['1P', step])
+  const usual = MAJOR_KEYS.find((k) => chroma(k) === mod(rootMidi, 12))!
+  const other = Note.enharmonic(usual)
+  const from = count(other) < count(usual) ? other : usual
   const semis = INTERVALS.find((i) => i.id === id)!.semis
   return {
     from: { note: from, midi: rootMidi },
     to: {
-      note: Note.transpose(from, dir === 'up' ? id : `-${id}`),
+      note: Note.transpose(from, step),
       midi: rootMidi + (dir === 'up' ? semis : -semis),
     },
   }
