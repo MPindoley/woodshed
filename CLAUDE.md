@@ -34,7 +34,7 @@ src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes,
-               review, capstone, journal, progress
+               vocab, technique, review, capstone, journal, progress
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -109,6 +109,8 @@ always come with it.
 - On the neck, ring markers are filled with the page background, so they read on rosewood and maple alike.
 - Chord function (tonic, subdominant, dominant) uses a separate muted palette, only on progression timelines,
   never on fretboard markers.
+- Where a marker doesn't write its degree (note names, dots, hidden), it carries a small ink bar: 3rd and 9th `\`, 5th
+  and 11th `—`, 7th and 13th `/`. A dashed ring is an overlap, a solid ring a note heard live.
 - Source of truth: `src/ui/interval-colors.ts` plus the tokens in `src/index.css`.
 
 ## Display defaults
@@ -142,17 +144,19 @@ always come with it.
 - Laptop and iPad landscape (`md` and up): the cover band across the top, a page rail on the left (Practice,
   Fretboard, Tools), the task first and its settings below it, the fretboard full width along the bottom. Sheets open
   as popovers under the band.
+- An upright screen under 1024 px (an iPad in portrait) uses the phone's scrolling neck strip (`strip:` in
+  `src/index.css`).
 - Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
 - Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
-  `/notes`, `/journal`, `/progress`; `/` opens Today.
+  `/notes`, `/vocab`, `/technique`, `/journal`, `/progress`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
 - Chord charts, drill frets and fret numbers count from the capo (`chart(v, capo)`); a capo'd "open" note sits
   behind the capo bar.
 - Finger numbers: one finger per fret from the spotlight window (or the shape's lowest fret); notes beyond that
   4-fret reach get no number. Open strings show 0.
-- Keys: Space and arrows drive every drill and step-through, so a page-turner pedal works. Keys typed into a text
-  field are ignored.
+- Keys: Space and arrows drive every drill and step-through, so a page-turner pedal works. Keys go to the drill except
+  in a text field, an open sheet or a control reached with Tab. A held key counts once (↑ and ↓ tempo repeat).
 
 ## Guardrails (hold in every phase)
 
@@ -561,3 +565,44 @@ always come with it.
 - **2026-12-23** Phase 7 review round: a code review, a design review against Engraved, three fix agents, and 40-minute
   pedal-only sessions (electric at stage 3, acoustic at stage 5) with every block saved.
 - **2026-12-23** Phase 7 merged (PR 12) at Matt's ask, before the guitar test.
+- **2026-12-27** Playtest: 100 simulated players in six groups (34 easy, 33 intermediate, 33 advanced; scripts with a
+  fake mic, no real guitar). Their bugs are fixed in PR 13; `reports/Playtest notes.md` keeps what would make the app
+  better. The rules those fixes set:
+  - Pedal and ear drills: at the name step → plays the prompt and ← shows the name, saving nothing; then → is "I had it"
+    and ← "Missed", saved as `self`. Nothing can be answered before the prompt has sounded. With the mic off, Today's
+    Sing to fret becomes Drone degrees and Call and response becomes Intervals. The Blues ear set says b5; the chromatic
+    set keeps #4.
+  - Today's plan: a stage's first capstone waits for a capstone day at least 3 days after the stage began
+    (`stageSince`). Groove alternates daily; an unsure answer never repeats an ear drill. Climb covers all seven chords
+    from the lowest that fits, a new inversion every four days. Minor material in Db and Ab weeks is in C# and G# minor.
+    Stage 7 licks: Matt's own, then the latest stage first.
+  - Solo in Today: cards step daily, and the chart moves on once the cards have gone round. A lick joins only cards that
+    leave the notes free, over a chart with its chord; every other pass the lick picks the chart. Three notes are 1 2 3
+    over major charts and 1 b3 4 over blues and minor ones, unless picked by hand, and count from the key.
+  - Grading a take: one question at a time (the card, then a lick the mic missed), and the buttons name it. The mic never
+    passes a take with no notes, nor a card about changes on a one-chord chart; "only chord tones" means 90% of a chorus.
+    A take keeps its starting key, card, options and mic. Capstone 7 can't be graded under 16 bars.
+  - Create's vamp is the chord the lick fits, and the neck shows the lick's scale around the tab's frets.
+  - Scales: a chord's suggested scale holds every chord tone (`PARENT` in `theory/solo.ts`; it replaces the 2026-12-10
+    mapping for aug, 7b9, 7#9 and dim7). A note against the chord's own 3rd or 7th is outside, except the blue notes.
+  - Harmony: a chord's function depends on where it goes next, measured from the song's own tonic whatever the numbering.
+    Library charts carry a minor version or are hidden in minor keys. Charts also read Roman numerals. While a chart
+    doesn't read, the page and the band keep the last one that did. `%`, `x2` and `N.C.` get a message, not support.
+  - Names: black-key roots take the spelling with the fewest accidentals; ties go sharp for minor types.
+  - Licks, comping and technique drills stay in standard tuning and say so in any other. Lick positions sit at or above
+    the capo, keep every slur and octave, and add no whole-step bends on strings 4–6. Bends, slides and vibrato start on
+    a fretted note. An inverted lick ends on a scale tone of its chord. Notation writes a bend at its target, with the
+    fretted pitch as a grace note.
+  - Skill map: an area gets a score only from 20 graded tries; the re-entry check shows raw counts. Untimed triads count
+    half until capstone 2 is passed.
+  - Metronome: a tempo change takes over at the next beat (drills that count bars restart). The backbeat click exists
+    only in 2, 4 and 6/8.
+  - When saving fails, show `NOT_SAVING`, never the database's error.
+  - "Skip to the drill" lands on a page's first `<section>`, so the task comes first. Tab rows wrap on wide screens and
+    scroll on phones.
+- **2026-12-27** Phase 8 answers from Matt (the plan itself still waits for his OK): the course and the song tools both
+  come in Phase 8, as a full college core, with its lessons inside Today, and alphaTab reads Guitar Pro files.
+- **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
+  minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove under
+  triplet licks; stage 2 solos that never use the lick; three licks with a single position in most keys, which pass
+  "Three positions" on one try; ear progression keys (b6 = 8, 4- = 9); the vibrato targets.
