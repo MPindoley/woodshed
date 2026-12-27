@@ -11,8 +11,7 @@ import { useLadder } from '../today/useAdaptive'
 import type { Frame, LickStepsProps } from './LickSteps'
 import { LickNeck, LickTab } from './LickTab'
 import { Notation } from './Notation'
-import { keySignature } from './notation'
-import { burstPlan, cursorAt, expectedNotes, isMinor, sectionAt, targetBpm } from './plan'
+import { burstPlan, cursorAt, expectedNotes, sectionAt, targetBpm } from './plan'
 import { useFollow, useLickPlayer } from './useLickPlayer'
 
 const SECTION = { count: 'Count-in', a: 'First half', hold: 'Hold', b: 'Second half', linked: 'Whole lick' }
@@ -130,9 +129,7 @@ export function Burst({
         {/* On a phone the actions come first, under the prompt and above the neck; the tab follows. */}
         <div className="flex flex-col gap-5 phone:order-2">
           <LickTab notes={notes} perBeat={perBeat} current={cursor} label={`${lick.title} as tab`} />
-          {notation && (
-            <Notation notes={notes} perBeat={perBeat} keySig={keySignature(tonic, isMinor(lick))} />
-          )}
+          {notation && <Notation notes={notes} lick={lick} tonic={tonic} />}
         </div>
         <Status className="min-h-7 phone:order-1">
           {mode === 'grade' ? (

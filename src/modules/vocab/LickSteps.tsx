@@ -18,7 +18,6 @@ import { usePedal } from '../today/running'
 import { Burst } from './Burst'
 import { LickNeck, LickTab } from './LickTab'
 import { Notation } from './Notation'
-import { keySignature } from './notation'
 import { expectedNotes, fretSpan, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
 import { useFollow, useLickPlayer } from './useLickPlayer'
 
@@ -230,9 +229,7 @@ function Practice({
             current={player.step}
             label={`${lick.title}, ${item.prompt}, as tab`}
           />
-          {notation && (
-            <Notation notes={item.notes} perBeat={perBeat} keySig={keySignature(item.tonic, isMinor(lick))} />
-          )}
+          {notation && <Notation notes={item.notes} lick={lick} tonic={item.tonic} />}
         </div>
         <Status className="min-h-7 phone:order-1">
           {f.pass ? (

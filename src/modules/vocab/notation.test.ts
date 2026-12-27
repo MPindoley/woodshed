@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseTab } from '../../theory/licks'
-import { keySignature, pieces, writtenKey, type Piece } from './notation'
+import { keySignature, links, pieces, writtenKey, writtenNotes, type Piece } from './notation'
 
 const tab = (width: number, ...lines: string[]) =>
   [...lines, ...Array<string>(6 - lines.length).fill('')].map((l) => l.padEnd(width * 3, '-')).join('\n')
@@ -27,6 +27,49 @@ describe('pieces', () => {
   it('keeps a double stop together', () => {
     const [bar] = pieces(parseTab(tab(16, '5', '5'), 'A'), 4)
     expect(bar!.map((p) => p.notes.map((n) => n.note))).toEqual([['E', 'A']])
+  })
+})
+
+describe('writtenNotes', () => {
+  const write = (...lines: string[]) =>
+    writtenNotes(parseTab(tab(16, ...lines), 'A'), 'A', 'minor-pentatonic')
+  const say = (ns: ReturnType<typeof write>) =>
+    ns.map((n) => `${n.at}+${n.dur} ${n.grace ? `(${n.grace.note})` : ''}${n.note}`)
+
+  it('writes a bend at its target, spelled in the key, with the fretted pitch as a grace note', () => {
+    // B string fret 8 is G, bent up a whole step to A; then a plain E.
+    expect(say(write('', '8b10--------5'))).toEqual(['0+4 (G)A', '4+12 E'])
+    const [bent] = write('', '8b10--------5')
+    expect([bent!.midi, bent!.grace!.midi]).toEqual([69, 67])
+  })
+
+  it('writes a bend and release as the target, then the fretted pitch, slurred', () => {
+    const ns = write('', '8b10r8---------5')
+    expect(say(ns)).toEqual(['0+3 (G)A', '3+2 G', '5+11 E'])
+    expect(links(pieces(ns, 4).flat())).toEqual([{ kind: 'slur', from: 0, to: 1, heads: [0, 0] }])
+  })
+})
+
+describe('links', () => {
+  const of = (...lines: string[]) => {
+    const flat = pieces(parseTab(tab(16, ...lines), 'A'), 4).flat()
+    return links(flat).map((l) => [l.kind, ...[l.from, l.to].map((i) => flat[i]!.notes[0]!.note), ...l.heads])
+  }
+
+  it('slurs a hammer-on and a pull-off to the next note on the string, and draws a line for a slide', () => {
+    expect(of('5h-8p-5--5/-7')).toEqual([
+      ['slur', 'A', 'C', 0, 0],
+      ['slur', 'C', 'A', 0, 0],
+      ['slide', 'A', 'B', 0, 0],
+    ])
+  })
+
+  it('slides each note of a double stop, but slurs the pair once', () => {
+    expect(of('5/-7', '5/-7')).toEqual([
+      ['slide', 'E', 'F#', 0, 0],
+      ['slide', 'E', 'F#', 1, 1],
+    ])
+    expect(of('5h-7', '5h-7')).toEqual([['slur', 'E', 'F#', 0, 0]])
   })
 })
 

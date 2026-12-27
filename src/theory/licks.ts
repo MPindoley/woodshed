@@ -91,8 +91,8 @@ const MARKS: Record<NoteTech, (n: LickNote) => string> = {
 const TOKEN = /(\d{1,2})((?:b\d{1,2}|r\d{0,2}|~|x)*)/y
 const NOT_A_MARK = (c: string) => `"${c}" isn't a tab mark (b r h p / \\ ~ x).`
 
-const isSlur = (t: NoteTech) => t in SLUR_NAME
-const isSlide = (t: NoteTech) => t.startsWith('slide')
+export const isSlur = (t: NoteTech) => t in SLUR_NAME
+export const isSlide = (t: NoteTech) => t.startsWith('slide')
 const rises = (t: NoteTech) => t === 'hammer' || t === 'slide-up'
 const mod = (n: number, m: number) => ((n % m) + m) % m
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
