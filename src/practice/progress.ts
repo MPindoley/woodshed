@@ -186,7 +186,12 @@ function tally(xs: Attempt[], set: 'degrees' | 'intervals', order: readonly stri
 /** Naming by ear, by degree in chromatic order and by interval in size order (see `earLabel`). */
 export function earAccuracy(attempts: Attempt[]): { degrees: Tally[]; intervals: Tally[] } {
   return {
-    degrees: tally(attempts, 'degrees', CHROMATIC),
+    degrees: tally(
+      attempts,
+      'degrees',
+      // The blues set asks for the b5, the chromatic one for the #4.
+      CHROMATIC.flatMap((d) => (d === '#4' ? [d, 'b5'] : [d])),
+    ),
     intervals: tally(
       attempts,
       'intervals',

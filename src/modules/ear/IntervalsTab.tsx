@@ -11,8 +11,14 @@ const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.lengt
 const BASIC: IntervalId[] = ['2M', '3m', '3M', '4P', '5P', '8P']
 const WORDS = { up: 'up', down: 'down', harmonic: 'together' }
 
-function intervalItem(ids: IntervalId[], direction: Direction, neck: ReturnType<typeof useNeck>): EarItem {
-  const id = pick(ids)
+function intervalItem(
+  ids: IntervalId[],
+  direction: Direction,
+  neck: ReturnType<typeof useNeck>,
+  /** The interval asked just before: never the same one twice in a row. */
+  last?: string,
+): EarItem {
+  const id = pick(ids.filter((i) => i !== last))
   const dir = direction === 'mixed' ? pick(['up', 'down', 'harmonic'] as const) : direction
   // Roots chosen so both notes sit in a comfortable singing range.
   const root = (dir === 'down' ? 60 : 50) + Math.floor(Math.random() * 8)
@@ -24,6 +30,7 @@ function intervalItem(ids: IntervalId[], direction: Direction, neck: ReturnType<
     answers: ids.map((i) => ({ id: i, label: INTERVALS.find((x) => x.id === i)!.short })),
     answer: id,
     target: to,
+    asks: dir === 'harmonic' ? 'the top note' : 'the second note',
     play: () => {
       const now = audio().ctx.currentTime + 0.05
       if (dir === 'harmonic') {
@@ -61,7 +68,8 @@ export function IntervalsTab(props: {
       key={`${intervals}:${direction}`}
       title="Ear"
       exercise="ear-interval"
-      make={() => intervalItem(ids, direction, neck)}
+      intro="Hear two notes, then name the interval between them."
+      make={(last) => intervalItem(ids, direction, neck, last)}
       {...props}
     />
   )

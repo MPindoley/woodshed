@@ -9,7 +9,8 @@ export const CHROMATIC: Degree[] = ['1', 'b2', '2', 'b3', '3', '4', '#4', '5', '
 export const DEGREE_SETS = {
   chordTones: { name: 'Chord tones: 1 3 5', degrees: ['1', '3', '5'] },
   major: { name: 'Major scale: 1 to 7', degrees: ['1', '2', '3', '4', '5', '6', '7'] },
-  blues: { name: 'Blues: 1 b3 4 5 b7', degrees: ['1', 'b3', '4', '5', 'b7'] },
+  // b5, not #4: the blues scale's own spelling.
+  blues: { name: 'Blues: 1 b3 4 b5 5 b7', degrees: ['1', 'b3', '4', 'b5', '5', 'b7'] },
   chromatic: { name: 'All 12', degrees: CHROMATIC },
 } satisfies Record<string, { name: string; degrees: Degree[] }>
 
