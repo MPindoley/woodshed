@@ -1,7 +1,8 @@
+import { QUALITIES, type QualityId } from '../../theory/chords'
 import type { Degree } from '../../theory/types'
 
 /** One plain-language line per chord tone: what it adds to the sound. */
-export const COLOR_NOTES: Record<Degree, string> = {
+const COLOR_NOTES: Record<Degree, string> = {
   '1': 'The root names the chord and is where the sound settles.',
   '3': 'The major 3rd makes the chord bright and settled.',
   b3: 'The minor 3rd makes it darker and more inward.',
@@ -19,4 +20,16 @@ export const COLOR_NOTES: Record<Degree, string> = {
   '#9': 'The sharp 9th is the gritty clash of major and minor 3rds in a funky dominant.',
   '11': 'The 11th is the 4th an octave up; with no 3rd it sounds wide and suspended.',
   '13': 'The 13th is the 6th an octave up: a bright, jazzy color on top of a dominant.',
+}
+
+/** The tone's sentence for this chord: a b7 and a 3 do a different job in different chords. */
+export function colorNote(degree: Degree, quality: QualityId): string {
+  const has = (d: Degree) => QUALITIES[quality].formula.includes(d)
+  if (degree === 'b7' && has('b5'))
+    return 'The flat 7th turns a diminished triad into the 2 chord of a minor key, on its way to 5.'
+  if (degree === 'b7' && has('b3'))
+    return 'The flat 7th softens the minor chord: smooth and relaxed, happy to stay or to move on.'
+  if (degree === '3' && has('b7'))
+    return 'The major 3rd makes the chord bright. With the flat 7th above it, it forms the tritone that wants to resolve.'
+  return COLOR_NOTES[degree]!
 }

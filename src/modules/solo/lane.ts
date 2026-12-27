@@ -44,14 +44,26 @@ export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptio
   ]
 }
 
+/**
+ * Where to vary a lick: around the frets of its tab, widened by a fret either side as the boxes are. Tab is written
+ * for the standard intervals between strings, so other tunings get the whole neck.
+ */
+export function lickWindow(played: number[], opts: NeckOptions): [number, number] | undefined {
+  const { capo, frets, tuning } = neckOf(opts)
+  if (!standardIntervals(tuning.id as TuningId)) return undefined
+  const lo = Math.min(...played)
+  return [Math.max(capo, lo - 1), Math.min(frets, Math.max(lo + 3, ...played) + 1)]
+}
+
 export interface LaneInput {
   key: Key
   chord: RealizedChord
   /** The next chord, when it differs and the change is a beat away; null otherwise. */
   coming: RealizedChord | null
   window: [number, number] | undefined
-  /** 'free': the key's pentatonic, for free play. */
+  /** 'free': free play over the key's pentatonic, or over `degrees` of the key. */
   card: CardId | 'free'
+  degrees?: string[]
   options: CardOptions
   reference: Reference
   /** Guide-tone line targets for the current and the coming chord (Guide tones card). */
@@ -66,13 +78,16 @@ export interface Lane {
   rings: Cell[]
 }
 
+/** The cards that ask for degrees of the key: their neck counts from the key too, whatever the label setting. */
+export const countsFromKey = (card: CardId | 'free') => card === 'three' || card === 'rhythm'
+
 const spell = (root: string, degree: string) => Note.transpose(root, degreeToInterval(degree))
 
 /** The notes the neck shows for a card, at this moment of the changes. */
 export function lane(i: LaneInput): Lane {
   const inside = (n: FretNote) => !i.window || (n.fret >= i.window[0] && n.fret <= i.window[1])
   const relabel = (n: FretNote): FretNote =>
-    i.reference === 'key' ? { ...n, degree: degreeBetween(i.key.tonic, n.note) } : n
+    i.reference === 'key' || countsFromKey(i.card) ? { ...n, degree: degreeBetween(i.key.tonic, n.note) } : n
   const place = (notes: SpelledNote[]) => positions(notes, i.neck).filter(inside).map(relabel)
   const tones = (c: RealizedChord) => chord(c.root, c.quality).notes
   const guides = (c: RealizedChord) => tones(c).filter((n) => guideDegrees(c.quality).includes(n.degree))
@@ -88,7 +103,9 @@ export function lane(i: LaneInput): Lane {
     case 'free':
       return {
         notes: place(
-          keyNotes(i.key.mode === 'major' ? ['1', '2', '3', '5', '6'] : ['1', 'b3', '4', '5', 'b7']),
+          keyNotes(
+            i.degrees ?? (i.key.mode === 'major' ? ['1', '2', '3', '5', '6'] : ['1', 'b3', '4', '5', 'b7']),
+          ),
         ),
         ghosts: [],
         rings: [],

@@ -64,6 +64,17 @@ export function scrollToShow(lo: number, hi: number, view: number, scrollLeft: n
   return Math.max(0, (lo + hi) / 2 - view / 2)
 }
 
+const SLOP = 10 // how far (screen px) a finger may wobble in a tap
+
+/**
+ * What a touch is, from how far it has moved on screen: a tap, a sideways swipe (it scrolls and plays nothing) or a
+ * drag across the strings (it plays its path).
+ */
+export function gesture(dx: number, dy: number): 'tap' | 'swipe' | 'drag' {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) <= SLOP) return 'tap'
+  return Math.abs(dx) >= Math.abs(dy) ? 'swipe' : 'drag'
+}
+
 export interface Point {
   x: number
   y: number

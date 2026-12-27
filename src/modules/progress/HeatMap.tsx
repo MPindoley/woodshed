@@ -42,12 +42,12 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
         {s.known} of {6 * (FRETS + 1)} positions known
         {s.strings > 0 && ` · ${s.strings} ${s.strings === 1 ? 'string' : 'strings'} known end to end`}
       </Reading>
-      <div ref={strip} className="phone:-mx-4 phone:overflow-x-auto phone:overscroll-x-contain">
+      <div ref={strip} className="phone:-mx-4 strip:overflow-x-auto strip:overscroll-x-contain">
         <svg
           viewBox={`0 0 ${n.width} ${n.height}`}
           role="group"
           aria-label="Find the note, position by position"
-          className="w-full select-none phone:h-[clamp(150px,30dvh,190px)] phone:w-auto phone:max-w-none"
+          className="w-full select-none strip:h-[clamp(150px,30dvh,190px)] strip:w-auto strip:max-w-none"
         >
           <defs>
             <HatchPattern id={hatch} />

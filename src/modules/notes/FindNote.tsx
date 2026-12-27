@@ -133,35 +133,52 @@ export function FindNoteDrill({
           rings={answer.filter((n) => listen.got.includes(n.midi))}
           window={[neck.capo, neck.capo + 12]}
           reveal
+          asked={p.string ?? undefined}
           labels="notes"
           label={drill.revealed ? `Answer: ${name}` : `Find ${name}`}
         />
       }
     >
       <section aria-label="Drill" className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <p className="text-display font-extrabold" aria-live="polite">
-            {music(p.note)} · {p.string === null ? 'anywhere' : `string ${p.string}`}
-          </p>
-          <Readout value={seconds(ms)} unit="s" size="md" className="ml-auto" />
-        </div>
-        <div
-          role="progressbar"
-          aria-label={`Time, aiming for under ${TARGET_MS / 1000} seconds`}
-          aria-valuemin={0}
-          aria-valuemax={TARGET_MS / 1000}
-          aria-valuenow={Math.min(TARGET_MS, Math.max(0, ms)) / 1000}
-          className="flex flex-col gap-1"
-        >
-          <span className="relative h-3 border-b border-line">
+        <p className="text-display font-extrabold" aria-live="polite">
+          {music(p.note)} · {p.string === null ? 'anywhere' : `string ${p.string}`}
+        </p>
+        <div>
+          <div
+            role="progressbar"
+            aria-label={`Time, aiming for under ${TARGET_MS / 1000} seconds`}
+            aria-valuemin={0}
+            aria-valuemax={TARGET_MS / 1000}
+            aria-valuenow={Math.min(TARGET_MS, Math.max(0, ms)) / 1000}
+            className="relative h-3 border-b border-line"
+          >
             <span
               className="absolute bottom-0 left-0 h-[3px] bg-ink"
               style={{ width: `${Math.min(1, Math.max(0, ms) / TARGET_MS) * 100}%` }}
             />
             <span className="absolute right-0 bottom-0 h-3 w-px bg-ink" />
-          </span>
-          <span className="self-end text-sm text-muted">target {TARGET_MS / 1000} s</span>
+          </div>
+          {/* The time has a line of its own: beside the prompt, a sharp or a tenth second would wrap it. */}
+          <div className="mt-2 flex items-baseline justify-between">
+            <Readout value={seconds(ms)} unit="s" size="md" />
+            <span className="text-sm text-muted">target {TARGET_MS / 1000} s</span>
+          </div>
         </div>
+        {/* The buttons stay put; the answer and what the mic hears appear under them. */}
+        <Actions>
+          {drill.revealed ? (
+            <Button size="lg" kbd="ArrowLeft" onClick={() => drill.mark(false)}>
+              Missed
+            </Button>
+          ) : (
+            <Button size="lg" kbd="ArrowLeft" onClick={drill.reveal}>
+              Show answer
+            </Button>
+          )}
+          <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => drill.mark(true)}>
+            Got it
+          </Button>
+        </Actions>
         <div className="min-h-7" role="status">
           {drill.micPass ? (
             <Verdict kind="pass" title="Heard it" detail={`${seconds(ms)} s · fret ${frets}`} />
@@ -181,20 +198,6 @@ export function FindNoteDrill({
             <p className="text-lg text-muted">Find it on your guitar, then show the answer.</p>
           )}
         </div>
-        <Actions>
-          {drill.revealed ? (
-            <Button size="lg" kbd="ArrowLeft" onClick={() => drill.mark(false)}>
-              Missed
-            </Button>
-          ) : (
-            <Button size="lg" kbd="ArrowLeft" onClick={drill.reveal}>
-              Show answer
-            </Button>
-          )}
-          <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => drill.mark(true)}>
-            Got it
-          </Button>
-        </Actions>
         {tally && <p className="text-base text-muted first-letter:uppercase">{tally}</p>}
       </section>
       <MicOff>With the mic on, it hears the note and times you.</MicOff>

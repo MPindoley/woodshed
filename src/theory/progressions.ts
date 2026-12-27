@@ -32,7 +32,7 @@ export const PROGRESSIONS = [
   { name: 'Borrowed 4-', text: '1 4 4- 1', style: 'ballad' },
   { name: 'Borrowed b6 b7', text: '1 b6 b7 1', style: 'pop' },
   { name: 'Secondary dominants', text: '1 37 6- 17 4 27 57 1', style: 'country' },
-  { name: 'Funk vamp: 1-7 4', text: '1-7 1-7 47 47', minor: '1-7 1-7 47 47', style: 'funk' },
+  { name: 'Funk vamp: 1-7 47', text: '1-7 1-7 47 47', minor: '1-7 1-7 47 47', style: 'funk' },
 ] as const
 
 type Numbering = 'relative' | 'tonic'

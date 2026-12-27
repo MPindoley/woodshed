@@ -98,6 +98,19 @@ export function playNotes(midis: number[], gap = 0.03): number[] {
   })
 }
 
+/** Play a longer run of notes, `gap` seconds apart. Returns a function that silences what is left of it. */
+export function playRun(midis: number[], gap: number): () => void {
+  const { ctx: c, out: o } = audio()
+  const bus = c.createGain()
+  bus.connect(o)
+  const t0 = c.currentTime + 0.02
+  midis.forEach((m, i) => pluck(m, t0 + i * gap, undefined, undefined, bus))
+  return () => {
+    bus.gain.setTargetAtTime(0, c.currentTime, 0.02)
+    setTimeout(() => bus.disconnect(), 300) // cleanup after the fade, not sound timing
+  }
+}
+
 let noise: AudioBuffer | undefined
 
 /** A muted scratch at `when`: a short band-passed noise burst, the pick across dead strings. */

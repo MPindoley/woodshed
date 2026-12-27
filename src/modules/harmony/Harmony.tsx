@@ -38,11 +38,21 @@ export function Harmony() {
   const [selected, setSelected] = useState<Spot>({ bar: 0, chord: 0 })
   const key = asKey(h.key)
   const from = (k: Key) => numberedFrom(k, h.numbering)
-  const { bars: numbers, error } = useMemo(() => tryParse(h.text), [h.text])
+  const { bars: read, error } = useMemo(() => tryParse(h.text), [h.text])
+  // While the text doesn't read, the page shows what the band plays: the last chart that did.
+  const [last, setLast] = useState(read)
+  if (read.length && read !== last) setLast(read)
+  const numbers = read.length ? read : last
+  const problem = error || (read.length ? '' : 'The chart is empty')
   const bars = realizeBars(numbers, from(key))
   const heard = useBacking(playing, { bars, style: STYLES[h.style], bpm: h.bpm, mute: h.mute })
-  const toggle = () => setPlaying((p) => !p)
+  const toggle = () => setPlaying((p) => !p && bars.length > 0)
   useKeys({ ' ': toggle, ArrowRight: toggle })
+
+  // The key's chords from its home chord up, whatever the numbers count from.
+  const inKey = diatonicChords(from(key), h.sevenths)
+  const home = inKey.findIndex((c) => c.root === key.tonic)
+  const row = [...inKey.slice(home), ...inKey.slice(0, home)]
 
   const spot = heard && heard.bar >= 0 ? heard : selected
   const shown = bars[spot.bar]?.[spot.chord] ?? bars[0]?.[0]
@@ -51,7 +61,7 @@ export function Harmony() {
   const setNumbering = (numbering: typeof h.numbering) => {
     if (numbering === h.numbering) return
     const [a, b] = numbering === 'tonic' ? [relative(key), key] : [key, relative(key)]
-    h.set({ numbering, ...(!error && { text: formatBars(renumber(numbers, a.tonic, b.tonic)) }) })
+    h.set({ numbering, text: formatBars(renumber(read, a.tonic, b.tonic)) })
   }
 
   return (
@@ -77,23 +87,51 @@ export function Harmony() {
           className="tracking-wide"
         />
         {/* The error takes the help line's place, so the chart below doesn't jump as you type. */}
-        {!error && (
+        {!problem && (
           <p id="chart-help" className="text-sm text-muted">
-            One number per bar; (2- 5) shares a bar. - minor, 7 dominant, maj7, /3 slash bass.
+            One number per bar; (2- 5) shares a bar. - minor, 7 dominant, maj7, /3 slash bass. Roman numerals
+            work too: V7/V is the 5 of 5.
           </p>
         )}
         <p role="alert" className="flex items-center gap-2 text-base font-semibold">
-          {error && (
+          {problem && (
             <>
               <Cross className="size-4 shrink-0" />
-              {error}. The band keeps the last chart that read.
+              <span>
+                {problem}.{' '}
+                {last.length
+                  ? 'The band keeps the last chart that read.'
+                  : 'Start waits for a chart that reads.'}
+              </span>
             </>
           )}
         </p>
       </section>
 
+      {/* Above the chart, so Start and Stop stay on a phone's first screen however long the chart is. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <PlayButton
+          variant="primary"
+          size="lg"
+          kbd="ArrowRight"
+          playing={playing}
+          disabled={!bars.length}
+          onClick={toggle}
+          className="phone:flex-1"
+        />
+        <p className="min-w-28 text-lg text-muted tabular-nums" aria-live="polite">
+          {!heard
+            ? `${bars.length} ${bars.length === 1 ? 'bar' : 'bars'}`
+            : heard.index === -1
+              ? 'Count-in…'
+              : `Bar ${heard.bar + 1} of ${bars.length}`}
+        </p>
+        <BandButton />
+      </div>
+
       <Timeline
         bars={bars}
+        songKey={key}
         labels={h.labels}
         heard={heard && heard.bar >= 0 ? heard : null}
         selected={selected}
@@ -103,24 +141,10 @@ export function Harmony() {
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <PlayButton
-          variant="primary"
-          size="lg"
-          kbd="ArrowRight"
-          playing={playing}
-          onClick={toggle}
-          className="phone:w-full"
-        />
-        <BandButton />
-        <p className="text-lg text-muted tabular-nums" aria-live="polite">
-          {!heard ? '' : heard.index === -1 ? 'Count-in…' : `Bar ${heard.bar + 1} of ${bars.length}`}
-        </p>
-      </div>
-
       <Panel title="Chords in the key">
         <DiatonicRow
-          chords={diatonicChords(from(key), h.sevenths)}
+          chords={row}
+          songKey={key}
           labels={h.labels}
           onPick={(c) => {
             hear(c)
@@ -145,6 +169,8 @@ export function Harmony() {
                 ['relative', music(`Relative major (${relative(key).tonic} = 1)`)],
                 ['tonic', music(`Its own tonic (${key.tonic} = 1)`)],
               ]}
+              // Renumbering needs a chart that reads: typed numbers would mean other chords.
+              disabled={!!problem}
               onChange={setNumbering}
             />
           )}
@@ -153,7 +179,7 @@ export function Harmony() {
       </Panel>
 
       <Panel title="Capo">
-        <CapoLine keyOf={key} text={h.text} from={from} />
+        <CapoLine keyOf={key} bars={numbers} from={from} />
       </Panel>
     </Page>
   )

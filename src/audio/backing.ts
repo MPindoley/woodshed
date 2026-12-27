@@ -51,7 +51,7 @@ export function bassNote(token: string, c: ChordLike, next: ChordLike): number {
     L: fifth - 12,
   }
   if (token === 'R') return c.bass ? low(c.bass) : root
-  const midi = token === 'A' ? low(next.root) - 1 : root + (steps[token] ?? 0)
+  const midi = token === 'A' ? low(next.bass ?? next.root) - 1 : root + (steps[token] ?? 0)
   return midi < LOW_E ? midi + 12 : midi
 }
 
