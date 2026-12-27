@@ -588,7 +588,11 @@ always come with it.
   - Harmony: a chord's function depends on where it goes next, measured from the song's own tonic whatever the numbering.
     Library charts carry a minor version or are hidden in minor keys. Charts also read Roman numerals. While a chart
     doesn't read, the page and the band keep the last one that did. `%`, `x2` and `N.C.` get a message, not support.
-  - Names: black-key roots take the spelling with the fewest accidentals; ties go sharp for minor types.
+  - Names: black-key roots take the spelling with the fewest accidentals; ties go sharp for minor types, and an
+    interval prompt's ties keep Db Eb F# Ab Bb. A heard note is named for the notes on show (`heardName`), with sharps
+    only when there is no key. Double sharps show as ♯♯ (the font has no double-sharp sign).
+  - Text with a chart in it goes through `ChartText` (`src/ui/NumberLabel.tsx`), a signed number through `signed()`
+    (`src/ui/signed.ts`), so 0 has no sign.
   - Licks, comping and technique drills stay in standard tuning and say so in any other. Lick positions sit at or above
     the capo, keep every slur and octave, and add no whole-step bends on strings 4–6. Bends, slides and vibrato start on
     a fretted note. An inverted lick ends on a scale tone of its chord. Notation writes a bend at its target, with the
@@ -603,8 +607,10 @@ always come with it.
   - When saving fails, show `NOT_SAVING`, never the database's error.
   - "Skip to the drill" lands on a page's first `<section>`, so the task comes first. Tab rows wrap on wide screens and
     scroll on phones.
-- **2026-12-27** Phase 8 answers from Matt (the plan itself still waits for his OK): the course and the song tools both
-  come in Phase 8, as a full college core, with its lessons inside Today, and alphaTab reads Guitar Pro files.
+- **2026-12-27** Phase 8 answers from Matt: the course and the song tools both come in Phase 8, as a full college core,
+  with its lessons inside Today, and alphaTab reads Guitar Pro files. He approved the six-step plan the same day ("merge
+  it when finished and start phase 8"): one pull request a step, each ending in a stop for his feedback.
+- **2026-12-27** PR 13 (playtest fixes) merged at Matt's ask, before the guitar test.
 - **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
   minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove under
   triplet licks; stage 2 solos that never use the lick; three licks with a single position in most keys, which pass
