@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from 'react'
 import { db, type Attempt, type PracticeSession, type TakeRecording } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import { AREAS, areaAttempts, mastery } from '../../practice/progress'
+import { AREAS, MIN_TRIES, areaAttempts, mastery } from '../../practice/progress'
 import { Panel } from '../../ui/Field'
 import { Page } from '../../ui/Page'
 import { BehindSheet, type Behind } from './BehindSheet'
@@ -52,23 +52,27 @@ export function Progress() {
 const Views = memo(function Views({ data, open }: { data: Data; open: (b: Behind) => void }) {
   const { attempts, sessions, takes, now } = data
   const m = mastery(attempts, now)
-  const scored = AREAS.filter((a) => m[a.id] !== null).length
+  const tried = AREAS.some((a) => m[a.id].tries)
   return (
     <>
       <Panel title="Skill map">
         <Reading>
-          {scored
-            ? `${scored} of 7 areas have tries saved. Each score comes from the area's last 40 tries and opens them; 100 means the target under it is met.`
-            : 'Nothing saved yet. Each area fills in as you play its drills; 100 means the target under it is met.'}
+          {tried
+            ? `Each score comes from the area's last 40 tries, once it has ${MIN_TRIES}, and opens them; 100 means the target under it is met.`
+            : `Nothing saved yet. Each area gets a score after ${MIN_TRIES} tries at its drills; 100 means the target under it is met.`}
         </Reading>
         <SkillMap
           mastery={m}
           onOpen={(area) => {
             const a = AREAS.find((x) => x.id === area)!
             const tries = areaAttempts(attempts, now)[area]
+            const { score } = m[area]
             open({
-              title: `${a.name}: ${m[area]} of 100`,
-              note: `The ${tries.length} tries this score comes from.`,
+              title: score === null ? `${a.name}: no score yet` : `${a.name}: ${score} of 100`,
+              note:
+                score === null
+                  ? `${tries.length} of the ${MIN_TRIES} tries a score needs.`
+                  : `The ${tries.length} tries this score comes from.`,
               attempts: tries,
             })
           }}

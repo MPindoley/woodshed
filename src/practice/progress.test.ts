@@ -16,9 +16,14 @@ import {
   timingAttempts,
   timingByWeek,
 } from './progress'
+import type { Attempt } from '../data/db'
 import { at, attempt, attempts, seededPractice, session } from './progress.fixture'
 
 const NOW = at('2026-12-20', 600)
+/** The areas' scores alone. */
+const scores = (xs: Attempt[], now = NOW) =>
+  Object.fromEntries(Object.entries(mastery(xs, now)).map(([k, v]) => [k, v.score]))
+const on = '2026-12-18'
 
 describe('mastery', () => {
   it('names the seven areas with their targets, and has no data for any of them at first', () => {
@@ -32,88 +37,118 @@ describe('mastery', () => {
       'groove',
     ])
     expect(AREAS.every((a) => a.name && a.target)).toBe(true)
-    expect(Object.values(mastery([], NOW))).toEqual(Array(7).fill(null))
+    expect(Object.values(mastery([], NOW))).toEqual(Array(7).fill({ score: null, right: 0, tries: 0 }))
+  })
+
+  it('gives an area a score only from 20 graded tries on, and counts them until then', () => {
+    expect(mastery(attempts('ear-degree-sing', on, 1, 1), NOW).audiation).toEqual({
+      score: null,
+      right: 1,
+      tries: 1,
+    })
+    expect(mastery(attempts('solo-thirds', on, 19, 12), NOW).soloing).toMatchObject({
+      score: null,
+      right: 12,
+    })
+    expect(mastery(attempts('solo-thirds', on, 20, 18), NOW).soloing).toEqual({
+      score: 100,
+      right: 18,
+      tries: 20,
+    })
+    // Tries that say nothing (an untimed groove rep) never push the graded ones out.
+    const reps = [
+      ...attempts('rhythm-gap', '2026-12-17', 20, 20, { bpm: 90, ms: 5 }),
+      ...Array.from({ length: 40 }, (_, i) =>
+        attempt('rhythm-gap', { time: at(on, i), bpm: 60, result: 'unsure' }),
+      ),
+    ]
+    expect(mastery(reps, NOW).groove).toEqual({ score: 100, right: 20, tries: 20 })
   })
 
   it('scores notes by finds and their speed: under 2 s is full marks', () => {
-    const find = (ms: number | undefined, result: 'pass' | 'miss' = 'pass') =>
-      attempt('notes-find', { item: 'C on string 5', result, ...(ms !== undefined && { ms }) })
-    expect(mastery([find(1500), find(1900)], NOW).notes).toBe(100)
-    expect(mastery([find(4000)], NOW).notes).toBe(50)
-    expect(mastery([find(1000), find(undefined, 'miss')], NOW).notes).toBe(50)
+    const finds = (pass: number, ms?: number) =>
+      attempts('notes-find', on, 20, pass, { item: 'C on string 5', ...(ms !== undefined && { ms }) })
+    expect(scores([...finds(20, 1500), ...finds(20, 1900)]).notes).toBe(100)
+    expect(scores(finds(20, 4000)).notes).toBe(50)
+    expect(scores(finds(10, 1000)).notes).toBe(50)
     // A pass with no time (graded by hand) earns half: the speed is unknown.
-    expect(mastery([find(undefined)], NOW).notes).toBe(50)
+    expect(scores(finds(20)).notes).toBe(50)
   })
 
   it('looks only at the recent tries, and none after now', () => {
     const old = attempts('notes-find', '2026-11-01', 40, 0)
     const lately = attempts('notes-find', '2026-12-18', 40, 40, { ms: 1000 })
-    expect(mastery([...old, ...lately], NOW).notes).toBe(100)
-    expect(mastery(attempts('notes-find', '2026-12-21', 5, 5, { ms: 1000 }), NOW).notes).toBeNull()
+    expect(scores([...old, ...lately]).notes).toBe(100)
+    expect(mastery(attempts('notes-find', '2026-12-21', 20, 20, { ms: 1000 }), NOW).notes.tries).toBe(0)
   })
 
-  it('scores triads by accuracy and tempo toward 80 bpm, the stage 2 capstone counting at its tempo', () => {
-    expect(mastery(attempts('triads-climb', '2026-12-18', 4, 4, { bpm: 80 }), NOW).triads).toBe(100)
-    expect(mastery(attempts('triads-find', '2026-12-18', 4, 2, { bpm: 80 }), NOW).triads).toBe(50)
-    expect(mastery(attempts('triads-progression', '2026-12-18', 2, 2, { bpm: 40 }), NOW).triads).toBe(50)
-    expect(mastery(attempts('triads-climb', '2026-12-18', 4, 4), NOW).triads).toBe(50)
-    expect(mastery([attempt('capstone-2')], NOW).triads).toBe(100)
+  it('scores triads by accuracy and tempo toward 80 bpm', () => {
+    expect(scores(attempts('triads-climb', on, 20, 20, { bpm: 80 })).triads).toBe(100)
+    expect(scores(attempts('triads-find', on, 20, 10, { bpm: 80 })).triads).toBe(50)
+    expect(scores(attempts('triads-progression', on, 20, 20, { bpm: 40 })).triads).toBe(50)
+  })
+
+  it('gives untimed triads half marks until the stage 2 capstone (80 bpm) is passed, then full marks', () => {
+    const climbs = attempts('triads-climb', on, 20, 20)
+    expect(scores(climbs).triads).toBe(50)
+    expect(scores([attempt('capstone-2', { result: 'miss' }), ...climbs.slice(1)]).triads).toBe(48)
+    expect(scores([attempt('capstone-2'), ...climbs]).triads).toBe(100)
+    // Passed long ago, it still counts: it isn't one of the 40 tries.
+    const later = attempts('triads-climb', on, 40, 40)
+    expect(scores([attempt('capstone-2'), ...later]).triads).toBe(100)
   })
 
   it('scores the ear by naming degrees against 90%, steps other than naming aside', () => {
-    const named = [
-      ...attempts('ear-degree-name', '2026-12-18', 10, 9),
-      ...attempts('ear-degree-sing', '2026-12-18', 10, 0),
-    ]
-    expect(mastery(named, NOW).ear).toBe(100)
-    expect(mastery(attempts('review-degree-name', '2026-12-18', 20, 9), NOW).ear).toBe(50)
+    const named = [...attempts('ear-degree-name', on, 20, 18), ...attempts('ear-degree-sing', on, 20, 0)]
+    expect(scores(named).ear).toBe(100)
+    expect(scores(attempts('review-degree-name', on, 20, 9)).ear).toBe(50)
   })
 
   it('scores audiation by the chance of a sung answer within 3 tries', () => {
     // Half right: 1 − 0.5³ = 87.5% within 3 tries, of the 90% aimed for.
-    expect(mastery(attempts('ear-degree-sing', '2026-12-18', 10, 5), NOW).audiation).toBe(97)
-    expect(mastery(attempts('ear-interval-sing', '2026-12-18', 10, 0), NOW).audiation).toBe(0)
+    expect(scores(attempts('ear-degree-sing', on, 20, 10)).audiation).toBe(97)
+    expect(scores(attempts('ear-interval-sing', on, 20, 0)).audiation).toBe(0)
     // Sing to fret saves an unconfirmed answer as unsure: never a miss, so it says nothing.
     const sung = [
       attempt('ear-sing-play', { result: 'unsure', source: 'mic' }),
-      ...attempts('ear-call-sing', '2026-12-18', 2, 2),
+      ...attempts('ear-call-sing', on, 20, 20),
     ]
-    expect(mastery(sung, NOW).audiation).toBe(100)
-    expect(mastery([attempt('ear-sing-play', { result: 'unsure', source: 'mic' })], NOW).audiation).toBeNull()
+    expect(mastery(sung, NOW).audiation).toEqual({ score: 100, right: 20, tries: 20 })
   })
 
   it('scores soloing and numbers by takes and progressions passing, against 90%', () => {
-    expect(mastery(attempts('solo-thirds', '2026-12-18', 10, 9), NOW).soloing).toBe(100)
-    expect(mastery(attempts('solo-guide', '2026-12-18', 10, 0), NOW).soloing).toBe(0)
+    expect(scores(attempts('solo-thirds', on, 20, 18)).soloing).toBe(100)
+    expect(scores(attempts('solo-guide', on, 20, 0)).soloing).toBe(0)
     // Lick steps count too; a variation is taken, not graded, so it stays out.
     const licks = [
-      ...attempts('lick-flat-seven-bend-slow', '2026-12-18', 5, 5),
-      ...attempts('lick-flat-seven-bend-solo', '2026-12-18', 5, 4),
-      ...attempts('lick-flat-seven-bend-variation', '2026-12-18', 5, 5),
+      ...attempts('lick-flat-seven-bend-slow', on, 10, 10),
+      ...attempts('lick-flat-seven-bend-solo', on, 10, 8),
+      ...attempts('lick-flat-seven-bend-variation', on, 10, 10),
     ]
-    expect(mastery(licks, NOW).soloing).toBe(100)
-    expect(areaAttempts(licks, NOW).soloing).toHaveLength(10)
-    const heard = [
-      ...attempts('ear-progression', '2026-12-18', 4, 2),
-      ...attempts('review-progression', '2026-12-18', 5, 2),
-    ]
-    expect(mastery(heard, NOW).numbers).toBe(49)
+    expect(scores(licks).soloing).toBe(100)
+    expect(areaAttempts(licks, NOW).soloing).toHaveLength(20)
+    const heard = [...attempts('ear-progression', on, 12, 6), ...attempts('review-progression', on, 15, 6)]
+    expect(scores(heard).numbers).toBe(49)
   })
 
   it('scores groove by clean reps at the ladder targets, an untimed rep saying nothing', () => {
-    const rep = (exercise: string, bpm: number, result: 'pass' | 'unsure', timed = true) =>
-      attempt(exercise, { bpm, result, source: 'mic', ...(timed && { ms: 5 }) })
-    expect(mastery([rep('rhythm-motion', 100, 'pass'), rep('rhythm-gap', 90, 'pass')], NOW).groove).toBe(100)
-    expect(mastery([rep('rhythm-gap', 45, 'pass')], NOW).groove).toBe(50)
+    const reps = (exercise: string, bpm: number, result: 'pass' | 'unsure', timed = true) =>
+      Array.from({ length: 20 }, () =>
+        attempt(exercise, { bpm, result, source: 'mic', ...(timed && { ms: 5 }) }),
+      )
+    expect(scores([...reps('rhythm-motion', 100, 'pass'), ...reps('rhythm-gap', 90, 'pass')]).groove).toBe(
+      100,
+    )
+    expect(scores(reps('rhythm-gap', 45, 'pass')).groove).toBe(50)
     expect(
-      mastery([rep('rhythm-motion', 100, 'pass'), rep('rhythm-motion', 100, 'unsure')], NOW).groove,
+      scores([...reps('rhythm-motion', 100, 'pass'), ...reps('rhythm-motion', 100, 'unsure')]).groove,
     ).toBe(50)
-    expect(mastery([rep('rhythm-motion', 60, 'unsure', false)], NOW).groove).toBeNull()
+    expect(mastery(reps('rhythm-motion', 60, 'unsure', false), NOW).groove.tries).toBe(0)
   })
 
   it('gives every area a score from a realistic history', () => {
     const { attempts } = seededPractice()
-    const m = mastery(attempts, NOW)
+    const m = scores(attempts)
     for (const a of AREAS) if (a.id !== 'numbers') expect(m[a.id]).toBeGreaterThan(0)
     for (const v of Object.values(m)) if (v !== null) expect(v).toBeLessThanOrEqual(100)
   })

@@ -7,13 +7,22 @@ import { calendarGrid, dayNumber, localDate, mondayOf } from './calendar'
 
 export type Area = 'notes' | 'triads' | 'ear' | 'audiation' | 'soloing' | 'numbers' | 'groove'
 
-/** The skill map's areas; `target` is what 100 means (SPEC's success targets, and the groove ladder's). */
-export const AREAS: readonly { id: Area; name: string; target: string }[] = [
-  { id: 'notes', name: 'Fretboard notes', target: 'Name any note on any fret in under 2 seconds' },
+/**
+ * The skill map's areas; `target` is what 100 means (SPEC's success targets, and the groove ladder's), and `speed` how
+ * a target with a tempo or a time limit counts tries nobody timed.
+ */
+export const AREAS: readonly { id: Area; name: string; target: string; speed?: string }[] = [
+  {
+    id: 'notes',
+    name: 'Fretboard notes',
+    target: 'Name any note on any fret in under 2 seconds',
+    speed: 'Speed needs the mic: a find graded by hand counts half.',
+  },
   {
     id: 'triads',
     name: 'Triads',
     target: 'Every major, minor and diminished triad in all inversions on 4 string sets, at 80 bpm',
+    speed: 'Untimed tries count half until you pass the stage 2 capstone, which runs at 80 bpm.',
   },
   { id: 'ear', name: 'Ear', target: 'Name degrees 1 to 7 over a drone with 90% accuracy' },
   {
@@ -31,6 +40,7 @@ export const AREAS: readonly { id: Area; name: string; target: string }[] = [
     id: 'groove',
     name: 'Groove',
     target: 'Clean 8-bar reps at 100 bpm constant motion and 90 bpm gap click',
+    speed: 'Timing needs the mic: only the reps it timed count.',
   },
 ]
 
@@ -41,8 +51,9 @@ export const TEMPO_TARGETS: Record<string, number> = {
   'ear-call': 100,
 }
 
-/** Tries per area that mastery looks at. */
+/** Tries per area that mastery looks at, and how many it needs before it says anything. */
 const RECENT = 40
+export const MIN_TRIES = 20
 
 const byTime = (a: Attempt, b: Attempt) => a.time - b.time
 /** Graded the way adaptive's accuracy counts it: an untimed unsure says nothing. */
@@ -67,31 +78,39 @@ const AREA_DRILLS: Record<Area, RegExp> = {
   groove: /^rhythm-(motion|gap)$/,
 }
 
-/** The graded tries behind each area's mastery: of the last 40 tries of its drills up to `now`, oldest first. */
+/** The tries behind each area's mastery: the last 40 graded ones of its drills up to `now`, oldest first. */
 export function areaAttempts(attempts: Attempt[], now: number): Record<Area, Attempt[]> {
   const sorted = attempts.filter((a) => a.time <= now).sort(byTime)
   return Object.fromEntries(
     AREAS.map(({ id }) => [
       id,
-      sorted
-        .filter((a) => AREA_DRILLS[id].test(a.exercise))
-        .slice(-RECENT)
-        .filter(graded),
+      sorted.filter((a) => AREA_DRILLS[id].test(a.exercise) && graded(a)).slice(-RECENT),
     ]),
   ) as Record<Area, Attempt[]>
 }
 
-/** Mastery 0–100 per area from the last 40 tries of its drills up to `now` (100 = the target is met); null = no data. */
-export function mastery(attempts: Attempt[], now: number): Record<Area, number | null> {
+/** An area's mastery: how many of its recent tries were right, and a score 0–100 once there are enough of them. */
+export interface Mastery {
+  score: number | null
+  right: number
+  tries: number
+}
+
+/**
+ * Mastery per area from the last 40 graded tries of its drills up to `now`: 100 = the target is met; no score under 20
+ * tries, as one good answer proves nothing.
+ */
+export function mastery(attempts: Attempt[], now: number): Record<Area, Mastery> {
   const recent = areaAttempts(attempts, now)
+  // No triad drill keeps a tempo: the stage 2 capstone, at 80 bpm, is what shows the speed.
+  const upToTempo = attempts.some((a) => a.exercise === 'capstone-2' && a.result === 'pass' && a.time <= now)
   const out: Record<Area, number | null> = {
     // notes: mean over finds of pass × min(1, 2 s / time to find).
     notes: score(recent.notes, (a) => (a.ms === undefined ? UNKNOWN : Math.min(1, 2000 / a.ms))),
-    // triads: mean over triad tries of pass × min(1, bpm / 80); the stage 2 capstone runs at 80.
-    triads: score(recent.triads, (a) => {
-      const bpm = a.bpm ?? (a.exercise === 'capstone-2' ? 80 : undefined)
-      return bpm === undefined ? UNKNOWN : Math.min(1, bpm / 80)
-    }),
+    // triads: mean over triad tries of pass × min(1, bpm / 80), or full marks untimed once up to tempo.
+    triads: score(recent.triads, (a) =>
+      a.bpm === undefined ? (upToTempo ? 1 : UNKNOWN) : Math.min(1, a.bpm / 80),
+    ),
     // ear: degrees named right (drills and review cards), over the 90% aimed for.
     ear: ratio(accuracy(recent.ear), 0.9),
     // audiation: the chance of a sung answer right within 3 tries, 1 − (1 − accuracy)³, over 90%.
@@ -104,8 +123,12 @@ export function mastery(attempts: Attempt[], now: number): Record<Area, number |
     groove: score(recent.groove, (a) => Math.min(1, (a.bpm ?? 0) / TEMPO_TARGETS[a.exercise]!)),
   }
   return Object.fromEntries(
-    Object.entries(out).map(([k, v]) => [k, v === null ? null : Math.round(100 * v)]),
-  ) as Record<Area, number | null>
+    AREAS.map(({ id }) => {
+      const tries = recent[id].length
+      const right = recent[id].filter((a) => a.result === 'pass').length
+      return [id, { score: tries < MIN_TRIES ? null : Math.round(100 * out[id]!), right, tries }]
+    }),
+  ) as Record<Area, Mastery>
 }
 
 /** The best clean tempo of each day for the exercises starting with `exercise`, oldest first. */
