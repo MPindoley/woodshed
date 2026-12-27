@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type Ref } from 'react'
-import { useSearchParams } from 'react-router'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
   attemptContext,
@@ -12,10 +12,10 @@ import {
   type PracticeSession,
 } from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
-import { addDays, formatDay, localDate, weekday } from '../../practice/calendar'
+import { addDays, doneLine, formatDay, localDate, weekday } from '../../practice/calendar'
 import { openStage, STAGES } from '../../practice/curriculum'
 import { reentryRoutine } from '../../practice/reentry'
-import { todayRoutine, yesterdayDrill, type History, type Length, type Routine } from '../../practice/routine'
+import { todayRoutine, yesterdayDrill, type Length, type Routine } from '../../practice/routine'
 import { weekReview } from '../../practice/weekly'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { useHarmony } from '../harmony/store'
@@ -90,13 +90,13 @@ export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
   const guitar = useSettings((s) => s.guitar)
   const inputId = useSettings((s) => s.inputId)
+  const calibrated = useSettings((s) => s.latencyMs !== null)
   const set = useSettings((s) => s.set)
   const [params] = useSearchParams()
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
   const secondsPerMinute = params.has('fast') ? 3 : 60
+  /** The day the plan is for: read again when the page comes back, at Start and after a run. */
   const [today, setToday] = useState(() => localDate(Date.now()))
-  /** Null until read. */
-  const [history, setHistory] = useState<History | null>(null)
   const picked = useSettings((s) => s.stage)
   const stage = picked ?? 2
   const stageSince = useSettings((s) => s.stageSince)
@@ -105,10 +105,9 @@ export function Today() {
   const capstoneDay = useSettings((s) => s.capstoneDay)
   const focus = useSettings((s) => s.focus)
   const monday = addDays(today, -weekday(today))
-  // The focus set for this week (its Monday) leans the routine toward one drill.
-  const lean = focus?.week === monday ? focus.lean : undefined
   const freeDay = useSettings((s) => s.freeDay)
-  const [anyway, setAnyway] = useState(false)
+  /** The routine or free play, chosen by hand on a free-play day. */
+  const [choice, setChoice] = useState<{ date: string; free: boolean } | null>(null)
   const [run, setRun] = useState<Run | null>(null)
   /** The check just ended: its result card places a stage. */
   const [result, setResult] = useState<{ id: number | undefined; started: number } | null>(null)
@@ -117,42 +116,47 @@ export function Today() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
-  const own = saved?.own
   /** Stage 7 solos over the Harmony Lab chart. */
   const chart = useHarmony((h) => h.text)
-  const lastPlayed = useMemo(
-    () =>
-      [...(saved?.practiced ?? [])]
-        .filter((d) => d < today)
-        .sort()
-        .at(-1),
-    [saved, today],
-  )
+  /** A day's session, from what is saved so far (or was, at `until`). */
   const plan = useCallback(
-    (length: Length, attempts: Attempt[]) =>
-      withCapstone(
-        todayRoutine(today, length, history ?? {}, {
-          stage,
-          stageSince,
-          lean,
-          attempts,
-          capstoneDay,
-          lastPlayed,
-          own,
-          chart,
-        }),
-      ),
-    [today, history, stage, stageSince, lean, capstoneDay, lastPlayed, own, chart],
+    (date: string, minutes: Length, until = Infinity) => {
+      // Yesterday's ear drill: a failing one comes round again.
+      const yesterday = attempts.filter((a) => localDate(a.time) === addDays(date, -1))
+      return withCapstone(
+        todayRoutine(
+          date,
+          minutes,
+          { ear: yesterdayDrill(yesterday) },
+          {
+            stage,
+            stageSince,
+            // The focus set for the week (its Monday) leans the routine toward one drill.
+            lean: focus?.week === addDays(date, -weekday(date)) ? focus.lean : undefined,
+            attempts: attempts.filter((a) => a.time < until),
+            capstoneDay,
+            lastPlayed: [...(saved?.practiced ?? [])]
+              .filter((d) => d < date)
+              .sort()
+              .at(-1),
+            own: saved?.own,
+            chart,
+          },
+        ),
+      )
+    },
+    [stage, stageSince, focus, attempts, capstoneDay, saved, chart],
   )
-  const routine = useMemo(() => plan(length, attempts), [plan, length, attempts])
-  /** Today's session that was cut off, with the routine it had at Start (from the attempts saved before it). */
+  const routine = useMemo(() => plan(today, length), [plan, today, length])
+  /** Today's session that was cut off, with the routine it had at Start. */
   const cut = useMemo(() => {
-    const from = saved && history && unfinished(saved.sessions, today)
+    const from = saved && unfinished(saved.sessions, today)
     if (!from) return null
-    const { started, length } = from
-    const before = attempts.filter((a) => a.time < started)
-    return { from, routine: from.kind ? reentryRoutine(today) : plan(length as Length, before) }
-  }, [saved, history, attempts, today, plan])
+    return {
+      from,
+      routine: from.kind ? reentryRoutine(today) : plan(today, from.length as Length, from.started),
+    }
+  }, [saved, today, plan])
   useEffect(() => {
     let live = true
     const since = Date.now() - RECENT
@@ -174,21 +178,33 @@ export function Today() {
       },
     )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
-    // Yesterday's ear drill: a failing one comes round again.
-    const midnight = new Date().setHours(0, 0, 0, 0)
-    void attemptsBetween(midnight - DAY, midnight).then(
-      (a) => live && setHistory({ ear: yesterdayDrill(a) }),
-      () => live && setHistory({}),
-    )
     return () => {
       live = false
     }
   }, [reads, monday])
 
+  // A page left open overnight takes the new day when it comes back, but never under a run or its result.
+  const busy = !!run || !!result || trying
+  useEffect(() => {
+    if (busy) return
+    const wake = () => document.visibilityState === 'visible' && setToday(localDate(Date.now()))
+    document.addEventListener('visibilitychange', wake)
+    return () => document.removeEventListener('visibilitychange', wake)
+  }, [busy])
+
   // Attempts and takes point to the session until it is gone (its drills save as they unmount, after onEnd).
   useEffect(() => {
     if (!run) delete attemptContext.session
   }, [run])
+
+  /**
+   * A free-play day opens on free play. Not on the day a stage begins: a first run gets the check, then the routine,
+   * with free play a button away.
+   */
+  const isFree = (date: string) =>
+    picked !== null &&
+    weekday(date) === freeDay &&
+    (choice?.date === date ? choice.free : stageSince !== date)
 
   /** Start a session (the day's routine, or the re-entry check), or carry one on. */
   const begin = (routine: Routine, kind?: 'check', from?: PracticeSession) => {
@@ -197,36 +213,21 @@ export function Today() {
     attemptContext.session = from?.id
     setRun({ started: from?.started ?? Date.now(), routine, length: from?.length ?? minutes, kind, from })
   }
-  // Start on a page left open since yesterday shows the new day first.
   const start = () => {
-    if (!newDay()) begin(routine)
+    // Left on screen past midnight, Start is the new day's: its session, or its free play.
+    const date = localDate(Date.now())
+    setToday(date)
+    if (date === today || !isFree(date)) begin(plan(date, length))
   }
-  const check = () => begin(reentryRoutine(today), 'check')
+  const check = () => begin(reentryRoutine(localDate(Date.now())), 'check')
   const carryOn = () => cut && begin(cut.routine, cut.from.kind, cut.from)
   const fresh = picked === null ? check : start
-  /** Read the day and the practice data again; until they are in, nothing old is offered. */
+  /** Read the day and the practice data again; until it is in, nothing old is offered. */
   const reload = () => {
     setToday(localDate(Date.now()))
     setSaved(null)
-    setHistory(null)
     setReads((n) => n + 1)
   }
-  /** Whether the day has changed since it was read; if so the page moves on to it. */
-  const newDay = () => {
-    if (localDate(Date.now()) === today) return false
-    setAnyway(false)
-    reload()
-    return true
-  }
-  // An app left open overnight comes back on the new day (a running session keeps its own).
-  const wake = useEffectEvent(() => {
-    if (!document.hidden && !run) newDay()
-  })
-  useEffect(() => {
-    const onChange = () => wake()
-    document.addEventListener('visibilitychange', onChange)
-    return () => document.removeEventListener('visibilitychange', onChange)
-  }, [])
 
   // Trying the capstone, its way back and the offer's answer take away the focused button: focus that would fall to
   // the page goes to the new view's heading. Kept on the page when nothing had it (the keys and the pedal).
@@ -263,11 +264,11 @@ export function Today() {
   const newWeek =
     !!review && review.days > 0 && focus?.week !== monday && !saved!.sessions.some((s) => s.date >= monday)
 
-  // A first run (no stage yet) offers the check, even on the free-play day.
-  const free = !run && !cut && !anyway && picked !== null && weekday(today) === freeDay
-  const away = run || free || result || trying
+  // A session to carry on comes before the day's free play, unless free play was chosen by hand.
+  const free = !run && isFree(today) && (!cut || choice?.date === today)
+  const away = busy || free
   // Start waits for the saved data: without it a passed capstone looks due and the next-stage offer is missing.
-  const ready = !!saved && !!history
+  const ready = !!saved
   useKeys(
     away
       ? {}
@@ -282,7 +283,7 @@ export function Today() {
               : {},
   )
 
-  if (free) return <FreePlay onRoutine={() => setAnyway(true)} />
+  if (free) return <FreePlay onRoutine={() => setChoice({ date: today, free: false })} />
   if (run)
     return (
       <Session
@@ -334,6 +335,7 @@ export function Today() {
   if (picked === null) return offerCut ? <Page title="Today">{offerCut}</Page> : <FirstRun onCheck={check} />
 
   const { notes, triads } = saved?.week ?? {}
+  const done = saved && !cut && doneLine(saved.sessions, today)
   return (
     <Page title="Today">
       {offer && (
@@ -344,9 +346,18 @@ export function Today() {
           onDecline={notYet}
         />
       )}
+      {weekday(today) === freeDay && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
+          <p className="text-lg">
+            <span className="font-extrabold">{WEEKDAYS[freeDay]} is your free-play day.</span> The routine is
+            here if you want it.
+          </p>
+          <Button onClick={() => setChoice({ date: today, free: true })}>Free play</Button>
+        </div>
+      )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Goal text={routine.goal} ref={heading} />
+          <Goal text={done || routine.goal} ref={heading} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
@@ -384,21 +395,33 @@ export function Today() {
               </li>
             ))}
           </ol>
+          {routine.again && <p className="text-base text-muted">{routine.again}</p>}
+          {!calibrated && (
+            <p className="text-base text-muted">
+              Groove reps can&rsquo;t be scored until latency is calibrated.{' '}
+              <Link
+                to="/rhythm?tab=calibrate"
+                className="inline-flex min-h-11 items-center font-semibold text-ink underline"
+              >
+                Calibrate
+              </Link>
+            </p>
+          )}
         </div>
       </section>
       {/* On a phone Start stays in reach at the bottom while the page scrolls. */}
       <div className="phone:sticky phone:bottom-[var(--nav-h)] phone:z-10 phone:order-last phone:-mx-4 phone:-mb-4 phone:border-t phone:border-line phone:bg-bg phone:px-4 phone:py-3">
-        {/* While the next-stage offer holds the pedal, Start is a plain button. */}
+        {/* A plain button while the next-stage offer holds the pedal, and once today's session is done. */}
         {offerCut || (
           <Button
-            variant={offer ? 'secondary' : 'primary'}
+            variant={offer || done ? 'secondary' : 'primary'}
             size="lg"
             kbd={offer ? undefined : 'ArrowRight'}
             className="min-w-48 phone:w-full"
             disabled={!ready}
             onClick={start}
           >
-            Start
+            {done ? 'Play again' : 'Start'}
           </Button>
         )}
       </div>
@@ -459,8 +482,8 @@ export function Today() {
           onChange={(v) => set({ capstoneDay: v })}
         />
         <p className="text-base text-muted">
-          From this day to the end of the week, the Application block runs the stage&rsquo;s capstone until it
-          passes.
+          From this day to the end of the week, the stage&rsquo;s capstone takes the Solo block&rsquo;s place,
+          once a week until it passes. A new stage&rsquo;s first one waits at least 3 days.
         </p>
       </Disclosure>
     </Page>

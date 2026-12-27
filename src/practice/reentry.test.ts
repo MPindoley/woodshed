@@ -32,7 +32,7 @@ describe('reentryRoutine', () => {
     ])
     expect(r).toMatchObject({ stage: 2, groove: 'gap', ear: 'degrees', climb: 'triads', box: 1, key: 'C' })
     expect(r.capstone).toBeUndefined()
-    expect(r.blocks.find((b) => b.id === 'box')!.goal).toBe('Climb pentatonic box 1 in C')
+    expect(r.blocks.find((b) => b.id === 'box')!.goal).toBe('Climb C minor pentatonic, box 1')
   })
 })
 

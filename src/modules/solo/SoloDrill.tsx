@@ -77,7 +77,7 @@ export interface TakeNote {
   saved?: Promise<number | undefined>
 }
 
-/** A capstone's own name and check in place of the card's. Its takes are graded only once recorded. */
+/** A capstone's own name and check in place of the card's. Its takes are graded only once recorded (and long enough). */
 export interface Goal {
   /** Attempts and takes are saved under it. */
   exercise: string
@@ -341,7 +341,7 @@ export function SoloDrill(props: {
       rec,
       result,
       cut,
-      scored: goal ? !!rec : card !== 'free',
+      scored: goal ? !!rec && !result?.short : card !== 'free',
       recorded: !!rec,
       graded: null,
       lick: !lick ? null : lickHeard ? 'heard' : 'ask',
@@ -589,8 +589,8 @@ function Review(props: {
           <Verdict
             kind="info"
             size="lg"
-            title="Not recorded"
-            detail="Turn the mic on to record a take and grade it."
+            title={d.result ? 'Too short to grade' : 'Not recorded'}
+            detail={d.result?.detail ?? 'Turn the mic on to record a take and grade it.'}
           />
         ) : (
           d.result && (
