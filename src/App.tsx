@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   NavLink,
   Navigate,
@@ -62,6 +62,17 @@ export default function App() {
   return <RouterProvider router={router} />
 }
 
+/** Past the page links and the page's tabs, onto its task: the first section (else the page's heading). */
+function skipToTask(e: MouseEvent) {
+  e.preventDefault()
+  const task =
+    document.querySelector<HTMLElement>('main section') ?? document.querySelector<HTMLElement>('main h1')
+  if (!task) return
+  task.tabIndex = -1
+  task.focus()
+  task.addEventListener('blur', () => task.removeAttribute('tabindex'), { once: true })
+}
+
 function Shell() {
   useWakeLock()
   useTheme()
@@ -77,6 +88,13 @@ function Shell() {
   const close = () => setPanel('none')
   return (
     <div className="flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)]">
+      <a
+        href="#task"
+        onClick={skipToTask}
+        className="fixed top-1.5 left-4 z-30 inline-flex min-h-11 -translate-y-20 items-center bg-bg px-4 font-bold text-ink underline focus:translate-y-0"
+      >
+        Skip to the drill
+      </a>
       <header className="band flex h-14 shrink-0 items-center gap-3 px-4 phone:sticky phone:top-0 phone:z-20 phone:gap-2 phone:pr-2">
         <span className={`hidden ${running ? '' : 'short:contents'}`}>
           <IconButton
