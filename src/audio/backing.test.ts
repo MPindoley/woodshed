@@ -38,6 +38,10 @@ describe('bass notes', () => {
     expect(bassNote('R', { root: 'D#', quality: 'maj' }, C)).toBe(39)
     expect(pc(bassNote('R', { root: 'C', quality: 'maj', bass: 'E' }, C))).toBe('E')
     expect(pc(bassNote('A', C, F))).toBe('E')
+    // 1 to 5/7 in G: the line walks up to the slash bass F#, not to the root D.
+    expect(pc(bassNote('A', { root: 'G', quality: 'maj' }, { root: 'D', quality: 'maj', bass: 'F#' }))).toBe(
+      'F',
+    )
     expect(bassNote('L', C, C)).toBe(bassNote('5', C, C) - 12)
   })
 })
