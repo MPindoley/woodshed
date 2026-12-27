@@ -102,6 +102,12 @@ export function guideDegrees(quality: QualityId): [Degree, Degree] {
   return [first(THIRDISH) ?? '1', first(SEVENTHISH) ?? first(FIFTHISH) ?? '1']
 }
 
+/** Whether a chart's home is minor or a blues: a minor key, or a first chord on the tonic with a b3 or a b7. */
+export function minorHome(key: Key, home: ChordRef | undefined) {
+  if (key.mode === 'minor') return true
+  return home?.root === key.tonic && QUALITIES[home.quality].formula.some((d) => d === 'b3' || d === 'b7')
+}
+
 /**
  * A guide-tone line through the changes inside a fret window: it starts on the first chord's 3rd nearest the
  * middle of the window, then each chord takes the guide tone nearest the last one (a tie goes lower).

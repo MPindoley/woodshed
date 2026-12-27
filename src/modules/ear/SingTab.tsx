@@ -19,6 +19,7 @@ import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
+import { usePedal } from '../today/running'
 import { gateAbove, measureFloor, useEarListen, type Gate } from './listen'
 import { useEar } from './store'
 
@@ -116,6 +117,10 @@ export function SingTab(props: {
     else finish(played)
   }
   useKeys({ ' ': go, ArrowRight: go })
+  usePedal(
+    undefined,
+    { idle: 'Start', sing: 'Done singing', play: 'Done playing', result: 'Sing another' }[step],
+  )
 
   const right = played.filter((m, i) => notes[i] && samePc(m, notes[i]!.midi)).length
   const contour = notes.every(

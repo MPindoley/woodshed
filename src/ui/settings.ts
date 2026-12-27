@@ -1,6 +1,7 @@
 import { createContext, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { localDate } from '../practice/calendar'
 import type { StageId } from '../practice/curriculum'
 import type { Lean } from '../practice/routine'
 import { TUNINGS, type NeckOptions } from '../theory/fretboard'
@@ -33,6 +34,8 @@ export interface Settings {
   keepAwake: boolean
   /** The curriculum stage Today follows; null until picked (Today then follows stage 2). */
   stage: StageId | null
+  /** The local day that stage began (its first capstone waits for it); null when it began before this was kept. */
+  stageSince: string | null
   /** The stage the re-entry check placed, as confirmed. */
   placed: StageId | null
   /** The week's focus line from the weekly review; `week` is that week's Monday. The routine leans toward `lean`. */
@@ -62,11 +65,15 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       freeDay: 5,
       keepAwake: true,
       stage: null,
+      stageSince: null,
       placed: null,
       focus: null,
       capstoneDay: 4,
       declined: null,
-      set: (patch) => set(patch),
+      set: (patch) =>
+        set((s) =>
+          patch.stage && patch.stage !== s.stage ? { ...patch, stageSince: localDate(Date.now()) } : patch,
+        ),
     }),
     {
       name: 'woodshed-settings',

@@ -10,6 +10,7 @@ import { PROGRESSIONS } from '../../theory/progressions'
 import { relativeMinor } from '../../theory/scales'
 import type { Key } from '../../theory/types'
 import { Disclosure } from '../../ui/Disclosure'
+import { useNeck } from '../../ui/settings'
 import { Readout } from '../../ui/Verdict'
 import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
@@ -50,7 +51,7 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
   )
   const style = STYLES[p.style]
   const [bpm, setBpm] = useLadder(`solo-${routine.solo.card}`, style.bpm)
-  const l = routine.lick?.lick
+  const l = routine.solo.lick
   const lick = useMemo(
     () =>
       l && {
@@ -99,7 +100,8 @@ export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t:
   const bars = useMemo(() => realizeBars(VAMP, key), [key])
   const l = routine.lick?.lick
   const [today] = useState(() => localDate(Date.now()))
-  const v = useMemo(() => l && variationFor(l, routine.key, today), [l, routine.key, today])
+  const { capo } = useNeck()
+  const v = useMemo(() => l && variationFor(l, routine.key, today, capo), [l, routine.key, today, capo])
   const kept = useRef(false)
   const keep = (starred: boolean) => {
     if (!l || !starred || kept.current) return
