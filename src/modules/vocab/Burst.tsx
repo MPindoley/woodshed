@@ -165,6 +165,9 @@ export function Burst({
           </Button>
         </div>
       </section>
+      <p className="text-base text-muted">
+        Use headphones or an audio interface, so the mic hears your guitar and not the click.
+      </p>
       <MicOff>With the mic on, it follows the whole lick and passes a clean rep.</MicOff>
     </>
   )
