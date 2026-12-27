@@ -111,9 +111,13 @@ describe('todayRoutine at a stage', () => {
     expect(r).toMatchObject({ stage: 3, key: 'E', climb: 'boxes', earSet: 'blues' })
     expect(r.decks).toEqual(['fret', 'triad', 'degree', 'lick'])
     expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
-      title: 'Pentatonic box',
-      goal: 'Climb pentatonic box 4 in E',
+      title: 'Minor pentatonic box',
+      goal: 'Climb E minor pentatonic, box 4',
     })
+    // A week in Db: its minor is written C#.
+    const db = todayRoutine(addDays('2026-12-07', 7 * 7), 40, {}, { stage: 6 })
+    expect(db.key).toBe('Db')
+    expect(db.blocks.find((b) => b.id === 'climb')!.goal).toBe('Climb C# minor pentatonic, box 5')
   })
 
   it('moves the pentatonic box on every day', () => {

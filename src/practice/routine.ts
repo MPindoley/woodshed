@@ -4,6 +4,7 @@ import { LICKS } from '../theory/lick-catalog'
 import { lickFits, type Lick } from '../theory/licks'
 import { parseBars } from '../theory/numbers'
 import { PROGRESSIONS } from '../theory/progressions'
+import { parallelMinor } from '../theory/scales'
 import { STRING_SETS, type Inversion, type StringSet } from '../theory/triads'
 import { accuracy } from './adaptive'
 import { dayNumber } from './calendar'
@@ -75,7 +76,7 @@ export interface Routine {
   groove: GrooveDrill
   ear: EarDrillId
   blocks: Block[]
-  /** The stage's capstone, when it is due (the Application block becomes it). */
+  /** The stage's capstone, when it is due (it takes the Solo block's place). */
   capstone?: Capstone
   /** The lick of the day and its next step, on days with a Vocabulary block (Create varies it). */
   lick?: { lick: Lick; step: LickStep }
@@ -147,6 +148,12 @@ const EAR_TITLES: Record<EarDrillId, string> = {
 const INVERSIONS = ['root position', '1st inversion', '2nd inversion'] as const
 export const climbGoal = (key: string, set: StringSet, inversion: Inversion) =>
   `Climb ${key} major triads on strings ${set}, ${INVERSIONS[inversion]}`
+
+/** The box climb is the minor pentatonic on the key's tonic (BoxDrill). */
+export const boxClimb = (key: string, box: number) => ({
+  title: 'Minor pentatonic box',
+  goal: `Climb ${parallelMinor(key)} minor pentatonic, box ${box}`,
+})
 
 const LICK_GOALS: Record<LickStep, string> = {
   slow: 'at half speed, note for note',
@@ -234,7 +241,7 @@ export function todayRoutine(
     { id: 'review', title: 'Review', goal: 'The cards due today, then up to 8 new ones.' },
     stage.climb === 'triads'
       ? { id: 'climb', title: 'Climb the key', goal: climbGoal(key, set, inversion) }
-      : { id: 'climb', title: 'Pentatonic box', goal: `Climb pentatonic box ${box} in ${key}` },
+      : { id: 'climb', ...boxClimb(key, box) },
     {
       id: 'ear',
       title: EAR_TITLES[ear],

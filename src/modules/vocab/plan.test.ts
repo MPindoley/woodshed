@@ -8,6 +8,7 @@ import {
   FOLLOW_START,
   fretSpan,
   isMinor,
+  lickTonic,
   keyOptions,
   nextKeys,
   targetBpm,
@@ -148,6 +149,8 @@ describe('keys', () => {
 
   it('reads a lick as minor from its scale', () => {
     expect(SAMPLE_LICKS.map(isMinor)).toEqual([true, true, false])
+    // In a week in Db a minor lick is in C# minor, a major one in Db.
+    expect(SAMPLE_LICKS.map((l) => lickTonic(l, 'Db'))).toEqual(['C#', 'C#', 'Db'])
   })
 })
 
