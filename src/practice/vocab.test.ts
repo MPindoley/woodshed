@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Attempt } from '../data/db'
 import { lickNotes, SAMPLE_LICKS, type Lick } from '../theory/licks'
 import { addDays } from './calendar'
-import { stageLicks } from './curriculum'
+import { levelLicks } from './curriculum'
 import {
   learnedLicks,
   lickExercise,
@@ -24,7 +24,7 @@ const lick = (id: string, over: Partial<Lick> = {}): Lick => ({
   techniques: [],
   fits: '1-7',
   difficulty: 1,
-  stage: 3,
+  level: 2,
   ...over,
 })
 let t = 0
@@ -86,28 +86,29 @@ describe('lickOfTheDay', () => {
   })
 })
 
-describe('stageLicks', () => {
+describe('levelLicks', () => {
   const catalog = [
     lick('blues-hard', { difficulty: 3 }),
     lick('blues-easy'),
-    lick('funk', { style: 'funk', difficulty: 2, stage: 5 }),
-    lick('country', { style: 'country', stage: 5 }),
-    lick('mayer', { style: 'mayer', stage: 5 }),
-    lick('soul', { style: 'neo-soul', stage: 6 }),
+    lick('funk', { style: 'funk', difficulty: 2, level: 4 }),
+    lick('country', { style: 'country', level: 4 }),
+    lick('mayer', { style: 'mayer', level: 4 }),
+    lick('soul', { style: 'neo-soul', level: 5 }),
   ]
-  const ids = (s: Parameters<typeof stageLicks>[0]) => stageLicks(s, catalog).map((l) => l.id)
+  const ids = (s: Parameters<typeof levelLicks>[0]) => levelLicks(s, catalog).map((l) => l.id)
 
-  it('draws each stage’s styles, easiest first', () => {
-    expect(ids(2)).toEqual(['blues-easy'])
-    expect(ids(3)).toEqual(['blues-easy', 'blues-hard'])
-    expect(ids(4)).toEqual(['blues-easy'])
-    expect(ids(5)).toEqual(['country', 'mayer', 'funk'])
+  it('draws each level’s styles, easiest first', () => {
+    expect(ids(1)).toEqual(['blues-easy'])
+    expect(ids(2)).toEqual(['blues-easy', 'blues-hard'])
+    expect(ids(3)).toEqual(['blues-easy'])
+    expect(ids(4)).toEqual(['country', 'mayer', 'funk'])
+    expect(ids(5)).toEqual(['soul'])
     expect(ids(6)).toEqual(['soul'])
   })
 
-  it('starts stage 7 on the latest stage’s licks, not stage 2’s easiest again', () => {
+  it('starts level 8 on the latest level’s licks, not level 1’s easiest again', () => {
     expect(ids(7)).toEqual(['soul', 'country', 'mayer', 'funk', 'blues-easy', 'blues-hard'])
-    expect(stageLicks(7, [...catalog, lick('own', { stage: 7, difficulty: 3 })])[0]!.id).toBe('own')
+    expect(levelLicks(8, [...catalog, lick('own', { level: 8, difficulty: 3 })])[0]!.id).toBe('own')
   })
 })
 
@@ -117,21 +118,21 @@ describe('techniqueFor', () => {
   const tuesday = '2026-12-08'
 
   it('opens with the lick’s first technique on electric, vibrato when it names none', () => {
-    expect(techniqueFor(bendy, 'electric', 3, monday)).toBe('bend')
-    expect(techniqueFor(lick('plain'), 'electric', 3, monday)).toBe('vibrato')
-    expect(techniqueFor(undefined, 'electric', 2, monday)).toBe('vibrato')
+    expect(techniqueFor(bendy, 'electric', 2, monday)).toBe('bend')
+    expect(techniqueFor(lick('plain'), 'electric', 2, monday)).toBe('vibrato')
+    expect(techniqueFor(undefined, 'electric', 1, monday)).toBe('vibrato')
   })
 
-  it('works on double stops at stage 5 on electric', () => {
-    expect(techniqueFor(bendy, 'electric', 5, monday)).toBe('double-stop')
+  it('works on double stops at level 4 on electric', () => {
+    expect(techniqueFor(bendy, 'electric', 4, monday)).toBe('double-stop')
   })
 
-  it('swaps in Travis picking or fingerstyle on acoustic days (Travis at stage 5)', () => {
-    expect([monday, tuesday].map((d) => techniqueFor(bendy, 'acoustic', 3, d))).toEqual([
+  it('swaps in Travis picking or fingerstyle on acoustic days (Travis at level 4)', () => {
+    expect([monday, tuesday].map((d) => techniqueFor(bendy, 'acoustic', 2, d))).toEqual([
       'travis',
       'fingerstyle',
     ])
-    expect(techniqueFor(bendy, 'acoustic', 5, tuesday)).toBe('travis')
+    expect(techniqueFor(bendy, 'acoustic', 4, tuesday)).toBe('travis')
   })
 })
 

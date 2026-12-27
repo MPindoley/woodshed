@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { audio } from '../../audio/pluck'
 import { persistStorage, saveAttempt, type Attempt } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import { stageKey } from '../../practice/curriculum'
+import { levelKey } from '../../practice/curriculum'
 import { techExercise, type TechniqueId } from '../../practice/vocab'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
@@ -86,9 +86,9 @@ export function useGrade(
 
 export type Grade = ReturnType<typeof useGrade>
 
-/** The week's key at the stage Today follows: the drills put their notes in it. */
+/** The week's key at the level Today follows: the drills put their notes in it. */
 export function useWeekKey() {
-  const stage = useSettings((s) => s.stage)
+  const level = useSettings((s) => s.level)
   const [today] = useState(() => localDate(Date.now()))
-  return stageKey(stage ?? 2, today)
+  return levelKey(level ?? 1, today)
 }

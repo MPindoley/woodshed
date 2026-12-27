@@ -32,7 +32,7 @@ export function melody(
   )
   const near = (i: number, degrees: string[]) =>
     neck
-      .map((n, k) => ({ k, d: Math.abs(k - i) }))
+      .map((_, k) => ({ k, d: Math.abs(k - i) }))
       .filter(({ k, d }) => d > 0 && degrees.includes(neck[k]!.degree))
       .sort((a, b) => a.d - b.d)[0]!.k
   let i = near(Math.floor(neck.length * (0.35 + 0.3 * random())), ['1', '3', '5'])

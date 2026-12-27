@@ -88,7 +88,7 @@ describe('mastery', () => {
     expect(scores(attempts('triads-progression', on, 20, 20, { bpm: 40 })).triads).toBe(50)
   })
 
-  it('gives untimed triads half marks until the stage 2 capstone (80 bpm) is passed, then full marks', () => {
+  it('gives untimed triads half marks until the level 1 capstone (80 bpm) is passed, then full marks', () => {
     const climbs = attempts('triads-climb', on, 20, 20)
     expect(scores(climbs).triads).toBe(50)
     expect(scores([attempt('capstone-2', { result: 'miss' }), ...climbs.slice(1)]).triads).toBe(48)

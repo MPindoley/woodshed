@@ -81,7 +81,7 @@ export function Mutator({
       techniques: techniquesOf(result),
       fits: kind === 'chord' ? target.number : lick.fits,
       difficulty: lick.difficulty,
-      stage: 7,
+      level: 8,
       own: true,
       time: Date.now(),
     }

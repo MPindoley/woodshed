@@ -8,7 +8,7 @@ describe('drillName', () => {
     expect(drillName('ear-call-sing')).toBe('Call and response, sung')
     expect(drillName('ear-sing-play')).toBe('Sing to fret')
     expect(drillName('solo-thirds')).toBe('Solo: Chord tones, 3rd on beat 1')
-    expect(drillName('capstone-3')).toMatch(/^Capstone 3: /)
+    expect(drillName('capstone-3')).toBe('Capstone: Slow blues in A, 3 choruses')
     expect(drillName('create')).toBe('Create')
     expect(drillName('rhythm-comp-ninth')).toBe('Comping: Ninth-chord funk')
     expect(drillName('something-new')).toBe('something-new')

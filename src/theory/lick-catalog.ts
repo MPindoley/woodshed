@@ -22,7 +22,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['vibrato'],
     fits: '17',
     difficulty: 1,
-    stage: 2,
+    level: 1,
   },
   {
     id: 'flat-seven-bend',
@@ -41,7 +41,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'vibrato'],
     fits: '17',
     difficulty: 1,
-    stage: 2,
+    level: 1,
   },
   {
     id: 'slide-up-home',
@@ -60,7 +60,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['slide', 'vibrato'],
     fits: '17',
     difficulty: 1,
-    stage: 2,
+    level: 1,
   },
   {
     id: 'hammer-and-fall',
@@ -80,7 +80,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'vibrato'],
     fits: '1-7',
     difficulty: 1,
-    stage: 2,
+    level: 1,
   },
   {
     id: 'release-and-crawl',
@@ -100,7 +100,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'legato', 'vibrato'],
     fits: '17',
     difficulty: 2,
-    stage: 3,
+    level: 2,
   },
   {
     id: 'shuffle-double-stops',
@@ -120,7 +120,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'legato', 'vibrato'],
     fits: '17',
     difficulty: 2,
-    stage: 3,
+    level: 2,
   },
   {
     id: 'pull-offs-down-the-box',
@@ -140,7 +140,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'bend', 'vibrato'],
     fits: '17',
     difficulty: 2,
-    stage: 3,
+    level: 2,
   },
   {
     id: 'rake-into-the-bend',
@@ -159,7 +159,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['rake', 'bend', 'vibrato', 'legato', 'mute'],
     fits: '17',
     difficulty: 3,
-    stage: 3,
+    level: 2,
   },
   {
     id: 'unison-bend-walk-down',
@@ -179,7 +179,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'double-stop', 'vibrato', 'legato'],
     fits: '17',
     difficulty: 3,
-    stage: 3,
+    level: 2,
   },
   {
     id: 'step-and-a-half-bend',
@@ -198,7 +198,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'legato', 'vibrato'],
     fits: '17',
     difficulty: 3,
-    stage: 3,
+    level: 2,
   },
   {
     id: 'singing-bend',
@@ -217,7 +217,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'vibrato'],
     fits: '1',
     difficulty: 1,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'sixths-up-and-down',
@@ -236,7 +236,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'hybrid', 'slide', 'vibrato'],
     fits: '1',
     difficulty: 1,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'minor-to-major-third',
@@ -255,7 +255,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'bend', 'vibrato'],
     fits: '17',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'sliding-thirds',
@@ -274,7 +274,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'slide', 'legato', 'vibrato'],
     fits: '1',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'slow-bends-and-sixths',
@@ -294,7 +294,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'double-stop', 'hybrid', 'legato', 'vibrato'],
     fits: '17',
     difficulty: 3,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'oblique-bend',
@@ -313,7 +313,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'bend', 'legato', 'vibrato'],
     fits: '1-7',
     difficulty: 3,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'octave-ghost-line',
@@ -332,7 +332,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['slide', 'mute'],
     fits: '1-7',
     difficulty: 1,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'octave-pops',
@@ -351,7 +351,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'mute'],
     fits: '1-7',
     difficulty: 1,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'dorian-hammer-slide',
@@ -370,7 +370,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'slide', 'mute'],
     fits: '1-7',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'ninth-chord-slides',
@@ -389,7 +389,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'slide', 'mute'],
     fits: '19',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'two-bar-dorian-line',
@@ -408,7 +408,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'slide', 'double-stop', 'mute'],
     fits: '1-7',
     difficulty: 3,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'major-third-roll',
@@ -427,7 +427,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'hybrid'],
     fits: '1',
     difficulty: 1,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'pedal-steel-cry',
@@ -446,7 +446,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'double-stop', 'vibrato'],
     fits: '1',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'chicken-picking-snaps',
@@ -465,7 +465,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['hybrid', 'mute', 'legato'],
     fits: '1',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'sixths-and-steel-bend',
@@ -484,7 +484,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'hybrid', 'bend', 'legato', 'mute', 'vibrato'],
     fits: '17',
     difficulty: 3,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'ninth-hammer-fourths',
@@ -503,7 +503,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'double-stop'],
     fits: '1-9',
     difficulty: 1,
-    stage: 6,
+    level: 5,
   },
   {
     id: 'sliding-fourths',
@@ -522,7 +522,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['double-stop', 'slide'],
     fits: '1maj7',
     difficulty: 2,
-    stage: 6,
+    level: 5,
   },
   {
     id: 'major-ninth-triplets',
@@ -542,7 +542,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['legato', 'vibrato'],
     fits: '1maj9',
     difficulty: 2,
-    stage: 6,
+    level: 5,
   },
   {
     id: 'hammered-sixths',
@@ -561,7 +561,7 @@ export const LICKS: readonly Lick[] = [
     techniques: ['hybrid', 'double-stop', 'legato', 'slide'],
     fits: '1-9',
     difficulty: 3,
-    stage: 6,
+    level: 5,
   },
   {
     id: 'minor-seventh-arpeggio-bend',
@@ -580,6 +580,6 @@ export const LICKS: readonly Lick[] = [
     techniques: ['bend', 'legato', 'double-stop', 'vibrato'],
     fits: '2-7',
     difficulty: 3,
-    stage: 6,
+    level: 5,
   },
 ]

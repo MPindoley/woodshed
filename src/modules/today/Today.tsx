@@ -13,7 +13,7 @@ import {
 } from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
 import { addDays, doneLine, formatDay, localDate, weekday } from '../../practice/calendar'
-import { openStage, STAGES } from '../../practice/curriculum'
+import { levelOf, openLevel, LEVELS } from '../../practice/curriculum'
 import { reentryRoutine } from '../../practice/reentry'
 import { todayRoutine, yesterdayDrill, type Length, type Routine } from '../../practice/routine'
 import { weekReview } from '../../practice/weekly'
@@ -38,16 +38,16 @@ import { CheckResult } from './CheckResult'
 import { FreePlay } from './FreePlay'
 import { Session } from './Session'
 import { unfinished } from './sessions'
-import { FirstRun, NextStage, StagePanel } from './StagePanel'
+import { FirstRun, NextLevel, LevelPanel } from './LevelPanel'
 
 const DAY = 24 * 3600 * 1000
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const DAYS = WEEKDAYS.map((d, i) => [i, d] as const)
 const FREE_DAYS = [[-1, 'None'], ...DAYS] as const
-/** How far back the skill map and the stage look (every capstone try and lick step is loaded too). */
+/** How far back the skill map and the level look (every capstone try and lick step is loaded too). */
 const RECENT = 8 * 7 * DAY
 
-// shortcut: older capstone tries and lick steps by their exercise; a capstone pass opens a stage and a lick stays
+// shortcut: older capstone tries and lick steps by their exercise; a capstone pass opens a level and a lick stays
 // learned however long ago it was.
 const before = (prefix: string, since: number) =>
   db.attempts
@@ -62,10 +62,10 @@ interface Saved {
   week?: Awaited<ReturnType<typeof weekNumbers>>
   /**
    * The last 8 weeks' attempts, every capstone try and every lick step: the skill map, the weekly review, the open
-   * stage and the lick of the day.
+   * level and the lick of the day.
    */
   attempts: Attempt[]
-  /** Matt's own licks (stage 7 draws them; learned ones are reviewed). */
+  /** Matt's own licks (level 8 draws them; learned ones are reviewed). */
   own: OwnLick[]
   /** Sessions from last week's Monday on: the weekly review, and whether this week has started. */
   sessions: PracticeSession[]
@@ -82,9 +82,9 @@ interface Run {
 }
 
 /**
- * Today: the day's goal and routine and one Start; then the session runs block by block. First run (no stage yet)
- * offers the 12-minute re-entry check or a stage picked by hand; the check ends on a card that places a stage. The
- * home also carries the stage panel, a next-stage offer when a capstone opens one, and on a new week last week's
+ * Today: the day's goal and routine and one Start; then the session runs block by block. First run (no level yet)
+ * offers the 12-minute re-entry check or a level picked by hand; the check ends on a card that places a level. The
+ * home also carries the level panel, a next-level offer when a capstone opens one, and on a new week last week's
  * review with this week's focus. A session cut off today (a reload, a closed tab) can be carried on, before any of it.
  */
 export function Today() {
@@ -98,9 +98,9 @@ export function Today() {
   const secondsPerMinute = params.has('fast') ? 3 : 60
   /** The day the plan is for: read again when the page comes back, at Start and after a run. */
   const [today, setToday] = useState(() => localDate(Date.now()))
-  const picked = useSettings((s) => s.stage)
-  const stage = picked ?? 2
-  const stageSince = useSettings((s) => s.stageSince)
+  const picked = useSettings((s) => s.level)
+  const level = picked ?? 1
+  const levelSince = useSettings((s) => s.levelSince)
   const placed = useSettings((s) => s.placed)
   const declined = useSettings((s) => s.declined)
   const capstoneDay = useSettings((s) => s.capstoneDay)
@@ -110,14 +110,14 @@ export function Today() {
   /** The routine or free play, chosen by hand on a free-play day. */
   const [choice, setChoice] = useState<{ date: string; free: boolean } | null>(null)
   const [run, setRun] = useState<Run | null>(null)
-  /** The check just ended: its result card places a stage. */
+  /** The check just ended: its result card places a level. */
   const [result, setResult] = useState<{ id: number | undefined; started: number } | null>(null)
-  /** Trying the stage's capstone now, outside a session. */
+  /** Trying the level's capstone now, outside a session. */
   const [trying, setTrying] = useState(false)
   const [saved, setSaved] = useState<Saved | null>(null)
   const [reads, setReads] = useState(0)
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
-  /** Stage 7 solos over the Harmony Lab chart. */
+  /** Level 8 solos over the Harmony Lab chart. */
   const chart = useHarmony((h) => h.text)
   /** A day's session, from what is saved so far (or was, at `until`). */
   const plan = useCallback(
@@ -130,8 +130,8 @@ export function Today() {
           minutes,
           { ear: yesterdayDrill(yesterday) },
           {
-            stage,
-            stageSince,
+            level,
+            levelSince,
             // The focus set for the week (its Monday) leans the routine toward one drill.
             lean: focus?.week === addDays(date, -weekday(date)) ? focus.lean : undefined,
             attempts: attempts.filter((a) => a.time < until),
@@ -146,7 +146,7 @@ export function Today() {
         ),
       )
     },
-    [stage, stageSince, focus, attempts, capstoneDay, saved, chart],
+    [level, levelSince, focus, attempts, capstoneDay, saved, chart],
   )
   const routine = useMemo(() => plan(today, length), [plan, today, length])
   /** Today's session that was cut off, with the routine it had at Start. */
@@ -199,13 +199,13 @@ export function Today() {
   }, [run])
 
   /**
-   * A free-play day opens on free play. Not on the day a stage begins: a first run gets the check, then the routine,
+   * A free-play day opens on free play. Not on the day a level begins: a first run gets the check, then the routine,
    * with free play a button away.
    */
   const isFree = (date: string) =>
     picked !== null &&
     weekday(date) === freeDay &&
-    (choice?.date === date ? choice.free : stageSince !== date)
+    (choice?.date === date ? choice.free : levelSince !== date)
 
   /** Start a session (the day's routine, or the re-entry check), or carry one on. */
   const begin = (routine: Routine, kind?: 'check', from?: PracticeSession) => {
@@ -245,12 +245,12 @@ export function Today() {
     setTrying(on)
   }
 
-  const open = openStage(placed, attempts)
+  const open = openLevel(placed, attempts)
   const offer = saved && !cut && picked !== null && open > picked && open !== declined ? open : null
   const moveUp = () => {
     if (!offer) return
     keepFocus()
-    set({ stage: offer })
+    set({ level: offer })
   }
   const notYet = () => {
     if (!offer) return
@@ -268,7 +268,7 @@ export function Today() {
   // A session to carry on comes before the day's free play, unless free play was chosen by hand.
   const free = !run && isFree(today) && (!cut || choice?.date === today)
   const away = busy || free
-  // Start waits for the saved data: without it a passed capstone looks due and the next-stage offer is missing.
+  // Start waits for the saved data: without it a passed capstone looks due and the next-level offer is missing.
   const ready = !!saved
   useKeys(
     away
@@ -308,15 +308,16 @@ export function Today() {
         }}
       />
     )
-  if (trying)
+  const { capstone } = levelOf(level)
+  if (trying && capstone)
     return (
       <CapstoneRunner
-        stage={stage}
+        capstone={capstone}
         header={
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
             <p ref={heading} tabIndex={-1} className="text-lg">
-              <span className="font-extrabold">Stage {stage} capstone.</span> Outside the session: a pass
-              still opens the next stage.
+              <span className="font-extrabold">Level {level} capstone.</span> Outside the session: a pass
+              still opens the next level.
             </p>
             <Button
               onClick={() => {
@@ -341,9 +342,9 @@ export function Today() {
     <Page title="Today">
       <NotSaving />
       {offer && (
-        <NextStage
+        <NextLevel
           open={offer}
-          passed={attempts.some((a) => a.exercise === `capstone-${offer - 1}` && a.result === 'pass')}
+          passed={openLevel(null, attempts) >= offer}
           onMove={moveUp}
           onDecline={notYet}
         />
@@ -413,7 +414,7 @@ export function Today() {
       </section>
       {/* On a phone Start stays in reach at the bottom while the page scrolls. */}
       <div className="phone:sticky phone:bottom-[var(--nav-h)] phone:z-10 phone:order-last phone:-mx-4 phone:-mb-4 phone:border-t phone:border-line phone:bg-bg phone:px-4 phone:py-3">
-        {/* A plain button while the next-stage offer holds the pedal, and once today's session is done. */}
+        {/* A plain button while the next-level offer holds the pedal, and once today's session is done. */}
         {offerCut || (
           <Button
             variant={offer || done ? 'secondary' : 'primary'}
@@ -433,8 +434,8 @@ export function Today() {
           <FocusLine monday={monday} suggested={review.suggested} />
         </Panel>
       )}
-      <StagePanel
-        stage={stage}
+      <LevelPanel
+        level={level}
         attempts={attempts}
         monday={monday}
         suggested={review?.suggested}
@@ -465,10 +466,10 @@ export function Today() {
       )}
       <Disclosure label="Practice settings">
         <Select
-          label="Stage"
-          value={stage}
-          options={STAGES.map((s) => [s.id, `${s.id}: ${s.name}`] as const)}
-          onChange={(v) => set({ stage: v })}
+          label="Level"
+          value={level}
+          options={LEVELS.map((s) => [s.id, `${s.id}: ${s.name}`] as const)}
+          onChange={(v) => set({ level: v })}
         />
         <Select
           label="Free-play day"
@@ -484,8 +485,8 @@ export function Today() {
           onChange={(v) => set({ capstoneDay: v })}
         />
         <p className="text-base text-muted">
-          From this day to the end of the week, the stage&rsquo;s capstone takes the Solo block&rsquo;s place,
-          once a week until it passes. A new stage&rsquo;s first one waits at least 3 days.
+          From this day to the end of the week, the level&rsquo;s capstone takes the Solo block&rsquo;s place,
+          once a week until it passes. A new level&rsquo;s first one waits at least 3 days.
         </p>
       </Disclosure>
     </Page>

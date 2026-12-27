@@ -2,7 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { TakeAudio } from '../audio/recorder'
 import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
-import type { StageId } from '../practice/curriculum'
+import { levelOfStage, type LevelId } from '../practice/curriculum'
 import type { Schedule } from '../practice/review'
 import type { Lick } from '../theory/licks'
 import type { HintLevel } from '../ui/settings'
@@ -40,8 +40,8 @@ export interface PracticeSession {
   length: number
   /** `check`: the re-entry check, not a daily session. */
   kind?: 'check'
-  /** The stage the check placed, as confirmed. */
-  placed?: StageId
+  /** The level the check placed, as confirmed. */
+  placed?: LevelId
   guitar?: 'electric' | 'acoustic'
   /** The blocks played so far and how long each ran. */
   blocks: { id: string; seconds: number }[]
@@ -95,6 +95,22 @@ db.version(3).stores({
   takeAudio: 'id',
 })
 db.version(4).stores({ licks: 'id, time' })
+// v5 (the course): the stages 2 to 7 became levels 1 to 8.
+db.version(5).upgrade(async (tx) => {
+  await tx
+    .table('sessions')
+    .toCollection()
+    .modify((s) => {
+      if (s.placed) s.placed = levelOfStage(s.placed)
+    })
+  await tx
+    .table('licks')
+    .toCollection()
+    .modify((l) => {
+      l.level = 8
+      delete l.stage
+    })
+})
 
 /** Stamped on every attempt saved: the running Today session and, in a hint-fade block, the neck's hint level. */
 export const attemptContext: Pick<Attempt, 'session' | 'hint'> = {}
@@ -166,7 +182,7 @@ export async function exportJson(settings?: object) {
   return JSON.stringify(
     {
       app: 'woodshed',
-      version: 4,
+      version: 5,
       exported: new Date().toISOString(),
       attempts,
       sessions,

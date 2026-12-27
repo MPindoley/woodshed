@@ -3,7 +3,7 @@ import { TECH } from '../modules/technique/drills'
 import { LICKS } from '../theory/lick-catalog'
 import { CARDS } from './cards'
 import { COMPING } from './comping'
-import { stageOf, type StageId } from './curriculum'
+import { LEVELS } from './curriculum'
 import { parseLickExercise, type LickStep, type TechniqueId } from './vocab'
 
 /** Saved-exercise prefixes and their drill names, the most specific first. */
@@ -54,8 +54,8 @@ export function drillName(exercise: string) {
   if (id) return `Lick: ${lickTitle(id)}${burst ? ', burst' : ''}`
   const tech = /^tech-(.+)$/.exec(exercise)?.[1]
   if (tech && Object.hasOwn(TECH, tech)) return `Technique: ${TECH[tech as TechniqueId].title}`
-  const stage = /^capstone-([2-7])$/.exec(exercise)?.[1]
-  if (stage) return `Capstone ${stage}: ${stageOf(Number(stage) as StageId).capstone.title}`
+  const capstone = LEVELS.find((l) => l.capstone?.exercise === exercise)?.capstone
+  if (capstone) return `Capstone: ${capstone.title}`
   const [prefix, name] = NAMES.find(([p]) => exercise.startsWith(p)) ?? [exercise, exercise]
   const step = STEPS[exercise.slice(prefix.length + 1)]
   return step ? `${name}, ${step}` : name

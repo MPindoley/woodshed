@@ -4,7 +4,7 @@ import type { Attempt } from '../data/db'
 import { lickNotes, type Lick, type LickNote, type LickTechnique } from '../theory/licks'
 import { displace, invert, truncate } from '../theory/mutate'
 import { dayNumber } from './calendar'
-import { ANCHOR, stageOf, type StageId } from './curriculum'
+import { ANCHOR, levelOf, type LevelId } from './curriculum'
 
 /** The five steps, saved as `lick-<id>-<step>`: 1–3 in the Vocabulary block, 4 in Application, 5 in Create. */
 export const LICK_STEPS = ['slow', 'positions', 'keys', 'solo', 'variation'] as const
@@ -37,7 +37,7 @@ const learned = (id: string, attempts: readonly Attempt[]) => {
 }
 
 /**
- * The lick of the day: the first lick of the stage's pool whose steps 1–3 have not all passed, at its first missing
+ * The lick of the day: the first lick of the level's pool whose steps 1–3 have not all passed, at its first missing
  * step. Once every lick is learned, the one played longest ago comes back in three keys.
  */
 export function lickOfTheDay(
@@ -69,17 +69,17 @@ export const techExercise = (id: TechniqueId) => `tech-${id}`
 const ACOUSTIC: readonly TechniqueId[] = ['travis', 'fingerstyle']
 
 /**
- * The 2 minutes that open the Vocabulary block. Electric: the stage's own technique if it has one (double stops at
- * stage 5), else the lick's first technique, else vibrato. Acoustic: Travis picking or fingerstyle by day (Travis at
- * a stage with its own technique).
+ * The 2 minutes that open the Vocabulary block. Electric: the level's own technique if it has one (double stops at
+ * level 4), else the lick's first technique, else vibrato. Acoustic: Travis picking or fingerstyle by day (Travis at
+ * a level with its own technique).
  */
 export function techniqueFor(
   lick: Lick | undefined,
   guitar: 'electric' | 'acoustic',
-  stage: StageId,
+  level: LevelId,
   date: string,
 ): TechniqueId {
-  const own = stageOf(stage).technique
+  const own = levelOf(level).technique
   if (guitar === 'acoustic') return own ? 'travis' : ACOUSTIC[(((dayNumber(date) - ANCHOR) % 2) + 2) % 2]!
   return own ?? lick?.techniques[0] ?? 'vibrato'
 }

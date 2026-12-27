@@ -12,13 +12,13 @@ import { CARDS, type CardId } from './cards'
 import {
   ANCHOR,
   capstoneDue,
-  stageKey,
-  stageLicks,
-  stageOf,
+  levelKey,
+  levelLicks,
+  levelOf,
   type Capstone,
   type MajorKey,
-  type Stage,
-  type StageId,
+  type Level,
+  type LevelId,
 } from './curriculum'
 import type { Deck } from './decks'
 import { learnedLicks, lickCard, lickOfTheDay, type LickStep } from './vocab'
@@ -55,7 +55,7 @@ export interface History {
 }
 
 export interface Routine {
-  stage: StageId
+  level: LevelId
   key: MajorKey
   set: StringSet
   /** The triad climb's inversion. */
@@ -78,7 +78,7 @@ export interface Routine {
   /** Why yesterday's ear drill comes round again, when it does. */
   again?: string
   blocks: Block[]
-  /** The stage's capstone, when it is due (it takes the Solo block's place). */
+  /** The level's capstone, when it is due (it takes the Solo block's place). */
   capstone?: Capstone
   /** The lick of the day and its next step, on days with a Vocabulary block (Create varies it). */
   lick?: { lick: Lick; step: LickStep }
@@ -87,21 +87,21 @@ export interface Routine {
 }
 
 export interface RoutineOptions {
-  /** Stage 2 by default. */
-  stage?: StageId
+  /** Level 1 by default. */
+  level?: LevelId
   lean?: Lean
   /** The attempts saved so far, every capstone and lick step among them: a passed capstone is never due again. */
   attempts?: Attempt[]
-  /** Matt's own licks: in the pool at stage 7 (ahead of the catalog's), reviewed once learned. */
+  /** Matt's own licks: in the pool at levels 7 and 8 (ahead of the catalog's), reviewed once learned. */
   own?: readonly Lick[]
-  /** The Harmony Lab chart's text, stage 7's solo chart: whether it takes the lick of the day. */
+  /** The Harmony Lab chart's text, level 8's solo chart: whether it takes the lick of the day. */
   chart?: string
   /** The capstone weekday, 0 = Monday (Friday by default). */
   capstoneDay?: number
   /** The last day played before today: a capstone day missed runs at the next session. */
   lastPlayed?: string
-  /** The day the stage began, when known: its first capstone waits at least 3 days. */
-  stageSince?: string | null
+  /** The day the level began, when known: its first capstone waits at least 3 days. */
+  levelSince?: string | null
 }
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
@@ -194,12 +194,12 @@ function takes(chart: string, lick: Lick, own = '') {
 }
 
 /**
- * The Solo block: the stage's card steps every day and its chart moves on once the cards have gone round, so every
+ * The Solo block: the level's card steps every day and its chart moves on once the cards have gone round, so every
  * card meets every chart. The lick of the day joins in only on a card that leaves the notes free, over a chart with
- * the chord it fits. Every other time through the charts, those cards take their chart by the lick: the stage's own,
+ * the chord it fits. Every other time through the charts, those cards take their chart by the lick: the level's own,
  * else one from the library.
  */
-function soloOf({ cards, charts }: Stage, day: number, lick?: Lick, own?: string): Routine['solo'] {
+function soloOf({ cards, charts }: Level, day: number, lick?: Lick, own?: string): Routine['solo'] {
   const card = cards[mod(day, cards.length)]!
   const round = Math.floor(day / cards.length)
   const chart = charts[mod(round, charts.length)]!
@@ -211,7 +211,7 @@ function soloOf({ cards, charts }: Stage, day: number, lick?: Lick, own?: string
 }
 
 /**
- * The day's session at a stage (stage 2 by default). The key moves once a week (stageKey); the climb's string
+ * The day's session at a level (level 1 by default). The key moves once a week (levelKey); the climb's string
  * set and box, the solo card, the groove drill and the ear drill rotate daily (a failing ear drill repeats; a lean
  * plays its drill every day), the climb's inversion once the sets have gone round. Blocks scale to the length; 20-minute days keep groove, review,
  * ear and application.
@@ -222,9 +222,9 @@ export function todayRoutine(
   history: History = {},
   opts: RoutineOptions = {},
 ): Routine {
-  const stage = stageOf(opts.stage ?? 2)
+  const level = levelOf(opts.level ?? 1)
   const day = dayNumber(date) - ANCHOR
-  const key = stageKey(stage.id, date)
+  const key = levelKey(level.id, date)
   const set = SETS[mod(day, SETS.length)]!
   const inversion = mod(Math.floor(day / SETS.length), 3) as Inversion
   const box = (mod(day, 5) + 1) as Routine['box']
@@ -238,11 +238,11 @@ export function todayRoutine(
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []
   const attempts = opts.attempts ?? []
-  const pool = stageLicks(stage.id, stage.id === 7 ? [...own, ...LICKS] : LICKS)
+  const pool = levelLicks(level.id, level.id >= 7 ? [...own, ...LICKS] : LICKS)
   // 20-minute days have no Vocabulary block, and no lick anywhere.
   const lick = MINUTES.vocab[col]! > 0 ? lickOfTheDay(pool, attempts) : undefined
   const named = lick && `“${lick.lick.title}”`
-  const solo = soloOf(stage, day, lick?.lick, opts.chart)
+  const solo = soloOf(level, day, lick?.lick, opts.chart)
   const card = CARDS.find((c) => c.id === solo.card)!.title
   const goal = `${card}, over ${chartWords(solo.chart)} in ${key}${solo.lick ? `, and work in ${named}` : ''}.`
   const cards = new Set(learnedLicks([...LICKS, ...own], attempts))
@@ -256,7 +256,7 @@ export function todayRoutine(
         }
       : { id: 'groove', title: 'Gap click', goal: 'Keep the time through the silent bars.' },
     { id: 'review', title: 'Review', goal: 'The cards due today, then up to 8 new ones.' },
-    stage.climb === 'triads'
+    level.climb === 'triads'
       ? { id: 'climb', title: 'Climb the key', goal: climbGoal(key, set, inversion) }
       : { id: 'climb', ...boxClimb(key, box) },
     { id: 'ear', ...earBlock(ear, key) },
@@ -276,23 +276,23 @@ export function todayRoutine(
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
   ]
   const blocks = all.map((b) => ({ ...b, minutes: MINUTES[b.id][col]! })).filter((b) => b.minutes > 0)
-  const due = capstoneDue(stage.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.stageSince)
+  const due = capstoneDue(level.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.levelSince)
   return {
-    stage: stage.id,
+    level: level.id,
     key,
     set,
     inversion,
-    climb: stage.climb,
+    climb: level.climb,
     box,
-    earSet: stage.earSet,
-    decks: [...stage.decks],
+    earSet: level.earSet,
+    decks: [...level.decks],
     goal,
     solo,
     groove,
     ear,
     ...(score !== false && { again: `${earBlock(ear, key).title} again: ${score}% yesterday.` }),
     blocks,
-    ...(due && { capstone: stage.capstone }),
+    ...(due && { capstone: level.capstone }),
     ...(lick && { lick }),
     learned: [...LICKS, ...own].filter((l) => cards.has(lickCard(l.id))),
   }

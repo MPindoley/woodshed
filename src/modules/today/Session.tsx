@@ -144,7 +144,7 @@ export function Session(props: {
   const lick = block.id === 'vocab' && kind !== 'check' ? routine.lick : undefined
   const technique =
     lick && ran < TECHNIQUE_MINUTES * secondsPerMinute
-      ? techniqueFor(lick.lick, guitar ?? 'electric', routine.stage, localDate(started))
+      ? techniqueFor(lick.lick, guitar ?? 'electric', routine.level, localDate(started))
       : null
 
   /**
@@ -614,9 +614,9 @@ function BlockView(props: {
         <Vocab tonic={routine.key} sungOnly={props.check} />
       )
     case 'solo':
-      // Capstone day: the Application block is the stage's capstone.
+      // Capstone day: the Application block is the level's capstone.
       return routine.capstone ? (
-        <CapstoneRunner stage={routine.capstone.stage} onTake={props.onTake} auto />
+        <CapstoneRunner capstone={routine.capstone} onTake={props.onTake} auto />
       ) : (
         <TodaySolo routine={routine} onTake={props.onTake} />
       )

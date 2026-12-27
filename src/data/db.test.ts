@@ -32,6 +32,19 @@ describe('saved practice', () => {
     await db.attempts.clear()
   })
 
+  it('turns the stages of version 4 into levels', async () => {
+    await db.delete()
+    const old = new Dexie('woodshed')
+    old.version(4).stores({ sessions: '++id, date', licks: 'id, time' })
+    await old.table('sessions').bulkAdd([{ date: '2026-12-20', placed: 4 }, { date: '2026-12-21' }])
+    await old.table('licks').add({ id: 'own-1', time: 1, stage: 7 })
+    old.close()
+    await db.open()
+    expect((await db.sessions.toArray()).map((s) => s.placed)).toEqual([3, undefined])
+    expect(await db.licks.toArray()).toEqual([{ id: 'own-1', time: 1, level: 8 }])
+    await Promise.all([db.sessions.clear(), db.licks.clear()])
+  })
+
   it('round-trips attempts, reads the last 7 days per exercise, and exports everything', async () => {
     const now = Date.now()
     await saveAttempt({
@@ -69,16 +82,16 @@ describe('saved practice', () => {
 
     const own: OwnLick = {
       ...{ id: 'own-1', title: 'Mine', style: 'blues', tonic: 'A', scale: 'blues', tab: '', techniques: [] },
-      ...{ fits: '1-7', difficulty: 1, stage: 3, own: true, time: now },
+      ...{ fits: '1-7', difficulty: 1, level: 2, own: true, time: now },
     }
     await db.licks.add(own)
-    const dump = JSON.parse(await exportJson({ stage: 3, set: () => {} }))
+    const dump = JSON.parse(await exportJson({ level: 2, set: () => {} }))
     expect(dump.licks).toMatchObject([{ id: 'own-1', own: true }])
     expect(dump.app).toBe('woodshed')
     expect(dump.attempts).toHaveLength(4)
     expect(dump.attempts.find((a: { ms?: number }) => a.ms === 1800).item).toBe('F# on string 3')
     expect(dump.sessions).toMatchObject([{ date: '2026-12-10' }])
-    expect(dump.settings).toEqual({ stage: 3 })
+    expect(dump.settings).toEqual({ level: 2 })
     await Promise.all([db.attempts.clear(), db.sessions.clear(), db.licks.clear()])
   })
 

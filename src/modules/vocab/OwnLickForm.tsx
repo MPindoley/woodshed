@@ -81,7 +81,7 @@ export function OwnLickForm({
       techniques,
       fits: fits.trim(),
       difficulty,
-      stage: 7,
+      level: 8,
       own: true,
       time: initial?.time ?? Date.now(),
     }

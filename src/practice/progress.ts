@@ -22,7 +22,7 @@ export const AREAS: readonly { id: Area; name: string; target: string; speed?: s
     id: 'triads',
     name: 'Triads',
     target: 'Every major, minor and diminished triad in all inversions on 4 string sets, at 80 bpm',
-    speed: 'Untimed tries count half until you pass the stage 2 capstone, which runs at 80 bpm.',
+    speed: 'Untimed tries count half until you pass the level 1 capstone, which runs at 80 bpm.',
   },
   { id: 'ear', name: 'Ear', target: 'Name degrees 1 to 7 over a drone with 90% accuracy' },
   {
@@ -102,7 +102,7 @@ export interface Mastery {
  */
 export function mastery(attempts: Attempt[], now: number): Record<Area, Mastery> {
   const recent = areaAttempts(attempts, now)
-  // No triad drill keeps a tempo: the stage 2 capstone, at 80 bpm, is what shows the speed.
+  // No triad drill keeps a tempo: the level 1 capstone, at 80 bpm, is what shows the speed.
   const upToTempo = attempts.some((a) => a.exercise === 'capstone-2' && a.result === 'pass' && a.time <= now)
   const out: Record<Area, number | null> = {
     // notes: mean over finds of pass × min(1, 2 s / time to find).
