@@ -1,5 +1,6 @@
 // The course (CLAUDE.md, Phase 8): each level's units in order, and what today's session takes from them. Everything
-// a unit remembers is a saved attempt: `lesson-<id>` (its closing question) and `check-<id>`.
+// a unit remembers is a saved attempt: `lesson-<id>` (its closing question), `check-<id>`, and `unit-<id>` for a drill
+// of its own.
 import type { Attempt } from '../data/db'
 import { addDays, dayNumber, localDate } from './calendar'
 import type { LevelId } from './curriculum'
@@ -149,9 +150,13 @@ export const UNITS: readonly Unit[] = [
 ]
 
 export const LEVEL_UNITS = (level: LevelId) => UNITS.filter((u) => u.id.startsWith(`${level}.`))
+/** The reading unit a level reads from: the latest at or under it. */
+export const readerOf = (level: LevelId): UnitId => (level === 1 ? '1.5' : '2.7')
 export const unitOf = (id: UnitId) => UNITS.find((u) => u.id === id)!
 export const lessonExercise = (id: UnitId) => `lesson-${id}`
 export const checkExercise = (id: UnitId) => `check-${id}`
+/** A unit's own daily drill, where no other drill's exercise fits (a scale run, a rhythm line, a study). */
+export const unitExercise = (id: UnitId) => `unit-${id}`
 
 /** A check comes up this many days after its lesson; a unit still open after `STUCK` days may be set aside. */
 const CHECK_AFTER = 3

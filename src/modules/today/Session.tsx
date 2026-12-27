@@ -4,9 +4,12 @@ import { useMic } from '../../audio/mic'
 import { playNotes } from '../../audio/pluck'
 import { attemptContext, saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
+import { readerOf } from '../../practice/course'
 import { withoutMic, type Block, type BlockId, type Routine } from '../../practice/routine'
 import { techniqueFor, type TechniqueId } from '../../practice/vocab'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
+import { LessonPlayer } from '../course/LessonPlayer'
+import { UnitBlock } from '../course/UnitBlock'
 import { CallTab } from '../ear/CallTab'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { IntervalsTab } from '../ear/IntervalsTab'
@@ -567,9 +570,33 @@ function BlockView(props: {
   onTake: (t: TakeNote) => void
 }) {
   const { block, routine } = props
+  if (block.unit)
+    return (
+      <UnitBlock
+        unit={block.unit}
+        check={!!block.check}
+        tonic={routine.key}
+        day={routine.day}
+        onTake={props.onTake}
+        onDone={props.onDone}
+      />
+    )
   switch (block.id) {
     case 'tune':
       return <Tuner />
+    case 'lesson':
+      return <LessonPlayer {...routine.course!.lesson!} onDone={props.onDone} />
+    case 'read':
+      // A reading day with its unit passed: the reading goes on.
+      return (
+        <UnitBlock
+          unit={readerOf(routine.level)}
+          check={false}
+          tonic={routine.key}
+          day={routine.day}
+          onDone={props.onDone}
+        />
+      )
     case 'groove':
       return <GrooveBlock drill={routine.groove} />
     case 'notes':

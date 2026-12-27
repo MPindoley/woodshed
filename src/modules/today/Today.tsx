@@ -44,7 +44,7 @@ const DAY = 24 * 3600 * 1000
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const DAYS = WEEKDAYS.map((d, i) => [i, d] as const)
 const FREE_DAYS = [[-1, 'None'], ...DAYS] as const
-/** How far back the skill map and the level look (every capstone try and lick step is loaded too). */
+/** How far back the skill map looks (every capstone try, lick step, lesson and check is loaded too). */
 const RECENT = 8 * 7 * DAY
 
 // shortcut: older capstone tries and lick steps by their exercise; a capstone pass opens a level and a lick stays
@@ -61,8 +61,8 @@ interface Saved {
   /** Unset when the practice data couldn't be read. */
   week?: Awaited<ReturnType<typeof weekNumbers>>
   /**
-   * The last 8 weeks' attempts, every capstone try and every lick step: the skill map, the weekly review, the open
-   * level and the lick of the day.
+   * The last 8 weeks' attempts, and every capstone try, lick step, lesson and check: the skill map, the weekly review,
+   * the open level, the course and the lick of the day.
    */
   attempts: Attempt[]
   /** Matt's own licks (level 8 draws them; learned ones are reviewed). */
@@ -104,6 +104,7 @@ export function Today() {
   const placed = useSettings((s) => s.placed)
   const declined = useSettings((s) => s.declined)
   const capstoneDay = useSettings((s) => s.capstoneDay)
+  const later = useSettings((s) => s.later)
   const focus = useSettings((s) => s.focus)
   const monday = addDays(today, -weekday(today))
   const freeDay = useSettings((s) => s.freeDay)
@@ -142,11 +143,12 @@ export function Today() {
               .at(-1),
             own: saved?.own,
             chart,
+            later,
           },
         ),
       )
     },
-    [level, levelSince, focus, attempts, capstoneDay, saved, chart],
+    [level, levelSince, focus, attempts, capstoneDay, saved, chart, later],
   )
   const routine = useMemo(() => plan(today, length), [plan, today, length])
   /** Today's session that was cut off, with the routine it had at Start. */
@@ -167,11 +169,14 @@ export function Today() {
       attemptsBetween(since, Infinity),
       before('capstone-', since),
       before('lick-', since),
+      before('lesson-', since),
+      before('check-', since),
       db.sessions.where('date').aboveOrEqual(addDays(monday, -7)).toArray(),
       db.licks.toArray(),
     ]).then(
-      ([practiced, week, recent, capstones, licks, sessions, own]) => {
-        if (live) setSaved({ practiced, week, attempts: [...capstones, ...licks, ...recent], sessions, own })
+      ([practiced, week, recent, capstones, licks, lessons, checks, sessions, own]) => {
+        const attempts = [...capstones, ...licks, ...lessons, ...checks, ...recent]
+        if (live) setSaved({ practiced, week, attempts, sessions, own })
       },
       (e: unknown) => {
         console.warn('Could not read the practice data', e)
