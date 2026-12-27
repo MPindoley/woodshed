@@ -565,6 +565,11 @@ function Review(props: {
   onStar: (starred: boolean) => void
 }) {
   const { d, goal, open, onGrade } = props
+  // The review mounts as a take ends: bring its question out from under the fold (or the neck).
+  const asking = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    asking.current?.scrollIntoView({ block: 'nearest' }) // in braces: newer Chrome returns a promise here
+  }, [])
   const placed = d.take ? placeNotes(d.take) : []
   const title = goal?.title ?? titleOf(d.card)
   const motif = d.card === 'motif' && d.take ? motifSteps(d.take, placed).motif : []
@@ -625,7 +630,7 @@ function Review(props: {
           />
         )}
         {open && (
-          <>
+          <div ref={asking} className="flex flex-col gap-4">
             <p className="text-lg">{open.question}</p>
             <Actions>
               <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
@@ -635,7 +640,7 @@ function Review(props: {
                 {open.right}
               </Button>
             </Actions>
-          </>
+          </div>
         )}
       </div>
       {motif.length > 0 && (
