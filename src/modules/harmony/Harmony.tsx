@@ -38,10 +38,15 @@ export function Harmony() {
   const [selected, setSelected] = useState<Spot>({ bar: 0, chord: 0 })
   const key = asKey(h.key)
   const from = (k: Key) => numberedFrom(k, h.numbering)
-  const { bars: numbers, error } = useMemo(() => tryParse(h.text), [h.text])
+  const { bars: read, error } = useMemo(() => tryParse(h.text), [h.text])
+  // While the text doesn't read, the page shows what the band plays: the last chart that did.
+  const [last, setLast] = useState(read)
+  if (read.length && read !== last) setLast(read)
+  const numbers = read.length ? read : last
+  const problem = error || (read.length ? '' : 'The chart is empty')
   const bars = realizeBars(numbers, from(key))
   const heard = useBacking(playing, { bars, style: STYLES[h.style], bpm: h.bpm, mute: h.mute })
-  const toggle = () => setPlaying((p) => !p)
+  const toggle = () => setPlaying((p) => !p && bars.length > 0)
   useKeys({ ' ': toggle, ArrowRight: toggle })
 
   // The key's chords from its home chord up, whatever the numbers count from.
@@ -82,17 +87,22 @@ export function Harmony() {
           className="tracking-wide"
         />
         {/* The error takes the help line's place, so the chart below doesn't jump as you type. */}
-        {!error && (
+        {!problem && (
           <p id="chart-help" className="text-sm text-muted">
             One number per bar; (2- 5) shares a bar. - minor, 7 dominant, maj7, /3 slash bass. Roman numerals
             work too: V7/V is the 5 of 5.
           </p>
         )}
         <p role="alert" className="flex items-center gap-2 text-base font-semibold">
-          {error && (
+          {problem && (
             <>
               <Cross className="size-4 shrink-0" />
-              {error}. The band keeps the last chart that read.
+              <span>
+                {problem}.{' '}
+                {last.length
+                  ? 'The band keeps the last chart that read.'
+                  : 'Start waits for a chart that reads.'}
+              </span>
             </>
           )}
         </p>
@@ -116,6 +126,7 @@ export function Harmony() {
           size="lg"
           kbd="ArrowRight"
           playing={playing}
+          disabled={!bars.length}
           onClick={toggle}
           className="phone:w-full"
         />
@@ -161,7 +172,7 @@ export function Harmony() {
       </Panel>
 
       <Panel title="Capo">
-        <CapoLine keyOf={key} text={h.text} from={from} />
+        <CapoLine keyOf={key} bars={numbers} from={from} />
       </Panel>
     </Page>
   )

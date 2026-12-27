@@ -18,6 +18,7 @@ export function PlayButton({
   variant = 'secondary',
   size = 'md',
   kbd = ' ',
+  disabled,
   className = '',
 }: {
   playing: boolean
@@ -26,11 +27,13 @@ export function PlayButton({
   size?: 'md' | 'lg'
   /** The key or pedal that also does it. */
   kbd?: string
+  disabled?: boolean
   className?: string
 }) {
   return (
     <Button
       variant={variant}
+      disabled={disabled}
       size={size}
       kbd={kbd}
       icon={variant === 'primary' ? undefined : <Icon name={playing ? 'stop' : 'play'} />}

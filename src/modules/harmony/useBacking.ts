@@ -15,8 +15,7 @@ export function useBacking(playing: boolean, cfg: BackingConfig): Heard | null {
   const ref = useRef(cfg)
   const [heard, setHeard] = useState<Heard | null>(null)
   useEffect(() => {
-    // While the chart text doesn't parse, keep looping the last chart that did.
-    ref.current = cfg.bars.length ? cfg : { ...cfg, bars: ref.current.bars }
+    ref.current = cfg
   })
   useEffect(() => {
     if (!playing) return
