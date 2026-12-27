@@ -1,7 +1,7 @@
 import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
 import { playNotes } from '../../audio/pluck'
-import { saveSession, type PracticeSession } from '../../data/db'
+import { attemptContext, saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
 import type { Block, BlockId, Routine } from '../../practice/routine'
 import { techniqueFor, type TechniqueId } from '../../practice/vocab'
@@ -33,6 +33,7 @@ import { GrooveBlock } from './GrooveBlock'
 import { LickBlock, TECHNIQUE_MINUTES } from './LickBlock'
 import { Reflect, type Reflection } from './Reflect'
 import { useRunning, type Pedal } from './running'
+import { pickUp } from './sessions'
 import { useHint, useLadder } from './useAdaptive'
 
 /** Seconds the time-up card counts down before the next block starts by itself. */
@@ -61,7 +62,8 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  * gives way to a card that grades a take still waiting for one (→ / ←), then counts down to the next block (→ or
  * Space starts it now, ← holds). The last block (Reflect) ends the session when its time is up. Pause hides the
  * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. It also
- * pauses by itself when the page is hidden or the machine sleeps. Ending or leaving asks first.
+ * pauses by itself when the page is hidden or the machine sleeps. Ending or leaving asks first; after a reload or a
+ * closed tab, Today offers to carry on (`from`).
  */
 export function Session(props: {
   routine: Routine
@@ -69,19 +71,21 @@ export function Session(props: {
   length: PracticeSession['length']
   /** Date.now() at Start. */
   started: number
-  /** The session's saved row (made at Start, so attempts can point to it). */
-  id: number | undefined
+  /** The saved row to carry on with (without it the first finished block makes one). */
+  from?: PracticeSession
   /** `check`: the re-entry check (saved as such; its Sing-match is the sung half of call and response). */
   kind?: 'check'
   guitar: PracticeSession['guitar']
   /** Real seconds per routine minute (60, or a few in tests). */
   secondsPerMinute: number
-  onEnd: () => void
+  /** The session is over; `id`: its saved row. */
+  onEnd: (id: number | undefined) => void
 }) {
-  const { routine, length, started, guitar, kind, secondsPerMinute, onEnd } = props
-  const [i, setI] = useState(0)
+  const { routine, length, started, from, guitar, kind, secondsPerMinute, onEnd } = props
+  const first = pickUp(routine.blocks, from)
+  const [i, setI] = useState(first.i)
   /** Seconds this block ran before the current stretch. */
-  const [banked, setBanked] = useState(0)
+  const [banked, setBanked] = useState(first.banked)
   /** performance.now() when the current stretch began; null while paused. */
   const [since, setSince] = useState<number | null>(() => performance.now())
   const [now, setNow] = useState(() => performance.now())
@@ -96,9 +100,10 @@ export function Session(props: {
   const [menu, setMenu] = useState(false)
   /** Seconds left on the time-up card's countdown; null while held or grading. */
   const [count, setCount] = useState<number | null>(null)
-  const reflection = useRef<Reflection>({ note: '' })
-  const played = useRef<PracticeSession['blocks']>([])
-  const saving = useRef(Promise.resolve(props.id))
+  const kept: Reflection = { rating: from?.rating, note: from?.note ?? '' }
+  const reflection = useRef(kept)
+  const played = useRef<PracticeSession['blocks']>(first.played)
+  const saving = useRef(Promise.resolve(from?.id))
   const drillPedal = useRunning((s) => s.pedal)
 
   /** performance.now() when the time-up card appeared. */
@@ -134,28 +139,36 @@ export function Session(props: {
       ? techniqueFor(lick.lick, guitar ?? 'electric', routine.stage, localDate(started))
       : null
 
-  /** Save the session as it stands (saves run one after another, so the row keeps its id). */
-  const save = () => {
+  /**
+   * Save the session: the blocks played and the one it is in (`at`; without it, it has ended). Saves run one after
+   * another, so the row keeps its id, and every attempt from then on points to it.
+   */
+  const save = (at?: string, blocks = played.current) => {
     const { rating, note } = reflection.current
-    const row = { date: localDate(started), started, length, guitar, kind, blocks: played.current, rating }
-    saving.current = saving.current.then((id) =>
-      saveSession({ ...row, id, note: note || undefined }).catch((e: unknown) => {
+    const row = { date: localDate(started), started, length, guitar, kind, blocks, at, rating }
+    saving.current = saving.current.then(async (id) => {
+      try {
+        return (attemptContext.session = await saveSession({ ...row, id, note: note || undefined }))
+      } catch (e) {
         console.warn('Could not save the session', e)
         return id
-      }),
-    )
-    return saving.current
+      }
+    })
   }
-  /** Record this block's time, never more than it was planned for, and save the session. */
-  const finishBlock = () => {
-    const seconds = Math.min(total, Math.round(ranAt(performance.now())))
-    if (seconds > 0) played.current = [...played.current, { id: block.id, seconds }]
-    return played.current.length ? save() : saving.current
+  /** The blocks played with this one: its time up to `t`, never more than it was planned for. */
+  const withBlock = (t: number) => [
+    ...played.current,
+    { id: block.id, seconds: Math.min(total, Math.ceil(ranAt(t))) },
+  ]
+  /** Record this block and save the session, which goes on in block `at` (without it, it has ended). */
+  const finishBlock = (at?: string) => {
+    played.current = withBlock(performance.now())
+    save(at)
   }
 
   const advance = () => {
     if (!next || tooSoon()) return
-    if (!up) void finishBlock()
+    if (!up) finishBlock(next.id)
     useRunning.setState({ paused: false })
     setI(i + 1)
     setBanked(0)
@@ -169,6 +182,8 @@ export function Session(props: {
     useRunning.setState({ paused: true })
     setBanked(ranAt(t))
     setSince(null)
+    // The page may not come back: keep this block's time so far (a session still in its first block has no row).
+    if (played.current.length) save(block.id, withBlock(t))
   }
   const resume = () => {
     useRunning.setState({ paused: false })
@@ -185,16 +200,16 @@ export function Session(props: {
     ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
   )
   const end = async () => {
-    const saved = up ? saving.current : finishBlock()
+    if (up) save()
+    else finishBlock()
     // Save first (it starts at once), then leave if the Leave dialog is holding a way out: Leave was chosen,
     // or the session ended by itself while the dialog was open.
     if (blocker.state === 'blocked') blocker.proceed()
-    await saved
-    onEnd()
+    onEnd(await saving.current)
   }
   const timeUp = useEffectEvent(() => {
     if (!next) return void end()
-    void finishBlock()
+    finishBlock(next.id)
     setUp(true)
     setCount(COUNTDOWN)
     playNotes([79, 84], 0.15)
@@ -430,8 +445,9 @@ export function Session(props: {
                     onReflect={() => void end()}
                     onReflectChange={(r) => {
                       reflection.current = r
-                      void save()
+                      save(block.id)
                     }}
+                    reflection={kept}
                     onTake={(t) => setLast({ block: i, take: t })}
                   />
                 </PedalOwnsPrimary>
@@ -535,6 +551,8 @@ function BlockView(props: {
   onDone: () => void
   onReflect: () => void
   onReflectChange: (r: Reflection) => void
+  /** What a session carried on had already entered. */
+  reflection: Reflection
   onTake: (t: TakeNote) => void
 }) {
   const { block, routine } = props
@@ -594,7 +612,9 @@ function BlockView(props: {
     case 'create':
       return <TodayCreate routine={routine} onTake={props.onTake} />
     case 'reflect':
-      return <Reflect onFinish={props.onReflect} onChange={props.onReflectChange} />
+      return (
+        <Reflect initial={props.reflection} onFinish={props.onReflect} onChange={props.onReflectChange} />
+      )
   }
 }
 

@@ -21,9 +21,13 @@ export interface Reflection {
  * The last block: one line on how it went and a 1–5 rating, then Finish. ← and → move the rating (from 3), so
  * the pedal can rate. The session saves each change (`onChange`), so it is kept whichever way the session ends.
  */
-export function Reflect(props: { onFinish: () => void; onChange: (r: Reflection) => void }) {
-  const [rating, setRatingState] = useState<number>()
-  const [note, setNoteState] = useState('')
+export function Reflect(props: {
+  initial: Reflection
+  onFinish: () => void
+  onChange: (r: Reflection) => void
+}) {
+  const [rating, setRatingState] = useState(props.initial.rating)
+  const [note, setNoteState] = useState(props.initial.note)
   const setRating = (r: number) => {
     setRatingState(r)
     props.onChange({ rating: r, note: note.trim() })
