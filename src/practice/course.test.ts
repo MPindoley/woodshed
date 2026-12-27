@@ -86,6 +86,10 @@ describe('courseDay', () => {
   it('gives one new lesson a day', () => {
     expect(day('2026-12-01', [lesson('1.1', '2026-12-01')]).lesson).toEqual({ unit: '1.1', kind: 'recall' })
   })
+  it('still teaches a new lesson on a day an old one was read again', () => {
+    const again = [lesson('1.1', '2026-12-01'), lesson('1.1', '2026-12-02')]
+    expect(day('2026-12-02', again).lesson).toEqual({ unit: '1.4', kind: 'new' })
+  })
   it('asks about a lesson again once both are learned, taking turns', () => {
     const both = [lesson('1.1', '2026-12-01'), lesson('1.4', '2026-12-02')]
     const days = ['2026-12-02', '2026-12-03'].map((d) => day(d, both).lesson)
