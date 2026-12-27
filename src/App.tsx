@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   NavLink,
   Navigate,
@@ -70,6 +70,9 @@ function Shell() {
   const running = useRunning((s) => s.running)
   const { pathname } = useLocation()
   const here = MODULES.find((m) => m.path === pathname)
+  useEffect(() => {
+    document.title = here ? `${here.name} · Woodshed` : 'Woodshed'
+  }, [here])
   const toggle = (p: PanelId) => setPanel(panel === p ? 'none' : p)
   const close = () => setPanel('none')
   return (
