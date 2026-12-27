@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TakeRecording } from '../../data/db'
+import type { UnitId } from '../../practice/course'
 import { at, attempt, attempts, session } from '../../practice/progress.fixture'
 import { drillLine, journalWeeks, listenPlan, sessionBlocks, takesByDrill } from './journal'
 
@@ -33,6 +34,17 @@ describe('drillLine', () => {
       attempt('notes-find', { result: 'miss' }),
     ]
     expect(drillLine('notes-find', finds)).toBe('Find the note: 2 of 3 right · median 2.5 s')
+  })
+  it('says how a lesson’s question and a check went, never as a score', () => {
+    expect(drillLine('lesson-1.1', [attempt('lesson-1.1')])).toBe('Lesson: Every note: knew it')
+    expect(drillLine('lesson-1.1', [attempt('lesson-1.1', { result: 'miss' })])).toBe(
+      'Lesson: Every note: not yet',
+    )
+    expect(drillLine('check-1.4', [attempt('check-1.4', { bpm: 80 })])).toBe('Check: Time: passed')
+    expect(drillLine('check-1.4', [attempt('check-1.4', { result: 'miss' })])).toBe('Check: Time: not yet')
+    expect(drillLine('unit-1.4', attempts('unit-1.4', '2026-12-14', 3, 2, { bpm: 56 }))).toBe(
+      'Time: 2 of 3 clean · 56 bpm',
+    )
   })
   it('says passed for solo takes', () => {
     expect(drillLine('solo-space', attempts('solo-space', '2026-12-14', 2, 1))).toBe(
@@ -84,6 +96,41 @@ describe('sessionBlocks', () => {
     // Until Phase 7 the Vocabulary block was Call and response; the check's Sing-match still is.
     expect(lines({ ...s, date: '2026-12-15' })[0]).toEqual(['Ear and voice', 0])
     expect(lines({ ...s, kind: 'check' })[0]).toEqual(['Drone degrees', 0])
+  })
+  it('names the course’s blocks by their unit, and puts what its drill or check saved under it', () => {
+    const s = session('2026-12-28', { lesson: 3, groove: 4, unit: 6, review: 3, ear: 5, read: 4, solo: 8 })
+    const units: Record<string, UnitId> = { groove: '1.4', unit: '1.1', ear: '1.6' }
+    const blocks = s.blocks.map((b) => ({ ...b, ...(units[b.id] && { unit: units[b.id] }) }))
+    const rows = sessionBlocks({ ...s, blocks }, [
+      attempt('lesson-1.4'),
+      attempt('unit-1.4', { bpm: 60 }),
+      attempt('notes-find'),
+      attempt('check-1.1'),
+      attempt('review-signature'),
+      attempt('ear-quality-name'),
+      attempt('unit-1.5', { bpm: 60 }), // a reading day after its unit is passed: the block names no unit
+      attempt('solo-guide'),
+    ])
+    expect(rows.map((b) => [b.title, b.lines.length])).toEqual([
+      ['Lesson', 1],
+      ['Time', 1],
+      ['Every note', 2],
+      ['Review', 1],
+      ['Ear: degrees, triads and 1 4 5', 1],
+      ['Reading', 1],
+      ['Application', 1],
+    ])
+    // Past 1.1 the fret cards are Review's, and a triad climb is the unit's.
+    const later = blocks.map((b) => (b.id === 'unit' ? { ...b, unit: '1.2' as const } : b))
+    const next = sessionBlocks({ ...s, blocks: later }, [attempt('notes-find'), attempt('triads-climb')])
+    expect(next.flatMap((b) => (b.lines.length ? [b.title] : []))).toEqual(['Triads', 'Review'])
+  })
+  it('shows a unit’s block stopped before it ended under the unit’s name', () => {
+    const rows = sessionBlocks(session('2026-12-28', { tune: 1 }), [attempt('unit-1.3', { bpm: 50 })])
+    expect(rows.map((b) => [b.id, b.title])).toEqual([
+      ['tune', 'Tune'],
+      ['unit', 'The major scale and its keys'],
+    ])
   })
   it('names the check blocks as the check does, and finds go to its own block', () => {
     const s = { ...session('2026-12-14', { notes: 2, climb: 2, box: 2, vocab: 1 }), kind: 'check' as const }

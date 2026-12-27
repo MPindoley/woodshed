@@ -4,6 +4,7 @@ import { Check, Cross } from '../../ui/Button'
 import { ChartText } from '../../ui/NumberLabel'
 import { Sheet } from '../../ui/Sheet'
 import { drillName } from '../../practice/drills'
+import { TIMING } from '../../practice/progress'
 import { day, seconds, signedCents, signedMs } from './format'
 
 /** What a number stands on: its attempts, or (for minutes) the sessions' minutes. */
@@ -37,7 +38,7 @@ function measure(a: Attempt) {
   if (a.bpm !== undefined) parts.push(`${a.bpm} bpm`)
   if (a.ms !== undefined)
     parts.push(
-      /^(rhythm|solo)-/.test(a.exercise)
+      TIMING.test(a.exercise)
         ? signedMs(a.ms)
         : a.exercise === 'notes-find'
           ? seconds(a.ms)

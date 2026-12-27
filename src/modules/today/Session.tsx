@@ -169,7 +169,7 @@ export function Session(props: {
   /** The blocks played with this one: its time up to `t`, never more than it was planned for. */
   const withBlock = (t: number) => [
     ...played.current,
-    { id: block.id, seconds: Math.min(total, Math.ceil(ranAt(t))) },
+    { id: block.id, seconds: Math.min(total, Math.ceil(ranAt(t))), unit: block.unit },
   ]
   /** Record this block and save the session, which goes on in block `at` (without it, it has ended). */
   const finishBlock = (at?: string) => {

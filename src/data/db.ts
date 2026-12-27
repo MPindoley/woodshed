@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { TakeAudio } from '../audio/recorder'
 import { median } from '../audio/timing'
 import { localDate } from '../practice/calendar'
+import type { UnitId } from '../practice/course'
 import { levelOfStage, type LevelId } from '../practice/curriculum'
 import type { Schedule } from '../practice/review'
 import type { Lick } from '../theory/licks'
@@ -43,8 +44,8 @@ export interface PracticeSession {
   /** The level the check placed, as confirmed. */
   placed?: LevelId
   guitar?: 'electric' | 'acoustic'
-  /** The blocks played so far and how long each ran. */
-  blocks: { id: string; seconds: number }[]
+  /** The blocks played so far, how long each ran and the course unit it worked on. */
+  blocks: { id: string; seconds: number; unit?: UnitId }[]
   /** The block it is in (its time so far may be the last of `blocks`); unset once the session has ended. */
   at?: string
   /** 1–5, from the Reflect block. */
