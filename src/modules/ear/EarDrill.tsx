@@ -258,7 +258,12 @@ export function EarDrill(props: {
       {header}
       <section aria-label="Drill" className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <Stepper steps={STEPS} current={ORDER.indexOf(step)} label="Steps" />
+          <Stepper
+            steps={STEPS}
+            current={ORDER.indexOf(step)}
+            label="Steps"
+            missed={DID.flatMap((d, i) => (passed.includes(d) ? [] : [i]))}
+          />
           {tallyText && <p className="text-base text-muted first-letter:uppercase">{tallyText}</p>}
         </div>
         <div className="flex flex-col gap-3">
