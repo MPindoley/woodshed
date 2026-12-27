@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { QUALITIES, numberLabel, type QualityId } from './chords'
 import {
+  chordFunctions,
   diatonicChords,
   formatBars,
   parseBars,
@@ -9,6 +10,7 @@ import {
   realize,
   renumber,
 } from './numbers'
+import type { Key } from './types'
 
 const nashville = (text: string, tonic: string) => realize(parseNashville(text), tonic).map((c) => c.symbol)
 const roman = (text: string, tonic: string) => realize(parseRoman(text), tonic).map((c) => c.symbol)
@@ -96,7 +98,7 @@ describe('Roman numerals', () => {
 
   it('labels a secondary dominant in both systems', () => {
     const [c] = realize(parseRoman('V7/V'), 'C')
-    expect(c).toMatchObject({ symbol: 'D7', number: '27', roman: 'V7/V', func: 'dominant' })
+    expect(c).toMatchObject({ symbol: 'D7', number: '27', roman: 'V7/V' })
   })
 
   it('writes a secondary aimed at a minor chord in lower case', () => {
@@ -105,13 +107,13 @@ describe('Roman numerals', () => {
 })
 
 describe('diatonicChords', () => {
-  const pick = (key: Parameters<typeof diatonicChords>[0], sevenths = false) => {
+  const pick = (key: Key, sevenths = false) => {
     const chords = diatonicChords(key, sevenths)
     return {
       symbols: chords.map((c) => c.symbol).join(' '),
       numbers: chords.map((c) => c.number).join(' '),
       roman: chords.map((c) => c.roman).join(' '),
-      func: chords.map((c) => c.func[0]).join(''),
+      func: chords.map((c) => chordFunctions([c], key)[0]!.func[0]).join(''),
     }
   }
 
@@ -147,18 +149,86 @@ describe('diatonicChords', () => {
 })
 
 describe('chord function', () => {
-  const funcs = (text: string) => realize(parseNashville(text), 'C').map((c) => c.func)
+  const C: Key = { tonic: 'C', mode: 'major' }
+  const Am: Key = { tonic: 'A', mode: 'minor' }
+  /** T S D, or · outside the key, then how the chord leads on: '27:D target'. */
+  const read = (text: string, key: Key = C, from = key.tonic) => {
+    const chords = realize(parseBars(text).flat(), from)
+    const letter = { tonic: 'T', subdominant: 'S', dominant: 'D', other: '·' }
+    return chordFunctions(chords, key).map((f) => letter[f.func] + (f.note ? ` ${f.note}` : ''))
+  }
 
-  it('labels borrowed chords subdominant', () => {
-    expect(funcs('4- b6 b7')).toEqual(['subdominant', 'subdominant', 'subdominant'])
+  // Hand-written reference: the chart in C major, then each chord's function and what it does (charts loop).
+  const table: [string, string[]][] = [
+    // Secondary dominants: judged by the chord a 5th down.
+    ['1 27 57 1', ['T', 'D target', 'D home', 'T']],
+    ['1 2 5 1', ['T', 'D target', 'D home', 'T']],
+    ['1 37 6- 17 4 27 57 1', ['T', 'D target', 'T', 'D target', 'S', 'D target', 'D home', 'T']],
+    ['17 47', ['D target', 'S']],
+    ['1 17 17 4', ['T', 'D', 'D target', 'S']],
+    ['1 47 b7 4', ['T', 'D target', 'S', 'S']],
+    ['1 27 4 1', ['T', 'D', 'S', 'T']], // 27 without its 5: still a dominant, no arrow
+    ['1 37 1 5', ['T', 'D', 'T', 'D home']], // 37 to 1 resolves nowhere
+    // A blues: its 17 is home and its 47 the subdominant.
+    ['17 47 17 57 47 17', ['T', 'S', 'T', 'D', 'S', 'T']],
+    ['17 47 57', ['T', 'S', 'D home']],
+    // Tritone substitutes: a half step above the chord they go to.
+    ['2-7 b27 1maj7', ['S', 'D tritone', 'T']],
+    ['1 b67 57 1', ['T', 'D tritone', 'D home', 'T']],
+    // The deceptive cadence.
+    ['4 5 6- 1', ['S', 'D deceptive', 'T', 'T']],
+    ['4 5 b6 1', ['S', 'D deceptive', 'S', 'T']],
+    // No 3rd: the degree decides.
+    ['2sus4 5sus4 5 1', ['S', 'D', 'D home', 'T']],
+    ['1sus4 1 4sus2 6sus4', ['T', 'T', 'S', 'T']],
+    ['211 511 1', ['D target', 'D home', 'T']], // an 11 has the flat 7th: 5 of the next chord, suspended
+    // Leading-tone (passing) diminished chords, a half step under the next root or bass.
+    ['1 #1° 2-7 57', ['T', 'D leading', 'S', 'D home']],
+    ['1 4 #4°7 1/5 57', ['T', 'S', 'D leading', 'T', 'D home']],
+    ['1 7° 1 4', ['T', 'D leading', 'T', 'S']],
+    ['1 #1° 4 5', ['T', '·', 'S', 'D home']], // #1° that doesn't rise
+    // Minor 2-5-1s, in the parallel minor and on the way to 6-.
+    ['2ø 57 1-', ['S', 'D home', 'T']],
+    ['7ø 37 6-', ['S', 'D target', 'T']],
+    // A Dorian vamp: 1- is home.
+    ['1-7 1-7 47 47', ['T dorian', 'T dorian', 'S', 'S']],
+    // Borrowed chords, and one that belongs nowhere.
+    ['4- b6 b7 b2', ['S', 'S', 'S', '·']],
+  ]
+  it.each(table)('%s in C', (text, expected) => {
+    expect(read(text)).toEqual(expected)
   })
 
-  it('labels major 2, 3, 6 and 7 as secondary dominants', () => {
-    expect(funcs('2 3 67 7')).toEqual(['dominant', 'dominant', 'dominant', 'dominant'])
+  // [chart from the minor tonic, the same chart from the relative major, functions from A minor]
+  const minor: [string, string, string[]][] = [
+    ['1- b6 b3 b7', '6- 4 1 5', ['T', 'S', 'T', 'D home']],
+    ['1- 2° b3 4- 5- b6 b7', '6- 7° 1 2- 3- 4 5', ['T', 'D leading', 'T', 'S', 'D', 'S', 'D home']],
+    ['2ø 57 1-7', '7ø 37 6-7', ['S', 'D home', 'T']],
+    ['1-7 4-7 b67 57', '6-7 2-7 47 37', ['T', 'S', 'D tritone', 'D home']],
+    ['1-7 1-7 47 47', '6-7 6-7 27 27', ['T dorian', 'T dorian', 'S', 'S']],
+    ['1- 57 b6 b7', '6- 37 4 5', ['T', 'D deceptive', 'S', 'D home']],
+    ['1- 17 4- 5', '6- 67 2- 3', ['T', 'D target', 'S', 'D home']],
+    ['1- 27 5 1', '6- 77 3 6', ['T', 'D target', 'D home', 'T']],
+  ]
+  it.each(minor)('%s in A minor, the same when numbered %s', (tonic, relative, expected) => {
+    expect(read(tonic, Am)).toEqual(expected)
+    expect(read(relative, Am, 'C')).toEqual(expected)
   })
 
-  it('keeps blues dominant-7 chords on 1 and 4 as tonic and subdominant', () => {
-    expect(funcs('17 47 57')).toEqual(['tonic', 'subdominant', 'dominant'])
+  it('judges a chord on its own by its place in the key', () => {
+    const alone = (text: string, key = C) =>
+      realize(parseNashville(text), 'C').map((c) => chordFunctions([c], key)[0]!)
+    expect(
+      alone('17 47 57 2 3 67 7 1- 2ø')
+        .map((f) => f.func[0])
+        .join(''),
+    ).toBe('tsdddddts')
+    expect(alone('57 7° 5').every((f) => !f.note)).toBe(true)
+    expect(
+      alone('3- 7° 6-', Am)
+        .map((f) => f.func[0])
+        .join(''),
+    ).toBe('dst')
   })
 })
 

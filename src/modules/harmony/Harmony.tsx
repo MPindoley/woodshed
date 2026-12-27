@@ -44,6 +44,11 @@ export function Harmony() {
   const toggle = () => setPlaying((p) => !p)
   useKeys({ ' ': toggle, ArrowRight: toggle })
 
+  // The key's chords from its home chord up, whatever the numbers count from.
+  const inKey = diatonicChords(from(key), h.sevenths)
+  const home = inKey.findIndex((c) => c.root === key.tonic)
+  const row = [...inKey.slice(home), ...inKey.slice(0, home)]
+
   const spot = heard && heard.bar >= 0 ? heard : selected
   const shown = bars[spot.bar]?.[spot.chord] ?? bars[0]?.[0]
   const relative = (k: Key) => numberedFrom(k, 'relative')
@@ -94,6 +99,7 @@ export function Harmony() {
 
       <Timeline
         bars={bars}
+        songKey={key}
         labels={h.labels}
         heard={heard && heard.bar >= 0 ? heard : null}
         selected={selected}
@@ -120,7 +126,8 @@ export function Harmony() {
 
       <Panel title="Chords in the key">
         <DiatonicRow
-          chords={diatonicChords(from(key), h.sevenths)}
+          chords={row}
+          songKey={key}
           labels={h.labels}
           onPick={(c) => {
             hear(c)

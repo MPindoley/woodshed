@@ -1,8 +1,9 @@
-import type { RealizedChord } from '../../theory/numbers'
+import { chordFunctions, type RealizedChord } from '../../theory/numbers'
+import type { Key } from '../../theory/types'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
-import { FN } from './fn'
+import { FN, NOTE, resolves } from './fn'
 import type { Heard } from './useBacking'
 
 export interface Spot {
@@ -16,25 +17,25 @@ export interface Spot {
  */
 export function Timeline(props: {
   bars: RealizedChord[][]
+  /** The song's own key: functions are measured from its tonic, whatever the numbers count from. */
+  songKey: Key
   labels: 'nashville' | 'roman'
   heard: Heard | null
   selected: Spot
   onSelect: (s: Spot) => void
 }) {
   const { bars, labels, heard, selected, onSelect } = props
-  const flat = bars.flat()
+  const functions = chordFunctions(bars.flat(), props.songKey)
   let n = 0
   return (
     <ol aria-label="Chart" className="grid grid-cols-4 gap-1.5">
       {bars.map((bar, b) => (
         <li key={b} className="flex min-w-0 gap-1">
           {bar.map((c, i) => {
-            const next = flat[(n + 1) % flat.length]!
-            n++
-            const resolves = c.func === 'dominant' && next.func === 'tonic'
+            const { func, note } = functions[n++]!
             const now = !!heard && heard.bar === b && heard.chord === i
             const picked = !heard && selected.bar === b && selected.chord === i
-            const fn = FN[c.func]
+            const fn = FN[func]
             return (
               <button
                 key={i}
@@ -51,14 +52,14 @@ export function Timeline(props: {
                   </span>
                   <span aria-hidden className="flex shrink-0 items-center text-sm font-bold">
                     {fn.letter}
-                    {resolves && <Icon name="arrow-right" size={14} strokeWidth={2.25} />}
+                    {resolves(note) && <Icon name="arrow-right" size={14} strokeWidth={2.25} />}
                   </span>
                 </span>{' '}
                 <span className="truncate text-base font-semibold">{music(c.symbol)}</span>
                 {/* Named by what it shows, then the rest in words. */}
                 <span className="sr-only">
                   , bar {b + 1}, {fn.name}
-                  {resolves && ', resolves to the next chord'}
+                  {note && `, ${NOTE[note]}`}
                 </span>
               </button>
             )

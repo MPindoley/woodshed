@@ -1,4 +1,5 @@
-import type { RealizedChord } from '../../theory/numbers'
+import { chordFunctions, type RealizedChord } from '../../theory/numbers'
+import type { Key } from '../../theory/types'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { FN } from './fn'
@@ -6,6 +7,7 @@ import { FN } from './fn'
 /** The key's own chords: tap one to hear it and add it to the chart. */
 export function DiatonicRow(props: {
   chords: RealizedChord[]
+  songKey: Key
   labels: 'nashville' | 'roman'
   onPick: (c: RealizedChord) => void
 }) {
@@ -16,7 +18,7 @@ export function DiatonicRow(props: {
       className="flex flex-wrap gap-1.5 phone:grid phone:grid-cols-4"
     >
       {props.chords.map((c) => {
-        const fn = FN[c.func]
+        const fn = FN[chordFunctions([c], props.songKey)[0]!.func]
         return (
           <button
             key={c.symbol}

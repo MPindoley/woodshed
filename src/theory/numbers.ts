@@ -23,7 +23,6 @@ export interface RealizedChord {
   symbol: string
   number: string
   roman: string
-  func: ChordFunction
 }
 
 const tokens = (text: string) => text.split(/[\s|,]+/).filter(Boolean)
@@ -144,6 +143,7 @@ export function romanLabel(degree: Degree, quality: QualityId): string {
   )
 }
 
+/** What each degree does in the key, by chord family, when nothing around the chord says otherwise. */
 const FUNCTIONS: Record<Key['mode'], Record<string, ChordFunction>> = {
   major: {
     '1maj': 'tonic',
@@ -151,11 +151,14 @@ const FUNCTIONS: Record<Key['mode'], Record<string, ChordFunction>> = {
     '6min': 'tonic',
     '2min': 'subdominant',
     '4maj': 'subdominant',
+    '5maj': 'dominant',
+    '7dim': 'dominant',
+    // Borrowed from the parallel minor.
+    '1min': 'tonic',
+    '2dim': 'subdominant',
     '4min': 'subdominant',
     b6maj: 'subdominant',
     b7maj: 'subdominant',
-    '5maj': 'dominant',
-    '7dim': 'dominant',
     // Major chords on 2, 3, 6, 7 are secondary dominants.
     '2maj': 'dominant',
     '3maj': 'dominant',
@@ -172,15 +175,75 @@ const FUNCTIONS: Record<Key['mode'], Record<string, ChordFunction>> = {
     '5min': 'dominant',
     b7maj: 'dominant',
     '7dim': 'dominant',
+    // Borrowed from the parallel major, and the 5 of 5.
+    '1maj': 'tonic',
+    '4maj': 'subdominant',
+    '2maj': 'dominant',
   },
 }
 
-export function chordFunction(
-  degree: Degree,
-  quality: QualityId,
-  mode: Key['mode'] = 'major',
-): ChordFunction {
-  return FUNCTIONS[mode][degree + family(quality)] ?? 'other'
+/**
+ * What a chord does with the one after it: 'home' = resolves to the 1, 'target' = the 5 of the next chord,
+ * 'tritone' = a dominant 7 falling a half step, 'leading' = a diminished chord rising a half step, 'deceptive' = the
+ * 5 going to a stand-in for home. 'dorian' = the home chord of a 1- 4 vamp.
+ */
+export type FunctionNote = 'home' | 'target' | 'tritone' | 'leading' | 'deceptive' | 'dorian'
+
+const below = (from: string, to: string) => (Note.chroma(from)! - Note.chroma(to)! + 12) % 12
+
+/**
+ * Each chord's function, judged by where it goes: the chart loops, and a repeated chord counts as one. Always measured
+ * from the key's own tonic, however the chart is numbered.
+ */
+export function chordFunctions(
+  chords: Pick<RealizedChord, 'root' | 'quality' | 'bass'>[],
+  key: Key,
+): { func: ChordFunction; note?: FunctionNote }[] {
+  const all = chords.map(({ root, quality, bass }) => {
+    const f = QUALITIES[quality].formula
+    const dom7 = f.includes('b7') && !f.includes('b3')
+    return {
+      root,
+      bass,
+      degree: degreeBetween(key.tonic, root),
+      family: family(quality),
+      third: f.includes('3'),
+      minor: f.includes('b3'),
+      dom7,
+    }
+  })
+  const on = (degree: Degree) => all.filter((c) => c.degree === degree)
+  const blues = !!on('1').length && on('1').every((c) => c.dom7) && !!on('5').length
+  const vamp = (c: (typeof all)[number]) =>
+    c.degree === '1' ? c.family === 'min' : c.degree === '4' && c.third
+  const dorian = !!on('1').length && !!on('4').length && all.every(vamp)
+
+  return all.map((c, i) => {
+    const after = [...all.slice(i + 1), ...all.slice(0, i)]
+    const next = after.find((x) => x.root !== c.root)
+    /** The function, with the note only on the last of a repeated chord: that's the one that moves. */
+    const as = (func: ChordFunction, note?: FunctionNote) =>
+      note && next === after[0] ? { func, note } : { func }
+    const down = next && below(c.root, next.root)
+    const byDegree = (families: string[]) =>
+      families.map((f) => FUNCTIONS[key.mode][c.degree + f]).find(Boolean) ?? 'other'
+    const own = byDegree(c.third || c.minor ? [c.family] : ['min', 'dim', 'maj'])
+
+    if (dorian && c.degree === '1') return { func: 'tonic', note: 'dorian' }
+    if (next && c.family === 'dim') {
+      if (down === 11 || (next.bass && below(c.root, next.bass) === 11)) return as('dominant', 'leading')
+      if (down === 7 && next.third) return as('subdominant')
+    }
+    if (c.dom7 && !(blues && (c.degree === '1' || c.degree === '4'))) {
+      if (down === 7) return as('dominant', c.degree === '5' ? 'home' : 'target')
+      if (down === 1) return as('dominant', 'tritone')
+    }
+    if (own !== 'dominant' || !next) return as(own)
+    if (down === 7) return as(own, next.degree === '1' ? 'home' : 'target')
+    if (key.mode === 'minor' && c.degree === 'b7' && next.degree === '1') return as(own, 'home')
+    const standIn = next.degree === 'b6' || (key.mode === 'major' && next.degree === '6' && next.minor)
+    return as(own, c.degree === '5' && !c.minor && standIn ? 'deceptive' : undefined)
+  })
 }
 
 // Degrees whose own chord is major, so a secondary aimed at them reads V/V, not V/v.
@@ -189,7 +252,7 @@ const MAJOR_TARGETS = new Set(['1', '4', '5', 'b3', 'b6', 'b7'])
 const up = (from: string, degree: Degree) => Note.transpose(from, degreeToInterval(degree))
 
 /** Spell number chords in a key. Realizing the same chords in another key is a transposition. */
-export function realize(chords: NumberChord[], tonic: string, mode: Key['mode'] = 'major'): RealizedChord[] {
+export function realize(chords: NumberChord[], tonic: string): RealizedChord[] {
   return chords.map((c) => {
     const root = up(c.of ? up(tonic, c.of) : tonic, c.degree)
     const bass = c.bass && up(tonic, c.bass)
@@ -203,7 +266,6 @@ export function realize(chords: NumberChord[], tonic: string, mode: Key['mode'] 
       symbol: chordSymbol(root, c.quality, bass),
       number: numberLabel(rootDegree, c.quality) + slash,
       roman: romanLabel(c.degree, c.quality) + target + slash,
-      func: c.of ? 'dominant' : chordFunction(c.degree, c.quality, mode),
     }
   })
 }
@@ -212,5 +274,5 @@ export function diatonicChords(key: Key, sevenths = false): RealizedChord[] {
   const qualities: QualityId[] = sevenths ? ['maj7', 'm7', '7', 'm7b5'] : ['maj', 'min', 'dim']
   const id = key.mode === 'major' ? 'major' : 'natural-minor'
   const chords = chordsInScale(key.tonic, id, qualities).map(({ degree, quality }) => ({ degree, quality }))
-  return realize(chords, key.tonic, key.mode)
+  return realize(chords, key.tonic)
 }
