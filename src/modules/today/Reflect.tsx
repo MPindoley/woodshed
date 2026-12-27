@@ -19,11 +19,15 @@ export interface Reflection {
 
 /**
  * The last block: one line on how it went and a 1–5 rating, then Finish. ← and → move the rating (from 3), so
- * the pedal can rate; `onChange` lets the session save what's there when the block's time runs out.
+ * the pedal can rate. The session saves each change (`onChange`), so it is kept whichever way the session ends.
  */
-export function Reflect(props: { onFinish: (r: Reflection) => void; onChange: (r: Reflection) => void }) {
-  const [rating, setRatingState] = useState<number>()
-  const [note, setNoteState] = useState('')
+export function Reflect(props: {
+  initial: Reflection
+  onFinish: () => void
+  onChange: (r: Reflection) => void
+}) {
+  const [rating, setRatingState] = useState(props.initial.rating)
+  const [note, setNoteState] = useState(props.initial.note)
   const setRating = (r: number) => {
     setRatingState(r)
     props.onChange({ rating: r, note: note.trim() })
@@ -32,12 +36,11 @@ export function Reflect(props: { onFinish: (r: Reflection) => void; onChange: (r
     setNoteState(n)
     props.onChange({ rating, note: n.trim() })
   }
-  const finish = () => props.onFinish({ rating, note: note.trim() })
   useKeys({
     ...Object.fromEntries(RATINGS.map(([r]) => [String(r), () => setRating(r)])),
     ArrowLeft: () => setRating(Math.max(1, (rating ?? 4) - 1)),
     ArrowRight: () => setRating(Math.min(5, (rating ?? 2) + 1)),
-    Enter: finish,
+    Enter: props.onFinish,
   })
   return (
     <Page title="Reflect">
@@ -45,7 +48,7 @@ export function Reflect(props: { onFinish: (r: Reflection) => void; onChange: (r
         className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault()
-          finish()
+          props.onFinish()
         }}
       >
         <div role="group" aria-label="How did it go? 1 to 5" className="flex flex-col gap-2">
