@@ -60,17 +60,19 @@ export function strumOffsets(take: Take, gate: number): number[] {
     })
 }
 
+/** Before latency is calibrated the mic can't time a take: the player grades it by ear. */
+export const BY_EAR: CardResult = {
+  pass: false,
+  self: true,
+  detail: 'Timing is checked once latency is calibrated (Rhythm page): grade this one by ear',
+}
+
 /**
  * Capstone 5: a pass when 80% of the strums (at least one a bar) land within ±30 ms. Before latency is calibrated
  * the mic can't time them, so the player grades it by ear.
  */
 export function comping(take: Take, gate: number): CardResult {
-  if (!take.timed)
-    return {
-      pass: false,
-      self: true,
-      detail: 'Timing is checked once latency is calibrated (Rhythm page): grade this one by ear',
-    }
+  if (!take.timed) return BY_EAR
   const ms = strumOffsets(take, gate)
   const on = ms.filter((x) => Math.abs(x) <= ON_TIME_MS).length
   return {
