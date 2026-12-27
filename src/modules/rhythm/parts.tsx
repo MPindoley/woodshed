@@ -138,6 +138,16 @@ export function BeatLights({
   )
 }
 
+/** The way to the calibration, on its own line so a finger gets 44 px. */
+const CalibrateLink = () => (
+  <Link
+    to="/rhythm?tab=calibrate"
+    className="inline-flex min-h-11 items-center self-start text-base font-semibold text-ink underline"
+  >
+    Calibrate
+  </Link>
+)
+
 const clampMs = (ms: number) => Math.max(-100, Math.min(100, ms))
 
 /** Recent hits against the ±30 ms band, with the average, spread and on-time count in words. */
@@ -156,18 +166,13 @@ export function TimingStrip({
   const ms = (x: number) => Math.round(Math.abs(x))
   return (
     <Panel title="Your timing">
-      <p className="text-base text-muted">
-        Use headphones or an audio interface, so the mic hears your guitar and not the click.
-        {!calibrated && (
-          <>
-            {' '}
-            Latency isn't calibrated yet, so hits may read late.{' '}
-            <Link to="/rhythm?tab=calibrate" className="font-semibold text-ink underline">
-              Calibrate
-            </Link>
-          </>
-        )}
-      </p>
+      <div className="flex flex-col">
+        <p className="text-base text-muted">
+          Use headphones or an audio interface, so the mic hears your guitar and not the click.
+          {!calibrated && " Latency isn't calibrated yet, so hits may read late."}
+        </p>
+        {!calibrated && <CalibrateLink />}
+      </div>
       <svg viewBox="-100 0 200 24" preserveAspectRatio="none" className="h-14 w-full" aria-hidden>
         <defs>
           <pattern
@@ -270,13 +275,13 @@ export function RushDrag({
   return (
     <Panel title="Rush and drag this visit">
       {!calibrated ? (
-        <p className="text-base text-muted">
-          Calibrate the latency first: until then the mic can&rsquo;t tell a late hit from the trip the sound
-          takes through the phone.{' '}
-          <Link to="/rhythm?tab=calibrate" className="font-semibold text-ink underline">
-            Calibrate
-          </Link>
-        </p>
+        <div className="flex flex-col">
+          <p className="text-base text-muted">
+            Calibrate the latency first: until then the mic can&rsquo;t tell a late hit from the trip the
+            sound takes through this device.
+          </p>
+          <CalibrateLink />
+        </div>
       ) : (
         <>
           <p className="text-base text-muted">
