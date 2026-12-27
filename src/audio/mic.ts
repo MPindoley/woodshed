@@ -97,12 +97,15 @@ export async function startMic(deviceId?: string) {
     useMic.setState({ status: 'on', label: input.label, devices: await audioInputs() })
   } catch (e) {
     input = undefined
-    const blocked = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+    const { name, message } = e as DOMException
+    const blocked = name === 'NotAllowedError' || name === 'SecurityError'
     useMic.setState({
       status: blocked ? 'blocked' : 'off',
       message: blocked
-        ? 'The browser blocked the microphone. Allow it in the address bar, then try again.'
-        : `Could not open the input: ${e instanceof Error ? e.message : String(e)}`,
+        ? 'The mic is blocked. In the browser, allow it from the address bar. In the installed app, hold the app icon, then App info, Permissions, Microphone.'
+        : name === 'NotFoundError' || name === 'OverconstrainedError'
+          ? 'No mic found. Check that it is connected, then try again.'
+          : `The mic did not open: ${message}`,
     })
   }
 }
