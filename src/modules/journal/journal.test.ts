@@ -91,7 +91,12 @@ describe('sessionBlocks', () => {
       ...attempts('notes-find', '2026-12-14', 1, 1),
       ...attempts('scales-box', '2026-12-14', 1, 1),
     ])
-    expect(blocks.map((b) => b.title)).toEqual(['Find the note', 'Triads', 'Pentatonic box', 'Sing-match'])
+    expect(blocks.map((b) => b.title)).toEqual([
+      'Find the note',
+      'Triads',
+      'Minor pentatonic box',
+      'Sing-match',
+    ])
     expect(blocks[0]!.lines).toHaveLength(1)
     expect(blocks[2]!.lines).toEqual(['Pentatonic box: 1 of 1 right'])
   })

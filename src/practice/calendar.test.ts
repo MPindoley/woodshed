@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addDays, calendarGrid, consistency, formatDay, localDate, weekday } from './calendar'
+import type { PracticeSession } from '../data/db'
+import { addDays, calendarGrid, consistency, doneLine, formatDay, localDate, weekday } from './calendar'
 
 afterEach(() => void vi.useRealTimers())
 
@@ -76,5 +77,33 @@ describe('consistency', () => {
 
   it('counts zero when nothing was played', () => {
     expect(consistency(new Set(), '2026-12-10')).toEqual({ last7: 0, last30: 0 })
+  })
+})
+
+describe('doneLine', () => {
+  const session = (over: Partial<PracticeSession> = {}): PracticeSession => ({
+    date: '2026-12-23',
+    started: 0,
+    length: 20,
+    blocks: [60, 240, 180, 240, 360, 118].map((seconds, i) => ({
+      id: i === 5 ? 'reflect' : 'solo',
+      seconds,
+    })),
+    ...over,
+  })
+
+  it('says what was played once a session today reached its end', () => {
+    expect(doneLine([session()], '2026-12-23')).toBe('Today is done: 6 blocks, 20 minutes played.')
+    // A second one, stopped early, still counts what it played.
+    const more = session({ blocks: [{ id: 'tune', seconds: 60 }] })
+    expect(doneLine([more, session()], '2026-12-23')).toBe('Today is done: 7 blocks, 21 minutes played.')
+    const short = session({ blocks: [{ id: 'reflect', seconds: 70 }] })
+    expect(doneLine([short], '2026-12-23')).toBe('Today is done: 1 block, 1 minute played.')
+  })
+
+  it('says nothing on another day, after a session stopped early, or after the check', () => {
+    expect(doneLine([session()], '2026-12-24')).toBeNull()
+    expect(doneLine([session({ blocks: [{ id: 'tune', seconds: 60 }] })], '2026-12-23')).toBeNull()
+    expect(doneLine([session({ kind: 'check' })], '2026-12-23')).toBeNull()
   })
 })

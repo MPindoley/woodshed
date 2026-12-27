@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Note } from 'tonal'
 import { playNotes } from '../../audio/pluck'
-import { MAJOR_KEYS, relativeMinor } from '../../theory/scales'
+import { MAJOR_KEYS, parallelMinor, relativeMinor } from '../../theory/scales'
 import { Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select } from '../../ui/Field'
@@ -31,7 +31,8 @@ export function BoxDrill(props: {
   /** The drill's settings, folded below it (the Scales page). */
   setup?: ReactNode
 }) {
-  const { tonic, box, header, kind = 'minor', setup } = props
+  const { box, header, kind = 'minor', setup } = props
+  const tonic = kind === 'minor' ? parallelMinor(props.tonic) : props.tonic
   const neck = useNeck()
   const { capo } = neck
   const steps = useMemo(() => boxClimb(tonic, kind, box, neck), [tonic, kind, box, neck])

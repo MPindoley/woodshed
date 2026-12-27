@@ -18,6 +18,7 @@ import { SoloDrill, type TakeNote } from './SoloDrill'
 import { useSolo } from './store'
 import { useLadder } from '../today/useAdaptive'
 import { LickTab } from '../vocab/LickTab'
+import { lickTonic } from '../vocab/plan'
 
 const MUTE = { drums: false, bass: false, keys: false }
 
@@ -101,7 +102,10 @@ export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t:
   const l = routine.lick?.lick
   const [today] = useState(() => localDate(Date.now()))
   const { capo } = useNeck()
-  const v = useMemo(() => l && variationFor(l, routine.key, today, capo), [l, routine.key, today, capo])
+  const v = useMemo(
+    () => l && variationFor(l, lickTonic(l, routine.key), today, capo),
+    [l, routine.key, today, capo],
+  )
   const kept = useRef(false)
   const keep = (starred: boolean) => {
     if (!l || !starred || kept.current) return
