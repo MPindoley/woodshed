@@ -5,6 +5,7 @@ import { Page } from '../../ui/Page'
 import { Verdict } from '../../ui/Verdict'
 import { TechniqueDrill } from '../technique/TechniqueDrill'
 import { LickSteps } from '../vocab/LickSteps'
+import { lickTonic } from '../vocab/plan'
 
 /** Minutes of technique that open the Vocabulary block. */
 export const TECHNIQUE_MINUTES = 2
@@ -32,7 +33,7 @@ export function LickBlock(props: {
       key={learned}
       lick={lick}
       step={step}
-      tonic={tonic}
+      tonic={lickTonic(lick, tonic)}
       onDone={next}
       frame={(content, board) => (
         <Page title={`Lick of the day: ${lick.title}`} board={board}>

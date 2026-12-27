@@ -3,7 +3,7 @@ import { Note } from 'tonal'
 import { IN_TUNE_CENTS, spelledWithOctave } from '../../audio/check'
 import { STYLES } from '../../audio/styles'
 import type { Lick, LickNote, LickStyle, LickTechnique, NoteTech } from '../../theory/licks'
-import { MAJOR_KEYS, relativeMinor, SCALES } from '../../theory/scales'
+import { MAJOR_KEYS, parallelMinor, relativeMinor, SCALES } from '../../theory/scales'
 
 /** One onset the mic listens for: the pitches that answer it and its name ("E4 + A4"). */
 export interface Expect {
@@ -115,6 +115,10 @@ export function cursorAt(plan: readonly Section[], step: number) {
 
 /** Is the lick's scale a minor one (its key is a relative minor)? */
 export const isMinor = (lick: Pick<Lick, 'scale'>) => SCALES[lick.scale].tonic === 'minor'
+
+/** The tonic a lick plays on in a week's key: a minor lick is in the minor on that tonic (C# minor in Db). */
+export const lickTonic = (lick: Pick<Lick, 'scale'>, weekKey: string) =>
+  isMinor(lick) ? parallelMinor(weekKey) : weekKey
 
 /** The keys offered (CLAUDE.md), round the circle of fifths: major tonics, or their relative minors. */
 export const keyOptions = (minor: boolean): string[] =>

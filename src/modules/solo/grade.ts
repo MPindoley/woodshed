@@ -2,7 +2,7 @@
 export interface Graded {
   /** Cut short by Today's pause: shown, never graded (no attempt saved, no tempo move). */
   cut: boolean
-  /** There is a rule to grade: a card's, or a capstone's once the take is recorded (free play has none). */
+  /** There is a rule to grade: a card's, or a capstone's once the take is recorded and long enough (free play has none). */
   scored: boolean
   /** The mic was on. */
   recorded: boolean

@@ -3,6 +3,7 @@ import {
   MAJOR_KEYS,
   SCALES,
   chordsInScale,
+  parallelMinor,
   relativeMinor,
   scale,
   type ScaleId,
@@ -64,6 +65,15 @@ const OTHER_SCALES: [string, ScaleId, string][] = [
   ['E', 'minor-pentatonic-3', 'E F## G# A B D'],
   ['A', 'minor-pentatonic-3', 'A B# C# D E G'],
 ]
+
+describe('parallelMinor', () => {
+  it('spells the minor key on every tonic offered with single accidentals: C# and G# on Db and Ab', () => {
+    expect(MAJOR_KEYS.map(parallelMinor)).toEqual([
+      ...['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'Eb', 'Bb', 'F'],
+    ])
+    for (const k of MAJOR_KEYS) expect(notesOf(parallelMinor(k), 'natural-minor')).not.toMatch(/bb|##|Fb/)
+  })
+})
 
 describe('scale spelling', () => {
   it('has the 13 SPEC scales and the 5 that fit 7b9, dim7, aug and 7#9', () => {

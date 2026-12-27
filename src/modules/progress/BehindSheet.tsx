@@ -4,7 +4,7 @@ import { Check, Cross } from '../../ui/Button'
 import { music } from '../../ui/music'
 import { Sheet } from '../../ui/Sheet'
 import { drillName } from '../../practice/drills'
-import { day, seconds, signedMs } from './format'
+import { day, seconds, signedCents, signedMs } from './format'
 
 /** What a number stands on: its attempts, or (for minutes) the sessions' minutes. */
 export interface Behind {
@@ -43,7 +43,7 @@ function measure(a: Attempt) {
           ? seconds(a.ms)
           : `${Math.round(a.ms)} ms`,
     )
-  if (a.cents !== undefined) parts.push(`${a.cents > 0 ? '+' : a.cents < 0 ? '−' : ''}${Math.abs(a.cents)}¢`)
+  if (a.cents !== undefined) parts.push(signedCents(a.cents))
   return parts.join(' · ')
 }
 
