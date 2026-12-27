@@ -118,7 +118,10 @@ export function Solo() {
                   <ChartLabel text={h.text} />
                 </b>{' '}
                 ·{' '}
-                <Link to="/harmony" className="font-semibold text-ink underline">
+                <Link
+                  to="/harmony"
+                  className="inline-flex min-h-11 items-center font-semibold text-ink underline"
+                >
                   Edit it in the Harmony Lab
                 </Link>
               </p>
