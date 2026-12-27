@@ -53,9 +53,15 @@ function voice(c: AudioContext, midi: number) {
 /**
  * Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s.
  * `bend` pushes the string up that many semitones just after the pick (and lets it back down by the end with
- * `release`).
+ * `release`). `to`: a bus of its own, to be cut short with it.
  */
-export function pluck(midi: number, when = 0, dur?: number, bend?: { semis: number; release?: boolean }) {
+export function pluck(
+  midi: number,
+  when = 0,
+  dur?: number,
+  bend?: { semis: number; release?: boolean },
+  to?: AudioNode,
+) {
   const { ctx: c, out: o } = audio()
   const { buffer, freq } = voice(c, midi)
   const src = c.createBufferSource()
@@ -64,7 +70,7 @@ export function pluck(midi: number, when = 0, dur?: number, bend?: { semis: numb
   src.playbackRate.value = rate
   const gain = c.createGain()
   gain.gain.value = 0.35
-  src.connect(gain).connect(o)
+  src.connect(gain).connect(to ?? o)
   const at = Math.max(when, c.currentTime)
   src.start(at)
   if (bend) {

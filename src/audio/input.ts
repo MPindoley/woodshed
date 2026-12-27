@@ -47,10 +47,14 @@ export async function audioInputs(): Promise<{ id: string; label: string }[]> {
     .map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }))
 }
 
-/** Open the mic or interface with every voice-call filter off, and analyse it on the audio thread. */
+/**
+ * Open the mic or interface with every voice-call filter off, and analyse it on the audio thread. `onEnded` runs when
+ * the input goes away by itself (unplugged, or taken by a phone call), never after `stop`.
+ */
 export async function openInput(
   deviceId: string | undefined,
   onMessage: (m: Frame | StrumSpectrum | Pcm) => void,
+  onEnded: () => void,
 ): Promise<OpenInput> {
   const { ctx } = audio()
   loaded ??= ctx.audioWorklet.addModule(workletUrl)
@@ -63,6 +67,7 @@ export async function openInput(
       autoGainControl: false,
     },
   })
+  stream.getAudioTracks()[0]?.addEventListener('ended', onEnded)
   const source = ctx.createMediaStreamSource(stream)
   const node = new AudioWorkletNode(ctx, 'woodshed-analyser')
   node.port.onmessage = (e: MessageEvent<Frame | StrumSpectrum | Pcm>) => onMessage(e.data)

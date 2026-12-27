@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { startDrone } from '../../audio/drone'
 import { audio, pluck } from '../../audio/pluck'
-import { CHROMATIC, DEGREE_SETS, degreeNote, homeMidi, type DegreeSetId } from '../../theory/ear'
+import { DEGREE_SETS, degreeNote, homeMidi, type DegreeSetId } from '../../theory/ear'
 import { positions } from '../../theory/fretboard'
 import type { Degree } from '../../theory/types'
 import { Toggle } from '../../ui/Field'
@@ -15,11 +15,14 @@ function degreeItem(
   tonic: string,
   degrees: Degree[],
   neck: ReturnType<typeof useNeck>,
+  /** A review card's degree. */
   fixed?: Degree,
+  /** The degree asked just before: never the same one twice in a row. */
+  last?: string,
 ): EarItem {
-  const degree = fixed ?? pick(degrees)
-  const home = homeMidi(tonic)
-  const t = degreeNote(tonic, degree, home + CHROMATIC.indexOf(degree))
+  const degree = fixed ?? pick(degrees.filter((d) => d !== last))
+  // Nearest a tritone over home: from home up to the 7.
+  const t = degreeNote(tonic, degree, homeMidi(tonic) + 6)
   return {
     item: `${degree} in ${tonic}`,
     answers: degrees.map((d) => ({ id: d, label: d, ...(/^\d$/.test(d) && { key: d }) })),
@@ -59,7 +62,8 @@ export function DegreesDrill(props: {
       key={`${tonic}:${set}`}
       title={title}
       exercise={card ? 'review-degree' : 'ear-degree'}
-      make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree)}
+      intro={`Hear it, then name it. 1 to 7 are the notes of the ${music(tonic)} major scale, counted up from ${music(tonic)}.`}
+      make={(last) => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree, last)}
       onNext={card?.onNext}
       header={header}
       summary={[summary, `drone ${drone ? 'on' : 'off'}`].filter(Boolean).join(' · ')}
