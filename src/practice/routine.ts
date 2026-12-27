@@ -124,11 +124,23 @@ export function yesterdayDrill(attempts: Attempt[], block: Rotating): Yesterday 
   return most.tries.length ? { drill: most.drill, accuracy: accuracy(most.tries) ?? 1 } : undefined
 }
 
-const EAR_TITLES: Record<EarDrillId, string> = {
-  degrees: 'Drone degrees',
-  intervals: 'Intervals',
-  sing: 'Sing to fret',
-  call: 'Call and response',
+const earBlock = (ear: EarDrillId, key: MajorKey): Pick<Block, 'title' | 'goal'> =>
+  ({
+    degrees: { title: 'Drone degrees', goal: `Name, sing and play each degree of ${key} over the drone.` },
+    intervals: { title: 'Intervals', goal: 'Name each interval, then sing and play its top note.' },
+    sing: { title: 'Sing to fret', goal: `Sing a line in ${key} and find it on the neck.` },
+    call: { title: 'Call and response', goal: 'Hear a phrase, sing it back, then play it back.' },
+  })[ear]
+
+/**
+ * The routine for a session whose mic is off: only the mic can grade Sing to fret and Call and response, so the Ear
+ * block runs a drill the player can grade instead.
+ */
+export function withoutMic(r: Routine): Routine {
+  const swap: Partial<Record<EarDrillId, EarDrillId>> = { sing: 'degrees', call: 'intervals' }
+  const ear = swap[r.ear]
+  if (!ear) return r
+  return { ...r, ear, blocks: r.blocks.map((b) => (b.id === 'ear' ? { ...b, ...earBlock(ear, r.key) } : b)) }
 }
 
 const LICK_GOALS: Record<LickStep, string> = {
@@ -194,16 +206,7 @@ export function todayRoutine(
     stage.climb === 'triads'
       ? { id: 'climb', title: 'Climb the key', goal: `Climb ${key} major triads on strings ${set}` }
       : { id: 'climb', title: 'Pentatonic box', goal: `Climb pentatonic box ${box} in ${key}` },
-    {
-      id: 'ear',
-      title: EAR_TITLES[ear],
-      goal: {
-        degrees: `Name, sing and play each degree of ${key} over the drone.`,
-        intervals: `Name each interval, then sing and play its top note.`,
-        sing: `Sing a line in ${key} and find it on the neck.`,
-        call: 'Hear a phrase, sing it back, then play it back.',
-      }[ear],
-    },
+    { id: 'ear', ...earBlock(ear, key) },
     {
       id: 'vocab',
       title: 'Lick of the day',

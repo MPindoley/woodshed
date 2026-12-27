@@ -310,7 +310,7 @@ export function SoloDrill(props: {
       cut,
       summary:
         (!r
-          ? 'The mic heard no notes in this take.'
+          ? 'The mic was off, so nothing was recorded.'
           : result
             ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
               `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`

@@ -1,9 +1,10 @@
 import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
+import { useMic } from '../../audio/mic'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, BlockId, Routine } from '../../practice/routine'
+import { withoutMic, type Block, type BlockId, type Routine } from '../../practice/routine'
 import { techniqueFor, type TechniqueId } from '../../practice/vocab'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { CallTab } from '../ear/CallTab'
@@ -48,7 +49,6 @@ const PEDAL: Partial<Record<BlockId, Pedal>> = {
   vocab: { right: 'Start / stop' },
   reflect: { left: 'Lower', right: 'Higher' },
 }
-const SING: Pedal = { right: 'Start / next' }
 
 /** Sends a pedal key to the drill, as the pedal would. */
 const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
@@ -76,8 +76,12 @@ export function Session(props: {
   secondsPerMinute: number
   onEnd: () => void
 }) {
-  const { routine, length, started, guitar, kind, secondsPerMinute, onEnd } = props
+  const { length, started, guitar, kind, secondsPerMinute, onEnd } = props
   const [i, setI] = useState(0)
+  const micOff = useMic((m) => m.status !== 'on')
+  /** Whether the Ear block started without the mic: fixed then, so the mic never swaps a drill under way. */
+  const [earMicOff, setEarMicOff] = useState<boolean | null>(null)
+  const routine = (earMicOff ?? micOff) ? withoutMic(props.routine) : props.routine
   /** Seconds this block ran before the current stretch. */
   const [banked, setBanked] = useState(0)
   /** performance.now() when the current stretch began; null while paused. */
@@ -144,6 +148,7 @@ export function Session(props: {
   const advance = () => {
     if (!next) return
     if (!up) void finishBlock()
+    if (next.id === 'ear') setEarMicOff(micOff)
     useRunning.setState({ paused: false })
     setI(i + 1)
     setBanked(0)
@@ -231,10 +236,7 @@ export function Session(props: {
   )
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
-  const fallback =
-    block.id === 'ear' && routine.ear === 'sing'
-      ? SING
-      : (PEDAL[block.id === 'ear' && routine.ear === 'call' ? 'vocab' : block.id] ?? {})
+  const fallback = PEDAL[block.id === 'ear' && routine.ear === 'call' ? 'vocab' : block.id] ?? {}
   // The pedal bar's → is the screen's one filled button, except in Reflect, where Finish session is.
   const pedalPrimary = block.id !== 'reflect'
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
