@@ -1,3 +1,4 @@
+import { heardName } from '../audio/check'
 import { median } from '../audio/timing'
 import type { RealizedChord } from '../theory/numbers'
 import { noteRole, type HeardRole } from '../theory/solo'
@@ -147,7 +148,8 @@ export interface Readout {
   /** Notes on beats 1 and 3 that were chord tones. */
   strong: { chord: number; of: number }
   perBar: number
-  range: { low: number; high: number } | null
+  /** The lowest and highest note, spelled as the chords under the take spell them. */
+  range: { low: string; high: string } | null
   /** Median offset from the grid; null until latency is calibrated. */
   timingMs: number | null
   landed: { x: number; y: number }
@@ -161,7 +163,9 @@ export function readout(take: Take, placed: PlacedNote[]): Readout {
     notes: placed.length,
     strong: { chord: strong.filter((p) => p.role === 'chord').length, of: strong.length },
     perBar: take.bars.length ? placed.length / take.bars.length : 0,
-    range: midis.length ? { low: Math.min(...midis), high: Math.max(...midis) } : null,
+    range: midis.length
+      ? { low: heardName(Math.min(...midis), placed), high: heardName(Math.max(...midis), placed) }
+      : null,
     timingMs: take.timed && placed.length ? median(placed.map((p) => p.offsetMs)) : null,
     landed: { x: l.filter((x) => x.landed).length, y: l.length },
   }

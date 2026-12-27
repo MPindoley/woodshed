@@ -65,7 +65,7 @@ export function SequenceDrill(drill: DrillProps) {
   const step = steps[i]
   const { pass } = grade
   const listen = useListen(
-    step ? [step.map((n) => ({ note: n.note, midi: n.midi }))] : [],
+    step ? [step] : [],
     grade.round * 100 + i,
     () => {
       if (i + 1 === steps.length) pass()

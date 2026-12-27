@@ -106,8 +106,8 @@ export function FindNoteDrill({
     const f = requestAnimationFrame(() => setStart(performance.now()))
     return () => cancelAnimationFrame(f)
   }, [drill.revealed])
-  // Each pitch once: one sounding of it answers the prompt.
-  const pitches = [...new Map(answer.map((n) => [n.midi, [n]])).values()]
+  // Each pitch once: one sounding of it answers the prompt. No degree: with no key, a wrong note is a sharp too.
+  const pitches = [...new Map(answer.map((n) => [n.midi, [{ note: n.note, midi: n.midi }]])).values()]
   const listen = useListen(pitches, drill.turn, (cents) =>
     drill.pass({ cents, ms: performance.now() - start }),
   )

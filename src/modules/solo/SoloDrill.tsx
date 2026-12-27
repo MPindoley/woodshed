@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Note } from 'tonal'
 import { IN_TUNE_CENTS } from '../../audio/check'
 import { startMic, useHeldPitch, useMic } from '../../audio/mic'
 import type { BackingConfig, ScheduledBar } from '../../audio/player'
@@ -100,11 +99,7 @@ function BendMeter({ chord, keyOf }: { chord: RealizedChord; keyOf: Key }) {
         range={50}
         zone={IN_TUNE_CENTS}
         unit="¢"
-        label={
-          target
-            ? `Bend to ${music(Note.pitchClass(Note.fromMidiSharps(target.midi)))}`
-            : 'Pick a note and bend it up to a chord tone'
-        }
+        label={target ? `Bend to ${music(target.note)}` : 'Pick a note and bend it up to a chord tone'}
         words={['flat', 'in tune', 'sharp']}
       />
     </div>

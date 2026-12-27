@@ -210,6 +210,7 @@ describe('bends to pitch', () => {
   it('names the nearest chord tone and how far off it is', () => {
     expect(bendTarget(58.9, { root: 'G', quality: 'maj' }, { tonic: 'G', mode: 'major' })).toEqual({
       midi: 59,
+      note: 'B',
       cents: -10,
     })
   })

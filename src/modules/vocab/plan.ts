@@ -1,13 +1,14 @@
 // The Vocabulary page's logic: what the mic listens for, burst mode's timeline, keys and tags.
 import { Note } from 'tonal'
-import { IN_TUNE_CENTS, spelledWithOctave } from '../../audio/check'
+import { IN_TUNE_CENTS, heardName, spelledWithOctave } from '../../audio/check'
 import { STYLES } from '../../audio/styles'
 import type { Lick, LickNote, LickStyle, LickTechnique, NoteTech } from '../../theory/licks'
 import { MAJOR_KEYS, parallelMinor, relativeMinor, SCALES } from '../../theory/scales'
 
-/** One onset the mic listens for: the pitches that answer it and its name ("E4 + A4"). */
+/** One onset the mic listens for: the pitches that answer it, its notes and their name ("E4 + A4"). */
 export interface Expect {
   midis: number[]
+  notes: LickNote[]
   name: string
 }
 
@@ -23,6 +24,7 @@ export function expectedNotes(notes: readonly LickNote[]): Expect[] {
     if (!col.length || (prev && col.every((n) => prev.midis.includes(n.midi)))) continue
     out.push({
       midis: [...new Set(col.flatMap((n) => (n.bend ? [n.midi, n.midi + n.bend] : [n.midi])))],
+      notes: col,
       name: col.map((n) => spelledWithOctave(n.note, n.midi)).join(' + '),
     })
   }
@@ -55,7 +57,7 @@ export function follow(f: Follow, heard: { midi: number; cents: number }, exp: r
     return { at, strays: 0, message: at === exp.length ? 'Heard it' : `Heard ${at} of ${exp.length}` }
   }
   if (f.at > 0 && exp[f.at - 1]!.midis.includes(heard.midi)) return f
-  const name = Note.fromMidiSharps(heard.midi)
+  const name = heardName(heard.midi, want.notes)
   if (f.strays + 1 > STRAYS) {
     const at = exp[0]!.midis.includes(heard.midi) ? 1 : 0
     return { at, strays: 0, message: `Heard ${name}: from the first note again` }

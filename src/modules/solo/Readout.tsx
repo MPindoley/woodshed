@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Note } from 'tonal'
 import type { Readout } from '../../practice/take'
 import { music } from '../../ui/music'
 import { Readout as Big } from '../../ui/Verdict'
-
-const name = (midi: number) => music(Note.fromMidiSharps(midi))
 
 /** The take in numbers: changes landed, strong beats on chord tones, density, range and timing. */
 export function ReadoutView({ r, timed }: { r: Readout; timed: boolean }) {
@@ -15,7 +12,7 @@ export function ReadoutView({ r, timed }: { r: Readout; timed: boolean }) {
     ['Changes landed', r.landed.x, `of ${r.landed.y}`],
     ['Beats 1 and 3 on chord tones', r.strong.chord, `of ${r.strong.of}`],
     ['Notes per bar', r.perBar.toFixed(1)],
-    ['Range', r.range && `${name(r.range.low)}–${name(r.range.high)}`, undefined, 'No notes'],
+    ['Range', r.range && music(`${r.range.low}–${r.range.high}`), undefined, 'No notes'],
     [
       'Timing',
       ms === null ? null : ms === 0 ? 'on' : Math.abs(ms),

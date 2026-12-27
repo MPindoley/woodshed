@@ -9,6 +9,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { Note } from 'tonal'
+import { heardName } from '../audio/check'
 import { audio, playNotes, pluck } from '../audio/pluck'
 import { fingers } from '../theory/fingering'
 import { midiAt } from '../theory/fretboard'
@@ -137,7 +138,7 @@ export function Fretboard(props: FretboardProps) {
   /** Moves the cursor and says what is there; a hidden board gives no degree or shape away. */
   const moveTo = (c: Cell) => {
     setCursor(c)
-    const name = Note.pitchClass(Note.fromMidiSharps(midi(c)))
+    const name = Note.pitchClass(heardName(midi(c), show ? notes : []))
     setSaid(cellWords(c, name, show ? notes : [], show ? ghosts : [], capo))
   }
   const play = (c: Cell) => {

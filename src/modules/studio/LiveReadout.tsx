@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
-import { Note } from 'tonal'
-import { spelledWithOctave } from '../../audio/check'
+import { heardName } from '../../audio/check'
 import { useHeldPitch, useMic } from '../../audio/mic'
 import type { FretNote } from '../../theory/types'
 import { Meter } from '../../ui/Meter'
@@ -37,7 +36,7 @@ export function LiveReadout(props: {
         aria-live="polite"
       >
         <p className="text-4xl leading-none font-extrabold short:text-2xl">
-          {!p ? '–' : music(match ? spelledWithOctave(match.note, match.midi) : Note.fromMidiSharps(p.midi))}
+          {!p ? '–' : music(heardName(p.midi, notes))}
         </p>
         <p className="mt-1.5 text-sm text-muted short:mt-0">
           {!p ? 'Play a note' : match ? `the ${music(match.degree)}` : `not in ${music(text)}`}

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Note } from 'tonal'
 import type { SungState } from '../../audio/dsp/sung'
-import { IN_TUNE_CENTS } from '../../audio/check'
+import { IN_TUNE_CENTS, heardName } from '../../audio/check'
 import { useMic } from '../../audio/mic'
 import { persistStorage, saveAttempt, type Attempt } from '../../data/db'
 import { Fretboard } from '../../fretboard/Fretboard'
@@ -46,8 +45,8 @@ const NO_TALLY: Tally = { named: [0, 0], sung: [0, 0], played: [0, 0] }
 
 const off = (cents: number) =>
   Math.round(cents) === 0 ? 'in tune' : `${Math.abs(Math.round(cents))}¢ ${cents < 0 ? 'flat' : 'sharp'}`
-const heard = (midi: number, expected: string) =>
-  `Heard ${music(Note.fromMidiSharps(midi))}, expected ${music(Note.pitchClass(expected))}`
+const heard = (midi: number, { neck, target }: EarItem) =>
+  music(`Heard ${heardName(midi, neck)}, expected ${target.note}`)
 
 let persistAsked = false
 function save(a: Omit<Attempt, 'id' | 'time'>) {
@@ -194,7 +193,7 @@ export function EarDrill(props: {
       raf.current ||= requestAnimationFrame(() => {
         raf.current = 0
         setCents(shown.current)
-        setMessage(shown.current === null ? heard(s.midi, item.target.note) : '')
+        setMessage(shown.current === null ? heard(s.midi, item) : '')
       })
       if (Math.abs(d * 100) <= IN_TUNE_CENTS) heardIt(d * 100)
     },
@@ -202,7 +201,7 @@ export function EarDrill(props: {
       if (step !== 'play') return
       const d = dist(n.midi + n.cents / 100)
       if (Math.abs(d * 100) <= IN_TUNE_CENTS) return heardIt(d * 100)
-      setMessage(Math.abs(d) < 0.5 ? `Right note, ${off(d * 100)}` : heard(n.midi, item.target.note))
+      setMessage(Math.abs(d) < 0.5 ? `Right note, ${off(d * 100)}` : heard(n.midi, item))
     },
   })
 

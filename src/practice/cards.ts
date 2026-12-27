@@ -219,7 +219,7 @@ export function bendTarget(pitch: number, chord: ChordRef, key: Key) {
   const midi = [0, -1, 1, -2, 2, -3, 3]
     .map((d) => near + d)
     .find((m) => noteRole(m, chord, key).role === 'chord')!
-  return { midi, cents: Math.round((pitch - midi) * 100) }
+  return { midi, note: noteRole(midi, chord, key).note, cents: Math.round((pitch - midi) * 100) }
 }
 
 /** Each bar's level while playing, in dB (-Infinity for a silent bar). */

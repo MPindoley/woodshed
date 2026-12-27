@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Note } from 'tonal'
+import { heardName } from '../../audio/check'
 import { startDrone } from '../../audio/drone'
 import { useMic } from '../../audio/mic'
 import { saveAttempt } from '../../data/db'
@@ -200,7 +201,7 @@ export function SingTab(props: {
                     <Check className="size-4" />
                   ) : (
                     <span className="text-sm text-muted">
-                      heard {music(Note.pitchClass(Note.fromMidiSharps(p)))}
+                      heard {music(Note.pitchClass(heardName(p, [{ note: keyOf.tonic, degree: '1' }])))}
                     </span>
                   ))}
               </li>
