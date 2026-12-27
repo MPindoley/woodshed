@@ -84,7 +84,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
               <Readout value={click.beat + 1} unit={`of ${beats}`} />
             ) : (
               <p className="text-lg text-muted">
-                {beats} {groups ? '8ths' : 'beats'} a bar · start the click and the beat shows here.
+                {groups ? `${beats}/8` : `${beats} beats a bar`} · start the click and the beat shows here.
               </p>
             )}
             <p className="text-right text-lg tabular-nums" aria-live="polite">
