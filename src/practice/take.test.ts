@@ -71,7 +71,7 @@ describe('readout', () => {
     const r = readout(take, placeNotes(take))
     expect(r.strong).toEqual({ chord: 2, of: 3 })
     expect(r.perBar).toBeCloseTo(0.5)
-    expect(r.range).toEqual({ low: 57, high: 64 })
+    expect(r.range).toEqual({ low: 'A3', high: 'E4' })
     expect(r.timingMs).toBeCloseTo(5) // median of 10, 30, 0, 0
     expect(r.landed).toEqual({ x: 2, y: 8 })
   })

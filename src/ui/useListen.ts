@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkNote, checkStrum, type Expected } from '../audio/check'
 import { onNote, onStrum, useMic } from '../audio/mic'
+import { music } from './music'
 
 /**
  * While the mic is on, listen for any one of `voicings`: its notes one at a time, or a strum. `onPass` fires once
@@ -60,7 +61,7 @@ export function useListen(
     }
   }, [listening, key])
   const now = state.key === key ? state : { message: '', got: [] as number[] }
-  return { listening, message: now.message, got: now.got }
+  return { listening, message: music(now.message), got: now.got }
 }
 
 export type Listen = ReturnType<typeof useListen>

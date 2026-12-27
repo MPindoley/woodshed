@@ -69,7 +69,7 @@ export function comping(take: Take, gate: number): CardResult {
     return {
       pass: false,
       self: true,
-      detail: 'Timing is checked once latency is calibrated (Rhythm page): grade this one by ear.',
+      detail: 'Timing is checked once latency is calibrated (Rhythm page): grade this one by ear',
     }
   const ms = strumOffsets(take, gate)
   const on = ms.filter((x) => Math.abs(x) <= ON_TIME_MS).length
@@ -77,4 +77,11 @@ export function comping(take: Take, gate: number): CardResult {
     pass: ms.length >= take.bars.length && on >= 0.8 * ms.length,
     detail: `${on} of ${ms.length} strums within ±${ON_TIME_MS} ms`,
   }
+}
+
+/** Capstone 7: the player's own grade, on a take of 16 bars or more. */
+export function ownPiece(take: Take): CardResult {
+  const n = take.bars.length
+  if (n >= 16) return { pass: false, self: true, detail: `${n} bars` }
+  return { pass: false, self: true, short: true, detail: `${n} bars: the piece asks for 16 or more` }
 }

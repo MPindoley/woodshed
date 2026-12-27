@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkNote, checkStrum, spelledWithOctave } from './check'
+import { checkNote, checkStrum, heardName, spelledWithOctave } from './check'
 
 // C major root position on strings 3-4-5, and the same shape an octave up.
 const low = [
@@ -35,6 +35,43 @@ describe('arpeggio check (the mic can pass, never fail)', () => {
     expect(spelledWithOctave('B#', 60)).toBe('B#3')
     expect(spelledWithOctave('Cb', 59)).toBe('Cb4')
     expect(spelledWithOctave('Bbb', 57)).toBe('Bbb3')
+  })
+})
+
+describe('a heard note is named for what is on show', () => {
+  const key = (tonic: string) => [{ note: tonic, degree: '1' }]
+  it('is a degree of the key: Bb in F, F# in D, Eb in C', () => {
+    expect(heardName(70, key('F'))).toBe('Bb4')
+    expect(heardName(66, key('D'))).toBe('F#4')
+    expect(heardName(63, key('C'))).toBe('Eb4')
+    expect(heardName(61, key('D'))).toBe('C#4')
+  })
+  it('is a note of the chord as the chord spells it, else a degree of its root', () => {
+    const cdim7 = [
+      { note: 'Eb', degree: 'b3' },
+      { note: 'Gb', degree: 'b5' },
+      { note: 'Bbb', degree: 'bb7' },
+      { note: 'C', degree: '1' },
+    ]
+    expect(heardName(66, cdim7)).toBe('Gb4')
+    expect(heardName(69, cdim7)).toBe('Bbb4')
+    expect(heardName(58, cdim7)).toBe('Bb3')
+  })
+  it('reads as the plain note where the degree alone would need a double accidental', () => {
+    expect(heardName(69, key('Db'))).toBe('A4') // the b6 of Db, not Bbb
+  })
+  it('falls back to sharps with no key', () => {
+    expect(heardName(70)).toBe('A#4')
+    expect(heardName(63, [{ note: 'C' }])).toBe('D#4')
+  })
+  it('names a wrong note in a check for the chord asked', () => {
+    const ebMajor = [
+      { note: 'G', midi: 55, degree: '3' },
+      { note: 'Bb', midi: 58, degree: '5' },
+      { note: 'Eb', midi: 63, degree: '1' },
+    ]
+    expect(checkNote(heard(56), [ebMajor], []).message).toBe('Heard Ab3, expected G3 Bb3 Eb4')
+    expect(checkNote(heard(51), [ebMajor], []).message).toBe('Heard Eb3, expected G3 Bb3 Eb4')
   })
 })
 

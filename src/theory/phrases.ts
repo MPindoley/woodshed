@@ -88,15 +88,15 @@ export function callPhrase(
   const int = (lo: number, hi: number) => lo + Math.floor(random() * (hi - lo + 1))
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(random() * xs.length)]!
 
-  // Rhythm: onsets on the 8th grid (quarters at level 1), plus one off-beat 8th or 16th when syncopated.
+  // Rhythm: onsets on the 8th grid (quarters at level 1), one of them always off the beat from level 2 up.
   const end = L.bars * 4 - 1
   const n = int(L.notes[0], L.notes[1])
   const step = L.grid === 4 ? 2 : 1
   const slots = Array.from({ length: (end * L.grid) / step }, (_, i) => i * step)
   const onsets = new Set<number>()
-  if (L.syncopate)
+  if (L.grid > 1)
     onsets.add(pick(Array.from({ length: end * L.grid }, (_, i) => i).filter((s) => s % L.grid)))
-  else onsets.add(0)
+  if (!L.syncopate) onsets.add(0)
   while (onsets.size < n) onsets.add(pick(slots))
   const at = [...onsets].sort((a, b) => a - b).map((s) => s / L.grid)
 
@@ -107,7 +107,9 @@ export function callPhrase(
     .flatMap((o) => SCALES[scale].formula.map((d) => home + o + CHROMATIC.indexOf(d)))
     .filter((m) => m >= lo && m <= lo + L.range)
     .sort((a, b) => a - b)
-  let i = int(0, allowed.length - 1)
+  const homes = allowed.filter((m) => ['1', '5'].includes(degreeOf(tonic, m).degree))
+  // A two-note call starts where another note can end it.
+  let i = allowed.indexOf(pick(n === 2 ? allowed.filter((m) => homes.some((h) => h !== m)) : allowed))
   const midis = [allowed[i]!]
   while (midis.length < n - 1) {
     const move = (random() < 0.7 ? 1 : 2) * (random() < 0.5 ? -1 : 1)
@@ -116,18 +118,17 @@ export function callPhrase(
     midis.push(allowed[i]!)
   }
   const last = midis.at(-1)!
-  const homes = allowed.filter((m) => ['1', '5'].includes(degreeOf(tonic, m).degree))
   const moves = homes.filter((m) => m !== last)
   midis.push(
     (moves.length ? moves : homes).reduce((a, b) => (Math.abs(b - last) < Math.abs(a - last) ? b : a)),
   )
 
   if (L.chromatic) {
-    // One chromatic approach note: a half step below (or above) the note it leads into, outside the scale.
+    // One chromatic approach note: a half step below the note it leads into, or above the lowest one (a pentatonic has
+    // no half steps, so both are outside the scale).
     const j = int(1, n - 2)
     const target = midis[j + 1]!
-    const outside = (m: number) => !SCALES[scale].formula.includes(degreeOf(tonic, m).degree)
-    midis[j] = outside(target - 1) ? target - 1 : target + 1
+    midis[j] = target > lo ? target - 1 : target + 1
   }
 
   return at.map((a, k) => ({

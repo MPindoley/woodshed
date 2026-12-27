@@ -65,7 +65,7 @@ export function SequenceDrill(drill: DrillProps) {
   const step = steps[i]
   const { pass } = grade
   const listen = useListen(
-    step ? [step.map((n) => ({ note: n.note, midi: n.midi }))] : [],
+    step ? [step] : [],
     grade.round * 100 + i,
     () => {
       if (i + 1 === steps.length) pass()
@@ -74,6 +74,10 @@ export function SequenceDrill(drill: DrillProps) {
     grade.since,
   )
   const cells = [...new Map(steps.flat().map((n) => [`${n.string}:${n.fret}`, n])).values()]
+  // A phone strip shows a few frets: spotlight every note when they sit that close (a trill), else the next step, so
+  // the strip scrolls to it (9 pairs span 7–15).
+  const all = cells.map((n) => n.fret)
+  const near = Math.max(...all) - Math.min(...all) <= 2 ? all : (step ?? []).map((n) => n.fret)
 
   return (
     <Frame
@@ -117,14 +121,8 @@ export function SequenceDrill(drill: DrillProps) {
       board={{
         notes: cells,
         rings: step ?? [],
-        // A phone strip shows a few frets: spotlight the next step so the strip scrolls to it (9 pairs span 7–15).
         window:
-          phone && step?.length
-            ? [
-                Math.max(0, Math.min(...step.map((n) => n.fret)) - 1),
-                Math.max(...step.map((n) => n.fret)) + 1,
-              ]
-            : undefined,
+          phone && step?.length ? [Math.max(0, Math.min(...near) - 1), Math.max(...near) + 1] : undefined,
         label: `${music(heading)}: ${steps.map(names).join(', ')}`,
         caption: rake
           ? `Rake into ${names(steps[0]!)} on string 1`

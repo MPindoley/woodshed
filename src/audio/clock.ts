@@ -1,5 +1,5 @@
 import { audio } from './pluck'
-import { barStart, clickTimes, type Click, type MetronomeConfig } from './metronome'
+import { clickTrack, type Click, type MetronomeConfig } from './metronome'
 
 /**
  * Lookahead scheduler: a short wake-up keeps `schedule(from, to)` filled about 200 ms ahead on the
@@ -36,10 +36,12 @@ export function click(when: number, kind: 'accent' | 'beat' | 'sub', gain = 0.5)
 }
 
 export interface RunningMetronome {
-  /** Audio-clock time of bar 0, beat 1. */
+  /** Audio-clock time of bar 0, beat 1, as started. */
   t0: number
   /** Recent and scheduled clicks (sounded or silent), oldest first, with audio-clock times. */
   clicks: Click[]
+  /** Swap the config (same meter) while it runs: it takes over at the next beat, and the bar goes on. */
+  retune: (cfg: MetronomeConfig) => void
   stop: () => void
 }
 
@@ -53,22 +55,15 @@ export function startMetronome(
   onStep?: (c: Click) => void,
 ): RunningMetronome {
   const t0 = audio().ctx.currentTime + 0.1
-  let hint = 0 // the scheduler asks for later and later times, so search on from the last bar found
-  const barOf = (t: number) => {
-    while (barStart(cfg, hint + 1) <= t - t0) hint++
-    return hint
-  }
+  const track = clickTrack(cfg, t0)
   const clicks: Click[] = []
   const stop = startClock((from, to) => {
-    const window = clickTimes(cfg, barOf(Math.max(from, t0)), barOf(to) + 1)
-      .map((c) => ({ ...c, time: c.time + t0 }))
-      .filter((c) => c.time >= from && c.time < to)
-    for (const c of window) {
+    for (const c of track.between(from, to)) {
       clicks.push(c)
       if (!c.silent) click(c.time, c.accent ? 'accent' : c.sub ? 'sub' : 'beat', volume())
       onStep?.(c)
     }
     if (clicks.length > 512) clicks.splice(0, 256)
   })
-  return { t0, clicks, stop }
+  return { t0, clicks, retune: track.retune, stop }
 }

@@ -1,4 +1,5 @@
 import type { TakeRecording } from '../../data/db'
+import { formatDay, localDate } from '../../practice/calendar'
 import { IconButton } from '../../ui/Button'
 import { Panel } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
@@ -8,8 +9,7 @@ import { KEEP_RULE, type Player } from './player'
 
 const clock = (time: number) =>
   new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-const day = (time: number) =>
-  new Date(time).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+const day = (time: number) => formatDay(localDate(time), { weekday: 'short', day: 'numeric', month: 'short' })
 
 /** Saved takes, each with play, its summary and a star that keeps it. `named` adds the drill's name. */
 export function TakeList(props: {

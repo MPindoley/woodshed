@@ -6,9 +6,11 @@ import { lickCard } from '../../practice/vocab'
 import type { Lick } from '../../theory/licks'
 import type { Degree } from '../../theory/types'
 import { Page } from '../../ui/Page'
+import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { DegreesDrill } from '../ear/DegreesTab'
 import { FindNoteDrill } from '../notes/FindNote'
+import { usePedal } from '../today/running'
 import { FormulaCard } from './FormulaCard'
 import { LickCard } from './LickCard'
 import { ProgressionCard } from './ProgressionCard'
@@ -22,21 +24,39 @@ function rate(stored: Map<string, Schedule>, id: string, ok: boolean) {
   db.cards.put(s).catch((e: unknown) => console.warn('Could not save the card', e))
 }
 
+/** No card left: → goes on to the next block. */
+function Done({ title, some, onDone }: { title: string; some: boolean; onDone: () => void }) {
+  useKeys({ ' ': onDone, ArrowRight: onDone })
+  usePedal(undefined, 'Next block')
+  return (
+    <Page title="Review">
+      <Verdict
+        size="lg"
+        kind={some ? 'pass' : 'info'}
+        title={title}
+        detail="Go on to the next block, or it starts when the time is up."
+      />
+    </Page>
+  )
+}
+
 /**
  * Today's spaced-repetition review: the cards due, then up to 8 new ones a day from the stage's `decks`, each in its
  * own drill. A right answer (or a mic pass) rates the card Good, a miss Again; a missed card comes round again at
- * the end. With the `lick` deck, each learned lick without a card gets one, due now; a card whose lick is gone (an
- * own lick deleted) is skipped.
+ * the end; with none left → goes on (`onDone`). With the `lick` deck, each learned lick without a card gets one, due
+ * now; a card whose lick is gone (an own lick deleted) is skipped.
  */
 export function ReviewBlock({
   tonic,
   decks,
   licks = [],
+  onDone,
 }: {
   tonic: string
   decks: readonly Deck[]
   /** The licks learned (steps 1–3 passed). */
   licks?: readonly Lick[]
+  onDone: () => void
 }) {
   const [queue, setQueue] = useState<string[] | null>(null)
   const [done, setDone] = useState(0)
@@ -79,17 +99,7 @@ export function ReviewBlock({
     ? `Review done for today: ${done} ${done === 1 ? 'card' : 'cards'}.`
     : 'Nothing due today.'
   const card = () => {
-    if (!id)
-      return (
-        <Page title="Review">
-          <Verdict
-            size="lg"
-            kind={done ? 'pass' : 'info'}
-            title={doneText}
-            detail="The next block starts when the time is up."
-          />
-        </Page>
-      )
+    if (!id) return <Done title={doneText} some={done > 0} onDone={onDone} />
     const onNext = (ok: boolean) => {
       rate(stored.current, id, ok)
       setDone((d) => d + 1)

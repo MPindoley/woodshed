@@ -46,6 +46,17 @@ describe('double stops', () => {
     }
   })
 
+  it('lists only pairs spelled as a 3rd or a 6th', () => {
+    // G7b9: Ab and B sound like a minor 3rd but are an augmented 2nd, B and Eb a diminished 4th.
+    const shape = voicings('G', '7b9')[0]!.notes
+    const all = doubleStops(shape, scale('G', 'phrygian-dominant'), 4)
+    expect(all.length).toBeGreaterThan(0)
+    const letters = (a: string, b: string) => ('CDEFGAB'.indexOf(b[0]!) - 'CDEFGAB'.indexOf(a[0]!) + 7) % 7
+    for (const [lo, hi] of all) {
+      expect(letters(lo.note, hi.note), `${lo.note} + ${hi.note}`).toBe(lo.string - hi.string === 1 ? 2 : 5)
+    }
+  })
+
   it('includes C+E on the top two strings and E+C as a 6th on strings 4 and 2', () => {
     const names = pairs.map(name)
     expect(names).toContain('C+E')

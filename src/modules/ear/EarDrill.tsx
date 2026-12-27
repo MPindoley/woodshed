@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Note } from 'tonal'
 import type { SungState } from '../../audio/dsp/sung'
-import { IN_TUNE_CENTS } from '../../audio/check'
+import { IN_TUNE_CENTS, heardName } from '../../audio/check'
 import { useMic } from '../../audio/mic'
 import { persistStorage, saveAttempt, type Attempt } from '../../data/db'
 import { Fretboard } from '../../fretboard/Fretboard'
@@ -25,6 +24,8 @@ export interface EarItem {
   answers: { id: string; label: string; key?: string }[]
   answer: string
   target: { note: string; midi: number }
+  /** Which note of the prompt the target is, when it has two. */
+  asks?: string
   /** Play the prompt now; returns the audio-clock time it ends. */
   play: () => number
   neck: FretNote[]
@@ -34,17 +35,18 @@ export interface EarItem {
 
 type Step = 'name' | 'sing' | 'play' | 'done'
 const STEPS = ['Name', 'Sing', 'Play']
+const DID = ['named', 'sung', 'played'] as const
 const ORDER: Step[] = ['name', 'sing', 'play', 'done']
 const SILENT: Gate = { level: 0, quiet: Infinity }
 type Said = { kind: 'pass' | 'miss' | 'unsure' | 'info'; title: string; detail?: string }
 /** Right and tried, per step, this session. */
-type Tally = Record<'named' | 'sung' | 'played', [number, number]>
+type Tally = Record<(typeof DID)[number], [number, number]>
 const NO_TALLY: Tally = { named: [0, 0], sung: [0, 0], played: [0, 0] }
 
 const off = (cents: number) =>
   Math.round(cents) === 0 ? 'in tune' : `${Math.abs(Math.round(cents))}¢ ${cents < 0 ? 'flat' : 'sharp'}`
-const heard = (midi: number, expected: string) =>
-  `Heard ${music(Note.fromMidiSharps(midi))}, expected ${music(Note.pitchClass(expected))}`
+const heard = (midi: number, { neck, target }: EarItem) =>
+  music(`Heard ${heardName(midi, neck)}, expected ${target.note}`)
 
 let persistAsked = false
 function save(a: Omit<Attempt, 'id' | 'time'>) {
@@ -55,13 +57,18 @@ function save(a: Omit<Attempt, 'id' | 'time'>) {
 
 /**
  * Hear it, name it, sing it, play it, then see it. The mic passes the sing and play steps (never fails them);
- * → passes a step yourself, ← marks it missed. Space plays the prompt, and moves on once the answer shows. On a
- * 2-button pedal: at the name step → plays the prompt (again) and ← is "not sure"; once done, → moves on.
+ * → passes a step yourself, ← marks it missed. Nothing can be answered before the prompt has sounded: until then → and
+ * ← both play it. At the name step → plays it again and ← shows the name, saving nothing; then → is "I had it" and ←
+ * "Missed", so a 2-button pedal can answer it too. Space plays the prompt, and moves on once all three steps are done,
+ * as → does.
  */
 export function EarDrill(props: {
   title: string
   exercise: string
-  make: () => EarItem
+  /** The first instruction, until the first prompt plays. */
+  intro: string
+  /** A new item; `last` is the answer of the one before it, never asked again at once. */
+  make: (last?: string) => EarItem
   header?: ReactNode
   /** Settings, folded under the drill; `summary` says what they are set to. */
   options?: ReactNode
@@ -69,11 +76,12 @@ export function EarDrill(props: {
   /** One item only (a review card): play it on mount, and hand over when done (named right or not). */
   onNext?: (named: boolean) => void
 }) {
-  const { title, exercise, make, header, options, summary, onNext } = props
+  const { title, exercise, intro, make, header, options, summary, onNext } = props
   const mic = useMic((m) => m.status === 'on')
-  const [item, setItem] = useState(make)
+  const [item, setItem] = useState(() => make())
   const [step, setStep] = useState<Step>('name')
-  const [named, setNamed] = useState<string | null>(null)
+  /** The name was shown before it was picked: the player says whether they had it. */
+  const [revealed, setRevealed] = useState(false)
   const [gate, setGate] = useState(SILENT)
   const [cents, setCents] = useState<number | null>(null)
   const [message, setMessage] = useState('')
@@ -104,6 +112,10 @@ export function EarDrill(props: {
   }, [])
 
   const label = music(item.answers.find((a) => a.id === item.answer)!.label)
+  const asking = step === 'name' && !revealed
+  /** This item's prompt has played (or begun to). */
+  const sounded = gate !== SILENT
+  const started = items > 0 || sounded
   const playPrompt = async (it: EarItem) => {
     const level = gateAbove(await measureFloor())
     if (!shownNow.current) return
@@ -111,30 +123,15 @@ export function EarDrill(props: {
   }
   const advance = (s: Step) => {
     setStep(s)
+    setRevealed(false)
     setCents(null)
     setMessage('')
   }
   const count = (k: keyof Tally, ok: boolean) =>
     setTally((t) => ({ ...t, [k]: [t[k][0] + (ok ? 1 : 0), t[k][1] + 1] }))
-  const name = (id: string) => {
-    if (step !== 'name' || !once('name')) return
-    const right = id === item.answer
-    save({ exercise: `${exercise}-name`, item: item.item, result: right ? 'pass' : 'miss', source: 'answer' })
-    count('named', right)
-    if (right) setPassed(['named'])
-    const said = item.answers.find((a) => a.id === id)?.label
-    setSaid(
-      right
-        ? { kind: 'pass', title: `Right: ${label}` }
-        : said
-          ? { kind: 'miss', title: `It was ${label}`, detail: `you said ${music(said)}` }
-          : { kind: 'info', title: `It was ${label}` },
-    )
-    setNamed(id)
-    advance('sing')
-  }
-  const grade = (ok: boolean, source: 'mic' | 'self', c?: number) => {
-    if ((step !== 'sing' && step !== 'play') || !once(step)) return
+  const grade = (ok: boolean, source: Attempt['source'], said: Said, c?: number) => {
+    if (step === 'done' || !once(step)) return
+    const did = DID[ORDER.indexOf(step)]!
     save({
       exercise: `${exercise}-${step}`,
       item: item.item,
@@ -142,22 +139,37 @@ export function EarDrill(props: {
       source,
       ...(c !== undefined && { cents: Math.round(c) }),
     })
-    count(step === 'sing' ? 'sung' : 'played', ok)
-    if (ok) setPassed((p) => [...p, step === 'sing' ? 'sung' : 'played'])
-    setSaid(
-      !ok
-        ? { kind: 'miss', title: 'Missed' }
-        : source === 'mic'
-          ? { kind: 'pass', title: 'Heard it', detail: c === undefined ? undefined : off(c) }
-          : { kind: 'pass', title: 'Got it' },
-    )
-    advance(step === 'sing' ? 'play' : 'done')
+    count(did, ok)
+    if (ok) setPassed((p) => [...p, did])
+    setSaid(said)
+    advance(ORDER[ORDER.indexOf(step) + 1]!)
   }
+  /** Named by a tap or a typed key. */
+  const name = (id: string) => {
+    if (!asking || !sounded) return
+    const right = id === item.answer
+    const said = music(item.answers.find((a) => a.id === id)!.label)
+    grade(
+      right,
+      'answer',
+      right
+        ? { kind: 'pass', title: `Right: ${label}` }
+        : { kind: 'miss', title: `It was ${label}`, detail: `you said ${said}` },
+    )
+  }
+  const self = (ok: boolean) => {
+    const what = step === 'name' ? `: ${label}` : ''
+    grade(
+      ok,
+      'self',
+      ok ? { kind: 'pass', title: `Got it${what}` } : { kind: 'miss', title: `Missed${what}` },
+    )
+  }
+  const heardIt = (c: number) => grade(true, 'mic', { kind: 'pass', title: 'Heard it', detail: off(c) }, c)
   const next = () => {
-    if (onNext) return onNext(named === item.answer)
-    const it = make()
+    if (onNext) return onNext(passed.includes('named'))
+    const it = make(item.answer)
     setItem(it)
-    setNamed(null)
     setSaid(null)
     setPassed([])
     setItems((n) => n + 1)
@@ -181,42 +193,51 @@ export function EarDrill(props: {
       raf.current ||= requestAnimationFrame(() => {
         raf.current = 0
         setCents(shown.current)
-        setMessage(shown.current === null ? heard(s.midi, item.target.note) : '')
+        setMessage(shown.current === null ? heard(s.midi, item) : '')
       })
-      if (Math.abs(d * 100) <= IN_TUNE_CENTS) grade(true, 'mic', d * 100)
+      if (Math.abs(d * 100) <= IN_TUNE_CENTS) heardIt(d * 100)
     },
     onPlayed: (n) => {
       if (step !== 'play') return
       const d = dist(n.midi + n.cents / 100)
-      if (Math.abs(d * 100) <= IN_TUNE_CENTS) return grade(true, 'mic', d * 100)
-      setMessage(Math.abs(d) < 0.5 ? `Right note, ${off(d * 100)}` : heard(n.midi, item.target.note))
+      if (Math.abs(d * 100) <= IN_TUNE_CENTS) return heardIt(d * 100)
+      setMessage(Math.abs(d) < 0.5 ? `Right note, ${off(d * 100)}` : heard(n.midi, item))
     },
   })
 
+  const hear = () => void playPrompt(item)
+  // What the two feet (and the two buttons) do now.
+  const left = asking ? 'Show answer' : step === 'done' ? undefined : 'Missed'
+  const right = asking
+    ? started
+      ? 'Hear it again'
+      : 'Hear it'
+    : { name: 'I had it', sing: 'Got it', play: 'Got it', done: 'Next' }[step]
+  const goLeft = () => (!asking ? self(false) : sounded ? setRevealed(true) : hear())
+  const goRight = () => (asking ? hear() : step === 'done' ? next() : self(true))
   useKeys({
-    ' ': () => (step === 'done' ? next() : void playPrompt(item)),
-    ArrowRight: () =>
-      step === 'done' ? next() : step === 'name' ? void playPrompt(item) : grade(true, 'self'),
-    ArrowLeft: () => (step === 'name' ? name('') : step === 'done' ? undefined : grade(false, 'self')),
+    ' ': () => (step === 'done' ? next() : hear()),
+    ArrowRight: goRight,
+    ArrowLeft: goLeft,
     ...Object.fromEntries(item.answers.filter((a) => a.key).map((a) => [a.key!, () => name(a.id)])),
   })
-
-  const started = items > 0 || gate !== SILENT
-  usePedal(
-    step === 'name' ? 'Not sure' : step === 'done' ? undefined : 'Missed',
-    step === 'name' ? (started ? 'Play again' : 'Play it') : step === 'done' ? 'Next' : 'Got it',
-  )
+  usePedal(asking && !sounded ? undefined : left, right)
   const listening = mic && (step === 'sing' || step === 'play')
   const cols = item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
-  const tallyText = (['named', 'sung', 'played'] as const)
-    .filter((k) => tally[k][1] > 0)
+  const tallyText = DID.filter((k) => tally[k][1] > 0)
     .map((k) => `${k} ${tally[k][0]} of ${tally[k][1]}`)
     .join(' · ')
-  const prompt = { name: 'Name it', sing: 'Sing it', play: 'Play it', done: label }[step]
+  const prompt = { name: revealed ? label : 'Name it', sing: 'Sing it', play: 'Play it', done: label }[step]
+  const ask = item.asks ?? 'it'
+  const then = mic ? '. Any octave counts.' : ', then grade yourself.'
   const hint = {
-    name: started ? 'Listen, then pick the answer.' : 'Play it, then pick the answer.',
-    sing: mic ? 'Any octave counts.' : 'Sing it, then grade yourself.',
-    play: mic ? 'Any octave counts.' : 'Play it, then grade yourself.',
+    name: revealed
+      ? 'Did you name it right?'
+      : started
+        ? 'Pick its name, or say it and show the answer.'
+        : intro,
+    sing: `Sing ${ask}${then}`,
+    play: `Play ${ask} on the guitar${then}`,
     done: music(item.reveal),
   }[step]
   const result: Said | null =
@@ -241,7 +262,12 @@ export function EarDrill(props: {
       {header}
       <section aria-label="Drill" className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <Stepper steps={STEPS} current={ORDER.indexOf(step)} label="Steps" />
+          <Stepper
+            steps={STEPS}
+            current={ORDER.indexOf(step)}
+            label="Steps"
+            missed={DID.flatMap((d, i) => (passed.includes(d) ? [] : [i]))}
+          />
           {tallyText && <p className="text-base text-muted first-letter:uppercase">{tallyText}</p>}
         </div>
         <div className="flex flex-col gap-3">
@@ -261,7 +287,13 @@ export function EarDrill(props: {
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 5rem))` }}
           >
             {item.answers.map((a) => (
-              <Chip key={a.id} className="h-14 text-2xl font-extrabold" onClick={() => name(a.id)}>
+              <Chip
+                key={a.id}
+                disabled={revealed || !sounded}
+                state={revealed && a.id === item.answer ? 'selected' : 'idle'}
+                className={`h-14 text-2xl font-extrabold ${!sounded || (revealed && a.id !== item.answer) ? 'opacity-40' : ''}`}
+                onClick={() => name(a.id)}
+              >
                 {music(a.label)}
                 {a.key && <span className="sr-only"> (key {a.key})</span>}
               </Chip>
@@ -275,37 +307,23 @@ export function EarDrill(props: {
           </div>
         )}
         <Actions>
-          {step === 'name' && (
-            <>
-              <Button size="lg" kbd="ArrowLeft" onClick={() => name('')}>
-                Not sure
-              </Button>
-              <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => void playPrompt(item)}>
-                {started ? 'Play again' : 'Play it'}
-              </Button>
-            </>
+          {left && (
+            <Button size="lg" kbd="ArrowLeft" disabled={!sounded} onClick={goLeft}>
+              {left}
+            </Button>
           )}
-          {(step === 'sing' || step === 'play') && (
-            <>
-              <Button size="lg" kbd="ArrowLeft" onClick={() => grade(false, 'self')}>
-                Missed
-              </Button>
-              <Button variant="primary" size="lg" kbd="ArrowRight" onClick={() => grade(true, 'self')}>
-                Got it
-              </Button>
-              <Button
-                variant="ghost"
-                kbd=" "
-                className="phone:col-span-2"
-                onClick={() => void playPrompt(item)}
-              >
-                Play the prompt again
-              </Button>
-            </>
-          )}
-          {step === 'done' && (
-            <Button variant="primary" size="lg" kbd="ArrowRight" className="phone:col-start-2" onClick={next}>
-              Next
+          <Button
+            variant="primary"
+            size="lg"
+            kbd="ArrowRight"
+            className={left ? '' : 'phone:col-start-2'}
+            onClick={goRight}
+          >
+            {right}
+          </Button>
+          {left && !asking && (
+            <Button variant="ghost" kbd=" " className="phone:col-span-2" onClick={hear}>
+              Hear it again
             </Button>
           )}
         </Actions>

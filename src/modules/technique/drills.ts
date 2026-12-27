@@ -4,7 +4,7 @@ import { Note } from 'tonal'
 import type { PitchPoint } from '../../audio/dsp/track'
 import type { TechniqueId } from '../../practice/vocab'
 import { degreeToInterval } from '../../theory/intervals'
-import { midiAt, neck as neckOf, type NeckOptions } from '../../theory/fretboard'
+import { midiAt, neck, type NeckOptions } from '../../theory/fretboard'
 import { scale } from '../../theory/scales'
 import type { Degree, FretNote } from '../../theory/types'
 import { voicings } from '../../theory/voicings'
@@ -42,7 +42,7 @@ export const TECH: Record<TechniqueId, TechDrill> = {
   },
   'double-stop': {
     title: 'Double stops',
-    goal: 'Walk the key in pairs, two strings at once, up to the 5 and back.',
+    goal: 'Walk the key in pairs, two strings at once, up to the 5 (or the last fret) and back.',
     how: 'Pick both strings together; mute the string between them with the fretting finger when there is one.',
   },
   rake: {
@@ -95,14 +95,17 @@ export const BENDS = [
 
 type Neck = NeckOptions
 
+/** Every drill is written for standard tuning, whatever the neck is set to (`Frame` says so): only frets and capo count. */
+const neckOf = ({ frets, capo }: Neck) => neck({ frets, capo })
+
 const spell = (key: string, degree: Degree) => Note.transpose(key, degreeToInterval(degree))
 
-/** A key's degree on one string, at its lowest fret at or above `from` (and the capo). */
+/** A key's degree on one string, at its lowest fret at or above `from`. Any `from` but 0 asks for a fretted note: a string open at the capo can't bend, slide or shake. */
 export function noteOn(key: string, string: number, degree: Degree, neck: Neck, from = 5): FretNote {
   const { tuning, capo } = neckOf(neck)
   const note = spell(key, degree)
   const open = midiAt(tuning, string, 0)
-  const low = Math.max(from, capo)
+  const low = Math.max(from, from ? capo + 1 : capo)
   const fret = low + ((((Note.chroma(note) - open - low) % 12) + 12) % 12)
   return { string, fret, midi: open + fret, note, degree }
 }
@@ -143,10 +146,10 @@ export const rakeNote = (key: string, neck: Neck) => noteOn(key, 1, '5', neck)
 
 /**
  * The key's diatonic 3rds (strings 3-2) or 6ths (strings 3-1, string 2 muted between), the lower note walking
- * 1 2 3 4 5 and back down from the tonic's lowest fret on the G string.
+ * 1 2 3 4 5 and back down from the tonic's lowest fret on the G string. It turns round early at the last fret.
  */
 export function doubleStops(key: string, kind: 'thirds' | 'sixths', neck: Neck): FretNote[][] {
-  const { tuning } = neckOf(neck)
+  const { tuning, frets } = neckOf(neck)
   const notes = scale(key, 'major')
   const top = kind === 'thirds' ? 2 : 1
   const tonic = noteOn(key, 3, '1', neck, 0)
@@ -161,7 +164,8 @@ export function doubleStops(key: string, kind: 'thirds' | 'sixths', neck: Neck):
       { string: top, fret: at(top, hiMidi), midi: hiMidi, ...hi },
     ]
   }
-  return [0, 1, 2, 3, 4, 3, 2, 1, 0].map(pair)
+  const up = [0, 1, 2, 3, 4].map(pair).filter((p) => p.every((n) => n.fret <= frets))
+  return [...up, ...up.slice(0, -1).reverse()]
 }
 
 /**
@@ -176,11 +180,7 @@ export function chordShape(key: string, neck: Neck): FretNote[] {
   // Lowest on the neck first, then the most open strings.
   const top = (v: (typeof all)[number]) =>
     100 * Math.max(...v.notes.map((n) => n.fret)) + v.notes.reduce((s, n) => s + n.fret, 0)
-  // shortcut: an odd tuning may have no such shape; the drills then have no notes to show or check.
-  return (
-    all.reduce<(typeof all)[number] | undefined>((a, b) => (!a || top(b) < top(a) ? b : a), undefined)
-      ?.notes ?? []
-  )
+  return all.reduce((a, b) => (top(b) < top(a) ? b : a)).notes
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Check } from './Button'
+import { Check, Cross } from './Button'
 
 /** A rehearsal mark: a bold letter (or number) in a thin square box. `filled` marks where you are. */
 export function Mark({
@@ -85,17 +85,21 @@ export function Staff({
 }
 
 /**
- * Steps of one exercise (Name → Sing → Play): done steps hatched with a check, the current one filled. On a phone
+ * Steps of one exercise (Name → Sing → Play): done steps hatched with a check (a cross for a missed one), the current
+ * one filled. On a phone
  * only the current step is named. A rule follows each step but the last, so a wrapped line never starts with one.
  */
 export function Stepper({
   steps,
   current,
   label,
+  missed,
 }: {
   steps: readonly string[]
   current: number
   label: string
+  /** The done steps that were missed, by index. */
+  missed?: readonly number[]
 }) {
   return (
     <ol aria-label={label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
@@ -108,7 +112,13 @@ export function Stepper({
           <span
             className={`inline-grid size-6 place-items-center border text-xs font-extrabold ${i === current ? 'border-ink bg-ink text-bg' : i < current ? 'hatch border-rule' : 'border-line'}`}
           >
-            {i < current ? <Check className="size-3 text-ink" /> : i + 1}
+            {i >= current ? (
+              i + 1
+            ) : missed?.includes(i) ? (
+              <Cross className="size-3 text-ink" />
+            ) : (
+              <Check className="size-3 text-ink" />
+            )}
           </span>
           <span className={i === current ? 'font-extrabold' : 'max-md:sr-only'}>{s}</span>
           {i < steps.length - 1 && <span aria-hidden className="h-px w-4 bg-line" />}

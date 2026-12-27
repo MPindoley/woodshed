@@ -3,11 +3,12 @@ import { cagedShapes, type CagedLetter } from '../../theory/caged'
 import { QUALITIES, chord, type QualityId } from '../../theory/chords'
 import { positions, type NeckOptions } from '../../theory/fretboard'
 import { degreeToInterval } from '../../theory/intervals'
-import { scale, type ScaleId } from '../../theory/scales'
+import { SCALES, scale, type ScaleId } from '../../theory/scales'
 import { scaleName } from '../scales/shapes'
 import { triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
 import type { Degree, FretNote } from '../../theory/types'
 import { chart, voicings } from '../../theory/voicings'
+import { rootFor, type Root } from '../../ui/constants'
 
 export type OverlayKind = 'scale' | 'chord' | 'arpeggio' | 'triads' | 'caged' | 'interval'
 
@@ -41,12 +42,17 @@ export const DEFAULT_OVERLAY: Overlay = {
 /** One marker per neck position (shapes overlap where they share notes). */
 const unique = (notes: FretNote[]) => [...new Map(notes.map((n) => [`${n.string}:${n.fret}`, n])).values()]
 
+/** The degrees an overlay is made of. */
+export function overlayFormula(o: Overlay): Degree[] {
+  if (o.kind === 'scale') return SCALES[o.scale].formula
+  if (o.kind === 'interval') return ['1', o.interval]
+  if (o.kind === 'caged') return QUALITIES[o.caged === 'minor' ? 'min' : 'maj'].formula
+  return QUALITIES[o.kind === 'triads' ? o.triad : o.quality].formula
+}
+
 /** The notes an overlay puts on the neck, and a short description of them. */
-export function buildOverlay(
-  root: string,
-  o: Overlay,
-  neck: NeckOptions,
-): { notes: FretNote[]; text: string } {
+export function buildOverlay(key: Root, o: Overlay, neck: NeckOptions): { notes: FretNote[]; text: string } {
+  const root = rootFor(key, overlayFormula(o))
   switch (o.kind) {
     case 'scale':
       return { notes: positions(scale(root, o.scale), neck), text: scaleName(root, o.scale) }

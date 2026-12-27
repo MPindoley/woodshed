@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { db, type OwnLick } from '../../data/db'
+import { db, NOT_SAVING, type OwnLick } from '../../data/db'
 import { formatTab, type Lick, type LickNote } from '../../theory/licks'
 import { displace, invert, retarget, truncate } from '../../theory/mutate'
 import { diatonicChords } from '../../theory/numbers'
 import { Button } from '../../ui/Button'
 import { Segmented, Select } from '../../ui/Field'
+import { useNeck } from '../../ui/settings'
 import { Status, Verdict } from '../../ui/Verdict'
 import { LickTab } from './LickTab'
 import { isMinor, targetBpm, techniquesOf } from './plan'
@@ -37,6 +38,7 @@ export function Mutator({
   onSaved: (own: OwnLick) => void
 }) {
   const perBeat = lick.perBeat ?? 4
+  const { capo } = useNeck()
   const [kind, setKind] = useState<Kind>('eighth')
   const [chordAt, setChordAt] = useState(1)
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
@@ -51,11 +53,11 @@ export function Mutator({
     const half = Math.max(1, Math.ceil(onsets / 2))
     if (kind === 'eighth') return displace(notes, perBeat === 4 ? 2 : 1)
     if (kind === 'beat') return displace(notes, perBeat)
-    if (kind === 'invert') return invert(notes, tonic, lick.scale)
+    if (kind === 'invert') return invert(notes, tonic, lick, capo)
     if (kind === 'first') return truncate(notes, half, 'start', perBeat)
     if (kind === 'last') return truncate(notes, half, 'end', perBeat)
-    return retarget(notes, tonic, target, lick.scale)
-  }, [kind, notes, perBeat, tonic, lick.scale, onsets, target])
+    return retarget(notes, tonic, target, lick.scale, capo)
+  }, [kind, notes, perBeat, tonic, lick, onsets, target, capo])
   const name = KINDS.find(([k]) => k === kind)![1].toLowerCase()
 
   const save = async () => {
@@ -88,7 +90,8 @@ export function Mutator({
       setSaid({ ok: true, text: `Saved as “${own.title}” in your licks.` })
       onSaved(own)
     } catch (e) {
-      setSaid({ ok: false, text: `Couldn’t save it: ${e instanceof Error ? e.message : String(e)}` })
+      console.warn('Could not save the lick', e)
+      setSaid({ ok: false, text: `Couldn’t save it. ${NOT_SAVING}` })
     }
   }
   const pick = (k: Kind) => {

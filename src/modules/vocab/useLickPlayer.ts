@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { click, startClock } from '../../audio/clock'
 import { onNote, useMic } from '../../audio/mic'
 import { audio, pluck, scratch } from '../../audio/pluck'
+import { music } from '../../ui/music'
 import type { LickNote } from '../../theory/licks'
 import { follow, FOLLOW_START, type Expect } from './plan'
 
@@ -74,7 +75,8 @@ export function useLickPlayer() {
     stopRef.current = end
     return t0
   }
-  return { step, playing: step !== null, play, stop: () => stopRef.current?.() }
+  const stop = useCallback(() => stopRef.current?.(), [])
+  return { step, playing: step !== null, play, stop }
 }
 
 /**
@@ -106,5 +108,5 @@ export function useFollow(
     })
   }, [listening, round])
   const f = state.round === round ? state.f : FOLLOW_START
-  return { listening, ...f, pass: expected.length > 0 && f.at >= expected.length }
+  return { listening, ...f, message: music(f.message), pass: expected.length > 0 && f.at >= expected.length }
 }

@@ -3,7 +3,7 @@ import { playNotes } from '../../audio/pluck'
 import { QUALITIES } from '../../theory/chords'
 import { STRING_SETS, triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
 import { stringFrets } from '../../theory/voicings'
-import { ROOTS, type Root } from '../../ui/constants'
+import { ROOTS, rootFor } from '../../ui/constants'
 import { Disclosure } from '../../ui/Disclosure'
 import { Toggle } from '../../ui/Field'
 import { music } from '../../ui/music'
@@ -16,7 +16,7 @@ import { DrillCard } from './DrillCard'
 import { useDrill } from './useDrill'
 
 interface Prompt {
-  root: Root
+  root: string
   quality: TriadQuality
   inversion: Inversion
   set: StringSet
@@ -26,9 +26,10 @@ const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.lengt
 const SETS = Object.keys(STRING_SETS) as StringSet[]
 
 function randomPrompt(withAltered: boolean): Prompt {
+  const quality = pick<TriadQuality>(withAltered ? ['maj', 'min', 'dim', 'aug'] : ['maj', 'min'])
   return {
-    root: pick(ROOTS),
-    quality: pick<TriadQuality>(withAltered ? ['maj', 'min', 'dim', 'aug'] : ['maj', 'min']),
+    root: rootFor(pick(ROOTS), QUALITIES[quality].formula),
+    quality,
     inversion: pick([0, 1, 2] as const),
     set: pick(SETS),
   }
@@ -57,6 +58,7 @@ export function FindDrill({ header }: { header: ReactNode }) {
         <CaptionedNeck
           notes={drill.revealed ? answer.flat() : []}
           rings={answer.flat().filter((n) => listen.got.includes(n.midi))}
+          reveal
           label={drill.revealed ? `Answer: ${name}` : 'Answer hidden'}
         />
       }

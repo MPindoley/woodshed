@@ -4,10 +4,12 @@ import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
+import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { DrillCard } from '../triads/DrillCard'
 import { useDrill } from '../triads/useDrill'
 import { LickNeck, LickTab } from '../vocab/LickTab'
-import { expectedNotes, targetBpm } from '../vocab/plan'
+import { expectedNotes, lickTonic, targetBpm } from '../vocab/plan'
 import { useFollow, useLickPlayer } from '../vocab/useLickPlayer'
 
 /**
@@ -15,8 +17,10 @@ import { useFollow, useLickPlayer } from '../vocab/useLickPlayer'
  * order); ← shows the tab, a second ← is missed, → got it.
  */
 export function LickCard(props: { lick: Lick; tonic: string; onNext: (ok: boolean) => void }) {
-  const { lick, tonic } = props
-  const notes = useMemo(() => lickNotes(lick, tonic), [lick, tonic])
+  const { lick } = props
+  const tonic = lickTonic(lick, props.tonic)
+  const { capo } = useNeck()
+  const notes = useMemo(() => lickNotes(lick, tonic, undefined, capo), [lick, tonic, capo])
   const perBeat = lick.perBeat ?? 4
   const player = useLickPlayer()
   const hear = () =>
@@ -50,8 +54,10 @@ export function LickCard(props: { lick: Lick; tonic: string; onNext: (ok: boolea
         />
       }
     >
+      <StandardTuning />
       <DrillCard
         drill={drill}
+        tally={false}
         prompt={`“${lick.title}”: play it back`}
         detail={`In ${music(tonic)}, by ear`}
         listen={{ listening: f.listening, message: f.message, got: [] }}

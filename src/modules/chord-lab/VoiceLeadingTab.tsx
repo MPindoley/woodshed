@@ -30,7 +30,7 @@ function lead(text: string, key: string, set: SetId, neck: ReturnType<typeof use
     const strings = set.split('-').map(Number)
     const options = chords.map((c) => voicings(c.root, c.quality, { ...neck, strings, rootInBass: false }))
     const missing = options.findIndex((o) => !o.length)
-    if (missing >= 0) return { error: `No ${chords[missing]!.symbol} voicing fits on strings ${set}.` }
+    if (missing >= 0) return { error: `No ${music(chords[missing]!.symbol)} voicing fits on strings ${set}.` }
     if (!chords.length) return { error: 'Type at least one chord.' }
     return { chords, path: leadThrough(options.map((o) => o.map((v) => v.notes))) }
   } catch (e) {
@@ -66,7 +66,11 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
       ? cur.flatMap((to, k) => (m.moves[k] ? [{ from: prev[k]!, to, label: signed(m.moves[k]!) }] : []))
       : []
   const held = cur && m ? cur.filter((_, k) => m.moves[k] === 0) : []
-  const chordName = (c: RealizedChord) => `${c.symbol} (${c.number})`
+  const chordName = (c: RealizedChord) => (
+    <>
+      {music(c.symbol)} (<NumberLabel label={c.number} />)
+    </>
+  )
 
   return (
     <Page
@@ -79,8 +83,16 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
           lines={lines}
           label={
             cur
-              ? `${chordName(chords[i]!)} on strings ${set}${prev ? ` · faded: ${chordName(chords[i - 1]!)}` : ''}`
+              ? `${chords[i]!.symbol} on strings ${set}${prev ? ` · faded: ${chords[i - 1]!.symbol}` : ''}`
               : 'No progression'
+          }
+          caption={
+            cur && (
+              <>
+                {chordName(chords[i]!)} on strings {set}
+                {prev && <> · faded: {chordName(chords[i - 1]!)}</>}
+              </>
+            )
           }
         />
       }
@@ -164,7 +176,12 @@ export function VoiceLeadingTab({ header }: { header: ReactNode }) {
       )}
       <Panel title="Progression">
         <Controls>
-          <Select label="Key" value={key} options={MAJOR_KEYS} onChange={setKey} />
+          <Select
+            label="Key"
+            value={key}
+            options={MAJOR_KEYS.map((k) => [k, music(k)] as const)}
+            onChange={setKey}
+          />
           <TextInput
             label="Chords in numbers"
             value={text}

@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
-import { Note } from 'tonal'
-import { spelledWithOctave } from '../../audio/check'
+import { heardName } from '../../audio/check'
 import { useHeldPitch, useMic } from '../../audio/mic'
 import type { FretNote } from '../../theory/types'
 import { Meter } from '../../ui/Meter'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
+import { signed } from '../../ui/signed'
 
 /**
  * Live mode readout, pinned above the neck: the heard note as the overlay spells it (big), its degree, and its cents
@@ -37,17 +37,12 @@ export function LiveReadout(props: {
         aria-live="polite"
       >
         <p className="text-4xl leading-none font-extrabold short:text-2xl">
-          {!p ? '–' : music(match ? spelledWithOctave(match.note, match.midi) : Note.fromMidiSharps(p.midi))}
+          {!p ? '–' : music(heardName(p.midi, notes))}
         </p>
         <p className="mt-1.5 text-sm text-muted short:mt-0">
           {!p ? 'Play a note' : match ? `the ${music(match.degree)}` : `not in ${music(text)}`}
           {/* A short landscape screen has no room for the meter: the cents go here instead. */}
-          {p && (
-            <span className="hidden short:inline">
-              {' '}
-              · {`${p.cents > 0 ? '+' : ''}${Math.round(p.cents)}¢`}
-            </span>
-          )}
+          {p && <span className="hidden short:inline"> · {signed(p.cents)}¢</span>}
         </p>
       </div>
       <div className="min-w-0 flex-1 short:hidden md:max-w-md">

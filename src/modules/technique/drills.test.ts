@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pickTracker } from '../../audio/dsp/track'
 import { TUNINGS } from '../../theory/fretboard'
+import { MAJOR_KEYS } from '../../theory/scales'
 import { chart } from '../../theory/voicings'
 import {
   bendNotes,
@@ -9,9 +10,11 @@ import {
   GUITAR_DRILLS,
   pattern,
   pickSince,
+  rakeNote,
   slideNotes,
   TECH,
   trill,
+  vibratoNote,
 } from './drills'
 
 const neck = { tuning: TUNINGS.standard, frets: 22, capo: 0 }
@@ -44,6 +47,21 @@ describe('technique drills', () => {
     expect([s.from.fret, s.to.fret, s.to.midi - s.from.midi]).toEqual([12, 14, 2])
   })
 
+  it('turns the double-stop walk round at the last fret', () => {
+    const cs = doubleStops('C', 'thirds', { ...neck, capo: 7 })
+    expect(cs.map(names)).toEqual(['C E', 'D F', 'E G', 'F A', 'E G', 'D F', 'C E'])
+    // One more pair fits on 24 frets.
+    expect(doubleStops('C', 'thirds', { ...neck, frets: 24, capo: 7 }).map(names)[4]).toBe('G B')
+    for (const key of MAJOR_KEYS)
+      for (const kind of ['thirds', 'sixths'] as const)
+        for (const frets of [22, 24])
+          for (let capo = 0; capo <= 11; capo++)
+            for (const n of doubleStops(key, kind, { ...neck, frets, capo }).flat()) {
+              expect(n.fret).toBeGreaterThanOrEqual(capo)
+              expect(n.fret).toBeLessThanOrEqual(frets)
+            }
+  })
+
   it('walks diatonic 3rds on strings 3-2 and 6ths on strings 3-1 up to the 5 and back', () => {
     const thirds = doubleStops('C', 'thirds', neck)
     expect(thirds.map(names)).toEqual(['C E', 'D F', 'E G', 'F A', 'G B', 'F A', 'E G', 'D F', 'C E'])
@@ -73,6 +91,39 @@ describe('technique drills', () => {
     // The thumb alternates the root and the string above it on the beats; fingers fill the off-beats.
     expect(strings(pattern(c, 'travis').flat())).toBe('5 2 4 1 5 2 4 1')
     expect(strings(pattern(chordShape('G', neck), 'travis').flat())).toBe('6 2 4 1 6 2 4 1')
+  })
+})
+
+describe('technique drills in any tuning and with any capo', () => {
+  it('stay in standard tuning, whatever the neck is set to', () => {
+    for (const tuning of Object.values(TUNINGS)) {
+      const other = { ...neck, tuning }
+      expect(chordShape('E', other)).toEqual(chordShape('E', neck))
+      expect(bendNotes('E', 2, other)).toEqual(bendNotes('E', 2, neck))
+      expect(doubleStops('E', 'sixths', other)).toEqual(doubleStops('E', 'sixths', neck))
+    }
+  })
+
+  it('never bend, slide or shake a string that is open at the capo', () => {
+    for (const key of MAJOR_KEYS)
+      for (let capo = 0; capo <= 11; capo++) {
+        const at = { ...neck, capo }
+        const starts = [1, 2, 3].map((semis) => bendNotes(key, semis, at).from)
+        for (const n of [...starts, vibratoNote(key, at), slideNotes(key, at).from, rakeNote(key, at)])
+          expect(n.fret, `${key} capo ${capo}`).toBeGreaterThan(capo)
+      }
+  })
+
+  it('always have a chord shape with every string the patterns pick', () => {
+    for (const key of MAJOR_KEYS)
+      for (let capo = 0; capo <= 9; capo++) {
+        const shape = chordShape(key, { ...neck, capo })
+        const at = `${key} capo ${capo}`
+        expect(pattern(shape, 'fingerstyle'), at).toHaveLength(6)
+        expect(pattern(shape, 'hybrid'), at).toHaveLength(8)
+        expect(pattern(shape, 'travis'), at).toHaveLength(8)
+        for (const n of shape) expect(n.fret >= capo && n.fret <= 22, at).toBe(true)
+      }
   })
 })
 

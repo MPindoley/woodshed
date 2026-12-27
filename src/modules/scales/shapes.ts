@@ -63,7 +63,7 @@ export function mixPartner(id: ScaleId): ScaleId | undefined {
 
 /** A scale named as in a sentence: "A minor pentatonic", "A major (Ionian)", but "A Dorian" (modes keep the capital). */
 export function scaleName(root: string, id: ScaleId): string {
-  return `${root} ${SCALES[id].name.replace(/^(Major|Minor|Natural|Harmonic|Melodic|Blues)\b/, (w) => w.toLowerCase())}`
+  return `${root} ${SCALES[id].name.replace(/^(Major|Minor|Natural|Harmonic|Melodic|Blues|Whole|Half)\b/, (w) => w.toLowerCase())}`
 }
 
 export interface BoxStep {

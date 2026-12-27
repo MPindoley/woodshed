@@ -79,7 +79,7 @@ export async function startMic(deviceId?: string) {
     const track = noteTracker()
     let lastLevel = 0
     let clipUntil = 0
-    input = await openInput(deviceId, (m) => {
+    const onMessage = (m: Frame | StrumSpectrum | Pcm) => {
       if (m.type === 'spectrum') return strums.forEach((cb) => cb(m))
       if (m.type === 'pcm') return pcms.forEach((cb) => cb(m))
       frames.forEach((cb) => cb(m))
@@ -91,33 +91,41 @@ export async function startMic(deviceId?: string) {
         lastLevel = m.t
         useMic.setState({ rms: m.rms, peak: m.peak, clipping: m.t < clipUntil })
       }
-    })
+    }
+    input = await openInput(deviceId, onMessage, () =>
+      stopMic('The mic stopped, maybe for a phone call or a loose cable. Turn it on again to go on.'),
+    )
     if (spectrumWanted > 0) input.spectrum(true)
     if (recordWanted > 0) input.record(true)
     useMic.setState({ status: 'on', label: input.label, devices: await audioInputs() })
   } catch (e) {
     input = undefined
-    const blocked = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+    const { name, message } = e as DOMException
+    const blocked = name === 'NotAllowedError' || name === 'SecurityError'
     useMic.setState({
       status: blocked ? 'blocked' : 'off',
       message: blocked
-        ? 'The browser blocked the microphone. Allow it in the address bar, then try again.'
-        : `Could not open the input: ${e instanceof Error ? e.message : String(e)}`,
+        ? 'The mic is blocked. In the browser, allow it from the address bar. In the installed app, hold the app icon, then App info, Permissions, Microphone.'
+        : name === 'NotFoundError' || name === 'OverconstrainedError'
+          ? 'No mic found. Check that it is connected, then try again.'
+          : `The mic did not open: ${message}`,
     })
   }
 }
 
-export function stopMic() {
+/** `message`: why, when the mic stopped by itself. */
+export function stopMic(message = '') {
   input?.stop()
   input = undefined
-  useMic.setState({ status: 'off', rms: 0, peak: 0, clipping: false })
+  useMic.setState({ status: 'off', message, rms: 0, peak: 0, clipping: false })
 }
 
 /**
  * The heard note and its cents, averaged while the same note holds and kept for 300 ms through a dropout,
- * re-rendering at most once per animation frame.
+ * re-rendering at most once per animation frame. Null while the mic is off.
  */
 export function useHeldPitch() {
+  const mic = useMic((m) => m.status === 'on')
   const [shown, setShown] = useState<{ midi: number; cents: number } | null>(null)
   useEffect(() => {
     let s: { midi: number; cents: number } | null = null
@@ -139,5 +147,5 @@ export function useHeldPitch() {
       cancelAnimationFrame(raf)
     }
   }, [])
-  return shown
+  return mic ? shown : null
 }

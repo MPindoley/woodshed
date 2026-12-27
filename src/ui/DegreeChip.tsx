@@ -1,23 +1,14 @@
+import { FretMarker, R } from '../fretboard/FretMarker'
 import { intervalRole } from '../theory/intervals'
 import { INTERVAL_STYLE } from './interval-colors'
 import { music } from './music'
 
-const SHAPE_CLASS = {
-  square: 'rounded-[2px]',
-  circle: 'rounded-full',
-  diamond: 'rotate-45 scale-[0.8] rounded-[2px]',
-  ring: 'rounded-full border-2',
-}
-
-/** Colored marker in its interval shape; decorative, the text beside it carries the meaning. */
+/** The neck's marker at text size; decorative, the text beside it carries the meaning. */
 export function Marker({ degree }: { degree: string }) {
-  const s = INTERVAL_STYLE[intervalRole(degree)]
   return (
-    <span
-      aria-hidden
-      className={`inline-block size-3.5 shrink-0 ${SHAPE_CLASS[s.shape]}`}
-      style={s.shape === 'ring' ? { borderColor: s.color } : { background: s.color }}
-    />
+    <svg aria-hidden viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`} className="size-3.5 shrink-0 overflow-visible">
+      <FretMarker x={0} y={0} degree={degree} text="" />
+    </svg>
   )
 }
 

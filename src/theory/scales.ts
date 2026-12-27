@@ -30,6 +30,12 @@ export const SCALES = {
   locrian: s('Locrian', '1 b2 b3 4 b5 b6 b7', 'minor'),
   'harmonic-minor': s('Harmonic minor', '1 2 b3 4 5 b6 7', 'minor'),
   'melodic-minor': s('Melodic minor', '1 2 b3 4 5 6 7', 'minor'),
+  'phrygian-dominant': s('Phrygian dominant', '1 b2 3 4 5 b6 b7', 'major'),
+  'whole-half-diminished': s('Whole-half diminished', '1 2 b3 4 b5 b6 bb7 7', 'minor'),
+  'half-whole-diminished': s('Half-whole diminished', '1 b2 #2 3 #4 5 6 b7', 'major'),
+  'whole-tone': s('Whole tone', '1 2 3 #4 #5 b7', 'major'),
+  // The blues and funk scale over a 7#9: its b3 is spelled as the chord's own #9.
+  'minor-pentatonic-3': s('Minor pentatonic + 3', '1 #9 3 4 5 b7', 'major'),
 } satisfies Record<string, ScaleDef>
 
 export type ScaleId = keyof typeof SCALES
@@ -37,6 +43,10 @@ export type ScaleId = keyof typeof SCALES
 export const MAJOR_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'] as const
 
 export const relativeMinor = (majorTonic: string) => Note.transpose(majorTonic, '6M')
+
+/** The minor key on a major key's own tonic: C# and G# minor for Db and Ab, whose minors need Fb and double flats. */
+export const parallelMinor = (majorTonic: string) =>
+  majorTonic === 'Db' ? 'C#' : majorTonic === 'Ab' ? 'G#' : majorTonic
 
 export function scale(root: string, id: ScaleId): SpelledNote[] {
   return SCALES[id].formula.map((degree) => ({

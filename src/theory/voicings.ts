@@ -149,7 +149,7 @@ export function voicings(root: string, quality: QualityId, opts: VoicingOptions 
     .filter((v) => !window || v.notes.every((n) => n.fret >= window[0] && n.fret <= window[1]))
     .sort(
       (a, b) =>
-        position(a) - position(b) ||
+        position(a, capo) - position(b, capo) ||
         b.notes.length - a.notes.length ||
         a.fingers - b.fingers ||
         chart(a).localeCompare(chart(b)),
@@ -157,9 +157,9 @@ export function voicings(root: string, quality: QualityId, opts: VoicingOptions 
 }
 
 /** Open voicings first, then up the neck by the lowest fretted note (open strings ring at any position). */
-const position = (v: Voicing) => {
+const position = (v: Voicing, capo: number) => {
   if (v.types.includes('open')) return 0
-  const fretted = v.notes.filter((n) => n.fret > 0).map((n) => n.fret)
+  const fretted = v.notes.filter((n) => n.fret > capo).map((n) => n.fret)
   return fretted.length ? Math.min(...fretted) : 0
 }
 

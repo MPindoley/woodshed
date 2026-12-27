@@ -15,6 +15,9 @@ export const EAR_LEVELS = ['1 4 5', '+ 6-', '+ 2- 3-', '+ b7 b6 4-'] as const
 
 export const earPool = (level: number) => ADDS.slice(0, level).flat()
 
+/** The number key for each chord of a pool, by place: its own degree while that is free, then 8 and 9 (b6, 4-). */
+export const EAR_KEYS = ['1', '4', '5', '6', '2', '3', '7', '8', '9'] as const
+
 export const sameChord = (a: NumberChord, b: NumberChord) => a.degree === b.degree && a.quality === b.quality
 
 /** Four bars from the level's chords: home first, never the same chord twice in a row. */

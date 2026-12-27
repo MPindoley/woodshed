@@ -1,30 +1,25 @@
 import { capoOptions, shapeKey } from '../../theory/capo'
-import { parseBars } from '../../theory/numbers'
+import type { NumberChord } from '../../theory/numbers'
 import type { Key } from '../../theory/types'
 import { Chip } from '../../ui/Button'
 import { music } from '../../ui/music'
 import { useSettings } from '../../ui/settings'
 import { realizeBars } from './store'
 
-/** With a capo on: the shapes you play. Also the capo spots that turn the key into open shapes. */
-export function CapoLine({ keyOf, text, from }: { keyOf: Key; text: string; from: (k: Key) => Key }) {
+/** With a capo on: the shapes you play, and the capo spots that turn the key into open shapes (standard tuning only). */
+export function CapoLine(props: { keyOf: Key; bars: NumberChord[][]; from: (k: Key) => Key }) {
+  const { keyOf, bars, from } = props
   const capo = useSettings((s) => s.capo)
   const set = useSettings((s) => s.set)
+  const standard = useSettings((s) => s.tuning === 'standard')
   const shape: Key = { tonic: shapeKey(keyOf.tonic, capo, keyOf.mode), mode: keyOf.mode }
-  let shapes = ''
-  try {
-    shapes = [
-      ...new Set(
-        realizeBars(parseBars(text), from(shape))
-          .flat()
-          .map((c) => c.symbol),
-      ),
-    ].join(' ')
-  } catch {
-    // The chart line already shows the parse error.
-  }
+  const symbols = realizeBars(bars, from(shape))
+    .flat()
+    .map((c) => c.symbol)
+  const shapes = [...new Set(symbols)].join(' ')
   const name = (k: Key) => `${k.tonic}${k.mode === 'minor' ? 'm' : ''}`
   const options = capoOptions(keyOf.tonic, keyOf.mode)
+  if (!standard) return null
   return (
     <div className="flex flex-col gap-3">
       {capo > 0 && (

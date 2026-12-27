@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { STYLES } from '../../audio/styles'
 import { CALL_LEVELS } from '../../theory/phrases'
+import { parallelMinor } from '../../theory/scales'
 import { Actions, Button, Check } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Marker } from '../../ui/DegreeChip'
@@ -12,6 +13,7 @@ import { Controls, Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { BpmControl } from '../rhythm/parts'
+import { usePedal } from '../today/running'
 import { useEar, type CallStyle } from './store'
 import { useCall, type Answer } from './useCall'
 
@@ -85,8 +87,9 @@ export function CallTab(props: {
   /** Call and sing back only, no played answer (the re-entry check's Sing-match). */
   sungOnly?: boolean
 }) {
-  const { tonic, header, options, summary, tempo, sungOnly } = props
+  const { header, options, summary, tempo, sungOnly } = props
   const e = useEar()
+  const tonic = e.callScale === 'minor-pentatonic' ? parallelMinor(props.tonic) : props.tonic
   const [playing, setPlaying] = useState(!!tempo)
   const bpm = tempo?.bpm ?? e.callBpm
   const { section, answers, mic } = useCall(playing, {
@@ -99,6 +102,7 @@ export function CallTab(props: {
     sungOnly,
   })
   useKeys({ ' ': () => setPlaying((p) => !p), ArrowRight: () => setPlaying((p) => !p) })
+  usePedal(undefined, playing ? 'Stop' : 'Start')
   const hint =
     section === null
       ? `A drum groove at ${bpm} bpm; the count-in plays ${music(tonic)}, home.`

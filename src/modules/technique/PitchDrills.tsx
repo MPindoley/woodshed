@@ -78,7 +78,11 @@ export function GlideDrill(drill: DrillProps) {
         grade.micPass ? (
           <Verdict kind="pass" title="Heard it" detail={`held on the target ${shown?.heldMs ?? 300} ms`} />
         ) : live ? (
-          <Verdict kind="info" title="Listening…" detail="push up into the hatched band and hold it" />
+          <Verdict
+            kind="info"
+            title="Listening…"
+            detail={`${slide ? 'slide' : 'push'} up into the hatched band and hold it`}
+          />
         ) : last ? (
           <Verdict
             kind="unsure"

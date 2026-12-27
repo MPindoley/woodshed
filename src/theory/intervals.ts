@@ -1,4 +1,4 @@
-import { Interval } from 'tonal'
+import { Interval, Note } from 'tonal'
 import type { Degree, IntervalRole } from './types'
 
 const DEGREE_RE = /^(bb|b|##|#)?(\d+)$/
@@ -23,6 +23,10 @@ export function degreeToInterval(degree: Degree): string {
     : { '': 'M', b: 'm', bb: 'd', '#': 'A', '##': 'AA' }[acc]
   return `${num}${q}`
 }
+
+/** How many sharps and flats the notes at these intervals from a root carry: ('G#', ['1P', '7M']) → 3 (G#, F##). */
+export const signs = (root: string, intervals: readonly string[]) =>
+  intervals.reduce((sum, i) => sum + Note.get(Note.transpose(root, i)).acc.length, 0)
 
 /** Inverse of degreeToInterval: '3m' → 'b3'. */
 export function intervalToDegree(interval: string): Degree {

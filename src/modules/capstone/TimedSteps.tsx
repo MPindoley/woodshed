@@ -19,6 +19,7 @@ import { CaptionedNeck } from '../chord-lab/parts'
 import { BeatLights, PlayButton } from '../rhythm/parts'
 import { useRhythm } from '../rhythm/store'
 import { useMetronome } from '../rhythm/useMetronome'
+import { yourGrade } from '../solo/grade'
 import { usePedal } from '../today/running'
 import type { Step } from '../triads/StepDrill'
 import { barAt, holds } from './timed'
@@ -337,7 +338,13 @@ export function TimedSteps(props: {
           {!waiting && play}
           <Status>
             {done &&
-              (!done.take ? (
+              (!done.take && props.onGrade ? (
+                <Verdict
+                  kind="info"
+                  title="Not recorded"
+                  detail="Turn the mic on and play it again to get a pass or grade it yourself."
+                />
+              ) : !done.take ? (
                 <Verdict kind="info" title="Run over" detail={`${n} bars at ${bpm} bpm`} />
               ) : count === n ? (
                 <Verdict
@@ -348,7 +355,7 @@ export function TimedSteps(props: {
               ) : done.graded ? (
                 <Verdict
                   kind={done.graded}
-                  title={done.graded === 'pass' ? 'Got it' : 'Not yet'}
+                  title={yourGrade(done.graded, 'not yet')}
                   detail={`Heard ${count} of ${n} bars · saved`}
                 />
               ) : (

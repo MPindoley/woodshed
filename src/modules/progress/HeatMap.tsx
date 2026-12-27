@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { Attempt } from '../../data/db'
 import { GAP, neckLayout } from '../../fretboard/geometry'
 import { NeckArt } from '../../fretboard/NeckArt'
+import { useStrip } from '../../fretboard/useStrip'
 import { cellOf, fretHeat, heatSummary, known } from '../../practice/progress'
 import { music } from '../../ui/music'
 import { useSettings } from '../../ui/settings'
@@ -23,9 +24,17 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
   const heat = fretHeat(attempts)
   const s = heatSummary(heat)
   const n = neckLayout(FRETS, 6, leftHanded, 1000)
+  const strip = useStrip(leftHanded)
 
   if (!s.tried) return <Reading>Find a few notes with the mic on to start this map.</Reading>
-  const finds = (key: string) => attempts.filter((a) => cellOf(a) === key)
+  const finds = new Map<string, Attempt[]>()
+  for (const a of attempts) {
+    const key = cellOf(a)
+    if (!key) continue
+    const list = finds.get(key)
+    if (list) list.push(a)
+    else finds.set(key, [a])
+  }
   return (
     <>
       <Reading>
@@ -33,12 +42,12 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
         {s.known} of {6 * (FRETS + 1)} positions known
         {s.strings > 0 && ` · ${s.strings} ${s.strings === 1 ? 'string' : 'strings'} known end to end`}
       </Reading>
-      <div className="phone:-mx-4 phone:overflow-x-auto phone:overscroll-x-contain">
+      <div ref={strip} className="phone:-mx-4 strip:overflow-x-auto strip:overscroll-x-contain">
         <svg
           viewBox={`0 0 ${n.width} ${n.height}`}
           role="group"
           aria-label="Find the note, position by position"
-          className="w-full select-none phone:h-[clamp(150px,30dvh,190px)] phone:w-auto phone:max-w-none"
+          className="w-full select-none strip:h-[clamp(150px,30dvh,190px)] strip:w-auto strip:max-w-none"
         >
           <defs>
             <HatchPattern id={hatch} />
@@ -54,8 +63,8 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
             const y = n.stringY(string) - GAP / 2 + 2
             const h = GAP - 4
             const k = known(c)
-            const list = finds(key)
-            const note = music(list[0]?.item.split(' ')[0] ?? '')
+            const list = finds.get(key)!
+            const note = music(list[0]!.item.split(' ')[0]!)
             const median = c.medianMs === undefined ? '' : `, median ${seconds(c.medianMs)}`
             // The name holds what the box shows (its median, or found/tried first), so it can be said to click it.
             const said = k

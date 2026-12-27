@@ -4,15 +4,15 @@ import { Marker } from '../../ui/DegreeChip'
 import { music } from '../../ui/music'
 import { intervalWords } from './intervalWords'
 
-/** The neck with what it shows written above it (the same words its screen-reader label uses). */
+/** The neck with what it shows written above it: the words its screen-reader label uses, unless `caption` draws them. */
 export function CaptionedNeck(props: FretboardProps) {
-  return <Fretboard {...props} caption={music(props.label)} />
+  return <Fretboard {...props} caption={props.caption ?? music(props.label)} />
 }
 
 /** A chord's or scale's tones as an aligned table: interval marker, degree, note and the interval in words. */
 export function FormulaTable({ notes, label }: { notes: SpelledNote[]; label: string }) {
   return (
-    <table aria-label={label} className="w-full max-w-md text-lg tabular-nums">
+    <table aria-label={music(label)} className="w-full max-w-md text-lg tabular-nums">
       <thead>
         <tr className="text-left text-sm text-muted">
           <th scope="col" className="w-9 pb-1">

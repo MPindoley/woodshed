@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { TabStaff, type TabCol } from '../../fretboard/TabStaff'
 import { REP_BARS } from '../../practice/adaptive'
-import { COMPING, patternNotes, shapeNotes, type CompStep } from '../../practice/comping'
+import { COMPING, overCapo, patternNotes, shapeNotes, type CompStep } from '../../practice/comping'
+import { TUNINGS } from '../../theory/fretboard'
 import { stringFrets } from '../../theory/voicings'
 import { Actions, Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
@@ -10,6 +11,7 @@ import { Panel, Select, Toggle } from '../../ui/Field'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { BpmControl, TimingStrip } from './parts'
@@ -43,7 +45,7 @@ export function CompTab({
 }) {
   const { comp, compBpm: bpm, motionBackbeat: backbeat, set } = useRhythm()
   const { capo } = useNeck()
-  const p = COMPING.find((x) => x.id === comp) ?? COMPING[0]!
+  const p = useMemo(() => overCapo(COMPING.find((x) => x.id === comp) ?? COMPING[0]!, capo), [comp, capo])
   const c = useComp(p, bpm, backbeat, onHit)
   const { mode, setMode, steps, step } = c
   const reps = () => setMode((m) => (m === 'reps' ? 'idle' : 'reps'))
@@ -76,6 +78,7 @@ export function CompTab({
 
   const content = (
     <>
+      <StandardTuning />
       <section aria-label="Comping pattern" className="flex flex-col gap-4">
         <div className="max-w-sm">
           <Select
@@ -169,6 +172,7 @@ export function CompTab({
     <Fretboard
       notes={now}
       ghosts={ghosts}
+      tuning={TUNINGS.standard}
       label={`${p.title}: ${music(shape.name)} on the neck`}
       caption={`${music(shape.name)} · ${stringFrets([now], capo)}`}
     />

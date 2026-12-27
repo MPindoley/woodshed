@@ -1,18 +1,36 @@
 import { Note } from 'tonal'
+import { degreeOf } from '../theory/ear'
+import { degreeToInterval } from '../theory/intervals'
+import type { Degree } from '../theory/types'
 import { STRUM_PASS, voicingMatch } from './dsp/voicing'
 
 /** A note matches within this many cents of the expected MIDI note. */
 export const IN_TUNE_CENTS = 20
 
-/** An expected note: its spelling (no octave) and pitch. */
+/** An expected note: its spelling (no octave), pitch, and degree in the key or chord on show (none without one). */
 export interface Expected {
   note: string
   midi: number
+  degree?: Degree
 }
 
 /** 'B#' at MIDI 60 is B#3: the octave follows the letter, not the pitch. */
 export const spelledWithOctave = (note: string, midi: number) =>
   `${note}${Math.floor((midi - Note.get(note).alt) / 12) - 1}`
+
+/**
+ * A heard pitch by name, for the notes on show (a key's tonic will do): one of them as they spell it, any other as
+ * its degree from the root they are measured from. Only with no key or chord is it a sharp. Where the degree alone
+ * would need a double accidental it reads as the plain note.
+ */
+export function heardName(midi: number, shown: readonly { note: string; degree?: Degree }[] = []): string {
+  const same = shown.find((n) => Note.chroma(n.note) === midi % 12)
+  if (same) return spelledWithOctave(same.note, midi)
+  const [ref] = shown
+  if (!ref?.degree) return Note.fromMidiSharps(midi)
+  const { note } = degreeOf(Note.transpose(ref.note, `-${degreeToInterval(ref.degree)}`), midi)
+  return spelledWithOctave(/bb|##/.test(note) ? Note.simplify(note) : note, midi)
+}
 
 const names = (v: Expected[]) => v.map((n) => spelledWithOctave(n.note, n.midi)).join(' ')
 
@@ -27,7 +45,7 @@ export function checkNote(heard: { midi: number; cents: number }, voicings: Expe
     const near = voicings.reduce((a, b) =>
       Math.abs(b[0]!.midi - heard.midi) < Math.abs(a[0]!.midi - heard.midi) ? b : a,
     )
-    return { got, pass: false, message: `Heard ${Note.fromMidiSharps(heard.midi)}, expected ${names(near)}` }
+    return { got, pass: false, message: `Heard ${heardName(heard.midi, near)}, expected ${names(near)}` }
   }
   const off = Math.round(heard.cents)
   if (Math.abs(off) > IN_TUNE_CENTS) {

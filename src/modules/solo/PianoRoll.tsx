@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Note } from 'tonal'
+import { heardName } from '../../audio/check'
 import type { BackingConfig } from '../../audio/player'
 import { audio } from '../../audio/pluck'
 import { playTake, type Recording } from '../../audio/recorder'
@@ -124,6 +125,8 @@ export function PianoRoll(props: { take: Take; placed: PlacedNote[]; rec: Record
     `${roles('outside')} outside. ${marks.filter((m) => m.landed).length} of ${marks.length} changes landed.` +
     (best === null ? '' : ` Best moment: bars ${best + 1}–${best + 2}.`) +
     (flags.length ? ` No breath for 4 bars from bar ${flags.map((f) => f + 1).join(', ')}.` : '')
+  // Rows are named as the chords spell what was played, the rest for the key.
+  const spelled = [{ note: take.key.tonic, degree: '1' }, ...placed]
   const sharp = (midi: number) => Note.fromMidiSharps(midi).includes('#')
 
   return (
@@ -168,7 +171,7 @@ export function PianoRoll(props: { take: Take; placed: PlacedNote[]; rec: Record
                 fontWeight={midi % 12 === 0 ? 800 : 600}
                 className={sharp(midi) ? 'fill-muted' : 'fill-ink'}
               >
-                {music(Note.fromMidiSharps(midi))}
+                {music(heardName(midi, spelled))}
               </text>
             </g>
           ))}

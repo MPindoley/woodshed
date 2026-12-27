@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { bpmAt, type MetronomeConfig } from '../../audio/metronome'
+import { bpmAt, onBackbeat, type MetronomeConfig } from '../../audio/metronome'
 import { useMic } from '../../audio/mic'
 import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select, Toggle } from '../../ui/Field'
@@ -24,6 +24,13 @@ const SUBS = [
   [3, 'Triplets'],
   [4, '16ths'],
 ] as const
+/** In 6/8 and 7/8 a beat is an 8th, so each choice is half as long. */
+const GROUPED_SUBS = [
+  [1, '8ths'],
+  [2, '16ths'],
+  [3, '16th triplets'],
+  [4, '32nds'],
+] as const
 const swingWord = (s: number) =>
   s === 50 ? 'straight' : Math.abs(s - 200 / 3) < 1 ? 'triplet feel' : `${s}%`
 
@@ -31,11 +38,16 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
   const r = useRhythm()
   const micOn = useMic((m) => m.status === 'on')
   const [playing, setPlaying] = useState(false)
-  const { bpm, beats, subdivision, accent, backbeat, useGap, gap, useRamp, ramp } = r
+  const { bpm, beats, subdivision, accent, useGap, gap, useRamp, ramp } = r
   const groups = r.grouped ? GROUPS[beats] : undefined
+  const subs = groups ? GROUPED_SUBS : SUBS
   // Swing moves the off-beat 8ths or 16ths: quarters and triplets have none.
   const swings = subdivision === 2 || subdivision === 4
   const swing = swings ? r.swing : 50
+  // Only a bar of 2, 4 or 6/8 has a backbeat.
+  const backbeats = groups ? (beats === 6 ? '8th 4' : null) : ({ 2: '2', 4: '2 and 4' }[beats] ?? null)
+  const backbeat = r.backbeat && !!backbeats
+  const climbs = useRamp && ramp.to > bpm
   const cfg = useMemo<MetronomeConfig>(
     () => ({
       bpm,
@@ -46,7 +58,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
       accent,
       backbeat,
       gap: useGap ? gap : undefined,
-      ramp: useRamp && ramp.to > bpm ? ramp : undefined,
+      ramp: useRamp ? ramp : undefined,
     }),
     [bpm, beats, groups, subdivision, swing, accent, backbeat, useGap, gap, useRamp, ramp],
   )
@@ -72,12 +84,12 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
               <Readout value={click.beat + 1} unit={`of ${beats}`} />
             ) : (
               <p className="text-lg text-muted">
-                {beats} beats a bar · start the click and the beat shows here.
+                {groups ? `${beats}/8` : `${beats} beats a bar`} · start the click and the beat shows here.
               </p>
             )}
             <p className="text-right text-lg tabular-nums" aria-live="polite">
               {click && <span className="text-muted">Bar {click.bar + 1}</span>}
-              {click && cfg.ramp && (
+              {click && climbs && (
                 <span className="block font-extrabold">Now {bpmAt(cfg, click.bar)} bpm</span>
               )}
               {gapped && <span className="block font-extrabold">Silent bar: keep playing</span>}
@@ -89,10 +101,19 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
             click={click}
             accent={accent && !backbeat}
             groups={groups}
-            silent={(b) => backbeat && b % 2 === 0}
+            silent={(b) => backbeat && !onBackbeat({ groups }, b)}
           />
         </section>
-        <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
+        <div className="flex flex-col gap-2">
+          <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
+          {groups && (
+            <p className="max-w-lg text-sm text-muted">
+              The bpm counts 8ths.
+              {beats === 6 &&
+                ` The band counts 6/8 in dotted quarters, so ${bpm} here is ${Math.round(bpm / 3)} there.`}
+            </p>
+          )}
+        </div>
         <PlayButton
           variant="primary"
           size="lg"
@@ -108,7 +129,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
         label="Click options"
         summary={[
           groups ? `${beats}/8` : `${beats} beats`,
-          SUBS.find(([v]) => v === subdivision)![1].toLowerCase(),
+          subs.find(([v]) => v === subdivision)![1].toLowerCase(),
           swings && `swing ${swingWord(swing)}`,
         ]
           .filter(Boolean)
@@ -124,7 +145,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
           <Segmented
             label="Clicks per beat"
             value={subdivision}
-            options={SUBS}
+            options={subs}
             onChange={(v) => r.set({ subdivision: v })}
           />
           {swings && (
@@ -159,7 +180,13 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
         </Controls>
         <div className="flex flex-col">
           <Toggle label="Accent beat 1" checked={accent} onChange={(v) => r.set({ accent: v })} />
-          <Toggle label="Click on 2 and 4 only" checked={backbeat} onChange={(v) => r.set({ backbeat: v })} />
+          {backbeats && (
+            <Toggle
+              label={`Click on ${backbeats} only`}
+              checked={backbeat}
+              onChange={(v) => r.set({ backbeat: v })}
+            />
+          )}
           <Toggle label="Gap click: silent bars" checked={useGap} onChange={(v) => r.set({ useGap: v })} />
           {useGap && (
             <div className="pb-2 pl-8">
@@ -204,6 +231,11 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
                   onChange={(v) => r.set({ ramp: { ...ramp, to: v } })}
                 />
               </Controls>
+              {!climbs && (
+                <p className="pt-2 text-sm text-muted">
+                  The click is at {bpm} bpm already, so it stays there. Pick a higher “Up to” to speed up.
+                </p>
+              )}
             </div>
           )}
         </div>

@@ -1,3 +1,5 @@
+import { signed } from './signed'
+
 /**
  * A centre-zero scale for tuning (cents) and timing (ms): labelled ticks, a hatched target zone, a needle, and the
  * signed value in words and numbers, so it never relies on color. `value` null means nothing heard.
@@ -23,8 +25,7 @@ export function Meter({
 }) {
   const at = (v: number) => `${((Math.max(-range, Math.min(range, v)) + range) / (2 * range)) * 100}%`
   const word = value === null ? '' : value < -zone ? words[0] : value > zone ? words[2] : words[1]
-  const shown =
-    value === null ? '–' : `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Math.round(value))}`
+  const shown = value === null ? '–' : signed(value)
   const ticks = [-range, -range / 2, 0, range / 2, range]
   return (
     <div

@@ -9,17 +9,22 @@ import {
   type PointerEvent,
 } from 'react'
 import { Note } from 'tonal'
+import { heardName } from '../audio/check'
 import { audio, playNotes, pluck } from '../audio/pluck'
 import { fingers } from '../theory/fingering'
 import { midiAt } from '../theory/fretboard'
 import { intervalName } from '../theory/intervals'
-import type { FretNote } from '../theory/types'
+import type { FretNote, Tuning } from '../theory/types'
 import { useRunning } from '../modules/today/running'
+import { music } from '../ui/music'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
+import { drillTakes } from '../ui/useKeys'
 import { BoardBar } from './BoardBar'
+import { cellWords } from './cellWords'
 import { FretMarker, R } from './FretMarker'
-import { labelSpot, neckLayout, scrollToShow } from './geometry'
+import { gesture, labelSpot, neckLayout, scrollToShow } from './geometry'
 import { NeckArt } from './NeckArt'
+import { useStrip } from './useStrip'
 
 export interface Cell {
   string: number
@@ -38,9 +43,19 @@ export interface FretboardProps {
   ghosts?: FretNote[]
   /** Dashed accent halos: an overlapping shape, common tones, a changed mode degree. */
   rings?: Cell[]
+  /** Where the note the mic hears sounds: a solid heavy ring, on top of any dashed one. */
+  heard?: Cell[]
   lines?: MoveLine[]
   /** Spotlight these frets and dim the rest. */
   window?: [number, number]
+  /** Draw and sound the neck in this tuning, not the one it is set to (material written for standard tuning). */
+  tuning?: Tuning
+  /** The notes are a drill's answer: a phone scrolls to them, or to their lowest shape when they don't all fit. */
+  reveal?: boolean
+  /** The string a drill asks about: drawn in heavy ink with its number. */
+  asked?: number
+  /** What this board writes on its notes, whatever the Neck sheet says (an answer shown by its name). */
+  labels?: LabelMode
   /** What the board shows, for screen readers. */
   label: string
   /** One line above the board saying what it shows. */
@@ -59,19 +74,32 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
   })[mode]
 
 export function Fretboard(props: FretboardProps) {
-  const { notes, ghosts = [], rings = [], lines = [], window, label, caption } = props
-  const { labels, hint: chosen, leftHanded, wood } = useSettings()
+  const {
+    notes,
+    ghosts = [],
+    rings = [],
+    heard = [],
+    lines = [],
+    window,
+    reveal,
+    asked,
+    label,
+    caption,
+  } = props
+  const { labels: chosenLabels, hint: chosen, leftHanded, wood } = useSettings()
+  const labels = props.labels ?? chosenLabels
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
   const routine = useRunning((s) => s.hint)
   const hint = useContext(HintContext) ?? routine ?? chosen
-  const { tuning, frets, capo } = useNeck()
+  const { tuning: set, frets, capo } = useNeck()
+  const tuning = props.tuning ?? set
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
   const svg = useRef<SVGSVGElement>(null)
-  const strip = useRef<HTMLDivElement>(null)
+  const strip = useStrip(leftHanded)
   const dragging = useRef(false)
   // A touch waits to see whether it is a tap (play), a drag across strings (path) or a swipe (scroll, plays nothing).
-  const touch = useRef<Cell | null>(null)
+  const touch = useRef<{ cell: Cell; x: number; y: number } | null>(null)
   const pulseId = useRef(0)
   const raf = useRef(0)
   const [path, setPath] = useState<Cell[]>([])
@@ -81,24 +109,21 @@ export function Fretboard(props: FretboardProps) {
   const [said, setSaid] = useState('')
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
-  // Phone strip: bring the notes in play (or the drill's window) into view when they fit on screen. Keyed on the
-  // fret span, not the notes array, so a re-render never pulls the strip back from where the player swiped it.
+  // Phone strip: bring the answer, the drill's window or the notes in play into view when they fit on screen. Keyed
+  // on the fret span, not the notes array, so a re-render never pulls the strip back from where the player swiped it.
+  const answer = reveal && notes.length > 0
   const span_ =
-    window ??
+    (!answer && window) ||
     (notes.length ? [Math.min(...notes.map((x) => x.fret)), Math.max(...notes.map((x) => x.fret))] : null)
-  const span = span_ && `${span_[0]}:${span_[1]}:${window ? 'window' : 'notes'}`
+  const span = span_ && `${span_[0]}:${span_[1]}:${answer || window ? 'trim' : 'whole'}`
   useEffect(() => {
     const el = strip.current
     if (!span || !el || el.scrollWidth <= el.clientWidth) return
-    const [a, to, from] = span.split(':') as [string, string, string]
+    const [a, to, fit] = span.split(':') as [string, string, string]
     const scale = el.scrollWidth / n.width
     let b = Number(to)
-    // A drill's window wider than the screen: show as much of it as fits, from its lowest fret.
-    while (
-      from === 'window' &&
-      b > +a &&
-      (Math.abs(n.noteX(b) - n.noteX(+a)) + 4 * R) * scale > el.clientWidth
-    )
+    // An answer or a drill's window wider than the screen: show as much of it as fits, from its lowest fret.
+    while (fit === 'trim' && b > +a && (Math.abs(n.noteX(b) - n.noteX(+a)) + 4 * R) * scale > el.clientWidth)
       b--
     const xs = [n.noteX(+a), n.noteX(b)]
     const left = scrollToShow(
@@ -109,15 +134,21 @@ export function Fretboard(props: FretboardProps) {
     )
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (left !== null) el.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
-  }, [span, n])
+  }, [span, n, strip])
 
   const midi = (c: Cell) => midiAt(tuning, c.string, c.fret)
   const flash = (c: Cell) => setPulse({ ...c, id: ++pulseId.current })
+  const show = hint !== 'hidden'
+  /** Moves the cursor and says what is there; a hidden board gives no degree or shape away. */
+  const moveTo = (c: Cell) => {
+    setCursor(c)
+    const name = Note.pitchClass(heardName(midi(c), show ? notes : []))
+    setSaid(cellWords(c, name, show ? notes : [], show ? ghosts : [], capo))
+  }
   const play = (c: Cell) => {
     pluck(midi(c))
     flash(c)
-    const spelled = notes.find((x) => same(x, c))?.note ?? Note.pitchClass(Note.fromMidiSharps(midi(c)))
-    setSaid(`${spelled}, string ${c.string}, fret ${c.fret - capo}`)
+    moveTo(c)
   }
   const playBack = (cells: Cell[]) => {
     const times = playNotes(cells.map(midi), 0.2)
@@ -139,7 +170,10 @@ export function Fretboard(props: FretboardProps) {
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     const c = toCell(e)
     if (c.fret < capo) return
-    if (e.pointerType === 'touch') return void (touch.current = c)
+    if (e.pointerType === 'touch') {
+      touch.current = { cell: c, x: e.clientX, y: e.clientY }
+      return setPath([])
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     dragging.current = true
     setPath([c])
@@ -149,24 +183,28 @@ export function Fretboard(props: FretboardProps) {
     if (!touch.current && !dragging.current) return
     const c = toCell(e)
     const start = touch.current
-    if (start && !same(start, c)) {
-      // Across the strings (a sideways swipe scrolls instead, and cancels the pointer first).
-      touch.current = null
-      dragging.current = true
-      setPath([start])
-      play(start)
+    if (start) {
+      const now = gesture(e.clientX - start.x, e.clientY - start.y)
+      if (now === 'swipe') touch.current = null
+      if (now === 'drag' && c.string !== start.cell.string) {
+        touch.current = null
+        dragging.current = true
+        setPath([start.cell])
+        play(start.cell)
+      }
     }
     if (!dragging.current) return
     setPath((p) => (c.fret < capo || same(p.at(-1)!, c) ? p : [...p, c]))
   }
   const onPointerUp = () => {
-    if (touch.current) play(touch.current)
+    if (touch.current) play(touch.current.cell)
     touch.current = null
     dragging.current = false
     if (path.length > 1) playBack(path)
     else setPath([])
   }
   const onKeyDown = (e: KeyboardEvent) => {
+    if (drillTakes(e.key)) return
     const dir = leftHanded ? -1 : 1
     const moves: Record<string, [number, number]> = {
       ArrowRight: [0, dir],
@@ -179,14 +217,14 @@ export function Fretboard(props: FretboardProps) {
     e.preventDefault()
     e.stopPropagation()
     if (!move) return play(cursor)
-    setCursor((c) => ({
-      string: Math.min(strings, Math.max(1, c.string + move[0])),
-      fret: Math.min(frets, Math.max(capo, c.fret + move[1])),
-    }))
+    moveTo({
+      string: Math.min(strings, Math.max(1, cursor.string + move[0])),
+      fret: Math.min(frets, Math.max(capo, cursor.fret + move[1])),
+    })
   }
 
-  const show = hint !== 'hidden'
   const text = hint === 'full' ? labels : 'none'
+  const named = text === 'degrees' || text === 'intervals'
   const faint = hint === 'ghost'
   const inView = (c: Cell) => !window || (c.fret >= window[0] && c.fret <= window[1])
   const finger = labels === 'fingers' ? fingers(notes, window?.[0], capo) : []
@@ -196,27 +234,36 @@ export function Fretboard(props: FretboardProps) {
   return (
     <div className="flex flex-col gap-2">
       <BoardBar caption={caption} labels={labels} hint={hint} />
-      <div ref={strip} className="phone:overflow-x-auto phone:overscroll-x-contain">
+      <div ref={strip} className="strip:overflow-x-auto strip:overscroll-x-contain">
         <svg
           ref={svg}
           viewBox={`0 0 ${n.width} ${n.height}`}
           role="application"
           aria-roledescription="fretboard"
-          aria-label={`${label}. Arrow keys move, Enter plays.`}
+          aria-label={`${music(label)}. Arrow keys move, Enter plays.`}
           tabIndex={0}
-          className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ink phone:h-[clamp(150px,30dvh,190px)] phone:w-auto phone:max-w-none phone:touch-pan-x"
+          className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ink strip:h-[clamp(150px,30dvh,190px)] strip:w-auto strip:max-w-none strip:touch-pan-x"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
             touch.current = null
             dragging.current = false
+            setPath([])
           }}
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         >
-          <NeckArt n={n} frets={frets} strings={strings} capo={capo} wood={wood} window={window} />
+          <NeckArt
+            n={n}
+            frets={frets}
+            strings={strings}
+            capo={capo}
+            wood={wood}
+            window={window}
+            asked={asked}
+          />
           {show &&
             lines.map((l) => {
               const [a, b] = [at(l.from), at(l.to)]
@@ -255,6 +302,7 @@ export function Fretboard(props: FretboardProps) {
                 {...at(g)}
                 degree={g.degree}
                 text={labels === 'fingers' ? '' : labelFor(text, g)}
+                named={named}
                 ghost
                 opacity={(faint ? 0.6 : 1) * (inView(g) ? 1 : 0.5)}
               />
@@ -266,9 +314,17 @@ export function Fretboard(props: FretboardProps) {
                 {...at(x)}
                 degree={x.degree}
                 text={labelFor(text, x, finger[i])}
+                named={named}
                 ghost={faint}
                 opacity={inView(x) ? 1 : 0.35}
               />
+            ))}
+          {show &&
+            heard.map((c) => (
+              <g key={`h${c.string}`} fill="none">
+                <circle cx={at(c).x} cy={at(c).y} r={R + 3} stroke="var(--color-bg)" strokeWidth={6} />
+                <circle cx={at(c).x} cy={at(c).y} r={R + 3} stroke="var(--color-ink)" strokeWidth={4} />
+              </g>
             ))}
           {show &&
             lines.map((l) => {

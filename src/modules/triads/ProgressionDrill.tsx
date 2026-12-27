@@ -30,7 +30,8 @@ export function ProgressionDrill({ header }: { header: ReactNode }) {
       const chords = realize(parseNashville(text), key)
       if (!chords.length) return { steps: [], error: 'Type at least one chord.' }
       const odd = chords.find((c) => !isTriad(c.quality))
-      if (odd) return { steps: [], error: `${odd.symbol} is not a triad. Use plain numbers, -, ° or +.` }
+      if (odd)
+        return { steps: [], error: `${music(odd.symbol)} is not a triad. Use plain numbers, -, ° or +.` }
       const path = voiceLead(
         chords.map((c) => ({ root: c.root, quality: c.quality as TriadQuality })),
         set,

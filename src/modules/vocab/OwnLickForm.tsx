@@ -1,13 +1,15 @@
 import { Note } from 'tonal'
-import { useMemo, useState } from 'react'
-import { db, type OwnLick } from '../../data/db'
-import { parseTab, type LickStyle, type LickTechnique } from '../../theory/licks'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { db, NOT_SAVING, type OwnLick } from '../../data/db'
+import { misnamedLine, parseTab, type LickStyle, type LickTechnique } from '../../theory/licks'
 import { parseNashville } from '../../theory/numbers'
 import { SCALES, type ScaleId } from '../../theory/scales'
 import { Button, Chip } from '../../ui/Button'
 import { Segmented, Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { SCALE_OPTIONS } from '../../ui/options'
+import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { LickTab } from './LickTab'
 import { keyOptions, STYLE_NAMES, TECHNIQUE_NAMES, techniquesOf } from './plan'
 
@@ -38,7 +40,14 @@ export function OwnLickForm({
   const [difficulty, setDifficulty] = useState<1 | 2 | 3>(initial?.difficulty ?? 1)
   // Null: follow the tab's marks.
   const [chosen, setChosen] = useState<LickTechnique[] | null>(initial ? [...initial.techniques] : null)
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useState(false)
+  const { capo } = useNeck()
+  // It opens from the end of a long page: start at its own top.
+  const head = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    head.current?.scrollIntoView({ block: 'start' })
+    head.current?.focus({ preventScroll: true })
+  }, [])
   const minor = SCALES[scale].tonic === 'minor'
   const keys = keyOptions(minor)
 
@@ -49,6 +58,7 @@ export function OwnLickForm({
       return { notes: null, error: errorOf(e) }
     }
   }, [tab, tonic, scale])
+  const tabError = parsed.error || misnamedLine(tab)
   let fitsError = fits.trim() ? '' : 'Name the chord it fits as a number: 1, 17, 1-7, 4.'
   try {
     if (!fitsError) parseNashville(fits)
@@ -56,7 +66,7 @@ export function OwnLickForm({
     fitsError = errorOf(e)
   }
   const techniques = chosen ?? (parsed.notes ? techniquesOf(parsed.notes) : [])
-  const ready = parsed.notes && !fitsError && title.trim()
+  const ready = !tabError && !fitsError && title.trim()
 
   const save = async () => {
     if (!ready) return
@@ -79,7 +89,8 @@ export function OwnLickForm({
       await db.licks.put(lick)
       onSaved(lick)
     } catch (e) {
-      setFailed(errorOf(e))
+      console.warn('Could not save the lick', e)
+      setFailed(true)
     }
   }
   const toggle = (t: LickTechnique) =>
@@ -87,10 +98,13 @@ export function OwnLickForm({
 
   return (
     <section aria-label={initial ? 'Edit your lick' : 'Add a lick'} className="flex flex-col gap-5">
-      <p className="text-2xl font-extrabold">{initial ? 'Edit your lick' : 'Add a lick'}</p>
+      <p ref={head} tabIndex={-1} className="scroll-mt-20 text-2xl font-extrabold">
+        {initial ? 'Edit your lick' : 'Add a lick'}
+      </p>
+      <StandardTuning />
       <TextInput label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
-        Tab: six lines, high E first, 3 characters a step
+        Tab: six lines, high E first, 3 characters a step{capo > 0 && ', frets counted from the nut'}
         <textarea
           value={tab}
           onChange={(e) => setTab(e.target.value)}
@@ -103,17 +117,17 @@ export function OwnLickForm({
         />
       </label>
       <div className="min-h-7" role="status">
-        {parsed.error ? (
-          <p className="text-base">✗ {parsed.error}</p>
+        {tabError ? (
+          <p className="text-base">✗ {tabError}</p>
         ) : (
           <p className="text-base text-muted">
-            Reads as {parsed.notes!.length} notes. Marks: <b>7b9</b> bends, <b>r7</b> releases, <b>h p / \</b>{' '}
-            link two notes, <b>~</b> vibrato, <b>x</b> muted.
+            Reads as {parsed.notes!.length} {parsed.notes!.length === 1 ? 'note' : 'notes'}. Marks: <b>7b9</b>{' '}
+            bends, <b>r7</b> releases, <b>h p / \</b> link two notes, <b>~</b> vibrato, <b>x</b> muted.
           </p>
         )}
       </div>
       {parsed.notes && (
-        <LickTab notes={parsed.notes} perBeat={perBeat} label={`${title || 'Your lick'} as tab`} />
+        <LickTab notes={parsed.notes} perBeat={perBeat} capo={0} label={`${title || 'Your lick'} as tab`} />
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Select
@@ -175,7 +189,8 @@ export function OwnLickForm({
           ))}
         </div>
       </div>
-      {failed && <p className="text-base">✗ Couldn’t save it: {failed}</p>}
+      {!title.trim() && <p className="text-base text-muted">Add a title to save it.</p>}
+      {failed && <p className="text-base">✗ Couldn’t save it. {NOT_SAVING}</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" size="lg" disabled={!ready} onClick={() => void save()}>
           Save lick

@@ -71,7 +71,7 @@ export const STAGES: readonly Stage[] = [
     licks: { styles: ['blues'], hardest: 1 },
     capstone: capstone(
       2,
-      'G C D voice-led at 80 bpm',
+      'G C D G voice-led at 80 bpm',
       'Play G C D G voice-led on each of the 4 string sets, one chord per bar, with a click at 80 bpm (16 bars).',
       'Every chord heard.',
     ),
@@ -117,7 +117,7 @@ export const STAGES: readonly Stage[] = [
     climb: 'triads',
     decks: STAGE_4_DECKS,
     earSet: 'major',
-    charts: ['Funk vamp: 1-7 4', '1 6- 2- 5'],
+    charts: ['Funk vamp: 1-7 47', '1 6- 2- 5'],
     cards: ['rhythm', 'dynamics', 'space'],
     licks: { styles: ['funk', 'country', 'mayer'], hardest: 3 },
     technique: 'double-stop',
@@ -166,12 +166,15 @@ export const STAGES: readonly Stage[] = [
 
 export const stageOf = (id: StageId) => STAGES.find((s) => s.id === id)!
 
-/** The stage's lick pool from a catalog, easiest first (catalog order within a difficulty). */
+/**
+ * The stage's lick pool from a catalog, easiest first (catalog order within a difficulty). Stage 7 draws every lick,
+ * the latest stage's first (Matt's own are stage 7), so it goes on from stage 6 instead of starting over.
+ */
 export function stageLicks(stage: StageId, catalog: readonly Lick[]) {
   const { styles, hardest } = stageOf(stage).licks
   return catalog
     .filter((l) => (styles === 'all' || styles.includes(l.style)) && l.difficulty <= hardest)
-    .sort((a, b) => a.difficulty - b.difficulty)
+    .sort((a, b) => (styles === 'all' ? b.stage - a.stage : 0) || a.difficulty - b.difficulty)
 }
 
 /** The highest stage open: the placed one or one past the highest capstone passed (stage 2 by default). */
@@ -192,13 +195,22 @@ export function stageKey(stage: StageId, date: string): MajorKey {
 /**
  * Whether the stage's capstone is up today: from the capstone weekday (0 = Monday; Friday by default) to the end of
  * that week, or at the first session after it (`lastPlayed`, the last day played before today, is before it), until
- * it is tried; never again once it has passed.
+ * it is tried; never again once it has passed. A new stage waits for its first capstone day at least 3 days after
+ * the day it began (`began`, when known).
  */
-export function capstoneDue(stage: StageId, date: string, attempts: Attempt[], day = 4, lastPlayed?: string) {
+export function capstoneDue(
+  stage: StageId,
+  date: string,
+  attempts: Attempt[],
+  day = 4,
+  lastPlayed?: string,
+  began?: string | null,
+) {
   const { exercise } = stageOf(stage).capstone
   const tries = attempts.filter((a) => a.exercise === exercise)
   if (tries.some((a) => a.result === 'pass')) return false
   const since = addDays(date, -mod(weekday(date) - day, 7))
+  if (began && since < addDays(began, 3)) return false
   if (tries.some((a) => localDate(a.time) >= since)) return false
   return weekday(date) >= day || (lastPlayed !== undefined && lastPlayed < since)
 }

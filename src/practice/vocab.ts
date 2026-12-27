@@ -100,19 +100,19 @@ export function lickShape(notes: readonly LickNote[]): number[] {
   })
 }
 
-type Mutation = (notes: LickNote[], lick: Lick, tonic: string) => LickNote[]
+type Mutation = (notes: LickNote[], lick: Lick, tonic: string, capo: number) => LickNote[]
 const half = (notes: LickNote[]) => Math.ceil(new Set(notes.map((n) => n.at)).size / 2)
 /** In 16ths an 8th is 2 steps and a beat 4; on a triplet grid, 1 and 3. */
 const VARIATIONS: readonly [string, Mutation][] = [
   ['Move it an 8th later', (n, l) => displace(n, (l.perBeat ?? 4) === 3 ? 1 : 2)],
   ['Move it a beat later', (n, l) => displace(n, l.perBeat ?? 4)],
-  ['Turn it upside down', (n, l, tonic) => invert(n, tonic, l.scale)],
+  ['Turn it upside down', (n, l, tonic, capo) => invert(n, tonic, l, capo)],
   ['Play only its first half', (n, l) => truncate(n, half(n), 'start', l.perBeat)],
   ['Play only its last half', (n, l) => truncate(n, half(n), 'end', l.perBeat)],
 ]
 
 /** Create's suggestion for step 5: one mutation of the lick in `tonic`, a different one each day. */
-export function variationFor(lick: Lick, tonic: string, date: string) {
+export function variationFor(lick: Lick, tonic: string, date: string, capo = 0) {
   const [words, mutate] = VARIATIONS[(((dayNumber(date) - ANCHOR) % 5) + 5) % 5]!
-  return { words, notes: mutate(lickNotes(lick, tonic), lick, tonic) }
+  return { words, notes: mutate(lickNotes(lick, tonic, undefined, capo), lick, tonic, capo) }
 }

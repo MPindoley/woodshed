@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { saveAttempt } from '../../data/db'
 import { LICK_STEPS, lickExercise, type LickStep } from '../../practice/vocab'
@@ -11,13 +11,13 @@ import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { usePedal } from '../today/running'
 import { Burst } from './Burst'
 import { LickNeck, LickTab } from './LickTab'
 import { Notation } from './Notation'
-import { keySignature } from './notation'
 import { expectedNotes, fretSpan, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
 import { useFollow, useLickPlayer } from './useLickPlayer'
 
@@ -70,12 +70,15 @@ export function LickSteps(props: LickStepsProps) {
       </Page>
     ))
   const header = (
-    <Stepper steps={STEP_NAMES} current={LICK_STEPS.indexOf(step)} label={`${lick.title}: steps`} />
+    <>
+      <StandardTuning />
+      <Stepper steps={STEP_NAMES} current={LICK_STEPS.indexOf(step)} label={`${lick.title}: steps`} />
+    </>
   )
   const list = useMemo((): Item[] => {
     const minor = isMinor(lick)
     if (step === 'positions')
-      return lickPositions(lick, tonic).map((p, k, all) => {
+      return lickPositions(lick, tonic, capo).map((p, k, all) => {
         const where = `${keyName(tonic, minor)} · frets ${fretSpan(p.notes, capo, p.window)}`
         return {
           notes: p.notes,
@@ -89,7 +92,7 @@ export function LickSteps(props: LickStepsProps) {
       })
     if (step === 'keys')
       return nextKeys(tonic, minor).map((t, k) => {
-        const notes = lickNotes(lick, t)
+        const notes = lickNotes(lick, t, undefined, capo)
         return {
           notes,
           tonic: t,
@@ -99,7 +102,7 @@ export function LickSteps(props: LickStepsProps) {
           what: `key ${k + 1} of 3`,
         }
       })
-    const notes = lickNotes(lick, tonic, window)
+    const notes = lickNotes(lick, tonic, window, capo)
     return [
       {
         notes,
@@ -112,8 +115,8 @@ export function LickSteps(props: LickStepsProps) {
       },
     ]
   }, [lick, step, tonic, window, capo])
-  // After the slow step passes, burst mode follows (until the lick, step or key changes).
-  const id = `${lick.id} ${step} ${tonic} ${window}`
+  // After the slow step passes, burst mode follows (until the lick, step, key or capo changes).
+  const id = `${lick.id} ${step} ${tonic} ${window} ${capo}`
   const [burstFor, setBurstFor] = useState<string | null>(null)
   if (burstFor === id)
     return <Burst {...props} notes={list[0]!.notes} where={list[0]!.where} header={header} frame={frame} />
@@ -132,8 +135,7 @@ export function LickSteps(props: LickStepsProps) {
     )
   return (
     <Practice
-      // A new lick, step or key starts the step over.
-      key={id}
+      id={id}
       {...props}
       list={list}
       header={header}
@@ -145,6 +147,7 @@ export function LickSteps(props: LickStepsProps) {
 
 /** Steps 1–3: one try per item (1 for slow, 3 positions, 3 keys); the step passes when each is got. */
 function Practice({
+  id,
   lick,
   step,
   list,
@@ -152,7 +155,7 @@ function Practice({
   frame,
   notation,
   onDone,
-}: LickStepsProps & { list: Item[]; header: ReactNode; frame: Frame }) {
+}: LickStepsProps & { id: string; list: Item[]; header: ReactNode; frame: Frame }) {
   const perBeat = lick.perBeat ?? 4
   const [k, setK] = useState(0)
   const [round, setRound] = useState(0)
@@ -160,10 +163,23 @@ function Practice({
   const [revealed, setRevealed] = useState(false)
   const [speed, setSpeed] = useState(step === 'slow' ? 50 : 75)
   const [withClick, setClick] = useState(true)
-  const item = list[k]!
+  // A new lick, step, key or capo starts the step over. Not a `key`: the page is drawn in here, and drawing it anew
+  // would lose the scroll place and the focus of the select that changed it.
+  const [was, setWas] = useState(id)
+  if (was !== id) {
+    setWas(id)
+    setK(0)
+    setRound((r) => r + 1)
+    setHeard([])
+    setRevealed(false)
+    setSpeed(step === 'slow' ? 50 : 75)
+  }
+  const item = list[was === id ? k : 0]!
   const expected = useMemo(() => expectedNotes(item.notes), [item])
   const f = useFollow(expected, `${k}:${round}`, () => {})
   const player = useLickPlayer()
+  const { stop } = player
+  useEffect(() => stop, [id, stop])
   const bpm = Math.round((targetBpm(lick) * speed) / 100)
   const last = k + 1 === list.length
 
@@ -226,9 +242,7 @@ function Practice({
             current={player.step}
             label={`${lick.title}, ${item.prompt}, as tab`}
           />
-          {notation && (
-            <Notation notes={item.notes} perBeat={perBeat} keySig={keySignature(item.tonic, isMinor(lick))} />
-          )}
+          {notation && <Notation notes={item.notes} lick={lick} tonic={item.tonic} />}
         </div>
         <Status className="min-h-7 phone:order-1">
           {f.pass ? (
@@ -286,7 +300,7 @@ function Later({ step }: { step: 'solo' | 'variation' }) {
       <p className="text-display font-extrabold">{solo ? 'Work it into a solo' : 'Make a variation'}</p>
       <p className="max-w-2xl text-lg">
         {solo
-          ? 'Today’s Application block listens for the lick’s shape in your solo, in any key or octave, and passes this step when it hears it. You can try it over the band in the Soloing Gym any time.'
+          ? 'On days when its card and chart suit the lick, Today’s Solo block listens for its shape, in any key or octave, and passes this step when it hears it. You can try it over the band in the Soloing Gym any time.'
           : 'Today’s Create block asks for a variation of the lick and keeps your take. The mutator below suggests a few to start from.'}
       </p>
       <Link to={solo ? '/solo' : '/today'} className="self-start text-lg font-semibold text-ink underline">

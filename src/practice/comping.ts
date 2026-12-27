@@ -138,7 +138,7 @@ export const COMPING: readonly CompPattern[] = [
     title: 'Backbeat with rests',
     kind: 'chords',
     chord: 'Bm7',
-    line: 'Only 2 and 4 sound: keep the pick hand moving in 16ths just above the strings in between.',
+    line: 'Only 2 and 4 ring, and one quiet scratch on the last 16th leads you back. In between, keep the pick hand moving in 16ths just above the strings.',
     bpm: 84,
     shapes: {
       a: { name: 'D', root: 'B', notes: [n(4, 12, 'b3'), n(3, 11, '5'), n(2, 10, 'b7')] },
@@ -207,8 +207,7 @@ export const COMPING: readonly CompPattern[] = [
   },
 ]
 
-// shortcut: the shapes are written for standard tuning; other tunings would need them re-fretted.
-/** A shape's notes on the neck, spelled from its root. */
+/** A shape's notes on the neck in standard tuning, spelled from its root. */
 export function shapeNotes(shape: CompShape): FretNote[] {
   return shape.notes.map(({ string, fret, degree }) => ({
     string,
@@ -223,6 +222,14 @@ export function shapeNotes(shape: CompShape): FretNote[] {
 export function patternNotes(p: CompPattern): FretNote[] {
   const all = Object.values(p.shapes).flatMap(shapeNotes)
   return all.filter((x, i) => all.findIndex((y) => y.string === x.string && y.fret === x.fret) === i)
+}
+
+/** The pattern as played over a capo: as written when every shape sits above it, else the same shapes 12 frets up. */
+export function overCapo(p: CompPattern, capo: number): CompPattern {
+  const shapes = Object.entries(p.shapes)
+  if (shapes.every(([, s]) => s.notes.every((n) => n.fret >= capo))) return p
+  const up = (s: CompShape) => ({ ...s, notes: s.notes.map((n) => ({ ...n, fret: n.fret + 12 })) })
+  return { ...p, shapes: Object.fromEntries(shapes.map(([k, s]) => [k, up(s)])) }
 }
 
 export interface CompStep {

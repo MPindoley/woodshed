@@ -1,9 +1,11 @@
 import { Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
 import { chord, type QualityId } from './chords'
+import { degreeToInterval } from './intervals'
 import { LICKS } from './lick-catalog'
 import { formatTab, lickNotes, parseTab, SAMPLE_LICKS, type Lick, type LickNote } from './licks'
 import { displace, invert, retarget, truncate } from './mutate'
+import { parseNashville, realize } from './numbers'
 import { SCALES } from './scales'
 
 /** Six tab lines from the given ones, high E first, padded with dashes to whole 3-character steps. */
@@ -49,12 +51,13 @@ describe.each(SAMPLE_LICKS.map((l) => [l.id, l] as const))('%s', (_, l) => {
   })
 
   it('inverts around the first note, each note snapped to the nearest scale tone', () => {
-    const inv = invert(notes, l.tonic, l.scale)
+    const inv = invert(notes, l.tonic, l)
     expect(inv[0]!.midi).toBe(notes[0]!.midi)
     expect(onsets(inv)).toEqual(onsets(notes))
     expect(inv.map((n) => [n.at, n.dur])).toEqual(notes.map((n) => [n.at, n.dur]))
     const mirror = (o: LickNote) => 2 * notes[0]!.midi - o.midi
-    for (const n of inv)
+    // The last note goes on to the nearest chord tone (tested below).
+    for (const n of inv.filter((n) => n.at < notes.at(-1)!.at))
       expect(notes.some((o) => o.at === n.at && Math.abs(n.midi - mirror(o)) <= 1)).toBe(true)
     holds(inv, l)
   })
@@ -95,10 +98,11 @@ describe.each(SAMPLE_LICKS.map((l) => [l.id, l] as const))('%s', (_, l) => {
 describe('mutations', () => {
   const blues = SAMPLE_LICKS.find((l) => l.id === 'blues-bend-release')!
   const funk = SAMPLE_LICKS.find((l) => l.id === 'funk-sixteenths')!
+  const pent = { scale: 'minor-pentatonic', fits: '1-7' } as const
 
   it('mirrors the intervals: up a b3 becomes down to the nearest scale tone', () => {
     // A4, up to C5, down to G4 in A minor pentatonic.
-    const inv = invert(parseTab(tab('5--8', '------8'), 'A', 'minor-pentatonic'), 'A', 'minor-pentatonic')
+    const inv = invert(parseTab(tab('5--8', '------8'), 'A', 'minor-pentatonic'), 'A', pent)
     expect(inv.map((n) => [n.midi, n.degree, n.note])).toEqual([
       [69, '1', 'A'],
       [67, 'b7', 'G'],
@@ -107,9 +111,35 @@ describe('mutations', () => {
   })
 
   it('flips slurs with the motion', () => {
-    const inv = invert(parseTab(tab('', '', '5h-7'), 'A', 'minor-pentatonic'), 'A', 'minor-pentatonic')
+    const inv = invert(parseTab(tab('', '', '5h-7'), 'A', 'minor-pentatonic'), 'A', pent)
     expect(inv.map((n) => n.midi)).toEqual([60, 57])
     expect(inv[0]!.tech).toEqual(['pull'])
+  })
+
+  it('ends an inverted lick on a tone of the chord it fits, in its scale: a held bend by its target', () => {
+    for (const l of LICKS)
+      for (const tonic of [l.tonic, 'Eb']) {
+        const inv = invert(lickNotes(l, tonic), tonic, l)
+        const c = realize(parseNashville(l.fits), tonic)[0]!
+        const chroma = (note: string) => Note.chroma(note)
+        const chordTones = chord(c.root, c.quality).notes.map((n) => chroma(n.note))
+        const scaleTones = SCALES[l.scale].formula.map((d) =>
+          chroma(Note.transpose(tonic, degreeToInterval(d))),
+        )
+        const last = inv.filter((n) => n.at === inv.at(-1)!.at)
+        for (const n of last) {
+          const heard = (n.midi + (n.bend && !n.tech.includes('release') ? n.bend : 0)) % 12
+          expect(chordTones, `${l.id} in ${tonic}`).toContain(heard)
+          expect(scaleTones, `${l.id} in ${tonic}`).toContain(heard)
+        }
+        // No bend is lost to the snap when the lick ends on one.
+        const bent = lickNotes(l, tonic).at(-1)!.bend
+        if (bent)
+          expect(
+            last.some((n) => n.bend),
+            `${l.id} in ${tonic}`,
+          ).toBe(true)
+      }
   })
 
   it('drops a slur whose next note was cut', () => {
@@ -149,6 +179,13 @@ describe('mutations', () => {
     const flat5 = moved.filter((n) => n.midi % 12 === 1)
     expect(flat5.length).toBeGreaterThan(0)
     expect(flat5.map((n) => [n.degree, n.note])).toEqual(flat5.map(() => ['b5', 'Db']))
+  })
+
+  it('never puts a mutation behind the capo', () => {
+    const notes = lickNotes(blues, 'A', undefined, 5)
+    const inverted = invert(notes, 'A', blues, 5)
+    const moved = retarget(notes, 'A', { root: 'G', quality: 'maj' }, blues.scale, 5)
+    for (const n of [...inverted, ...moved]) expect(n.fret).toBeGreaterThanOrEqual(5)
   })
 
   it('cannot displace a lick before its start or keep fewer than one note', () => {

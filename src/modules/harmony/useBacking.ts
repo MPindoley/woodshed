@@ -10,13 +10,15 @@ export interface Heard {
   beat: number
 }
 
-/** Loop the backing while `playing`; `cfg` changes land on the next bar. Re-renders once per beat heard. */
-export function useBacking(playing: boolean, cfg: BackingConfig): Heard | null {
+/**
+ * Loop the backing while `playing`; `cfg` changes land on the next bar, and a new `song` starts over from its count-in.
+ * Re-renders once per beat heard.
+ */
+export function useBacking(playing: boolean, cfg: BackingConfig, song?: unknown): Heard | null {
   const ref = useRef(cfg)
   const [heard, setHeard] = useState<Heard | null>(null)
   useEffect(() => {
-    // While the chart text doesn't parse, keep looping the last chart that did.
-    ref.current = cfg.bars.length ? cfg : { ...cfg, bars: ref.current.bars }
+    ref.current = cfg
   })
   useEffect(() => {
     if (!playing) return
@@ -48,6 +50,6 @@ export function useBacking(playing: boolean, cfg: BackingConfig): Heard | null {
       cancelAnimationFrame(raf)
       setHeard(null)
     }
-  }, [playing])
+  }, [playing, song])
   return heard
 }

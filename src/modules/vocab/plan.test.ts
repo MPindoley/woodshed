@@ -8,6 +8,7 @@ import {
   FOLLOW_START,
   fretSpan,
   isMinor,
+  lickTonic,
   keyOptions,
   nextKeys,
   targetBpm,
@@ -30,7 +31,7 @@ const heard = (
 describe('expectedNotes', () => {
   it('lists one entry per onset, named with its octave', () => {
     const exp = expectedNotes(parseTab(tab('5--7', '------5'), 'A'))
-    expect(exp).toEqual([
+    expect(exp).toMatchObject([
       { midis: [69], name: 'A4' },
       { midis: [71], name: 'B4' },
       { midis: [64], name: 'E4' },
@@ -148,6 +149,8 @@ describe('keys', () => {
 
   it('reads a lick as minor from its scale', () => {
     expect(SAMPLE_LICKS.map(isMinor)).toEqual([true, true, false])
+    // In a week in Db a minor lick is in C# minor, a major one in Db.
+    expect(SAMPLE_LICKS.map((l) => lickTonic(l, 'Db'))).toEqual(['C#', 'C#', 'Db'])
   })
 })
 

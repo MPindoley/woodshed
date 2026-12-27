@@ -29,7 +29,7 @@ export interface Attempt {
   hint?: HintLevel
 }
 
-/** One Today session, saved after every block so a session stopped halfway still counts. */
+/** One Today session, saved from its first finished block on, so a session stopped halfway still counts. */
 export interface PracticeSession {
   id?: number
   /** Local calendar day, 'YYYY-MM-DD'. */
@@ -45,6 +45,8 @@ export interface PracticeSession {
   guitar?: 'electric' | 'acoustic'
   /** The blocks played so far and how long each ran. */
   blocks: { id: string; seconds: number }[]
+  /** The block it is in (its time so far may be the last of `blocks`); unset once the session has ended. */
+  at?: string
   /** 1–5, from the Reflect block. */
   rating?: number
   note?: string
@@ -177,6 +179,22 @@ export async function exportJson(settings?: object) {
     2,
   )
 }
+
+/** Shown (after a ✗) wherever saving fails: why, in plain words, never the database's own error. */
+export const NOT_SAVING =
+  'This browser isn’t saving your practice. Use a normal window (not a private one), or free some space.'
+
+/** Whether the browser keeps practice data, by writing one card and taking it back: false when IndexedDB is missing, blocked or full. */
+export const canSave = () =>
+  db
+    .transaction('rw', db.cards, async () => {
+      await db.cards.put({ id: 'probe' } as Schedule)
+      await db.cards.delete('probe')
+    })
+    .then(
+      () => true,
+      () => false,
+    )
 
 /** Ask the browser not to evict practice data under storage pressure (it may still say no). */
 export function persistStorage() {

@@ -48,14 +48,26 @@ export const median = (xs: number[]) => {
   return s.length % 2 ? s[Math.floor(m)]! : (s[m - 1]! + s[m]!) / 2
 }
 
+const MIN_HITS = 8
+
 /**
  * Play-along latency calibration: the median offset of the hits from the clicks is the round trip (speaker to
  * ear to hand to mic to analyser). Needs at least 8 hits whose median deviation is within 25 ms, and a median
  * no more than 15 ms early: a round trip can't be negative, so hits well ahead mean the player rushed.
  */
 export function calibrate(offsets: number[]) {
-  if (offsets.length < 8) return { latencyMs: 0, spreadMs: Infinity, ok: false }
+  if (offsets.length < MIN_HITS) return { latencyMs: 0, spreadMs: Infinity, ok: false }
   const latencyMs = median(offsets)
   const spreadMs = median(offsets.map((x) => Math.abs(x - latencyMs)))
   return { latencyMs, spreadMs, ok: spreadMs <= 25 && latencyMs >= -15 }
+}
+
+/** Why a calibration run measured nothing, and what to try: `heard` hits in all, `near` of them close to a click. */
+export function calibrationHint(r: { heard: number; near: number; latencyMs: number; spreadMs: number }) {
+  if (r.heard < MIN_HITS) return `Heard ${r.heard} of 16 hits. Turn the input up or play a little harder.`
+  if (r.near < MIN_HITS)
+    return `Heard ${r.heard} hits, but ${r.near ? `only ${r.near}` : 'none'} close to a click. Play right on each click. If you did, the sound is too late to measure: try wired headphones or the speaker.`
+  if (r.latencyMs < -15)
+    return `Your hits landed about ${Math.round(-r.latencyMs)} ms before the clicks. Play right on each click rather than ahead of it.`
+  return `The hits were spread over ${Math.round(r.spreadMs)} ms, so the measurement isn't reliable. Keep each hit short and steady.`
 }

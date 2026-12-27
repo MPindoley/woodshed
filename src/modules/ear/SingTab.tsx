@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Note } from 'tonal'
+import { heardName } from '../../audio/check'
 import { startDrone } from '../../audio/drone'
 import { useMic } from '../../audio/mic'
 import { saveAttempt } from '../../data/db'
@@ -19,6 +20,7 @@ import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { Verdict } from '../../ui/Verdict'
+import { usePedal } from '../today/running'
 import { gateAbove, measureFloor, useEarListen, type Gate } from './listen'
 import { useEar } from './store'
 
@@ -51,6 +53,8 @@ export function SingTab(props: {
   const mic = useMic((m) => m.status === 'on')
   const e = useEar()
   const [step, setStep] = useState<Step>('idle')
+  // Without the mic nothing hears the phrase: back to the start, which says so.
+  if (!mic && (step === 'sing' || step === 'play')) setStep('idle')
   const [gate, setGate] = useState<Gate>({ level: 0, quiet: Infinity })
   const [sung, setSung] = useState<number[]>([])
   const [played, setPlayed] = useState<number[]>([])
@@ -76,9 +80,10 @@ export function SingTab(props: {
   const outside = board.filter((n) => !scale.includes(n.degree))
 
   const start = async () => {
+    const level = gateAbove(await measureFloor())
+    // Only now, so the last result stays up while the floor is measured.
     setSung([])
     setPlayed([])
-    const level = gateAbove(await measureFloor())
     setGate({ level, quiet: 0 })
     setStep('sing')
   }
@@ -111,11 +116,14 @@ export function SingTab(props: {
     },
   })
   const go = () => {
+    if (!mic) return
     if (step === 'idle' || step === 'result') void start()
     else if (step === 'sing') setStep(sung.length ? 'play' : 'idle')
     else finish(played)
   }
   useKeys({ ' ': go, ArrowRight: go })
+  const action = { idle: 'Start', sing: 'Done singing', play: 'Done playing', result: 'Sing another' }[step]
+  usePedal(undefined, mic ? action : undefined)
 
   const right = played.filter((m, i) => notes[i] && samePc(m, notes[i]!.midi)).length
   const contour = notes.every(
@@ -126,16 +134,20 @@ export function SingTab(props: {
   )
   const hidden = e.hideNeck && step !== 'result'
   const prompt = {
-    idle: 'Sing a phrase',
+    idle: mic ? 'Sing a phrase' : 'Needs the mic',
     sing: sung.length ? 'Keep going' : 'Listening…',
     play: 'Play it back',
     result: 'Your phrase',
   }[step]
   const hint = {
-    idle: mic ? 'Sing or hum a few notes; a pause ends the phrase.' : 'This drill needs the mic.',
+    idle: mic
+      ? 'Sing or hum a few notes; a pause ends the phrase.'
+      : 'Sing to fret works by hearing you. Turn the mic on to start.',
     sing: sung.length ? 'Stop for a moment to finish.' : 'Sing or hum a short phrase.',
     play: `On the guitar, note by note: ${played.length} of ${notes.length}.`,
-    result: 'Sing another, or try the same idea in a new position.',
+    result: mic
+      ? 'Sing another, or try the same idea in a new position.'
+      : 'Turn the mic on to sing another.',
   }[step]
   return (
     <Page
@@ -189,7 +201,7 @@ export function SingTab(props: {
                     <Check className="size-4" />
                   ) : (
                     <span className="text-sm text-muted">
-                      heard {music(Note.pitchClass(Note.fromMidiSharps(p)))}
+                      heard {music(Note.pitchClass(heardName(p, [{ note: keyOf.tonic, degree: '1' }])))}
                     </span>
                   ))}
               </li>
@@ -200,28 +212,16 @@ export function SingTab(props: {
           )}
         </ol>
         <Actions>
-          {step === 'play' ? (
-            <Button
-              variant="primary"
-              size="lg"
-              kbd="ArrowRight"
-              className="phone:col-start-2"
-              onClick={() => finish(played)}
-            >
-              Done playing
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="lg"
-              kbd="ArrowRight"
-              className="phone:col-start-2"
-              disabled={!mic}
-              onClick={go}
-            >
-              {step === 'sing' ? 'Done singing' : step === 'result' ? 'Sing another' : 'Start'}
-            </Button>
-          )}
+          <Button
+            variant="primary"
+            size="lg"
+            kbd="ArrowRight"
+            className="phone:col-start-2"
+            disabled={!mic}
+            onClick={go}
+          >
+            {action}
+          </Button>
         </Actions>
       </section>
       <MicOff>Sing to fret listens to your voice and then your guitar.</MicOff>

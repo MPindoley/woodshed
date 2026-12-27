@@ -5,8 +5,9 @@ import { chord } from '../../theory/chords'
 import { neck as neckOf, positions, type NeckOptions } from '../../theory/fretboard'
 import { degreeBetween, degreeToInterval } from '../../theory/intervals'
 import type { RealizedChord } from '../../theory/numbers'
-import { enclosure, guideDegrees } from '../../theory/solo'
+import { enclosure, guideDegrees, minorHome } from '../../theory/solo'
 import type { FretNote, Key, SpelledNote } from '../../theory/types'
+import { standardIntervals, type TuningId } from '../../ui/settings'
 import { Note } from 'tonal'
 
 export type Reference = 'chord' | 'key'
@@ -17,13 +18,15 @@ export interface Position {
 }
 
 /**
- * Where to solo: the whole neck, or the key's five pentatonic boxes (minor boxes in a minor key or a blues, whose
- * home chord is a dominant 7), each widened by a fret either side so the chord tones around it show.
+ * Where to solo: the whole neck, or the key's five pentatonic boxes (minor boxes in a minor key or a blues, see
+ * minorHome), each widened by a fret either side so the chord tones around it show. Boxes need the standard
+ * intervals between strings: other tunings get the whole neck only.
  */
 export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptions): Position[] {
-  const { capo, frets } = neckOf(opts)
-  const home = chart[0]?.[0]
-  const minor = key.mode === 'minor' || (home?.root === key.tonic && guideDegrees(home.quality)[1] === 'b7')
+  const { capo, frets, tuning } = neckOf(opts)
+  const whole = { name: 'Whole neck', window: undefined }
+  if (!standardIntervals(tuning.id as TuningId)) return [whole]
+  const minor = minorHome(key, chart[0]?.[0])
   // Each box fits in more than one octave; take its lowest place on the neck.
   const boxes = pentatonicBoxes(key.tonic, minor ? 'minor' : 'major', opts)
     .map((b) => {
@@ -33,12 +36,23 @@ export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptio
     .sort((a, b) => a.number - b.number || a.lo - b.lo)
     .filter((b, i, all) => all[i - 1]?.number !== b.number)
   return [
-    { name: 'Whole neck', window: undefined },
+    whole,
     ...boxes.map((b) => ({
       name: `Box ${b.number} · from fret ${b.lo - capo}`,
       window: [Math.max(capo, b.lo - 1), Math.min(frets, b.hi + 1)] as [number, number],
     })),
   ]
+}
+
+/**
+ * Where to vary a lick: around the frets of its tab, widened by a fret either side as the boxes are. Tab is written
+ * for the standard intervals between strings, so other tunings get the whole neck.
+ */
+export function lickWindow(played: number[], opts: NeckOptions): [number, number] | undefined {
+  const { capo, frets, tuning } = neckOf(opts)
+  if (!standardIntervals(tuning.id as TuningId)) return undefined
+  const lo = Math.min(...played)
+  return [Math.max(capo, lo - 1), Math.min(frets, Math.max(lo + 3, ...played) + 1)]
 }
 
 export interface LaneInput {
@@ -47,8 +61,9 @@ export interface LaneInput {
   /** The next chord, when it differs and the change is a beat away; null otherwise. */
   coming: RealizedChord | null
   window: [number, number] | undefined
-  /** 'free': the key's pentatonic, for free play. */
+  /** 'free': free play over the key's pentatonic, or over `degrees` of the key. */
   card: CardId | 'free'
+  degrees?: string[]
   options: CardOptions
   reference: Reference
   /** Guide-tone line targets for the current and the coming chord (Guide tones card). */
@@ -63,13 +78,16 @@ export interface Lane {
   rings: Cell[]
 }
 
+/** The cards that ask for degrees of the key: their neck counts from the key too, whatever the label setting. */
+export const countsFromKey = (card: CardId | 'free') => card === 'three' || card === 'rhythm'
+
 const spell = (root: string, degree: string) => Note.transpose(root, degreeToInterval(degree))
 
 /** The notes the neck shows for a card, at this moment of the changes. */
 export function lane(i: LaneInput): Lane {
   const inside = (n: FretNote) => !i.window || (n.fret >= i.window[0] && n.fret <= i.window[1])
   const relabel = (n: FretNote): FretNote =>
-    i.reference === 'key' ? { ...n, degree: degreeBetween(i.key.tonic, n.note) } : n
+    i.reference === 'key' || countsFromKey(i.card) ? { ...n, degree: degreeBetween(i.key.tonic, n.note) } : n
   const place = (notes: SpelledNote[]) => positions(notes, i.neck).filter(inside).map(relabel)
   const tones = (c: RealizedChord) => chord(c.root, c.quality).notes
   const guides = (c: RealizedChord) => tones(c).filter((n) => guideDegrees(c.quality).includes(n.degree))
@@ -85,7 +103,9 @@ export function lane(i: LaneInput): Lane {
     case 'free':
       return {
         notes: place(
-          keyNotes(i.key.mode === 'major' ? ['1', '2', '3', '5', '6'] : ['1', 'b3', '4', '5', 'b7']),
+          keyNotes(
+            i.degrees ?? (i.key.mode === 'major' ? ['1', '2', '3', '5', '6'] : ['1', 'b3', '4', '5', 'b7']),
+          ),
         ),
         ghosts: [],
         rings: [],
@@ -123,7 +143,9 @@ export function lane(i: LaneInput): Lane {
           i.neck,
         ).filter((n) => inside(n) && Math.abs(n.midi - s.midi) <= 2 && Math.abs(n.fret - s.fret) <= 2)
       })
-      return { notes, ghosts: [...spots, ...around].map(relabel), rings: spots }
+      // Targets at one pitch on neighboring strings share a neighbor: show each spot once.
+      const ghosts = new Map([...spots, ...around].map((n) => [`${n.string}:${n.fret}`, relabel(n)]))
+      return { notes, ghosts: [...ghosts.values()], rings: spots }
     }
     case 'thirds': {
       const notes = place(tones(i.chord))

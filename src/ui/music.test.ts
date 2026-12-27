@@ -24,12 +24,14 @@ describe('music', () => {
     expect(music('b7')).toBe('♭7')
     expect(music('bVII')).toBe('♭VII')
     expect(music('V/V')).toBe('V/V')
+    expect(music('bII7 bVIImaj7 #iv°7 V7/bVII')).toBe('♭II7 ♭VIImaj7 ♯iv°7 V7/♭VII')
   })
 
   it('leaves words alone', () => {
     expect(music('bass and drums')).toBe('bass and drums')
     expect(music('Bb major, sub b9')).toBe('B♭ major, sub ♭9')
     expect(music('Embellish')).toBe('Embellish')
+    expect(music('a bit of bias')).toBe('a bit of bias')
     expect(music('Db Ab Eb')).toBe('D♭ A♭ E♭')
   })
 })

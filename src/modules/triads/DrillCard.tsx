@@ -21,6 +21,10 @@ export function DrillCard(props: {
   listen?: Listen
   /** What to do, while the answer is hidden and the mic is on. */
   playHint?: string
+  /** What to do without the mic. */
+  hint?: string
+  /** Right and missed so far. Off on a review card: each card is a new drill, so it would always read 0. */
+  tally?: boolean
 }) {
   const {
     prompt,
@@ -29,21 +33,27 @@ export function DrillCard(props: {
     drill,
     listen,
     playHint = 'Play it: the notes one at a time, or strum.',
+    hint = 'Find it on your guitar, then show the answer.',
+    tally = true,
   } = props
   const { revealed, micPass, score, week, last, reveal, mark } = drill
   const mic = listen?.listening
   const heard = listen?.message
   return (
     <section aria-label="Drill" className="flex flex-col gap-4">
-      <Status>
-        {last && (
-          <Verdict
-            kind={last.ok ? 'pass' : 'miss'}
-            title={last.ok ? (last.mic ? 'Heard it' : 'Got it') : 'Missed'}
-            detail={music(last.item)}
-          />
-        )}
-      </Status>
+      {/* Its line is kept free before the first grade, so the buttons don't drop when it comes. */}
+      <div className={tally ? 'min-h-6' : 'contents'}>
+        <Status>
+          {last && (
+            <Verdict
+              kind={last.ok ? 'pass' : 'miss'}
+              title={last.ok ? (last.mic ? 'Heard it' : 'Got it') : 'Missed'}
+              detail={music(last.item)}
+              oneLine
+            />
+          )}
+        </Status>
+      </div>
       <div aria-live="polite">
         <p className="text-display font-extrabold text-balance">{prompt}</p>
         {detail && <p className="mt-2 text-xl">{detail}</p>}
@@ -76,9 +86,7 @@ export function DrillCard(props: {
           </>
         ) : (
           <>
-            <p className="text-lg text-muted">
-              {mic ? playHint : 'Find it on your guitar, then show the answer.'}
-            </p>
+            <p className="text-lg text-muted">{mic ? playHint : hint}</p>
             {mic &&
               (heard ? (
                 <Verdict kind={heard.startsWith('Not sure') ? 'unsure' : 'info'} title={heard} />
@@ -91,13 +99,17 @@ export function DrillCard(props: {
           </>
         )}
       </div>
-      <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-base tabular-nums">
-        <span>
-          <span className="text-2xl font-extrabold">{score.right}</span> right
-        </span>
-        <span>
-          <span className="text-2xl font-extrabold">{score.missed}</span> missed
-        </span>
+      <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-base tabular-nums empty:hidden">
+        {tally && (
+          <>
+            <span>
+              <span className="text-2xl font-extrabold">{score.right}</span> right
+            </span>
+            <span>
+              <span className="text-2xl font-extrabold">{score.missed}</span> missed
+            </span>
+          </>
+        )}
         {week && week.total > 0 && (
           <span className="text-muted">
             Last 7 days: {week.right} of {week.total}

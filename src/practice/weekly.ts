@@ -36,7 +36,7 @@ const DRILLS: Drill[] = [
     focus: (w) => `Intervals ${w} by ear`,
   },
   { prefix: 'ear-sing-play', lean: 'sing' },
-  { prefix: 'ear-call' },
+  { prefix: 'ear-call', lean: 'call' },
   { prefix: 'ear-progression' },
   { prefix: 'notes-find', label: (i) => i, focus: (w) => `Find ${w}` },
   { prefix: 'triads-climb' },

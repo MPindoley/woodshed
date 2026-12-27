@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { DEGREE_SETS, INTERVALS, degreeNote, degreeOf, homeMidi, intervalPrompt, snapToScale } from './ear'
+import {
+  CHROMATIC,
+  DEGREE_SETS,
+  INTERVALS,
+  degreeNote,
+  degreeOf,
+  homeMidi,
+  intervalPrompt,
+  snapToScale,
+  type IntervalId,
+} from './ear'
 
 describe('ear degrees', () => {
   it('names every pitch as a chromatic degree spelled from the key', () => {
@@ -31,8 +41,17 @@ describe('ear degrees', () => {
   })
 
   it('has the degree sets', () => {
-    expect(DEGREE_SETS.blues.degrees).toEqual(['1', 'b3', '4', '5', 'b7'])
+    expect(DEGREE_SETS.blues.degrees).toEqual(['1', 'b3', '4', 'b5', '5', 'b7'])
     expect(DEGREE_SETS.chromatic.degrees).toHaveLength(12)
+  })
+
+  it('puts every degree nearest a tritone over home from home up, the blues b5 included', () => {
+    for (const tonic of ['C', 'A', 'F#', 'Eb']) {
+      const over = (d: string) => degreeNote(tonic, d, homeMidi(tonic) + 6).midi - homeMidi(tonic)
+      expect(CHROMATIC.map(over)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+      expect(DEGREE_SETS.blues.degrees.map(over)).toEqual([0, 3, 5, 6, 7, 10])
+    }
+    expect(degreeNote('A', 'b5', homeMidi('A') + 6).note).toBe('Eb')
   })
 })
 
@@ -51,5 +70,23 @@ describe('intervals', () => {
       to: { note: 'G', midi: 55 },
     })
     expect(intervalPrompt('3m', 'up', 61).to).toEqual({ note: 'E', midi: 64 })
+  })
+
+  it('names a black-key root the way that needs the fewest sharps and flats', () => {
+    const names = (id: IntervalId, dir: 'up' | 'down', midi: number) => {
+      const { from, to } = intervalPrompt(id, dir, midi)
+      return `${from.note} ${to.note}`
+    }
+    expect(names('7M', 'up', 56)).toBe('Ab G')
+    expect(names('2m', 'up', 56)).toBe('G# A')
+    expect(names('2m', 'down', 56)).toBe('Ab G')
+    expect(names('4A', 'up', 54)).toBe('Gb C')
+    // A tie keeps the names the root lists use.
+    expect([49, 51, 54, 56, 58].map((m) => names('5P', 'up', m))).toEqual(
+      ['Db Ab', 'Eb Bb', 'F# C#', 'Ab Eb', 'Bb F'], // hand-written
+    )
+    for (const { id } of INTERVALS)
+      for (const dir of ['up', 'down'] as const)
+        for (let midi = 40; midi < 52; midi++) expect(names(id, dir, midi)).not.toMatch(/##|bb/)
   })
 })

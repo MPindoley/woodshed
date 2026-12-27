@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { STYLES } from '../../audio/styles'
-import { CARDS, type CardOptions } from '../../practice/cards'
+import { cardOptions, CARDS, type CardOptions } from '../../practice/cards'
 import { parseBars } from '../../theory/numbers'
 import { Chip } from '../../ui/Button'
 import { Panel, Segmented, Select } from '../../ui/Field'
@@ -11,7 +11,7 @@ import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { BandButton } from '../harmony/BandControls'
 import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
-import { positionsFor } from './lane'
+import { countsFromKey, positionsFor } from './lane'
 import { SoloDrill } from './SoloDrill'
 import { useSolo } from './store'
 
@@ -36,7 +36,7 @@ export function Solo() {
     }
   }, [h.text, key, h.numbering])
   const positions = positionsFor(key, bars, neck)
-  const o = s.options
+  const o = cardOptions(s.options, key, bars.flat())
   const setOption = (patch: Partial<CardOptions>) => s.set({ options: { ...o, ...patch } })
 
   return (
@@ -76,7 +76,9 @@ export function Solo() {
                     label="Notes"
                     value={o.degrees.join(' ')}
                     options={THREE.map((d) => [d.join(' '), music(d.join(' '))] as const)}
-                    onChange={(v) => setOption({ degrees: THREE.find((d) => d.join(' ') === v)! })}
+                    onChange={(v) =>
+                      setOption({ degrees: THREE.find((d) => d.join(' ') === v)!, picked: true })
+                    }
                   />
                 )}
                 {s.card === 'string' && (
@@ -118,28 +120,40 @@ export function Solo() {
                   <ChartLabel text={h.text} />
                 </b>{' '}
                 ·{' '}
-                <Link to="/harmony" className="font-semibold text-ink underline">
+                <Link
+                  to="/harmony"
+                  className="inline-flex min-h-11 items-center font-semibold text-ink underline"
+                >
                   Edit it in the Harmony Lab
                 </Link>
               </p>
             </div>
             <Controls>
-              <Select
-                label="Position"
-                value={Math.min(s.position, positions.length - 1)}
-                options={positions.map((p, i) => [i, p.name] as const)}
-                onChange={(position) => s.set({ position })}
-              />
-              <Segmented
-                label="Label notes from"
-                value={s.reference}
-                options={[
-                  ['chord', 'Chord root'],
-                  ['key', 'Key tonic'],
-                ]}
-                onChange={(reference) => s.set({ reference })}
-              />
+              {positions.length > 1 && (
+                <Select
+                  label="Position"
+                  value={Math.min(s.position, positions.length - 1)}
+                  options={positions.map((p, i) => [i, p.name] as const)}
+                  onChange={(position) => s.set({ position })}
+                />
+              )}
+              {!countsFromKey(s.card) && (
+                <Segmented
+                  label="Label notes from"
+                  value={s.reference}
+                  options={[
+                    ['chord', 'Chord root'],
+                    ['key', 'Key tonic'],
+                  ]}
+                  onChange={(reference) => s.set({ reference })}
+                />
+              )}
             </Controls>
+            {positions.length === 1 && (
+              <p className="text-base text-muted">
+                Positions assume standard tuning, so only the whole neck is shown.
+              </p>
+            )}
           </Panel>
         </>
       }

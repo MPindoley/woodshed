@@ -1,11 +1,11 @@
-import { useEffect, useState, type FocusEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Interval, Note } from 'tonal'
 import { startDrone } from '../../audio/drone'
-import { playNotes } from '../../audio/pluck'
+import { playRun } from '../../audio/pluck'
 import { positions } from '../../theory/fretboard'
 import { degreeToInterval } from '../../theory/intervals'
 import { SCALES, isMode, scale, type ScaleId } from '../../theory/scales'
-import { ROOTS, type Root } from '../../ui/constants'
+import { rootFor, rootOptions, type Root } from '../../ui/constants'
 import { Button, Chip } from '../../ui/Button'
 import { Panel, Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
@@ -41,15 +41,16 @@ export function ScaleExplorer() {
 function Explore({ header }: { header: ReactNode }) {
   const neck = useNeck()
   const caged = standardIntervals(useSettings((s) => s.tuning))
-  const [root, setRoot] = useState<Root>('A')
+  const [key, setKey] = useState<Root>('A')
   const [id, setId] = useState<ScaleId>('minor-pentatonic')
+  const root = rootFor(key, SCALES[id].formula)
   const [from, setFrom] = useState<ScaleId>()
   // Index into the shape list (-1 = whole neck), so stepping modes stays in the same area of the neck.
   const [view, setView] = useState(-1)
   const [mix, setMix] = useState(false)
   const [drone, setDrone] = useState(false)
 
-  useEffect(() => (drone ? startDrone(Note.midi(`${root}2`)!) : undefined), [drone, root])
+  useEffect(() => (drone ? startDrone(Note.midi(`${key}2`)!) : undefined), [drone, key])
 
   const { positions: pos, nps } = caged ? shapesFor(root, id, neck) : { positions: [], nps: [] }
   const shapes = [...pos, ...nps]
@@ -72,10 +73,14 @@ function Explore({ header }: { header: ReactNode }) {
   // "Blues (minor pentatonic + b5)": the plain name big, the gloss quiet.
   const [, title, gloss] = /^(.*?)\s*(?:\((.*)\))?$/.exec(name)!
 
+  // One scale at a time: a second press starts it over, and leaving the page stops it.
+  const stopScale = useRef<() => void>(undefined)
+  useEffect(() => () => stopScale.current?.(), [])
   const playScale = () => {
     const base = Note.midi(`${root}3`)!
-    const up = SCALES[id].formula.map((d) => base + Interval.semitones(degreeToInterval(d))!)
-    playNotes([...up, base + 12], 0.3)
+    const up = SCALES[id].formula.map((d) => base + (Interval.semitones(degreeToInterval(d))! % 12))
+    stopScale.current?.()
+    stopScale.current = playRun([...up, base + 12], 0.3)
   }
 
   const chip = (s: Shape, i: number) => (
@@ -113,12 +118,7 @@ function Explore({ header }: { header: ReactNode }) {
             {gloss && <span className="text-xl text-muted">{music(gloss)}</span>}
           </h2>
           <div className="flex gap-3">
-            <Select
-              label="Root"
-              value={root}
-              options={ROOTS.map((r) => [r, music(r)] as const)}
-              onChange={setRoot}
-            />
+            <Select label="Root" value={key} options={rootOptions(SCALES[id].formula)} onChange={setKey} />
             <Select
               label="Scale"
               value={id}
@@ -146,7 +146,7 @@ function Explore({ header }: { header: ReactNode }) {
       </section>
       {caged ? (
         <section aria-label="Shapes" className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-muted">{nps.length ? 'CAGED positions' : 'Boxes'}</h3>
+          <h3 className="text-sm font-semibold text-muted">{partner ? 'Boxes' : 'CAGED positions'}</h3>
           <div className={CHIP_ROW} onFocus={reveal}>
             <Chip state={shape ? 'idle' : 'selected'} aria-pressed={!shape} onClick={() => setView(-1)}>
               Whole neck
