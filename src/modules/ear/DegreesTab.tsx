@@ -50,10 +50,13 @@ export function DegreesDrill(props: {
   /** The page's own settings (key, degree set), folded under the drill with the drone; `summary` names them. */
   options?: ReactNode
   summary?: string
+  /** A check: see EarDrill. */
+  nameOnly?: boolean
+  onNext?: () => void
   /** A review card: this degree only, then hand over (named right or not). */
   card?: { degree: Degree; onNext: (named: boolean) => void }
 }) {
-  const { tonic, set, title = 'Ear', header, options, summary, card } = props
+  const { tonic, set, title = 'Ear', header, options, summary, nameOnly, card } = props
   const neck = useNeck()
   const [drone, setDrone] = useState(true)
   useEffect(() => (drone ? startDrone(homeMidi(tonic) - 12) : undefined), [tonic, drone])
@@ -64,7 +67,8 @@ export function DegreesDrill(props: {
       exercise={card ? 'review-degree' : 'ear-degree'}
       intro={`Hear it, then name it. 1 to 7 are the notes of the ${music(tonic)} major scale, counted up from ${music(tonic)}.`}
       make={(last) => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree, last)}
-      onNext={card?.onNext}
+      nameOnly={nameOnly}
+      onNext={card?.onNext ?? props.onNext}
       header={header}
       summary={[summary, `drone ${drone ? 'on' : 'off'}`].filter(Boolean).join(' · ')}
       options={

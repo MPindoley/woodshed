@@ -8,6 +8,7 @@ import {
   homeMidi,
   intervalPrompt,
   snapToScale,
+  triadPrompt,
   type IntervalId,
 } from './ear'
 
@@ -88,5 +89,43 @@ describe('intervals', () => {
     for (const { id } of INTERVALS)
       for (const dir of ['up', 'down'] as const)
         for (let midi = 40; midi < 52; midi++) expect(names(id, dir, midi)).not.toMatch(/##|bb/)
+  })
+})
+
+describe('triads by ear', () => {
+  const spelled = (...[quality, midi]: Parameters<typeof triadPrompt>) =>
+    triadPrompt(quality, midi)
+      .map((n) => n.note)
+      .join(' ')
+
+  it('stacks the triad up from its root, each note with its degree', () => {
+    expect(triadPrompt('min', 57)).toEqual([
+      { note: 'A', degree: '1', midi: 57 },
+      { note: 'C', degree: 'b3', midi: 60 },
+      { note: 'E', degree: '5', midi: 64 },
+    ])
+    expect(triadPrompt('dim', 50).map((n) => n.midi)).toEqual([50, 53, 56])
+    expect(triadPrompt('aug', 55).map((n) => n.midi)).toEqual([55, 59, 63])
+    expect(triadPrompt('maj', 59).map((n) => n.midi)).toEqual([59, 63, 66])
+  })
+
+  it('names a black-key root the way that needs the fewest accidentals, a minor tie with a sharp', () => {
+    const black = [49, 51, 54, 56, 58]
+    expect(black.map((m) => spelled('maj', m))).toEqual([
+      'Db F Ab',
+      'Eb G Bb',
+      'F# A# C#',
+      'Ab C Eb',
+      'Bb D F',
+    ])
+    expect(black.map((m) => spelled('min', m))).toEqual([
+      'C# E G#',
+      'D# F# A#',
+      'F# A C#',
+      'G# B D#',
+      'Bb Db F',
+    ])
+    expect(black.map((m) => spelled('dim', m))).toEqual(['C# E G', 'D# F# A', 'F# A C', 'G# B D', 'A# C# E'])
+    expect(black.map((m) => spelled('aug', m))).toEqual(['Db F A', 'Eb G B', 'Gb Bb D', 'Ab C E', 'Bb D F#'])
   })
 })
