@@ -1,9 +1,10 @@
 import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
+import { useMic } from '../../audio/mic'
 import { playNotes } from '../../audio/pluck'
 import { saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, BlockId, Routine } from '../../practice/routine'
+import { withoutMic, type Block, type BlockId, type Routine } from '../../practice/routine'
 import { techniqueFor, type TechniqueId } from '../../practice/vocab'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { CallTab } from '../ear/CallTab'
@@ -76,8 +77,12 @@ export function Session(props: {
   secondsPerMinute: number
   onEnd: () => void
 }) {
-  const { routine, length, started, guitar, kind, secondsPerMinute, onEnd } = props
+  const { length, started, guitar, kind, secondsPerMinute, onEnd } = props
   const [i, setI] = useState(0)
+  const micOff = useMic((m) => m.status !== 'on')
+  /** Whether the Ear block started without the mic: fixed then, so the mic never swaps a drill under way. */
+  const [earMicOff, setEarMicOff] = useState<boolean | null>(null)
+  const routine = (earMicOff ?? micOff) ? withoutMic(props.routine) : props.routine
   /** Seconds this block ran before the current stretch. */
   const [banked, setBanked] = useState(0)
   /** performance.now() when the current stretch began; null while paused. */
@@ -148,6 +153,7 @@ export function Session(props: {
   const advance = () => {
     if (!next) return
     if (!up) void finishBlock()
+    if (next.id === 'ear') setEarMicOff(micOff)
     useRunning.setState({ paused: false })
     setI(i + 1)
     setBanked(0)

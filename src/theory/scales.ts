@@ -44,6 +44,10 @@ export const MAJOR_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb',
 
 export const relativeMinor = (majorTonic: string) => Note.transpose(majorTonic, '6M')
 
+/** The minor key on a major key's own tonic: C# and G# minor for Db and Ab, whose minors need Fb and double flats. */
+export const parallelMinor = (majorTonic: string) =>
+  majorTonic === 'Db' ? 'C#' : majorTonic === 'Ab' ? 'G#' : majorTonic
+
 export function scale(root: string, id: ScaleId): SpelledNote[] {
   return SCALES[id].formula.map((degree) => ({
     note: Note.transpose(root, degreeToInterval(degree)),

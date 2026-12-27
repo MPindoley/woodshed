@@ -9,7 +9,7 @@ import { StandardTuning } from '../../ui/StandardTuning'
 import { DrillCard } from '../triads/DrillCard'
 import { useDrill } from '../triads/useDrill'
 import { LickNeck, LickTab } from '../vocab/LickTab'
-import { expectedNotes, targetBpm } from '../vocab/plan'
+import { expectedNotes, lickTonic, targetBpm } from '../vocab/plan'
 import { useFollow, useLickPlayer } from '../vocab/useLickPlayer'
 
 /**
@@ -17,7 +17,8 @@ import { useFollow, useLickPlayer } from '../vocab/useLickPlayer'
  * order); ← shows the tab, a second ← is missed, → got it.
  */
 export function LickCard(props: { lick: Lick; tonic: string; onNext: (ok: boolean) => void }) {
-  const { lick, tonic } = props
+  const { lick } = props
+  const tonic = lickTonic(lick, props.tonic)
   const { capo } = useNeck()
   const notes = useMemo(() => lickNotes(lick, tonic, undefined, capo), [lick, tonic, capo])
   const perBeat = lick.perBeat ?? 4

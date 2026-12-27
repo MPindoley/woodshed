@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { earPool, earProgression, sameChord } from './ear-progressions'
+import { EAR_KEYS, earPool, earProgression, sameChord } from './ear-progressions'
 import { seeded } from './phrases'
 
 const label = (c: { degree: string; quality: string }) => c.degree + (c.quality === 'min' ? '-' : '')
@@ -10,6 +10,20 @@ describe('progression ear levels', () => {
     expect(earPool(2).map(label)).toEqual(['1', '4', '5', '6-'])
     expect(earPool(3).map(label)).toEqual(['1', '4', '5', '6-', '2-', '3-'])
     expect(earPool(4).map(label)).toEqual(['1', '4', '5', '6-', '2-', '3-', 'b7', 'b6', '4-'])
+  })
+
+  it('gives each chord the number key of its degree, and the two that would clash 8 and 9', () => {
+    expect(earPool(4).map((c, i) => `${EAR_KEYS[i]} ${label(c)}`)).toEqual([
+      '1 1',
+      '4 4',
+      '5 5',
+      '6 6-',
+      '2 2-',
+      '3 3-',
+      '7 b7',
+      '8 b6',
+      '9 4-',
+    ])
   })
 
   it('makes four bars from the pool, starting on 1, with no chord twice in a row', () => {

@@ -2,17 +2,20 @@
 import type { BackingConfig } from '../../audio/player'
 import { median } from '../../audio/timing'
 import type { Attempt, PracticeSession, TakeRecording } from '../../data/db'
-import { addDays, localDate, weekday } from '../../practice/calendar'
+import { localDate, mondayOf } from '../../practice/calendar'
 import { drillName } from '../../practice/drills'
 import { graded } from '../../practice/progress'
 import { reentryRoutine } from '../../practice/reentry'
 
-export const mondayOf = (date: string) => addDays(date, -weekday(date))
-
 /** Map.groupBy, which the ES2023 lib lacks. */
-function groupBy<T>(xs: T[], key: (x: T) => string) {
-  const out = new Map<string, T[]>()
-  for (const x of xs) out.set(key(x), [...(out.get(key(x)) ?? []), x])
+export function groupBy<T, K>(xs: T[], key: (x: T) => K) {
+  const out = new Map<K, T[]>()
+  for (const x of xs) {
+    const k = key(x)
+    const list = out.get(k)
+    if (list) list.push(x)
+    else out.set(k, [x])
+  }
   return out
 }
 
@@ -46,18 +49,20 @@ export function drillLine(exercise: string, tries: Attempt[]) {
 }
 
 /** Which blocks save which exercises, in order of preference (fret cards are Review's, unless the check ran Find the note). */
-const SAVED_IN: readonly (readonly [string, readonly string[]])[] = [
-  ['rhythm-', ['groove']],
-  ['notes-find', ['notes', 'review']],
-  ['review-', ['review']],
-  ['triads-', ['climb']],
-  ['scales-box', ['box', 'climb']],
-  ['ear-call', ['vocab']],
-  ['ear-progression', ['ear', 'solo']],
-  ['ear-', ['ear']],
-  ['solo-', ['solo']],
-  ['capstone-', ['solo']],
-  ['create', ['create']],
+const SAVED_IN: readonly (readonly [RegExp, readonly string[]])[] = [
+  [/^rhythm-/, ['groove']],
+  [/^notes-find/, ['notes', 'review']],
+  [/^review-/, ['review']],
+  [/^triads-/, ['climb']],
+  [/^scales-box/, ['box', 'climb']],
+  [/^ear-progression/, ['ear', 'solo']],
+  [/^ear-/, ['ear']],
+  // The lick of the day: its steps and technique in Vocabulary, then in the solo take and in Create.
+  [/^lick-.+-solo$/, ['solo']],
+  [/^lick-.+-variation$/, ['create']],
+  [/^(lick|tech)-/, ['vocab']],
+  [/^(solo|capstone)-/, ['solo']],
+  [/^create/, ['create']],
 ]
 const TITLES: Record<string, string> = {
   tune: 'Tune',
@@ -96,8 +101,13 @@ export function sessionBlocks(s: PracticeSession, attempts: Attempt[]): BlockRow
     [...attempts].sort((a, b) => a.time - b.time),
     (a) => a.exercise,
   )
+  // Call and response was the Vocabulary block until Phase 7 (2026-12-23), and the check's Sing-match still is.
+  const calls = s.kind === 'check' || s.date < '2026-12-23'
   for (const [exercise, tries] of byExercise) {
-    const wants = SAVED_IN.find(([p]) => exercise.startsWith(p))?.[1] ?? ['other']
+    const wants =
+      calls && exercise.startsWith('ear-call')
+        ? ['vocab']
+        : (SAVED_IN.find(([p]) => p.test(exercise))?.[1] ?? ['other'])
     const id = wants.find((w) => rows.some((r) => r.id === w)) ?? wants[0]!
     let row = rows.find((r) => r.id === id)
     if (!row) rows.push((row = { id, title: titles[id]!, lines: [] }))
@@ -124,8 +134,9 @@ export function journalWeeks(
     ...[...data.attempts, ...data.takes].map((a) => localDate(a.time)),
   ]
   if (!days.length) return []
-  const mondays = [...new Set([mondayOf(today), ...days.map(mondayOf)])].sort().reverse()
-  return mondays.map((monday) => ({ monday, sessions: sessions.filter((s) => mondayOf(s.date) === monday) }))
+  const mondays = [...new Set([today, ...new Set(days)].map(mondayOf))].sort().reverse()
+  const byWeek = groupBy(sessions, (s) => mondayOf(s.date))
+  return mondays.map((monday) => ({ monday, sessions: byWeek.get(monday) ?? [] }))
 }
 
 /** Saved takes by drill: the drill with the latest take first, each drill's newest take first. */

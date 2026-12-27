@@ -3,17 +3,26 @@ import type { Attempt, PracticeSession } from '../data/db'
 import { CHROMATIC, INTERVALS } from '../theory/ear'
 import { positions } from '../theory/fretboard'
 import { accuracy } from './adaptive'
-import { calendarGrid, dayNumber, localDate } from './calendar'
+import { calendarGrid, dayNumber, localDate, mondayOf } from './calendar'
 
 export type Area = 'notes' | 'triads' | 'ear' | 'audiation' | 'soloing' | 'numbers' | 'groove'
 
-/** The skill map's areas; `target` is what 100 means (SPEC's success targets, and the groove ladder's). */
-export const AREAS: readonly { id: Area; name: string; target: string }[] = [
-  { id: 'notes', name: 'Fretboard notes', target: 'Name any note on any fret in under 2 seconds' },
+/**
+ * The skill map's areas; `target` is what 100 means (SPEC's success targets, and the groove ladder's), and `speed` how
+ * a target with a tempo or a time limit counts tries nobody timed.
+ */
+export const AREAS: readonly { id: Area; name: string; target: string; speed?: string }[] = [
+  {
+    id: 'notes',
+    name: 'Fretboard notes',
+    target: 'Name any note on any fret in under 2 seconds',
+    speed: 'Speed needs the mic: a find graded by hand counts half.',
+  },
   {
     id: 'triads',
     name: 'Triads',
     target: 'Every major, minor and diminished triad in all inversions on 4 string sets, at 80 bpm',
+    speed: 'Untimed tries count half until you pass the stage 2 capstone, which runs at 80 bpm.',
   },
   { id: 'ear', name: 'Ear', target: 'Name degrees 1 to 7 over a drone with 90% accuracy' },
   {
@@ -31,6 +40,7 @@ export const AREAS: readonly { id: Area; name: string; target: string }[] = [
     id: 'groove',
     name: 'Groove',
     target: 'Clean 8-bar reps at 100 bpm constant motion and 90 bpm gap click',
+    speed: 'Timing needs the mic: only the reps it timed count.',
   },
 ]
 
@@ -41,8 +51,9 @@ export const TEMPO_TARGETS: Record<string, number> = {
   'ear-call': 100,
 }
 
-/** Tries per area that mastery looks at. */
+/** Tries per area that mastery looks at, and how many it needs before it says anything. */
 const RECENT = 40
+export const MIN_TRIES = 20
 
 const byTime = (a: Attempt, b: Attempt) => a.time - b.time
 /** Graded the way adaptive's accuracy counts it: an untimed unsure says nothing. */
@@ -67,31 +78,39 @@ const AREA_DRILLS: Record<Area, RegExp> = {
   groove: /^rhythm-(motion|gap)$/,
 }
 
-/** The graded tries behind each area's mastery: of the last 40 tries of its drills up to `now`, oldest first. */
+/** The tries behind each area's mastery: the last 40 graded ones of its drills up to `now`, oldest first. */
 export function areaAttempts(attempts: Attempt[], now: number): Record<Area, Attempt[]> {
   const sorted = attempts.filter((a) => a.time <= now).sort(byTime)
   return Object.fromEntries(
     AREAS.map(({ id }) => [
       id,
-      sorted
-        .filter((a) => AREA_DRILLS[id].test(a.exercise))
-        .slice(-RECENT)
-        .filter(graded),
+      sorted.filter((a) => AREA_DRILLS[id].test(a.exercise) && graded(a)).slice(-RECENT),
     ]),
   ) as Record<Area, Attempt[]>
 }
 
-/** Mastery 0–100 per area from the last 40 tries of its drills up to `now` (100 = the target is met); null = no data. */
-export function mastery(attempts: Attempt[], now: number): Record<Area, number | null> {
+/** An area's mastery: how many of its recent tries were right, and a score 0–100 once there are enough of them. */
+export interface Mastery {
+  score: number | null
+  right: number
+  tries: number
+}
+
+/**
+ * Mastery per area from the last 40 graded tries of its drills up to `now`: 100 = the target is met; no score under 20
+ * tries, as one good answer proves nothing.
+ */
+export function mastery(attempts: Attempt[], now: number): Record<Area, Mastery> {
   const recent = areaAttempts(attempts, now)
+  // No triad drill keeps a tempo: the stage 2 capstone, at 80 bpm, is what shows the speed.
+  const upToTempo = attempts.some((a) => a.exercise === 'capstone-2' && a.result === 'pass' && a.time <= now)
   const out: Record<Area, number | null> = {
     // notes: mean over finds of pass × min(1, 2 s / time to find).
     notes: score(recent.notes, (a) => (a.ms === undefined ? UNKNOWN : Math.min(1, 2000 / a.ms))),
-    // triads: mean over triad tries of pass × min(1, bpm / 80); the stage 2 capstone runs at 80.
-    triads: score(recent.triads, (a) => {
-      const bpm = a.bpm ?? (a.exercise === 'capstone-2' ? 80 : undefined)
-      return bpm === undefined ? UNKNOWN : Math.min(1, bpm / 80)
-    }),
+    // triads: mean over triad tries of pass × min(1, bpm / 80), or full marks untimed once up to tempo.
+    triads: score(recent.triads, (a) =>
+      a.bpm === undefined ? (upToTempo ? 1 : UNKNOWN) : Math.min(1, a.bpm / 80),
+    ),
     // ear: degrees named right (drills and review cards), over the 90% aimed for.
     ear: ratio(accuracy(recent.ear), 0.9),
     // audiation: the chance of a sung answer right within 3 tries, 1 − (1 − accuracy)³, over 90%.
@@ -104,19 +123,34 @@ export function mastery(attempts: Attempt[], now: number): Record<Area, number |
     groove: score(recent.groove, (a) => Math.min(1, (a.bpm ?? 0) / TEMPO_TARGETS[a.exercise]!)),
   }
   return Object.fromEntries(
-    Object.entries(out).map(([k, v]) => [k, v === null ? null : Math.round(100 * v)]),
-  ) as Record<Area, number | null>
+    AREAS.map(({ id }) => {
+      const tries = recent[id].length
+      const right = recent[id].filter((a) => a.result === 'pass').length
+      return [id, { score: tries < MIN_TRIES ? null : Math.round(100 * out[id]!), right, tries }]
+    }),
+  ) as Record<Area, Mastery>
 }
 
 /** The best clean tempo of each day for the exercises starting with `exercise`, oldest first. */
 export function tempoHistory(attempts: Attempt[], exercise: string): { date: string; bpm: number }[] {
-  const best = new Map<string, number>()
-  for (const a of [...attempts].sort(byTime)) {
-    if (!a.exercise.startsWith(exercise) || a.result !== 'pass' || a.bpm === undefined) continue
-    const date = localDate(a.time)
-    best.set(date, Math.max(best.get(date) ?? 0, a.bpm))
-  }
-  return [...best].map(([date, bpm]) => ({ date, bpm }))
+  const clean = attempts.filter(
+    (a) => a.exercise.startsWith(exercise) && a.result === 'pass' && a.bpm !== undefined,
+  )
+  return best(clean.sort(byTime).map((a) => ({ date: localDate(a.time), bpm: a.bpm! })))
+}
+
+/** The highest bpm of each date, in the order the dates first come. */
+function best(points: { date: string; bpm: number }[]) {
+  const by = new Map<string, number>()
+  for (const { date, bpm } of points) by.set(date, Math.max(by.get(date) ?? 0, bpm))
+  return [...by].map(([date, bpm]) => ({ date, bpm }))
+}
+
+/** `tempoHistory` for a chart: once it covers more than 12 weeks, the best of each week, dated by its Monday. */
+export function tempoLine(attempts: Attempt[], exercise: string) {
+  const days = tempoHistory(attempts, exercise)
+  const weekly = days.length > 0 && dayNumber(days.at(-1)!.date) - dayNumber(days[0]!.date) > 12 * 7
+  return { weekly, points: weekly ? best(days.map((d) => ({ ...d, date: mondayOf(d.date) }))) : days }
 }
 
 export interface Tally {
@@ -152,7 +186,12 @@ function tally(xs: Attempt[], set: 'degrees' | 'intervals', order: readonly stri
 /** Naming by ear, by degree in chromatic order and by interval in size order (see `earLabel`). */
 export function earAccuracy(attempts: Attempt[]): { degrees: Tally[]; intervals: Tally[] } {
   return {
-    degrees: tally(attempts, 'degrees', CHROMATIC),
+    degrees: tally(
+      attempts,
+      'degrees',
+      // The blues set asks for the b5, the chromatic one for the #4.
+      CHROMATIC.flatMap((d) => (d === '#4' ? [d, 'b5'] : [d])),
+    ),
     intervals: tally(
       attempts,
       'intervals',
@@ -175,10 +214,8 @@ export function timingAttempts(
 ): { week: string; attempts: Attempt[] }[] {
   const out = calendarGrid(today, weeks).map((w) => ({ week: w[0]!, attempts: [] as Attempt[] }))
   const first = dayNumber(out[0]!.week)
-  for (const a of [...attempts].sort(byTime)) {
-    if (!TIMING.test(a.exercise) || a.ms === undefined) continue
+  for (const a of attempts.filter((a) => a.ms !== undefined && TIMING.test(a.exercise)).sort(byTime))
     out[Math.floor((dayNumber(localDate(a.time)) - first) / 7)]?.attempts.push(a)
-  }
   return out
 }
 
@@ -241,7 +278,14 @@ export interface HeatCell {
  * The fretHeat cell a find lands on, 'string:fret', or null when it is not a find on a named string (see fretHeat).
  */
 export function cellOf(a: Attempt): string | null {
-  const m = a.exercise === 'notes-find' && /^(\S+) on string (\d)$/.exec(a.item)
+  if (a.exercise !== 'notes-find') return null
+  if (!CELLS.has(a.item)) CELLS.set(a.item, placeOf(a.item))
+  return CELLS.get(a.item)!
+}
+/** Each item's cell, kept: a year holds a thousand finds of the same hundred items. */
+const CELLS = new Map<string, string | null>()
+function placeOf(item: string) {
+  const m = /^(\S+) on string (\d)$/.exec(item)
   if (!m) return null
   const string = Number(m[2])
   const frets = positions([{ note: m[1]!, degree: '1' }])
