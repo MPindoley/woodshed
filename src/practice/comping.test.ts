@@ -5,6 +5,7 @@ import {
   COMPING,
   MUTING_DRILLS,
   compSteps,
+  overCapo,
   patternNotes,
   shapeNotes,
   strokes,
@@ -83,6 +84,19 @@ describe('comping patterns', () => {
       expect(p.bpm).toBeGreaterThanOrEqual(60)
       if (p.swing !== undefined) expect(p.swing >= 50 && p.swing <= 75, p.id).toBe(true)
     }
+  })
+})
+
+describe('a pattern over a capo', () => {
+  it('stays put when every shape sits above the capo, else plays 12 frets up, and never leaves the neck', () => {
+    const thirds = COMPING.find((p) => p.id === 'thirds')!
+    expect(overCapo(thirds, 3)).toBe(thirds)
+    const frets = (p: CompPattern) => patternNotes(p).map((n) => n.fret)
+    expect(frets(overCapo(thirds, 4))).toEqual(frets(thirds).map((f) => f + 12))
+    for (const p of COMPING)
+      for (let capo = 0; capo <= 9; capo++)
+        for (const f of frets(overCapo(p, capo)))
+          expect(f >= capo && f <= 22, `${p.id} capo ${capo}`).toBe(true)
   })
 })
 

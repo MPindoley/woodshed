@@ -1,8 +1,10 @@
 import type { Attempt } from '../data/db'
 import type { DegreeSetId } from '../theory/ear'
 import { LICKS } from '../theory/lick-catalog'
-import type { Lick } from '../theory/licks'
-import { STRING_SETS, type StringSet } from '../theory/triads'
+import { lickFits, type Lick } from '../theory/licks'
+import { parseBars } from '../theory/numbers'
+import { PROGRESSIONS } from '../theory/progressions'
+import { STRING_SETS, type Inversion, type StringSet } from '../theory/triads'
 import { accuracy } from './adaptive'
 import { dayNumber } from './calendar'
 import { CARDS, type CardId } from './cards'
@@ -14,6 +16,7 @@ import {
   stageOf,
   type Capstone,
   type MajorKey,
+  type Stage,
   type StageId,
 } from './curriculum'
 import type { Deck } from './decks'
@@ -36,23 +39,26 @@ export const ROTATIONS = {
   groove: { motion: 'rhythm-motion', gap: 'rhythm-gap' },
   ear: { degrees: 'ear-degree', intervals: 'ear-interval', sing: 'ear-sing', call: 'ear-call' },
 } as const
-type Rotating = keyof typeof ROTATIONS
 export type GrooveDrill = keyof (typeof ROTATIONS)['groove']
 export type EarDrillId = keyof (typeof ROTATIONS)['ear']
 /** The week's focus: a drill its rotation plays every day. */
 export type Lean = GrooveDrill | EarDrillId
 
 export interface Yesterday {
-  drill: string
+  drill: EarDrillId
   /** 0–1. */
   accuracy: number
 }
-export type History = Partial<Record<Rotating, Yesterday>>
+export interface History {
+  ear?: Yesterday
+}
 
 export interface Routine {
   stage: StageId
   key: MajorKey
   set: StringSet
+  /** The triad climb's inversion. */
+  inversion: Inversion
   /** What the climb block climbs: the key's triads on the day's string set, or the day's pentatonic box. */
   climb: 'triads' | 'boxes'
   box: 1 | 2 | 3 | 4 | 5
@@ -61,14 +67,17 @@ export interface Routine {
   decks: Deck[]
   /** The one goal for the day: the Solo block's. */
   goal: string
-  /** The Solo block: the day's chart (a PROGRESSIONS name, or 'own' = the Harmony Lab chart) and card. */
-  solo: { chart: string; card: CardId }
+  /**
+   * The Solo block: the day's chart (a PROGRESSIONS name, or 'own' = the Harmony Lab chart) and card, and the lick of
+   * the day when the card leaves it room and the chart has the chord it fits.
+   */
+  solo: { chart: string; card: CardId; lick?: Lick }
   groove: GrooveDrill
   ear: EarDrillId
   blocks: Block[]
   /** The stage's capstone, when it is due (the Application block becomes it). */
   capstone?: Capstone
-  /** The lick of the day and its next step, on days with a Vocabulary block (Solo and Create work it in too). */
+  /** The lick of the day and its next step, on days with a Vocabulary block (Create varies it). */
   lick?: { lick: Lick; step: LickStep }
   /** Every lick learned (steps 1–3 passed), own ones included: the review's `lick` cards. */
   learned: Lick[]
@@ -80,12 +89,16 @@ export interface RoutineOptions {
   lean?: Lean
   /** The attempts saved so far, every capstone and lick step among them: a passed capstone is never due again. */
   attempts?: Attempt[]
-  /** Matt's own licks: in the pool at stage 7 (ahead of the catalog's at a difficulty), reviewed once learned. */
+  /** Matt's own licks: in the pool at stage 7 (ahead of the catalog's), reviewed once learned. */
   own?: readonly Lick[]
+  /** The Harmony Lab chart's text, stage 7's solo chart: whether it takes the lick of the day. */
+  chart?: string
   /** The capstone weekday, 0 = Monday (Friday by default). */
   capstoneDay?: number
   /** The last day played before today: a capstone day missed runs at the next session. */
   lastPlayed?: string
+  /** The day the stage began, when known: its first capstone waits at least 3 days. */
+  stageSince?: string | null
 }
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
@@ -106,22 +119,22 @@ const MINUTES: Record<BlockId, [number, number, number]> = {
   reflect: [2, 2, 2],
 }
 
-/** The day's pick in a rotation: yesterday's drill again only when it was under 80%, and never twice otherwise. */
-function rotate<T extends string>(drills: T[], day: number, y?: Yesterday): T {
-  const again = drills.find((d) => d === y?.drill)
-  if (again && y!.accuracy < 0.8) return again
+/** The day's ear drill: yesterday's again only when it was under 80%, and never twice otherwise. */
+function rotateEar(drills: EarDrillId[], day: number, y?: Yesterday): EarDrillId {
+  if (y && y.accuracy < 0.8) return y.drill
   const pick = drills[mod(day, drills.length)]!
-  return pick === again ? drills[mod(day + 1, drills.length)]! : pick
+  return pick === y?.drill ? drills[mod(day + 1, drills.length)]! : pick
 }
 
-/** Which drill of a rotating block was played most in these attempts, and how well. */
-export function yesterdayDrill(attempts: Attempt[], block: Rotating): Yesterday | undefined {
-  const mine = Object.entries(ROTATIONS[block]).map(([drill, prefix]) => ({
-    drill,
+/** The ear drill played most in these attempts, and its graded answers' accuracy (an unsure one never fails). */
+export function yesterdayDrill(attempts: Attempt[]): Yesterday | undefined {
+  const mine = Object.entries(ROTATIONS.ear).map(([drill, prefix]) => ({
+    drill: drill as EarDrillId,
     tries: attempts.filter((a) => a.exercise.startsWith(prefix)),
   }))
   const most = mine.sort((a, b) => b.tries.length - a.tries.length)[0]!
-  return most.tries.length ? { drill: most.drill, accuracy: accuracy(most.tries) ?? 1 } : undefined
+  if (!most.tries.length) return undefined
+  return { drill: most.drill, accuracy: accuracy(most.tries.filter((a) => a.result !== 'unsure')) ?? 1 }
 }
 
 const earBlock = (ear: EarDrillId, key: MajorKey): Pick<Block, 'title' | 'goal'> =>
@@ -143,6 +156,10 @@ export function withoutMic(r: Routine): Routine {
   return { ...r, ear, blocks: r.blocks.map((b) => (b.id === 'ear' ? { ...b, ...earBlock(ear, r.key) } : b)) }
 }
 
+const INVERSIONS = ['root position', '1st inversion', '2nd inversion'] as const
+export const climbGoal = (key: string, set: StringSet, inversion: Inversion) =>
+  `Climb ${key} major triads on strings ${set}, ${INVERSIONS[inversion]}`
+
 const LICK_GOALS: Record<LickStep, string> = {
   slow: 'at half speed, note for note',
   positions: 'in three positions',
@@ -158,10 +175,36 @@ function chartWords(chart: string) {
   return chart.replace(/^.*: /, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
 }
 
+/** Whether a chart (its name, or Matt's own text) has the chord a lick fits; a chart that doesn't read has none. */
+function takes(chart: string, lick: Lick, own = '') {
+  try {
+    return lickFits(lick, parseBars(PROGRESSIONS.find((p) => p.name === chart)?.text ?? own))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The Solo block: the stage's card steps every day and its chart moves on once the cards have gone round, so every
+ * card meets every chart. The lick of the day joins in only on a card that leaves the notes free, over a chart with
+ * the chord it fits. Every other time through the charts, those cards take their chart by the lick: the stage's own,
+ * else one from the library.
+ */
+function soloOf({ cards, charts }: Stage, day: number, lick?: Lick, own?: string): Routine['solo'] {
+  const card = cards[mod(day, cards.length)]!
+  const round = Math.floor(day / cards.length)
+  const chart = charts[mod(round, charts.length)]!
+  if (!lick || !CARDS.find((c) => c.id === card)!.lick) return { chart, card }
+  if (takes(chart, lick, own)) return { chart, card, lick }
+  if (mod(Math.floor(round / charts.length), 2) === 0) return { chart, card }
+  const other = [...charts, ...PROGRESSIONS.map((p) => p.name)].find((c) => takes(c, lick, own))
+  return other ? { chart: other, card, lick } : { chart, card }
+}
+
 /**
  * The day's session at a stage (stage 2 by default). The key moves once a week (stageKey); the climb's string
- * set and box, the solo chart and card, the groove drill and the ear drill rotate daily (a failing drill
- * repeats; a lean plays its drill every day). Blocks scale to the length; 20-minute days keep groove, review,
+ * set and box, the solo card, the groove drill and the ear drill rotate daily (a failing ear drill repeats; a lean
+ * plays its drill every day), the climb's inversion once the sets have gone round. Blocks scale to the length; 20-minute days keep groove, review,
  * ear and application.
  */
 export function todayRoutine(
@@ -174,16 +217,12 @@ export function todayRoutine(
   const day = dayNumber(date) - ANCHOR
   const key = stageKey(stage.id, date)
   const set = SETS[mod(day, SETS.length)]!
+  const inversion = mod(Math.floor(day / SETS.length), 3) as Inversion
   const box = (mod(day, 5) + 1) as Routine['box']
-  const solo = {
-    chart: stage.charts[mod(day, stage.charts.length)]!,
-    card: stage.cards[mod(day, stage.cards.length)]!,
-  }
   const grooves = Object.keys(ROTATIONS.groove) as GrooveDrill[]
   const ears = Object.keys(ROTATIONS.ear) as EarDrillId[]
-  const groove = grooves.find((d) => d === opts.lean) ?? rotate(grooves, day, history.groove)
-  const ear = ears.find((d) => d === opts.lean) ?? rotate(ears, day, history.ear)
-  const card = CARDS.find((c) => c.id === solo.card)!.title
+  const groove = grooves.find((d) => d === opts.lean) ?? grooves[mod(day, grooves.length)]!
+  const ear = ears.find((d) => d === opts.lean) ?? rotateEar(ears, day, history.ear)
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []
   const attempts = opts.attempts ?? []
@@ -191,7 +230,9 @@ export function todayRoutine(
   // 20-minute days have no Vocabulary block, and no lick anywhere.
   const lick = MINUTES.vocab[col]! > 0 ? lickOfTheDay(pool, attempts) : undefined
   const named = lick && `“${lick.lick.title}”`
-  const goal = `${card}, over ${chartWords(solo.chart)} in ${key}${named ? `, and work in ${named}` : ''}.`
+  const solo = soloOf(stage, day, lick?.lick, opts.chart)
+  const card = CARDS.find((c) => c.id === solo.card)!.title
+  const goal = `${card}, over ${chartWords(solo.chart)} in ${key}${solo.lick ? `, and work in ${named}` : ''}.`
   const cards = new Set(learnedLicks([...LICKS, ...own], attempts))
   const all: Omit<Block, 'minutes'>[] = [
     { id: 'tune', title: 'Tune', goal: 'Tune every string.' },
@@ -204,7 +245,7 @@ export function todayRoutine(
       : { id: 'groove', title: 'Gap click', goal: 'Keep the time through the silent bars.' },
     { id: 'review', title: 'Review', goal: 'The cards due today, then up to 8 new ones.' },
     stage.climb === 'triads'
-      ? { id: 'climb', title: 'Climb the key', goal: `Climb ${key} major triads on strings ${set}` }
+      ? { id: 'climb', title: 'Climb the key', goal: climbGoal(key, set, inversion) }
       : { id: 'climb', title: 'Pentatonic box', goal: `Climb pentatonic box ${box} in ${key}` },
     { id: 'ear', ...earBlock(ear, key) },
     {
@@ -223,11 +264,12 @@ export function todayRoutine(
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
   ]
   const blocks = all.map((b) => ({ ...b, minutes: MINUTES[b.id][col]! })).filter((b) => b.minutes > 0)
-  const due = capstoneDue(stage.id, date, attempts, opts.capstoneDay, opts.lastPlayed)
+  const due = capstoneDue(stage.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.stageSince)
   return {
     stage: stage.id,
     key,
     set,
+    inversion,
     climb: stage.climb,
     box,
     earSet: stage.earSet,

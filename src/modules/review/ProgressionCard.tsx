@@ -30,6 +30,8 @@ export function ProgressionCard(props: { tonic: string; text: string; onNext: (o
     <Page title="Review">
       <DrillCard
         drill={drill}
+        tally={false}
+        hint="Listen, name the numbers, then show the answer."
         prompt={`Four bars in ${music(props.tonic)}, from 1: what are the numbers?`}
         answer={
           <>

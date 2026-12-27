@@ -77,6 +77,9 @@ export function Panel({
   )
 }
 
+// Set by a press on a page's tab, which may redraw the whole page and its tab row with it.
+let tabPressed = false
+
 /**
  * A small set of choices; the pressed one is the value. `tabs` is the page-level mode switch (an underlined row);
  * the default is a row of boxes, the chosen one in a 2 px ink box with extrabold text.
@@ -94,11 +97,15 @@ export function Segmented<T extends string | number>(props: {
   useEffect(() => {
     if (!tabs) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    row.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({
+    const chosen = row.current?.querySelector<HTMLElement>('[aria-pressed=true]')
+    chosen?.scrollIntoView({
       block: 'nearest',
       inline: 'nearest',
       behavior: smooth ? 'smooth' : 'auto',
     })
+    // The redrawn row takes back the focus the pressed tab had.
+    if (tabPressed && document.activeElement === document.body) chosen?.focus({ preventScroll: true })
+    tabPressed = false
   }, [tabs, props.value])
   return (
     <div
@@ -107,17 +114,17 @@ export function Segmented<T extends string | number>(props: {
       className={`flex max-w-full flex-col gap-1.5 ${LABEL} phone:w-full ${tabs ? 'border-b border-line' : ''}`}
     >
       <span className={tabs ? 'sr-only' : ''}>{props.label}</span>
-      {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. Its padding, taken
-          back by a negative margin, is room for the focus ring, which the scroller would otherwise clip; a tab row
-          runs out to the screen edge (the page's 16 px margin), so a tab is never cut off at the margin. Keyboard
-          focus brings a choice half-hidden at the edge fully into view (a tap never scrolls). */}
+      {/* Wraps where it doesn't fit; on a phone, one row that scrolls sideways, instead of a wall of buttons. Its
+          padding, taken back by a negative margin, is room for the focus ring, which the scroller would otherwise
+          clip; a tab row runs out to the screen edge (the page's 16 px margin), so a tab is never cut off at the
+          margin. Keyboard focus brings a choice half-hidden at the edge fully into view (a tap never scrolls). */}
       <div
         ref={row}
         onFocus={(e) =>
           e.target.matches(':focus-visible') &&
           e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         }
-        className={`flex phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-5 phone:-mx-4 phone:-my-1.5 phone:scroll-px-4 phone:px-4 phone:py-1.5' : 'flex-wrap gap-1.5 phone:-m-1.5 phone:scroll-px-1.5 phone:p-1.5'}`}
+        className={`flex flex-wrap phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-x-5 phone:-mx-4 phone:-my-1.5 phone:scroll-px-4 phone:px-4 phone:py-1.5' : 'gap-1.5 phone:-m-1.5 phone:scroll-px-1.5 phone:p-1.5'}`}
       >
         {props.options.map((o) => {
           const [value, text] = Array.isArray(o) ? o : [o, String(o)]
@@ -127,7 +134,10 @@ export function Segmented<T extends string | number>(props: {
               key={String(value)}
               type="button"
               aria-pressed={on}
-              onClick={() => props.onChange(value as T)}
+              onClick={() => {
+                tabPressed = tabs
+                props.onChange(value as T)
+              }}
               className={
                 tabs
                   ? `-mb-px h-11 min-w-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`

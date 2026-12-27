@@ -152,6 +152,23 @@ describe('capstoneDue', () => {
     expect(capstoneDue(3, '2026-12-25', [on('2026-12-25', 'miss')])).toBe(true)
   })
 
+  it('waits for the first capstone day at least 3 days after the stage began', () => {
+    const due = (date: string, began: string, lastPlayed?: string) =>
+      capstoneDue(2, date, [], 4, lastPlayed, began)
+    // Begun on Friday the 18th or on the weekend: not that week, nor early in the next one, but the Friday after.
+    for (const began of ['2026-12-18', '2026-12-19', '2026-12-20']) {
+      expect(due(began, began)).toBe(false)
+      expect(due('2026-12-20', began)).toBe(false)
+      expect(due('2026-12-21', began, '2026-12-17')).toBe(false)
+      expect(due('2026-12-25', began)).toBe(true)
+    }
+    // Tuesday to Friday is 3 days; from Wednesday it is the Friday after.
+    expect(due('2026-12-18', '2026-12-15')).toBe(true)
+    expect(due('2026-12-18', '2026-12-16')).toBe(false)
+    // A capstone day missed still runs at the next session, once it counted.
+    expect(due('2026-12-28', '2026-12-18', '2026-12-24')).toBe(true)
+  })
+
   it('follows the chosen capstone day', () => {
     const triedSunday = [on('2026-12-13', 'miss')]
     expect(week.map((d) => capstoneDue(2, d, triedSunday, 6))).toEqual([

@@ -34,6 +34,7 @@ export function FormulaCard(props: { root: string; quality: QualityId; onNext: (
     >
       <DrillCard
         drill={drill}
+        tally={false}
         prompt={`Spell ${music(c.symbol)} (${QUALITIES[props.quality].name})`}
         answer={music(`${c.notes.map((n) => n.degree).join(' ')} · ${c.notes.map((n) => n.note).join(' ')}`)}
       />

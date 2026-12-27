@@ -103,7 +103,11 @@ describe('stageLicks', () => {
     expect(ids(4)).toEqual(['blues-easy'])
     expect(ids(5)).toEqual(['country', 'mayer', 'funk'])
     expect(ids(6)).toEqual(['soul'])
-    expect(ids(7)).toHaveLength(6)
+  })
+
+  it('starts stage 7 on the latest stage’s licks, not stage 2’s easiest again', () => {
+    expect(ids(7)).toEqual(['soul', 'country', 'mayer', 'funk', 'blues-easy', 'blues-hard'])
+    expect(stageLicks(7, [...catalog, lick('own', { stage: 7, difficulty: 3 })])[0]!.id).toBe('own')
   })
 })
 
