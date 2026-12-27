@@ -8,6 +8,7 @@ import type { Lean } from '../../practice/routine'
 import { Actions, Button, Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Panel } from '../../ui/Field'
+import { NotSaving } from '../../ui/NotSaving'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { Verdict } from '../../ui/Verdict'
@@ -19,6 +20,7 @@ export function FirstRun({ onCheck }: { onCheck: () => void }) {
   const set = useSettings((s) => s.set)
   return (
     <Page title="Today">
+      <NotSaving />
       <section aria-label="Start here" className="flex flex-col items-start gap-4">
         <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">
           Start with a 12-minute check

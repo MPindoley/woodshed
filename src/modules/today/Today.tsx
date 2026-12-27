@@ -27,6 +27,7 @@ import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Disclosure } from '../../ui/Disclosure'
 import { Panel, Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
+import { NotSaving } from '../../ui/NotSaving'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -304,6 +305,7 @@ export function Today() {
   const { notes, triads } = saved?.week ?? {}
   return (
     <Page title="Today">
+      <NotSaving />
       {offer && (
         <NextStage
           open={offer}

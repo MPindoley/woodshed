@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { exportJson } from '../data/db'
+import { useState, type ReactNode } from 'react'
+import { exportJson, NOT_SAVING } from '../data/db'
 import { useRunning } from '../modules/today/running'
 import { localDate } from '../practice/calendar'
 import { TUNINGS } from '../theory/fretboard'
@@ -27,6 +27,7 @@ export function SettingsPanel() {
   const { labels, hint, tuning, capo, frets, leftHanded, wood, theme, keepAwake, set } = useSettings()
   // While Today's hint fade is in charge, Hints shows the level in use, locked; the stored setting stays.
   const routine = useRunning((s) => s.hint)
+  const [failed, setFailed] = useState(false)
   return (
     <div className="flex flex-col gap-6 px-4 py-5">
       <Group title="Neck">
@@ -87,9 +88,22 @@ export function SettingsPanel() {
       </Group>
       <Group title="Practice data">
         <p className="text-sm text-muted">Everything stays on this device. Export keeps a copy you own.</p>
-        <Button className="self-start" onClick={() => void downloadPractice()}>
+        <Button
+          className="self-start"
+          onClick={() =>
+            void downloadPractice().then(
+              () => setFailed(false),
+              () => setFailed(true),
+            )
+          }
+        >
           Export practice data
         </Button>
+        {failed && (
+          <p role="alert" className="text-base">
+            ✗ Nothing to export. {NOT_SAVING}
+          </p>
+        )}
       </Group>
     </div>
   )

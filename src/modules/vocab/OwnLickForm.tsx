@@ -1,6 +1,6 @@
 import { Note } from 'tonal'
 import { useMemo, useState } from 'react'
-import { db, type OwnLick } from '../../data/db'
+import { db, NOT_SAVING, type OwnLick } from '../../data/db'
 import { parseTab, type LickStyle, type LickTechnique } from '../../theory/licks'
 import { parseNashville } from '../../theory/numbers'
 import { SCALES, type ScaleId } from '../../theory/scales'
@@ -38,7 +38,7 @@ export function OwnLickForm({
   const [difficulty, setDifficulty] = useState<1 | 2 | 3>(initial?.difficulty ?? 1)
   // Null: follow the tab's marks.
   const [chosen, setChosen] = useState<LickTechnique[] | null>(initial ? [...initial.techniques] : null)
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useState(false)
   const minor = SCALES[scale].tonic === 'minor'
   const keys = keyOptions(minor)
 
@@ -79,7 +79,8 @@ export function OwnLickForm({
       await db.licks.put(lick)
       onSaved(lick)
     } catch (e) {
-      setFailed(errorOf(e))
+      console.warn('Could not save the lick', e)
+      setFailed(true)
     }
   }
   const toggle = (t: LickTechnique) =>
@@ -175,7 +176,7 @@ export function OwnLickForm({
           ))}
         </div>
       </div>
-      {failed && <p className="text-base">✗ Couldn’t save it: {failed}</p>}
+      {failed && <p className="text-base">✗ Couldn’t save it. {NOT_SAVING}</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" size="lg" disabled={!ready} onClick={() => void save()}>
           Save lick
