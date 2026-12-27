@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
   attemptContext,
@@ -88,6 +88,7 @@ export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
   const guitar = useSettings((s) => s.guitar)
   const inputId = useSettings((s) => s.inputId)
+  const calibrated = useSettings((s) => s.latencyMs !== null)
   const set = useSettings((s) => s.set)
   const [params] = useSearchParams()
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
@@ -384,6 +385,18 @@ export function Today() {
               </li>
             ))}
           </ol>
+          {routine.again && <p className="text-base text-muted">{routine.again}</p>}
+          {!calibrated && (
+            <p className="text-base text-muted">
+              Groove reps can&rsquo;t be scored until latency is calibrated.{' '}
+              <Link
+                to="/rhythm?tab=calibrate"
+                className="inline-flex min-h-11 items-center font-semibold text-ink underline"
+              >
+                Calibrate
+              </Link>
+            </p>
+          )}
         </div>
       </section>
       {/* On a phone Start stays in reach at the bottom while the page scrolls. */}

@@ -99,6 +99,24 @@ describe('todayRoutine', () => {
   })
 })
 
+describe('why an ear drill comes round again', () => {
+  const again = (drill: 'intervals' | 'sing', accuracy: number, lean?: 'intervals') =>
+    todayRoutine('2026-12-07', 20, { ear: { drill, accuracy } }, { lean }).again
+
+  it('names the drill and yesterday’s score', () => {
+    expect(again('intervals', 2 / 3)).toBe('Intervals again: 67% yesterday.')
+    // Never rounded up to the 80% that would have moved it on.
+    expect(again('sing', 0.798)).toBe('Sing to fret again: 79% yesterday.')
+  })
+
+  it('says nothing when the rotation or the week’s focus chose the drill', () => {
+    expect(again('intervals', 0.9)).toBeUndefined()
+    expect(again('sing', 0.5, 'intervals')).toBeUndefined()
+    expect(again('intervals', 0.5, 'intervals')).toBeUndefined()
+    expect(todayRoutine('2026-12-07', 20).again).toBeUndefined()
+  })
+})
+
 describe('todayRoutine at a stage', () => {
   it('follows stage 2 by default', () => {
     const r = todayRoutine('2026-12-10', 40)

@@ -75,6 +75,8 @@ export interface Routine {
   solo: { chart: string; card: CardId; lick?: Lick }
   groove: GrooveDrill
   ear: EarDrillId
+  /** Why yesterday's ear drill comes round again, when it does. */
+  again?: string
   blocks: Block[]
   /** The stage's capstone, when it is due (it takes the Solo block's place). */
   capstone?: Capstone
@@ -217,7 +219,10 @@ export function todayRoutine(
   const grooves = Object.keys(ROTATIONS.groove) as GrooveDrill[]
   const ears = Object.keys(ROTATIONS.ear) as EarDrillId[]
   const groove = grooves.find((d) => d === opts.lean) ?? grooves[mod(day, grooves.length)]!
-  const ear = ears.find((d) => d === opts.lean) ?? rotateEar(ears, day, history.ear)
+  const leant = ears.find((d) => d === opts.lean)
+  const ear = leant ?? rotateEar(ears, day, history.ear)
+  // Under 80%, so never rounded up to it.
+  const score = !leant && ear === history.ear?.drill && Math.min(79, Math.round(100 * history.ear.accuracy))
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []
   const attempts = opts.attempts ?? []
@@ -282,6 +287,7 @@ export function todayRoutine(
     solo,
     groove,
     ear,
+    ...(score !== false && { again: `${EAR_TITLES[ear]} again: ${score}% yesterday.` }),
     blocks,
     ...(due && { capstone: stage.capstone }),
     ...(lick && { lick }),
