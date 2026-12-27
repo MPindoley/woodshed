@@ -63,6 +63,28 @@ describe('sessionBlocks', () => {
     expect(blocks[2]!.lines).toEqual(['Find the note: 1 of 2 right']) // the fret cards
     expect(blocks[4]!.lines).toEqual(['Solo: Guide tones: 1 of 1 passed'])
   })
+  it('files the lick of the day and its technique under Vocabulary, and Call and response under Ear and voice', () => {
+    const s = session('2026-12-24', { ear: 7, vocab: 6, solo: 10, create: 3 })
+    const saved = [
+      attempt('ear-call-sing', { bpm: 60 }),
+      attempt('tech-bend'),
+      attempt('lick-top-string-shuffle-slow'),
+      attempt('lick-top-string-shuffle-burst', { bpm: 80 }),
+      attempt('lick-top-string-shuffle-solo', { bpm: 80 }),
+      attempt('solo-guide', { bpm: 80 }),
+      attempt('lick-top-string-shuffle-variation'),
+    ]
+    const lines = (x: typeof s) => sessionBlocks(x, saved).map((b) => [b.title, b.lines.length])
+    expect(lines(s)).toEqual([
+      ['Ear and voice', 1],
+      ['Vocabulary', 3],
+      ['Application', 2],
+      ['Create', 1],
+    ])
+    // Until Phase 7 the Vocabulary block was Call and response; the check's Sing-match still is.
+    expect(lines({ ...s, date: '2026-12-15' })[0]).toEqual(['Ear and voice', 0])
+    expect(lines({ ...s, kind: 'check' })[0]).toEqual(['Drone degrees', 0])
+  })
   it('names the check blocks as the check does, and finds go to its own block', () => {
     const s = { ...session('2026-12-14', { notes: 2, climb: 2, box: 2, vocab: 1 }), kind: 'check' as const }
     const blocks = sessionBlocks(s, [
