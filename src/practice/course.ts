@@ -126,7 +126,7 @@ export const UNITS: readonly Unit[] = [
     drill: 'Bends and vibrato on the meter, a day each.',
     check: {
       task: '10 bends and 5 vibratos on the meter.',
-      mark: '10 bends within ±20¢, 5 vibratos in the target',
+      mark: '10 bends within ±20¢ in at most 12 tries, 5 vibratos in the target in at most 6',
     },
   }),
   unit('2.5', 'Phrases', 'neck', 'unit', ['2.3', '2.4'], {
