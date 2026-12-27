@@ -494,7 +494,7 @@ export function SoloDrill(props: {
             goal?.line ??
               (card === 'free'
                 ? FREE.line + (micOn ? ' Each take is saved.' : '')
-                : CARDS.find((c) => c.id === card)!.line(options)),
+                : CARDS.find((c) => c.id === card)!.line(options, flat)),
           )}
         </p>
         {!goal && card !== 'free' && needsChanges(card, flat) && (

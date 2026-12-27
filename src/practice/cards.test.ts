@@ -130,6 +130,14 @@ describe('chord tones, 3rd on beat 1', () => {
 })
 
 describe('guide tones', () => {
+  it('names the tones the line really has on this chart', () => {
+    const line = (text: string) =>
+      CARDS.find((c) => c.id === 'guide')!.line(DEFAULT_OPTIONS, realize(parseBars(text).flat(), 'C'))
+    expect(line('1 5 6- 4')).toContain('line of 3rds and 5ths,')
+    expect(line('17 47 57')).toContain('line of 3rds and 7ths,')
+    expect(line('1 57')).toContain('line of 3rds and 7ths (5ths on triads),')
+  })
+
   it('passes on 3rds and 7ths (5ths in triads) at every change of a chorus', () => {
     const take = popTake([59, 57, 59, 60].map((m, i) => n(m, 10 + 2 * i))) // B(3) A(5) B(5) C(1)… C is not
     expect(check('guide', o(), take).pass).toBe(false)

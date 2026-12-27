@@ -49,10 +49,13 @@ export function cardOptions(o: CardOptions, key: Key, chords: readonly ChordRef[
 export interface Card {
   id: CardId
   title: string
-  line: (o: CardOptions) => string
+  /** `chords`: the chart it is played over. */
+  line: (o: CardOptions, chords?: readonly ChordRef[]) => string
   /** The card leaves the notes free, so the lick of the day can be worked into its solo. */
   lick: boolean
 }
+
+const FIFTHS: Degree[] = ['5', 'b5', '#5']
 
 export const CARDS: Card[] = [
   {
@@ -65,7 +68,11 @@ export const CARDS: Card[] = [
     id: 'guide',
     lick: false,
     title: 'Guide tones',
-    line: () => 'Follow the line of 3rds and 7ths, moving as little as you can.',
+    line: (_, chords = []) => {
+      const triads = chords.filter((c) => FIFTHS.includes(guideDegrees(c.quality)[1])).length
+      const tones = !triads ? '7ths' : triads === chords.length ? '5ths' : '7ths (5ths on triads)'
+      return `Follow the line of 3rds and ${tones}, moving as little as you can.`
+    },
   },
   {
     id: 'three',

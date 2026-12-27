@@ -138,7 +138,7 @@ export const COMPING: readonly CompPattern[] = [
     title: 'Backbeat with rests',
     kind: 'chords',
     chord: 'Bm7',
-    line: 'Only 2 and 4 sound: keep the pick hand moving in 16ths just above the strings in between.',
+    line: 'Only 2 and 4 ring, and one quiet scratch on the last 16th leads you back. In between, keep the pick hand moving in 16ths just above the strings.',
     bpm: 84,
     shapes: {
       a: { name: 'D', root: 'B', notes: [n(4, 12, 'b3'), n(3, 11, '5'), n(2, 10, 'b7')] },

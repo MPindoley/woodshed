@@ -143,7 +143,7 @@ export function yesterdayDrill(attempts: Attempt[]): Yesterday | undefined {
 const earBlock = (ear: EarDrillId, key: MajorKey): Pick<Block, 'title' | 'goal'> =>
   ({
     degrees: { title: 'Drone degrees', goal: `Name, sing and play each degree of ${key} over the drone.` },
-    intervals: { title: 'Intervals', goal: 'Name each interval, then sing and play its top note.' },
+    intervals: { title: 'Intervals', goal: 'Name each interval, then sing and play the second note.' },
     sing: { title: 'Sing to fret', goal: `Sing a line in ${key} and find it on the neck.` },
     call: { title: 'Call and response', goal: 'Hear a phrase, sing it back, then play it back.' },
   })[ear]
