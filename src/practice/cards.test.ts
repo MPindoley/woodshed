@@ -103,7 +103,25 @@ describe('one string only', () => {
 describe('chord tones, 3rd on beat 1', () => {
   it('passes when every change of a chorus lands on its 3rd', () => {
     const take = popTake(THIRDS.map((m, i) => n(m, 10 + 2 * i)))
-    expect(check('thirds', o(), take)).toMatchObject({ pass: true, detail: '4 of 8 changes on the 3rd' })
+    expect(check('thirds', o(), take)).toMatchObject({
+      pass: true,
+      detail: '4 of 8 changes on the 3rd, 4 of 4 notes chord tones',
+    })
+  })
+  it('does not pass when under 90% of that chorus is chord tones', () => {
+    // Each 3rd on beat 1, then a C# on every other beat.
+    const junk = THIRDS.flatMap((m, i) => [0, 0.5, 1, 1.5].map((b) => n(b ? 61 : m, 10 + 2 * i + b)))
+    expect(check('thirds', o(), popTake(junk))).toMatchObject({
+      pass: false,
+      detail: '4 of 8 changes on the 3rd, 4 of 16 notes chord tones',
+    })
+    // The next chorus is clean: it passes on its own.
+    const clean = THIRDS.map((m, i) => n(m, 18 + 2 * i))
+    expect(check('thirds', o(), popTake([...junk, ...clean])).pass).toBe(true)
+  })
+  it('counts a 3rd picked a grid step ahead of its change', () => {
+    const early = popTake(THIRDS.map((m, i) => n(m, i ? 9.75 + 2 * i : 10)))
+    expect(check('thirds', o(), early).pass).toBe(true)
   })
   it('does not pass when one change lands on the root', () => {
     const take = popTake([59, 62, 67, 64].map((m, i) => n(m, 10 + 2 * i)))

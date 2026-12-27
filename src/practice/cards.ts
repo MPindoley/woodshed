@@ -135,9 +135,21 @@ function fullChoruses(take: Take) {
   return out
 }
 
-/** Every change of some full chorus passes `ok`. */
-const anyChorus = (take: Take, l: Landing[], ok: (x: Landing) => boolean) =>
-  [...fullChoruses(take)].some((c) => l.filter((x) => x.change.chorus === c).every(ok))
+/** Every change of some full chorus passes `ok`, and the notes played in it pass `notes`. */
+const anyChorus = (
+  take: Take,
+  l: Landing[],
+  ok: (x: Landing) => boolean,
+  notes: (inChorus: (p: PlacedNote) => boolean) => boolean = () => true,
+) =>
+  [...fullChoruses(take)].some(
+    (c) =>
+      l.filter((x) => x.change.chorus === c).every(ok) &&
+      notes((p) => Math.floor(take.bars[p.bar]!.index / take.chart.length) === c),
+  )
+
+/** The share of notes that must keep a card's "only": three notes, chord tones. */
+const MOSTLY = 0.9
 
 /** Notes starting in take bars [i, i + count). */
 function inBars(take: Take, placed: PlacedNote[], i: number, count: number) {
@@ -250,7 +262,7 @@ function judge(id: CardId, o: CardOptions, take: Take, placed: PlacedNote[]): Ca
       const set = o.degrees.map((d) => pcOf(take.key, d))
       const inSet = placed.filter((p) => set.includes(mod(p.midi, 12))).length
       return {
-        pass: placed.length >= 8 && inSet >= 0.9 * placed.length,
+        pass: placed.length >= 8 && inSet >= MOSTLY * placed.length,
         detail: `${inSet} of ${placed.length} notes were ${o.degrees.join(' ')}`,
       }
     }
@@ -262,8 +274,19 @@ function judge(id: CardId, o: CardOptions, take: Take, placed: PlacedNote[]): Ca
         const g = guideDegrees(x.change.chord.quality)
         return x.landed && (id === 'thirds' ? [g[0]] : g).includes(x.role!.degree)
       }
-      const what = id === 'thirds' ? 'on the 3rd' : 'on a guide tone'
-      return { pass: anyChorus(take, l, ok), detail: `${l.filter(ok).length} of ${l.length} changes ${what}` }
+      const changes = `${l.filter(ok).length} of ${l.length} changes`
+      if (id === 'guide') return { pass: anyChorus(take, l, ok), detail: `${changes} on a guide tone` }
+      // A note picked a step ahead of a change counts on the chord it lands on.
+      const tones = placed.filter((p) => p.role === 'chord' || l.some((x) => x.landed && x.note === p))
+      return {
+        pass: anyChorus(
+          take,
+          l,
+          ok,
+          (mine) => tones.filter(mine).length >= MOSTLY * placed.filter(mine).length,
+        ),
+        detail: `${changes} on the 3rd, ${tones.length} of ${placed.length} notes chord tones`,
+      }
     }
     case 'rhythm': {
       const pc = pcOf(take.key, o.degree)
