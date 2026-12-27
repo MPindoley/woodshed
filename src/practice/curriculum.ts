@@ -117,7 +117,7 @@ export const STAGES: readonly Stage[] = [
     climb: 'triads',
     decks: STAGE_4_DECKS,
     earSet: 'major',
-    charts: ['Funk vamp: 1-7 4', '1 6- 2- 5'],
+    charts: ['Funk vamp: 1-7 47', '1 6- 2- 5'],
     cards: ['rhythm', 'dynamics', 'space'],
     licks: { styles: ['funk', 'country', 'mayer'], hardest: 3 },
     technique: 'double-stop',

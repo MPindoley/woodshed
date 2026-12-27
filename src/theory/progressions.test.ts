@@ -31,7 +31,7 @@ describe('library charts in a minor key', () => {
     ['12-bar blues', 'Am7 Dm7 Am7 Am7 Dm7 Dm7 Am7 Am7 F7 E7 Am7 E7'],
     ['Slow 12-bar blues', 'Am7 Dm7 Am7 Am7 Dm7 Dm7 Am7 Am7 F7 E7 Am7 Am7 E7'],
     ['2- 5 1', 'Bm7b5 E7 Am7 Am7'],
-    ['Funk vamp: 1-7 4', 'Am7 Am7 D7 D7'],
+    ['Funk vamp: 1-7 47', 'Am7 Am7 D7 D7'],
     ['Minor home: 6- 4 1 5', 'Am F C G'],
     ['Pop: 1 5 6- 4', 'C G Am F'],
     ['Pop: 1 4 6- 5', 'C F Am G'],
