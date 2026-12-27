@@ -6,10 +6,11 @@ import { music } from '../../ui/music'
 import { useSettings } from '../../ui/settings'
 import { realizeBars } from './store'
 
-/** With a capo on: the shapes you play. Also the capo spots that turn the key into open shapes. */
+/** With a capo on: the shapes you play, and the capo spots that turn the key into open shapes (standard tuning only). */
 export function CapoLine({ keyOf, text, from }: { keyOf: Key; text: string; from: (k: Key) => Key }) {
   const capo = useSettings((s) => s.capo)
   const set = useSettings((s) => s.set)
+  const standard = useSettings((s) => s.tuning === 'standard')
   const shape: Key = { tonic: shapeKey(keyOf.tonic, capo, keyOf.mode), mode: keyOf.mode }
   let shapes = ''
   try {
@@ -25,6 +26,7 @@ export function CapoLine({ keyOf, text, from }: { keyOf: Key; text: string; from
   }
   const name = (k: Key) => `${k.tonic}${k.mode === 'minor' ? 'm' : ''}`
   const options = capoOptions(keyOf.tonic, keyOf.mode)
+  if (!standard) return null
   return (
     <div className="flex flex-col gap-3">
       {capo > 0 && (

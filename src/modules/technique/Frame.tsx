@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { Fretboard, type FretboardProps } from '../../fretboard/Fretboard'
 import type { TechniqueId } from '../../practice/vocab'
+import { TUNINGS } from '../../theory/fretboard'
 import { Actions, Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Icon } from '../../ui/icons'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { Status } from '../../ui/Verdict'
 import { TECH } from './drills'
 import type { Grade, Take } from './useGrade'
@@ -42,8 +44,9 @@ export function Frame(props: {
   const { drill, grade, take } = props
   const d = TECH[drill.id]
   return (
-    <Page title={`Technique: ${d.title}`} board={<Fretboard {...props.board} />}>
+    <Page title={`Technique: ${d.title}`} board={<Fretboard {...props.board} tuning={TUNINGS.standard} />}>
       {drill.nav}
+      <StandardTuning />
       <section aria-label={d.title} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1.5">
           {/* Lines balanced, and a finger pattern (p i m a m i) never split between them. */}

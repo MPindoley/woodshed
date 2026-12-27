@@ -9,6 +9,7 @@ import { parseBars } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
 import { Disclosure } from '../../ui/Disclosure'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { Readout } from '../../ui/Verdict'
 import { realizeBars, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
@@ -122,6 +123,7 @@ export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t:
             <p className="text-2xl font-extrabold">
               A variation of “{l.title}”: {v.words.toLowerCase()}
             </p>
+            <StandardTuning />
             <LickTab notes={v.notes} perBeat={l.perBeat} label={`${l.title}, ${v.words}, as tab`} />
             <p className="text-base text-muted">
               Or vary it your own way. Star the take you keep: it counts as the lick&rsquo;s variation.

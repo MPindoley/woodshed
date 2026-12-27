@@ -11,6 +11,7 @@ import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { usePedal } from '../today/running'
@@ -70,7 +71,10 @@ export function LickSteps(props: LickStepsProps) {
       </Page>
     ))
   const header = (
-    <Stepper steps={STEP_NAMES} current={LICK_STEPS.indexOf(step)} label={`${lick.title}: steps`} />
+    <>
+      <StandardTuning />
+      <Stepper steps={STEP_NAMES} current={LICK_STEPS.indexOf(step)} label={`${lick.title}: steps`} />
+    </>
   )
   const list = useMemo((): Item[] => {
     const minor = isMinor(lick)

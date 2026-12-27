@@ -56,7 +56,7 @@ export function ClickDrill(drill: DrillProps) {
   const heading = {
     travis: `Travis picking on ${tonic}`,
     percussion: 'Thumb slap on 2 and 4',
-    mute: `Palm-muted 8ths on ${bass[0]?.note ?? tonic}`,
+    mute: `Palm-muted 8ths on ${bass[0]!.note}`,
   }[id as 'travis' | 'percussion' | 'mute']
   const grade = useGrade(
     id,
@@ -145,8 +145,8 @@ export function ClickDrill(drill: DrillProps) {
         label: `${music(tonic)} chord`,
         caption:
           id === 'travis'
-            ? `${music(tonic)}: thumb on strings ${bass[0]?.string} and 4, fingers on 2 and 1`
-            : `Bass note ${bass[0] ? music(bass[0].note) : ''}, string ${bass[0]?.string}`,
+            ? `${music(tonic)}: thumb on strings ${bass[0]!.string} and 4, fingers on 2 and 1`
+            : `Bass note ${music(bass[0]!.note)}, string ${bass[0]!.string}`,
       }}
     />
   )

@@ -8,6 +8,7 @@ import { Button, Chip } from '../../ui/Button'
 import { Segmented, Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { SCALE_OPTIONS } from '../../ui/options'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { LickTab } from './LickTab'
 import { keyOptions, STYLE_NAMES, TECHNIQUE_NAMES, techniquesOf } from './plan'
 
@@ -88,6 +89,7 @@ export function OwnLickForm({
   return (
     <section aria-label={initial ? 'Edit your lick' : 'Add a lick'} className="flex flex-col gap-5">
       <p className="text-2xl font-extrabold">{initial ? 'Edit your lick' : 'Add a lick'}</p>
+      <StandardTuning />
       <TextInput label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
         Tab: six lines, high E first, 3 characters a step

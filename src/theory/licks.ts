@@ -63,7 +63,7 @@ export interface Lick {
 // starts on a step with its fret; its marks follow (`7b9r7`, `5~`, `7x`) and may run into later steps on its own line.
 // `h p / \` sit anywhere between a note and the next one on its string: `10h12-` is two 16ths.
 
-// shortcut: tabs and re-fingering assume standard tuning, which every lick is written in.
+// Tabs and re-fingering are in standard tuning, whatever the neck is set to; the pages say so (`StandardTuning`).
 const TUNING = TUNINGS.standard
 /** Re-fingering stays on a 22-fret neck; typed tab may reach 24. */
 const LAST_FRET = neck().frets

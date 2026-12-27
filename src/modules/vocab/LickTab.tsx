@@ -1,5 +1,6 @@
 import { Fretboard } from '../../fretboard/Fretboard'
 import { TabStaff, type TabCol, type TabNote } from '../../fretboard/TabStaff'
+import { TUNINGS } from '../../theory/fretboard'
 import type { LickNote, NoteTech } from '../../theory/licks'
 import { useNeck } from '../../ui/settings'
 
@@ -88,6 +89,7 @@ export function LickNeck({
     <Fretboard
       {...lit(notes, step)}
       window={notes.length && hi - lo <= 4 ? [lo, lo + 4] : undefined}
+      tuning={TUNINGS.standard}
       label={label}
       caption={label}
     />

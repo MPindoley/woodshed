@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pickTracker } from '../../audio/dsp/track'
 import { TUNINGS } from '../../theory/fretboard'
+import { MAJOR_KEYS } from '../../theory/scales'
 import { chart } from '../../theory/voicings'
 import {
   bendNotes,
@@ -73,6 +74,29 @@ describe('technique drills', () => {
     // The thumb alternates the root and the string above it on the beats; fingers fill the off-beats.
     expect(strings(pattern(c, 'travis').flat())).toBe('5 2 4 1 5 2 4 1')
     expect(strings(pattern(chordShape('G', neck), 'travis').flat())).toBe('6 2 4 1 6 2 4 1')
+  })
+})
+
+describe('technique drills in any tuning and with any capo', () => {
+  it('stay in standard tuning, whatever the neck is set to', () => {
+    for (const tuning of Object.values(TUNINGS)) {
+      const other = { ...neck, tuning }
+      expect(chordShape('E', other)).toEqual(chordShape('E', neck))
+      expect(bendNotes('E', 2, other)).toEqual(bendNotes('E', 2, neck))
+      expect(doubleStops('E', 'sixths', other)).toEqual(doubleStops('E', 'sixths', neck))
+    }
+  })
+
+  it('always have a chord shape with every string the patterns pick', () => {
+    for (const key of MAJOR_KEYS)
+      for (let capo = 0; capo <= 9; capo++) {
+        const shape = chordShape(key, { ...neck, capo })
+        const at = `${key} capo ${capo}`
+        expect(pattern(shape, 'fingerstyle'), at).toHaveLength(6)
+        expect(pattern(shape, 'hybrid'), at).toHaveLength(8)
+        expect(pattern(shape, 'travis'), at).toHaveLength(8)
+        for (const n of shape) expect(n.fret >= capo && n.fret <= 22, at).toBe(true)
+      }
   })
 })
 

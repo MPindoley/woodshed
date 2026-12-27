@@ -4,7 +4,7 @@ import { Note } from 'tonal'
 import type { PitchPoint } from '../../audio/dsp/track'
 import type { TechniqueId } from '../../practice/vocab'
 import { degreeToInterval } from '../../theory/intervals'
-import { midiAt, neck as neckOf, type NeckOptions } from '../../theory/fretboard'
+import { midiAt, neck, type NeckOptions } from '../../theory/fretboard'
 import { scale } from '../../theory/scales'
 import type { Degree, FretNote } from '../../theory/types'
 import { voicings } from '../../theory/voicings'
@@ -95,6 +95,9 @@ export const BENDS = [
 
 type Neck = NeckOptions
 
+/** Every drill is written for standard tuning, whatever the neck is set to (`Frame` says so): only frets and capo count. */
+const neckOf = ({ frets, capo }: Neck) => neck({ frets, capo })
+
 const spell = (key: string, degree: Degree) => Note.transpose(key, degreeToInterval(degree))
 
 /** A key's degree on one string, at its lowest fret at or above `from` (and the capo). */
@@ -176,11 +179,7 @@ export function chordShape(key: string, neck: Neck): FretNote[] {
   // Lowest on the neck first, then the most open strings.
   const top = (v: (typeof all)[number]) =>
     100 * Math.max(...v.notes.map((n) => n.fret)) + v.notes.reduce((s, n) => s + n.fret, 0)
-  // shortcut: an odd tuning may have no such shape; the drills then have no notes to show or check.
-  return (
-    all.reduce<(typeof all)[number] | undefined>((a, b) => (!a || top(b) < top(a) ? b : a), undefined)
-      ?.notes ?? []
-  )
+  return all.reduce((a, b) => (top(b) < top(a) ? b : a)).notes
 }
 
 /**

@@ -207,8 +207,7 @@ export const COMPING: readonly CompPattern[] = [
   },
 ]
 
-// shortcut: the shapes are written for standard tuning; other tunings would need them re-fretted.
-/** A shape's notes on the neck, spelled from its root. */
+/** A shape's notes on the neck in standard tuning, spelled from its root. */
 export function shapeNotes(shape: CompShape): FretNote[] {
   return shape.notes.map(({ string, fret, degree }) => ({
     string,
