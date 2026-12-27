@@ -37,6 +37,8 @@ import { useHint, useLadder } from './useAdaptive'
 
 /** Seconds the time-up card counts down before the next block starts by itself. */
 const COUNTDOWN = 5
+/** Milliseconds the time-up card ignores ← and →, keys and taps alike: that press was meant for the drill. */
+const DEAD = 700
 /** Whether the machine slept since `wall` (Date.now(), as performance.now() may stop in sleep): a timer came late. */
 const slept = (wall: number) => Date.now() - wall > 5000
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -99,6 +101,13 @@ export function Session(props: {
   const saving = useRef(Promise.resolve(props.id))
   const drillPedal = useRunning((s) => s.pedal)
 
+  /** performance.now() when the time-up card appeared. */
+  const upAt = useRef(0)
+  useEffect(() => {
+    if (up) upAt.current = performance.now()
+  }, [up])
+  const tooSoon = () => up && performance.now() - upAt.current < DEAD
+
   const block = routine.blocks[i]!
   const take = last?.block === i ? last.take : null
   const paused = since === null
@@ -145,7 +154,7 @@ export function Session(props: {
   }
 
   const advance = () => {
-    if (!next) return
+    if (!next || tooSoon()) return
     if (!up) void finishBlock()
     useRunning.setState({ paused: false })
     setI(i + 1)
@@ -166,7 +175,12 @@ export function Session(props: {
     setSince(performance.now())
     setNow(performance.now())
   }
-  const hold = () => setCount(count === null ? COUNTDOWN : null)
+  const hold = () => {
+    if (!tooSoon()) setCount(count === null ? COUNTDOWN : null)
+  }
+  const grade = (ok: boolean) => {
+    if (!tooSoon()) take!.grade!(ok)
+  }
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
   )
@@ -254,7 +268,7 @@ export function Session(props: {
           ? { ' ': advance, ArrowRight: advance }
           : {}
       : grading
-        ? { ArrowRight: () => take.grade!(true), ArrowLeft: () => take.grade!(false) }
+        ? { ArrowRight: () => grade(true), ArrowLeft: () => grade(false) }
         : { ' ': advance, ArrowRight: advance, ArrowLeft: hold },
   )
 
@@ -266,9 +280,9 @@ export function Session(props: {
       ? {
           left: {
             label: take.ask?.left ?? (block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed'),
-            run: () => take.grade!(false),
+            run: () => grade(false),
           },
-          right: { label: take.ask?.right ?? 'Got it', run: () => take.grade!(true) },
+          right: { label: take.ask?.right ?? 'Got it', run: () => grade(true) },
           primary: true,
         }
       : {
