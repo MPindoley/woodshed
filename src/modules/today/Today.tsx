@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
   attemptContext,
@@ -12,7 +12,8 @@ import {
   type PracticeSession,
 } from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
-import { addDays, doneLine, formatDay, localDate, weekday } from '../../practice/calendar'
+import { addDays, dayNumber, doneLine, formatDay, localDate, weekday } from '../../practice/calendar'
+import type { UnitId } from '../../practice/course'
 import { levelOf, openLevel, LEVELS } from '../../practice/curriculum'
 import { reentryRoutine } from '../../practice/reentry'
 import { todayRoutine, yesterdayDrill, type Length, type Routine } from '../../practice/routine'
@@ -35,10 +36,11 @@ import { withCapstone } from './capstoneDay'
 import { Calendar } from './Calendar'
 import { CarryOn } from './CarryOn'
 import { CheckResult } from './CheckResult'
+import { courseLine } from './courseLine'
 import { FreePlay } from './FreePlay'
 import { Session } from './Session'
 import { unfinished } from './sessions'
-import { FirstRun, NextLevel, LevelPanel } from './LevelPanel'
+import { FirstRun, LevelPanel, NextLevel, PageLink } from './LevelPanel'
 
 const DAY = 24 * 3600 * 1000
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -84,8 +86,9 @@ interface Run {
 /**
  * Today: the day's goal and routine and one Start; then the session runs block by block. First run (no level yet)
  * offers the 12-minute re-entry check or a level picked by hand; the check ends on a card that places a level. The
- * home also carries the level panel, a next-level offer when a capstone opens one, and on a new week last week's
- * review with this week's focus. A session cut off today (a reload, a closed tab) can be carried on, before any of it.
+ * home also names the session's course part (and offers to set aside a unit open for three weeks), and carries the
+ * level panel, a next-level offer when a capstone opens one, and on a new week last week's review with this week's
+ * focus. A session cut off today (a reload, a closed tab) can be carried on, before any of it.
  */
 export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
@@ -262,6 +265,12 @@ export function Today() {
     keepFocus()
     set({ declined: offer })
   }
+  // Not while a cut session waits: setting a unit aside would change the session it carries on.
+  const stuck = !cut && routine.course?.units.find((u) => u.unit.id === routine.course?.stuck)
+  const setAside = (id: UnitId) => {
+    keepFocus()
+    set({ later: [...later, id] })
+  }
   const review = useMemo(
     () => saved && weekReview(saved.attempts, saved.sessions, addDays(monday, -7)),
     [saved, monday],
@@ -343,6 +352,7 @@ export function Today() {
 
   const { notes, triads } = saved?.week ?? {}
   const done = saved && !cut && doneLine(saved.sessions, today)
+  const line = saved && courseLine(routine)
   return (
     <Page title="Today">
       <NotSaving />
@@ -370,6 +380,24 @@ export function Today() {
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
           </p>
+          {line && (
+            <div className="flex flex-wrap items-center gap-x-5">
+              <p className="text-base">
+                <ChartText text={line} />
+              </p>
+              <PageLink to="/course">See the course</PageLink>
+            </div>
+          )}
+          {stuck && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p className="max-w-2xl text-base text-muted">
+                {stuck.unit.id} has been open for{' '}
+                {Math.floor((dayNumber(today) - dayNumber(stuck.learned!)) / 7)} weeks. Set aside, it lets the
+                next units open, and it comes back at the end of the level.
+              </p>
+              <Button onClick={() => setAside(stuck.unit.id)}>Set it aside</Button>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <Segmented
@@ -407,12 +435,7 @@ export function Today() {
           {!calibrated && (
             <p className="text-base text-muted">
               Groove reps can&rsquo;t be scored until latency is calibrated.{' '}
-              <Link
-                to="/rhythm?tab=calibrate"
-                className="inline-flex min-h-11 items-center font-semibold text-ink underline"
-              >
-                Calibrate
-              </Link>
+              <PageLink to="/rhythm?tab=calibrate">Calibrate</PageLink>
             </p>
           )}
         </div>
@@ -445,6 +468,7 @@ export function Today() {
         monday={monday}
         suggested={review?.suggested}
         focus={!newWeek}
+        course={routine.course}
         due={!!routine.capstone}
         day={WEEKDAYS[capstoneDay]!}
         onTry={() => tryCapstone(true)}
@@ -490,8 +514,9 @@ export function Today() {
           onChange={(v) => set({ capstoneDay: v })}
         />
         <p className="text-base text-muted">
-          From this day to the end of the week, the level&rsquo;s capstone takes the Solo block&rsquo;s place,
-          once a week until it passes. A new level&rsquo;s first one waits at least 3 days.
+          Once the level&rsquo;s units are passed or set aside, its capstone takes the Solo block&rsquo;s
+          place from this day to the end of the week, once a week until it passes. A new level&rsquo;s first
+          one waits at least 3 days.
         </p>
       </Disclosure>
     </Page>
