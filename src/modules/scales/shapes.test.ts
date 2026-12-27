@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { scale } from '../../theory/scales'
 import { boxClimb, mixPartner, scaleName, shapesFor } from './shapes'
 
 describe('scale shapes', () => {
@@ -21,6 +22,25 @@ describe('scale shapes', () => {
     expect(nps[0]!.short).toMatch(/^Pattern [1-7]$/)
   })
 
+  it.each([
+    'whole-half-diminished',
+    'half-whole-diminished',
+    'whole-tone',
+    'minor-pentatonic-3',
+    'phrygian-dominant',
+  ] as const)('draws %s in every position, with 3NPS patterns only for 7 notes', (id) => {
+    const names = scale('A', id).map((n) => n.note)
+    const { positions, nps } = shapesFor('A', id)
+    expect(positions.length).toBeGreaterThan(0)
+    for (const p of positions) {
+      expect(new Set(p.notes.map((n) => n.note))).toEqual(new Set(names))
+      expect(p.window[1] - p.window[0]).toBeLessThanOrEqual(4)
+      const midis = p.notes.map((n) => n.midi)
+      expect(new Set(midis).size).toBe(midis.length)
+    }
+    expect(nps.length > 0).toBe(names.length === 7)
+  })
+
   it('mixes minor and major pentatonic', () => {
     expect(mixPartner('blues')).toBe('major-pentatonic')
     expect(mixPartner('major-blues')).toBe('minor-pentatonic')
@@ -33,6 +53,7 @@ describe('scale shapes', () => {
     expect(scaleName('D', 'dorian')).toBe('D Dorian')
     expect(scaleName('E', 'blues')).toBe('E blues (minor pentatonic + b5)')
     expect(scaleName('G', 'harmonic-minor')).toBe('G harmonic minor')
+    expect(scaleName('B', 'whole-half-diminished')).toBe('B whole-half diminished')
   })
 })
 

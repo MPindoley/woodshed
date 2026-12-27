@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import type { Mix } from '../../audio/player'
 import { STYLES, type StyleId } from '../../audio/styles'
-import { formatBars, parseBars, renumber } from '../../theory/numbers'
-import { PROGRESSIONS } from '../../theory/progressions'
+import { PROGRESSIONS, chartFor, moveChart } from '../../theory/progressions'
 import { Button } from '../../ui/Button'
 import { Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { Sheet } from '../../ui/Sheet'
 import { BpmControl } from '../rhythm/parts'
-import { KEY_OPTIONS, asKey, numberedFrom, useHarmony } from './store'
+import { KEY_OPTIONS, asKey, useHarmony } from './store'
 
 const STYLE_OPTIONS = (Object.keys(STYLES) as StyleId[]).map((id) => [id, STYLES[id].name] as const)
 const MIXES: [Mix, string][] = [
@@ -22,14 +21,18 @@ const MIXES: [Mix, string][] = [
 export function BandControls() {
   const h = useHarmony()
   const key = asKey(h.key)
-  // Library charts are written from the relative major; renumber them when a minor key counts from its own tonic.
-  const loadChart = (text: string) =>
-    key.mode === 'minor' && h.numbering === 'tonic'
-      ? formatBars(renumber(parseBars(text), numberedFrom(key, 'relative').tonic, key.tonic))
-      : text
+  const library = PROGRESSIONS.flatMap((p, i) => {
+    const text = chartFor(p, key, h.numbering)
+    return text ? [{ id: String(i), name: p.name, style: p.style, text }] : []
+  })
   return (
     <>
-      <Select label="Key" value={h.key} options={KEY_OPTIONS} onChange={(k) => h.set({ key: k })} />
+      <Select
+        label="Key"
+        value={h.key}
+        options={KEY_OPTIONS}
+        onChange={(k) => h.set({ key: k, text: moveChart(h.text, key, asKey(k), h.numbering) })}
+      />
       <Select
         label="Style"
         value={h.style}
@@ -39,10 +42,10 @@ export function BandControls() {
       <Select
         label="Progression library"
         value=""
-        options={[['', 'Pick one…'], ...PROGRESSIONS.map((p, i) => [String(i), p.name] as const)]}
-        onChange={(i) => {
-          const p = PROGRESSIONS[Number(i)]!
-          h.set({ text: loadChart(p.text), style: p.style, bpm: STYLES[p.style].bpm })
+        options={[['', 'Pick one…'], ...library.map((p) => [p.id, p.name] as const)]}
+        onChange={(id) => {
+          const p = library.find((x) => x.id === id)
+          if (p) h.set({ text: p.text, style: p.style, bpm: STYLES[p.style].bpm })
         }}
       />
       <BpmControl bpm={h.bpm} onChange={(bpm) => h.set({ bpm })} />

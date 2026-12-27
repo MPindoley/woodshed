@@ -3,7 +3,7 @@ import type { Attempt } from '../data/db'
 import { LICKS } from '../theory/lick-catalog'
 import type { Lick } from '../theory/licks'
 import { addDays } from './calendar'
-import { stageLicks, type StageId } from './curriculum'
+import { stageLicks, stageOf, type StageId } from './curriculum'
 import { todayRoutine, yesterdayDrill, type Length } from './routine'
 import { lickExercise } from './vocab'
 
@@ -50,20 +50,21 @@ describe('todayRoutine', () => {
     expect(todayRoutine(addDays('2026-12-07', 7 * 6), 20).key).toBe('F#')
   })
 
-  it('changes the string set every day, on the climb block', () => {
-    const sets = [0, 1, 2, 3, 4].map((d) => todayRoutine(addDays('2026-12-07', d), 40).set)
-    expect(sets).toEqual(['3-2-1', '4-3-2', '5-4-3', '6-5-4', '3-2-1'])
-    expect(todayRoutine('2026-12-10', 40).blocks.find((b) => b.id === 'climb')!.goal).toBe(
-      'Climb C major triads on strings 6-5-4',
-    )
+  it('changes the climb’s string set every day, and its inversion once the four sets have gone round', () => {
+    const days = Array.from({ length: 13 }, (_, d) => todayRoutine(addDays('2026-12-07', d), 40))
+    expect(days.slice(0, 5).map((r) => r.set)).toEqual(['3-2-1', '4-3-2', '5-4-3', '6-5-4', '3-2-1'])
+    expect(days.map((r) => r.inversion)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 0])
+    const goal = (d: number) => days[d]!.blocks.find((b) => b.id === 'climb')!.goal
+    expect(goal(3)).toBe('Climb C major triads on strings 6-5-4, root position')
+    expect(goal(4)).toBe('Climb C major triads on strings 3-2-1, 1st inversion')
   })
 
-  it('rotates the stage’s solo charts and cards by day', () => {
+  it('steps the solo card every day, and the chart once the cards have gone round', () => {
     const days = [0, 1, 2, 3].map((d) => todayRoutine(addDays('2026-12-07', d), 20).solo)
     expect(days.map((s) => s.chart)).toEqual([
       'Three chords: 1 4 5 1',
-      'Pop: 1 5 6- 4',
       'Three chords: 1 4 5 1',
+      'Pop: 1 5 6- 4',
       'Pop: 1 5 6- 4',
     ])
     expect(days.map((s) => s.card)).toEqual(['thirds', 'three', 'thirds', 'three'])
@@ -71,7 +72,7 @@ describe('todayRoutine', () => {
     expect(r.goal).toBe('Chord tones, 3rd on beat 1, over 1 4 5 1 in C.')
     expect(r.blocks.find((b) => b.id === 'solo')!.goal).toBe(r.goal)
     const goal = (stage: StageId, d: number) => todayRoutine(addDays('2026-12-07', d), 20, {}, { stage }).goal
-    expect(goal(3, 1)).toBe('Space, over a slow 12-bar blues in A.')
+    expect(goal(3, 5)).toBe('Space, over a slow 12-bar blues in A.')
     expect(goal(6, 0)).toBe('Motif, over borrowed 4- in C.')
     expect(goal(7, 0)).toBe('Motif, over your Harmony Lab chart in C.')
   })
@@ -88,14 +89,13 @@ describe('todayRoutine', () => {
     ])
   })
 
-  it('repeats yesterday’s drill only when it was under 80%, and never repeats one that passed', () => {
+  it('repeats yesterday’s ear drill only when it was under 80%, and never repeats one that passed', () => {
     const day = '2026-12-08' // rotation: gap, intervals
-    expect(todayRoutine(day, 20, { groove: { drill: 'motion', accuracy: 0.7 } }).groove).toBe('motion')
-    expect(todayRoutine(day, 20, { groove: { drill: 'motion', accuracy: 0.9 } }).groove).toBe('gap')
     expect(todayRoutine(day, 20, { ear: { drill: 'degrees', accuracy: 0.5 } }).ear).toBe('degrees')
     // A drill repeated yesterday (so the rotation would pick it again) moves on once it passes.
-    expect(todayRoutine(day, 20, { groove: { drill: 'gap', accuracy: 0.85 } }).groove).toBe('motion')
     expect(todayRoutine(day, 20, { ear: { drill: 'intervals', accuracy: 0.95 } }).ear).toBe('sing')
+    // The groove drill alternates by day whatever yesterday was.
+    expect(todayRoutine(day, 20, { ear: { drill: 'degrees', accuracy: 0.5 } }).groove).toBe('gap')
   })
 })
 
@@ -135,7 +135,7 @@ describe('todayRoutine at a stage', () => {
       'sing',
       'call',
     ])
-    const history = { ear: { drill: 'degrees', accuracy: 0.5 } }
+    const history = { ear: { drill: 'degrees', accuracy: 0.5 } } as const
     expect(days.map((d) => todayRoutine(d, 20, history, { lean: 'sing' }).ear)).toEqual([
       'sing',
       'sing',
@@ -152,6 +152,8 @@ describe('todayRoutine at a stage', () => {
     expect(todayRoutine('2026-12-15', 20, {}, { stage: 3, capstoneDay: 1 }).capstone?.title).toBe(
       'Slow blues in A, 3 choruses',
     )
+    const today = { stage: 3, stageSince: '2026-12-18' } as const
+    expect(todayRoutine('2026-12-18', 20, {}, today).capstone).toBeUndefined()
   })
 })
 
@@ -168,7 +170,9 @@ describe('the lick of the day', () => {
       title: 'Lick of the day',
       goal: `Technique first, then “${first!.title}” at half speed, note for note.`,
     })
-    expect(r.goal).toBe(`Three notes only, over 1 5 6- 4 in C, and work in “${first!.title}”.`)
+    // Three notes only leaves the lick no room: it stays in its own block and in Create.
+    expect(r.goal).toBe('Three notes only, over 1 5 6- 4 in C.')
+    expect(r.solo.lick).toBeUndefined()
     expect(block(r, 'solo').goal).toBe(r.goal)
     expect(block(r, 'create').goal).toBe(`Record a variation of “${first!.title}” over a C vamp.`)
   })
@@ -192,8 +196,48 @@ describe('the lick of the day', () => {
     expect(r.goal).toBe('Three notes only, over 1 5 6- 4 in C.')
   })
 
-  it('draws Matt’s own licks at stage 7 only, ahead of the catalog’s at the same difficulty', () => {
-    const own: Lick = { ...first!, id: 'own-1', title: 'Mine', own: true }
+  it('works the lick into the solo only when the card leaves room and the chart has its chord', () => {
+    const solo = (stage: StageId, d: number, chart?: string) =>
+      todayRoutine(addDays('2026-12-07', d), 40, {}, { stage, chart })
+    const blues = solo(3, 1) // Space, and a lick that fits 17
+    expect(blues.solo).toEqual({ card: 'space', chart: '12-bar blues', lick: first })
+    expect(blues.goal).toBe(`Space, over a 12-bar blues in A, and work in “${first!.title}”.`)
+    expect(solo(3, 2).solo).toEqual({ card: 'string', chart: '12-bar blues' })
+    // Enclosures over 1 5 6- 4: the chart has no 17, so there is no lick line.
+    expect(solo(4, 2).solo).toEqual({ card: 'enclose', chart: 'Pop: 1 5 6- 4' })
+    // Stage 7 plays the Harmony Lab chart: the lick joins when that chart has its chord, or reads at all.
+    const soul = solo(7, 0, '1 5 6- 4').lick!.lick
+    expect(soul.fits).toBe('1-9')
+    expect(solo(7, 0, '1-7 4').solo).toEqual({ card: 'motif', chart: 'own', lick: soul })
+    for (const chart of ['1 5 6- 4', '1 (', undefined])
+      expect(solo(7, 0, chart).solo).toEqual({ card: 'motif', chart: 'own' })
+  })
+
+  it('meets every card with every chart, and works a lick in regularly from stage 3 on', () => {
+    for (const stage of [2, 3, 4, 5, 6, 7] as const) {
+      const attempts: Attempt[] = []
+      const met = new Set<string>()
+      let used = 0
+      for (let d = 0; d < 84; d++) {
+        const r = todayRoutine(addDays('2026-12-07', d), 40, {}, { stage, attempts, chart: '1 5 6- 4' })
+        const l = r.lick!
+        attempts.push(at(lickExercise(l.lick.id, l.step), 'pass')) // a step a day
+        met.add(`${r.solo.card} ${r.solo.chart}`)
+        if (!r.solo.lick) continue
+        used++
+        expect(r.solo.lick).toBe(l.lick)
+        expect(r.goal).toContain(l.lick.title)
+      }
+      const { cards, charts } = stageOf(stage)
+      for (const c of cards) for (const chart of charts) expect(met).toContain(`${c} ${chart}`)
+      // Both of stage 2's cards restrict the notes, so its licks stay in their own block. The rest: at least weekly.
+      if (stage === 2) expect(used).toBe(0)
+      else expect(used).toBeGreaterThanOrEqual(12)
+    }
+  })
+
+  it('draws Matt’s own licks at stage 7 only, ahead of the catalog’s', () => {
+    const own: Lick = { ...first!, id: 'own-1', title: 'Mine', own: true, stage: 7 }
     expect(todayRoutine(day, 40, {}, { stage: 7, own: [own] }).lick?.lick.id).toBe('own-1')
     expect(todayRoutine(day, 40, {}, { stage: 6, own: [own] }).lick?.lick.id).not.toBe('own-1')
   })
@@ -208,7 +252,7 @@ describe('the lick of the day', () => {
 })
 
 describe('yesterdayDrill', () => {
-  it('finds the drill played most and its accuracy', () => {
+  it('finds the ear drill played most and its accuracy', () => {
     const attempts = [
       at('ear-degree-name', 'pass'),
       at('ear-degree-sing', 'miss'),
@@ -216,15 +260,15 @@ describe('yesterdayDrill', () => {
       at('ear-interval-name', 'pass'),
       at('notes-find', 'miss'),
     ]
-    expect(yesterdayDrill(attempts, 'ear')).toEqual({ drill: 'degrees', accuracy: 2 / 3 })
-    expect(yesterdayDrill(attempts, 'groove')).toBeUndefined()
+    expect(yesterdayDrill(attempts)).toEqual({ drill: 'degrees', accuracy: 2 / 3 })
+    expect(yesterdayDrill([at('rhythm-gap', 'miss')])).toBeUndefined()
   })
 
-  it('counts an unsure groove rep as unclean only when it was timed', () => {
-    const attempts = [at('rhythm-gap', 'pass', 4), at('rhythm-gap', 'unsure', 41), at('rhythm-gap', 'unsure')]
-    expect(yesterdayDrill(attempts, 'groove')).toEqual({ drill: 'gap', accuracy: 0.5 })
-    expect(yesterdayDrill([at('rhythm-motion', 'unsure')], 'groove')).toEqual({
-      drill: 'motion',
+  it('never counts an unsure answer as failing, timed or not', () => {
+    const unsure = [at('ear-call-play', 'unsure', 41), at('ear-call-sing', 'unsure')]
+    expect(yesterdayDrill(unsure)).toEqual({ drill: 'call', accuracy: 1 })
+    expect(yesterdayDrill([...unsure, at('ear-call-play', 'pass', 4)])).toEqual({
+      drill: 'call',
       accuracy: 1,
     })
   })

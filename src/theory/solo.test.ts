@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { QUALITIES, chord, type QualityId } from './chords'
+import { scale } from './scales'
 import {
   PARENT,
   enclosure,
@@ -19,6 +21,24 @@ const Em: Key = { tonic: 'E', mode: 'minor' }
 const A7 = { root: 'A', quality: '7' as const }
 const D7 = { root: 'D', quality: '7' as const }
 const E7 = { root: 'E', quality: '7' as const }
+
+describe('PARENT', () => {
+  const qualities = Object.keys(QUALITIES) as QualityId[]
+
+  it.each(qualities)('the scale of a %s chord holds every chord tone, spelled the same', (quality) => {
+    for (const root of ['C', 'E', 'Bb', 'F#']) {
+      const names = scale(root, PARENT[quality]).map((n) => n.note)
+      expect(names).toEqual(expect.arrayContaining(chord(root, quality).notes.map((n) => n.note)))
+    }
+  })
+
+  it('names the scales of the altered chords', () => {
+    expect(PARENT['7b9']).toBe('phrygian-dominant')
+    expect(PARENT['7#9']).toBe('minor-pentatonic-3')
+    expect(PARENT.aug).toBe('whole-tone')
+    expect(PARENT.dim7).toBe('whole-half-diminished')
+  })
+})
 
 describe('noteRole', () => {
   // Hand-written reference: [key, chord, midi, role, note, degree from chord root, degree from tonic]
@@ -56,6 +76,40 @@ describe('noteRole', () => {
       expect(noteRole(midi, c, key)).toEqual({ role, note, degree, keyDegree })
     },
   )
+})
+
+describe('noteRole: a note against the chord’s own 3rd or 7th', () => {
+  const C: Key = { tonic: 'C', mode: 'major' }
+  const Am: Key = { tonic: 'A', mode: 'minor' }
+  // Hand-written reference: [key, root, quality, MIDI, role, note, degree from the chord root]
+  const table: [Key, string, QualityId, number, string, string, string][] = [
+    [A, 'A', '7', 68, 'outside', 'G#', '7'], // 7 over b7
+    [A, 'D', '7', 61, 'outside', 'C#', '7'],
+    [A, 'E', 'm7', 63, 'outside', 'D#', '7'],
+    [C, 'C', 'm7', 64, 'outside', 'E', '3'], // the 1-7 of a funk vamp in a major key
+    [C, 'C', 'm7', 71, 'outside', 'B', '7'],
+    [C, 'C', 'maj7', 70, 'outside', 'Bb', 'b7'], // b7 over 7
+    [G, 'C', 'maj7', 70, 'outside', 'Bb', 'b7'], // the key's blue b3, but against a major 7th
+    [C, 'F', 'min', 69, 'outside', 'A', '3'], // 3 over a minor chord
+    [C, 'D', 'm7', 66, 'outside', 'F#', '3'], // the blue b5 of the key, against a minor 3rd
+    [C, 'E', '7', 67, 'outside', 'G', 'b3'], // b3 over 3: in the key, but no blue note of it
+    [C, 'A', '7', 60, 'outside', 'C', 'b3'],
+    [C, 'E', '7', 63, 'outside', 'D#', '7'], // the key's b3, as the 7 of 37
+    [C, 'B', 'dim7', 69, 'outside', 'A', 'b7'], // b7 over bb7
+    // Kept: the blue notes over major and dominant chords, and the #11.
+    [C, 'C', 'maj', 63, 'scale', 'Eb', 'b3'],
+    [C, 'C', '7', 63, 'scale', 'Eb', 'b3'],
+    [A, 'E', '7', 67, 'scale', 'G', 'b3'], // the b7 of the key over its 57: the minor pentatonic there
+    [Am, 'E', '7', 67, 'scale', 'G', 'b3'],
+    [C, 'C', '7', 66, 'scale', 'Gb', 'b5'], // the passing b5
+    [C, 'G', '7', 66, 'scale', 'F#', '7'],
+    [A, 'D', '7', 68, 'scale', 'G#', '#4'], // the #11 of a dominant
+    [C, 'C', 'maj', 70, 'scale', 'Bb', 'b7'], // a triad has no 7th to contradict
+    [C, 'E', '7#9', 67, 'chord', 'F##', '#9'],
+  ]
+  it.each(table)('in %o over %s%s, MIDI %i is %s %s (%s)', (key, root, quality, midi, role, note, degree) => {
+    expect(noteRole(midi, { root, quality }, key)).toMatchObject({ role, note, degree })
+  })
 })
 
 describe('guideDegrees', () => {

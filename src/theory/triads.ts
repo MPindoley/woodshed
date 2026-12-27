@@ -46,17 +46,12 @@ export function triads(
   return out
 }
 
-/** A key's diatonic triads in order up one string set: each the lowest voicing whose bass is above the last. */
-export function climb(key: Key, set: StringSet, inversion: Inversion, opts: NeckOptions = {}): FretNote[][] {
-  const id = key.mode === 'major' ? 'major' : 'natural-minor'
-  const out: FretNote[][] = []
-  for (const c of chordsInScale(key.tonic, id)) {
-    const floor = out.at(-1)?.[0]!.midi ?? -Infinity
-    const next = triads(c.root, c.quality as TriadQuality, inversion, set, opts).find(
-      (v) => v[0]!.midi > floor,
-    )
-    if (!next) break
-    out.push(next)
-  }
-  return out
+/** A key's seven diatonic triads up one string set, each at its lowest voicing, from the lowest one on the neck. */
+export function climb(key: Key, set: StringSet, inversion: Inversion, opts: NeckOptions = {}) {
+  return chordsInScale(key.tonic, key.mode === 'major' ? 'major' : 'natural-minor')
+    .flatMap((c) => {
+      const [notes] = triads(c.root, c.quality as TriadQuality, inversion, set, opts)
+      return notes ? [{ ...c, notes }] : []
+    })
+    .sort((a, b) => a.notes[0]!.midi - b.notes[0]!.midi)
 }

@@ -18,7 +18,23 @@ it('keeps every stored setting when it moves to version 3, and fills the new one
     focus: null,
     capstoneDay: 4,
     declined: null,
+    stageSince: null,
   })
   expect(JSON.parse(store.get('woodshed-settings')!).version).toBe(3)
   vi.unstubAllGlobals()
+})
+
+it('stamps the day a stage begins, whoever sets it, and only when it changes', async () => {
+  const { useSettings } = await import('./settings')
+  vi.useFakeTimers({ now: new Date(2026, 11, 18, 20) })
+  useSettings.getState().set({ stage: 3 })
+  expect(useSettings.getState().stageSince).toBe('2026-12-18')
+  vi.setSystemTime(new Date(2026, 11, 22, 20))
+  useSettings.getState().set({ stage: 3, placed: 3 })
+  expect(useSettings.getState()).toMatchObject({ placed: 3, stageSince: '2026-12-18' })
+  useSettings.getState().set({ capo: 2 })
+  expect(useSettings.getState().stageSince).toBe('2026-12-18')
+  useSettings.getState().set({ stage: 4 })
+  expect(useSettings.getState().stageSince).toBe('2026-12-22')
+  vi.useRealTimers()
 })

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { Note } from 'tonal'
 import { playNotes } from '../../audio/pluck'
 import { chord, type QualityId } from '../../theory/chords'
 import { PARENT } from '../../theory/solo'
@@ -35,6 +36,8 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
   const sixths = stops.filter(([a, b]) => a.string - b.string === 2)
   const pair = stops.find((p) => pairName(p) === stop)
   const symbol = chord(root, quality).symbol
+  const mode =
+    id === 'phrygian-dominant' ? ` (the 5th mode of ${Note.transpose(root, '4P')} harmonic minor)` : ''
 
   const list = (title: string, pairs: Pair[]) => (
     <div className="flex flex-col gap-2">
@@ -89,8 +92,9 @@ export function EmbellishTab(props: { header: ReactNode; root: string; quality: 
       <section aria-label="Embellish" className="flex flex-col gap-4 border-t border-ink pt-3">
         <h2 className="text-xl font-extrabold">Around the shape</h2>
         <p className="max-w-2xl text-lg">
-          Faded notes: {SCALES[id].name} on {music(root)}, within {reach} fret{reach > 1 ? 's' : ''} of each
-          string of the shape. Hammer on, pull off or slide to them, then land back on the chord.
+          Faded notes: {music(`${SCALES[id].name} on ${root}${mode}: ${SCALES[id].formula.join(' ')}`)},
+          within {reach} fret{reach > 1 ? 's' : ''} of each string of the shape. Hammer on, pull off or slide
+          to them, then land back on the chord.
         </p>
         {list('Double stops in 3rds, on neighboring strings', thirds)}
         {list('Double stops in 6ths, one string between', sixths)}

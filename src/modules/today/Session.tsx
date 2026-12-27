@@ -37,18 +37,18 @@ import { useHint, useLadder } from './useAdaptive'
 
 /** Seconds the time-up card counts down before the next block starts by itself. */
 const COUNTDOWN = 5
+/** Whether the machine slept since `wall` (Date.now(), as performance.now() may stop in sleep): a timer came late. */
+const slept = (wall: number) => Date.now() - wall > 5000
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /**
- * What each foot does in a block whose drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). The other drills
- * (groove, the useDrill cards, the ear drills, solo and create) publish their live actions with usePedal.
+ * What each foot does in a block whose drill doesn't say (CLAUDE.md, Phase 6 plan: Pedal). The other drills publish
+ * their live actions with usePedal.
  */
 const PEDAL: Partial<Record<BlockId, Pedal>> = {
   tune: { right: 'Tuned' },
-  vocab: { right: 'Start / stop' },
   reflect: { left: 'Lower', right: 'Higher' },
 }
-const SING: Pedal = { right: 'Start / next' }
 
 /** Sends a pedal key to the drill, as the pedal would. */
 const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
@@ -58,8 +58,8 @@ const press = (key: string) => () => window.dispatchEvent(new KeyboardEvent('key
  * bar saying what ← and → do. While a block runs its drill owns Space and the arrows. When time is up the drill
  * gives way to a card that grades a take still waiting for one (→ / ←), then counts down to the next block (→ or
  * Space starts it now, ← holds). The last block (Reflect) ends the session when its time is up. Pause hides the
- * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. Ending
- * or leaving asks first.
+ * drill, which silences it and cuts a take in progress short (kept to look at, never graded); → resumes. It also
+ * pauses by itself when the page is hidden or the machine sleeps. Ending or leaving asks first.
  */
 export function Session(props: {
   routine: Routine
@@ -115,7 +115,8 @@ export function Session(props: {
         ? `solo-${routine.solo.card}`
         : null,
   )
-  const ran = banked + (since === null ? 0 : (now - since) / 1000)
+  const ranAt = (t: number) => banked + (since === null ? 0 : (t - since) / 1000)
+  const ran = ranAt(now)
   const left = up ? 0 : Math.max(0, Math.ceil(total - ran))
   // The Vocabulary block opens on technique: the lick's, or the acoustic day's.
   const lick = block.id === 'vocab' && kind !== 'check' ? routine.lick : undefined
@@ -124,9 +125,12 @@ export function Session(props: {
       ? techniqueFor(lick.lick, guitar ?? 'electric', routine.stage, localDate(started))
       : null
 
-  /** Record this block's time and save the session (saves run one after another, so the row keeps its id). */
+  /**
+   * Record this block's time, never more than it was planned for, and save the session (saves run one after another,
+   * so the row keeps its id).
+   */
   const finishBlock = (extra: Partial<PracticeSession> = {}) => {
-    const seconds = Math.round(banked + (since === null ? 0 : (performance.now() - since) / 1000))
+    const seconds = Math.min(total, Math.round(ranAt(performance.now())))
     if (seconds > 0) played.current = [...played.current, { id: block.id, seconds }]
     const blocks = played.current
     if (!blocks.length) return saving.current
@@ -152,10 +156,10 @@ export function Session(props: {
     setUp(false)
     setCount(null)
   }
-  const pause = () => {
+  const pause = (t = performance.now()) => {
     // Set now, before the drill hides: a take that hiding stops is cut short, not graded.
     useRunning.setState({ paused: true })
-    setBanked(banked + (performance.now() - since!) / 1000)
+    setBanked(ranAt(t))
     setSince(null)
   }
   const resume = () => {
@@ -182,14 +186,23 @@ export function Session(props: {
     setCount(COUNTDOWN)
     playNotes([79, 84], 0.15)
   })
+  const asleep = useEffectEvent((t: number) => pause(t))
   useEffect(() => {
     if (since === null || up) return
-    const tick = setInterval(() => setNow(performance.now()), 250)
-    const end = setTimeout(timeUp, (total - banked) * 1000 - (performance.now() - since))
-    return () => {
-      clearInterval(tick)
-      clearTimeout(end)
-    }
+    let last = performance.now()
+    let wall = Date.now()
+    const tick = setInterval(() => {
+      const t = performance.now()
+      const late = slept(wall)
+      const over = banked + (t - since) / 1000 >= total
+      if (late || over) clearInterval(tick)
+      if (late) return asleep(last)
+      if (over) return timeUp()
+      last = t
+      wall = Date.now()
+      setNow(t)
+    }, 250)
+    return () => clearInterval(tick)
   }, [since, up, total, banked])
 
   // The countdown waits while a take still needs its grade.
@@ -197,9 +210,25 @@ export function Session(props: {
   const startNext = useEffectEvent(() => advance())
   useEffect(() => {
     if (count === null || grading) return
-    const t = setTimeout(() => (count <= 1 ? startNext() : setCount(count - 1)), 1000)
+    const wall = Date.now()
+    const t = setTimeout(
+      () => (slept(wall) ? setCount(null) : count <= 1 ? startNext() : setCount(count - 1)),
+      1000,
+    )
     return () => clearTimeout(t)
   }, [count, grading])
+
+  // Nobody practices a page they can't see: hiding it pauses the block, or holds the countdown.
+  const hide = useEffectEvent(() => {
+    if (!document.hidden) return
+    if (!up && !paused) pause()
+    else if (up && !grading) setCount(null)
+  })
+  useEffect(() => {
+    const onChange = () => hide()
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
 
   // While a session runs the shell hides its page links; any other way out (back, a typed URL, closing the
   // tab) asks first.
@@ -231,20 +260,16 @@ export function Session(props: {
   )
 
   // What the feet do now: the session's own cards first, then the drill (or the block's documented actions).
-  const fallback =
-    block.id === 'ear' && routine.ear === 'sing'
-      ? SING
-      : (PEDAL[block.id === 'ear' && routine.ear === 'call' ? 'vocab' : block.id] ?? {})
   // The pedal bar's → is the screen's one filled button, except in Reflect, where Finish session is.
   const pedalPrimary = block.id !== 'reflect'
   const feet: { left?: Foot; right?: Foot; primary: boolean } = up
     ? grading
       ? {
           left: {
-            label: block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed',
+            label: take.ask?.left ?? (block.id === 'solo' && routine.capstone ? 'Not yet' : 'Missed'),
             run: () => take.grade!(false),
           },
-          right: { label: 'Got it', run: () => take.grade!(true) },
+          right: { label: take.ask?.right ?? 'Got it', run: () => take.grade!(true) },
           primary: true,
         }
       : {
@@ -252,7 +277,7 @@ export function Session(props: {
           right: { label: 'Start now', run: advance },
           primary: true,
         }
-    : feetOf(drillPedal ?? fallback, pedalPrimary)
+    : feetOf(drillPedal ?? PEDAL[block.id] ?? {}, pedalPrimary)
   /** A session menu choice: close the menu, then act. */
   const choose = (item: 'pause' | 'next' | 'end') => {
     setMenu(false)
@@ -372,6 +397,7 @@ export function Session(props: {
                     routine={routine}
                     check={kind === 'check'}
                     technique={technique}
+                    onDone={advance}
                     onReflect={(r) => void end(reflectionOf(r))}
                     onReflectChange={(r) => (reflection.current = r)}
                     onTake={(t) => setLast({ block: i, take: t })}
@@ -473,6 +499,8 @@ function BlockView(props: {
   check: boolean
   /** The Vocabulary block's technique while its minutes run. */
   technique: TechniqueId | null
+  /** The block has nothing left before its time is up: go on. */
+  onDone: () => void
   onReflect: (r: Reflection) => void
   onReflectChange: (r: Reflection) => void
   onTake: (t: TakeNote) => void
@@ -486,12 +514,24 @@ function BlockView(props: {
     case 'notes':
       return <FindNoteDrill />
     case 'review':
-      return <ReviewBlock tonic={routine.key} decks={routine.decks} licks={routine.learned} />
+      return (
+        <ReviewBlock
+          tonic={routine.key}
+          decks={routine.decks}
+          licks={routine.learned}
+          onDone={props.onDone}
+        />
+      )
     case 'climb':
       return routine.climb === 'boxes' ? (
         <BoxDrill tonic={routine.key} box={routine.box} header={null} />
       ) : (
-        <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
+        <ClimbDrill
+          header={null}
+          initialKey={routine.key}
+          initialSet={routine.set}
+          initialInversion={routine.inversion}
+        />
       )
     case 'box':
       return <BoxDrill tonic={routine.key} box={routine.box} header={null} />
@@ -574,10 +614,8 @@ function UpNext(props: {
         {take?.grade && take.saved && <ListenBack saved={take.saved} />}
         {take?.grade ? (
           <div role="group" aria-label="Grade the last take" className="flex flex-col gap-2">
-            <p className="text-3xl font-extrabold">Waiting for your grade</p>
-            <p className="text-lg text-muted">
-              Got it or missed? The next block counts down once it&rsquo;s graded.
-            </p>
+            <p className="text-3xl font-extrabold">{take.ask?.question ?? 'How did it go?'}</p>
+            <p className="text-lg text-muted">Waiting for your grade: the next block counts down after it.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

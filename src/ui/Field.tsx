@@ -77,6 +77,9 @@ export function Panel({
   )
 }
 
+// Set by a press on a page's tab, which may redraw the whole page and its tab row with it.
+let tabPressed = false
+
 /**
  * A small set of choices; the pressed one is the value. `tabs` is the page-level mode switch (an underlined row);
  * the default is a row of boxes, the chosen one in a 2 px ink box with extrabold text.
@@ -94,11 +97,15 @@ export function Segmented<T extends string | number>(props: {
   useEffect(() => {
     if (!tabs) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    row.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({
+    const chosen = row.current?.querySelector<HTMLElement>('[aria-pressed=true]')
+    chosen?.scrollIntoView({
       block: 'nearest',
       inline: 'nearest',
       behavior: smooth ? 'smooth' : 'auto',
     })
+    // The redrawn row takes back the focus the pressed tab had.
+    if (tabPressed && document.activeElement === document.body) chosen?.focus({ preventScroll: true })
+    tabPressed = false
   }, [tabs, props.value])
   return (
     <div
@@ -127,7 +134,10 @@ export function Segmented<T extends string | number>(props: {
               key={String(value)}
               type="button"
               aria-pressed={on}
-              onClick={() => props.onChange(value as T)}
+              onClick={() => {
+                tabPressed = tabs
+                props.onChange(value as T)
+              }}
               className={
                 tabs
                   ? `-mb-px h-11 min-w-11 shrink-0 border-b-[3px] text-base whitespace-nowrap transition-colors duration-150 ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-muted hover:text-ink'}`
