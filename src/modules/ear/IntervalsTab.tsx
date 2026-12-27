@@ -61,6 +61,7 @@ export function IntervalsTab(props: {
       key={`${intervals}:${direction}`}
       title="Ear"
       exercise="ear-interval"
+      intro="Hear two notes, then name the interval between them."
       make={() => intervalItem(ids, direction, neck)}
       {...props}
     />

@@ -59,6 +59,7 @@ export function DegreesDrill(props: {
       key={`${tonic}:${set}`}
       title={title}
       exercise={card ? 'review-degree' : 'ear-degree'}
+      intro={`Hear it, then name it. 1 to 7 are the notes of the ${music(tonic)} major scale, counted up from ${music(tonic)}.`}
       make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree)}
       onNext={card?.onNext}
       header={header}
