@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_OPTIONS } from '../../practice/cards'
 import { chartOf } from '../../practice/take.fixture'
+import { TUNINGS } from '../../theory/fretboard'
 import type { Key } from '../../theory/types'
 import { lane, positionsFor, type LaneInput } from './lane'
 
@@ -47,6 +48,14 @@ describe('positionsFor', () => {
       'Box 5',
     ])
   })
+
+  it('offers only the whole neck in a tuning without the standard intervals', () => {
+    const names = (tuning: keyof typeof TUNINGS) =>
+      positionsFor(A, blues, { tuning: TUNINGS[tuning] }).map((x) => x.name)
+    expect(names('dadgad')).toEqual(['Whole neck'])
+    expect(names('drop-d')).toEqual(['Whole neck'])
+    expect(names('half-step-down')).toHaveLength(6)
+  })
 })
 
 describe('lane', () => {
@@ -86,5 +95,10 @@ describe('lane', () => {
     expect(targets.length).toBeGreaterThan(0)
     // F# (3 of D7), with G# above it (A major's next scale tone) and E# a half step below.
     expect(names(l.ghosts)).toEqual(['E#=#2', 'F#=3', 'G#=#4'])
+  })
+
+  it('Enclosures ghost each spot once, though two targets a string apart share a neighbor', () => {
+    const ghosts = cells(lane(base({ card: 'enclose', coming: D7, window: undefined })).ghosts)
+    expect(ghosts).toEqual([...new Set(ghosts)])
   })
 })

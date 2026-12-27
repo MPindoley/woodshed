@@ -7,6 +7,7 @@ import { degreeBetween, degreeToInterval } from '../../theory/intervals'
 import type { RealizedChord } from '../../theory/numbers'
 import { enclosure, guideDegrees, minorHome } from '../../theory/solo'
 import type { FretNote, Key, SpelledNote } from '../../theory/types'
+import { standardIntervals, type TuningId } from '../../ui/settings'
 import { Note } from 'tonal'
 
 export type Reference = 'chord' | 'key'
@@ -18,10 +19,13 @@ export interface Position {
 
 /**
  * Where to solo: the whole neck, or the key's five pentatonic boxes (minor boxes in a minor key or a blues, see
- * minorHome), each widened by a fret either side so the chord tones around it show.
+ * minorHome), each widened by a fret either side so the chord tones around it show. Boxes need the standard
+ * intervals between strings: other tunings get the whole neck only.
  */
 export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptions): Position[] {
-  const { capo, frets } = neckOf(opts)
+  const { capo, frets, tuning } = neckOf(opts)
+  const whole = { name: 'Whole neck', window: undefined }
+  if (!standardIntervals(tuning.id as TuningId)) return [whole]
   const minor = minorHome(key, chart[0]?.[0])
   // Each box fits in more than one octave; take its lowest place on the neck.
   const boxes = pentatonicBoxes(key.tonic, minor ? 'minor' : 'major', opts)
@@ -32,7 +36,7 @@ export function positionsFor(key: Key, chart: RealizedChord[][], opts: NeckOptio
     .sort((a, b) => a.number - b.number || a.lo - b.lo)
     .filter((b, i, all) => all[i - 1]?.number !== b.number)
   return [
-    { name: 'Whole neck', window: undefined },
+    whole,
     ...boxes.map((b) => ({
       name: `Box ${b.number} · from fret ${b.lo - capo}`,
       window: [Math.max(capo, b.lo - 1), Math.min(frets, b.hi + 1)] as [number, number],
@@ -122,7 +126,9 @@ export function lane(i: LaneInput): Lane {
           i.neck,
         ).filter((n) => inside(n) && Math.abs(n.midi - s.midi) <= 2 && Math.abs(n.fret - s.fret) <= 2)
       })
-      return { notes, ghosts: [...spots, ...around].map(relabel), rings: spots }
+      // Targets at one pitch on neighboring strings share a neighbor: show each spot once.
+      const ghosts = new Map([...spots, ...around].map((n) => [`${n.string}:${n.fret}`, relabel(n)]))
+      return { notes, ghosts: [...ghosts.values()], rings: spots }
     }
     case 'thirds': {
       const notes = place(tones(i.chord))

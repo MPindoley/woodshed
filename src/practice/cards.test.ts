@@ -52,6 +52,14 @@ describe('cardOptions', () => {
   })
 })
 
+describe('check details', () => {
+  it('have no closing full stop: they are joined into a sentence', () => {
+    for (const c of CARDS)
+      for (const take of [popTake([]), popTake([], 2)])
+        expect(check(c.id, o(), take).detail).not.toMatch(/\.$/)
+  })
+})
+
 describe('three notes only', () => {
   const set = o({ degrees: ['1', '2', '3'] }) // G A B
   it('passes with 90% of 8 or more notes in the set', () => {
@@ -150,7 +158,7 @@ describe('motif', () => {
   it('asks for a 3 to 5 note idea first', () => {
     expect(check('motif', o(), popTake([n(55, 10)], 12))).toMatchObject({
       pass: false,
-      detail: 'State a 3 to 5 note idea in bars 1–2.',
+      detail: 'State a 3 to 5 note idea in bars 1–2',
     })
   })
 })

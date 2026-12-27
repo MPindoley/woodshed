@@ -69,7 +69,7 @@ export function comping(take: Take, gate: number): CardResult {
     return {
       pass: false,
       self: true,
-      detail: 'Timing is checked once latency is calibrated (Rhythm page): grade this one by ear.',
+      detail: 'Timing is checked once latency is calibrated (Rhythm page): grade this one by ear',
     }
   const ms = strumOffsets(take, gate)
   const on = ms.filter((x) => Math.abs(x) <= ON_TIME_MS).length

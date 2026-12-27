@@ -116,6 +116,7 @@ export const CARDS: Card[] = [
 export interface CardResult {
   /** The mic heard the card's rule hold. Never a fail: otherwise the player grades the take. */
   pass: boolean
+  /** No closing full stop: it is joined into a sentence (and is display text, so shown through `music()`). */
   detail: string
   /** The mic can't judge this card. */
   self?: boolean
@@ -240,7 +241,7 @@ export function check(id: CardId, o: CardOptions, take: Take): CardResult {
       }
     }
     case 'string':
-      return { pass: false, self: true, detail: 'Grade this one yourself: the mic hears pitch, not strings.' }
+      return { pass: false, self: true, detail: 'Grade this one yourself: the mic hears pitch, not strings' }
     case 'thirds':
     case 'guide': {
       const ok = (x: Landing) => {
@@ -278,7 +279,7 @@ export function check(id: CardId, o: CardOptions, take: Take): CardResult {
     }
     case 'motif': {
       const { motif, heard } = motifSteps(take, placed)
-      if (motif.length < 3) return { pass: false, detail: 'State a 3 to 5 note idea in bars 1–2.' }
+      if (motif.length < 3) return { pass: false, detail: 'State a 3 to 5 note idea in bars 1–2' }
       return {
         pass: heard.length >= 4,
         detail: `Heard ${heard.join(', ') || 'none yet'} (${heard.length} of 5)`,
@@ -306,7 +307,7 @@ export function check(id: CardId, o: CardOptions, take: Take): CardResult {
     }
     case 'dynamics': {
       const db = barLevels(take)
-      if (db.length < 8) return { pass: false, detail: 'Play all 8 bars.' }
+      if (db.length < 8) return { pass: false, detail: 'Play all 8 bars' }
       const soft = Math.min(db[0]!, db[1]!)
       const late = db.slice(4, 8)
       const loud = Math.max(...late)
@@ -316,7 +317,7 @@ export function check(id: CardId, o: CardOptions, take: Take): CardResult {
         pass: Number.isFinite(rise) && rise >= 10 && db[7]! < Math.max(...db.slice(4, 7)),
         detail: Number.isFinite(rise)
           ? `Up ${rise} dB from the softest of bars 1–2 to the peak at bar ${peak}`
-          : 'Play every bar, softly at first.',
+          : 'Play every bar, softly at first',
       }
     }
   }
