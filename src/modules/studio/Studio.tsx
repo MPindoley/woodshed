@@ -78,7 +78,7 @@ export function Studio() {
         </>
       }
     >
-      <section aria-label="On the neck" className="flex flex-wrap items-end gap-x-5 gap-y-3">
+      <section aria-label="On the neck" className="flex flex-wrap items-start gap-x-5 gap-y-3">
         <Select
           label="Root"
           value={root}
