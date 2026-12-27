@@ -103,8 +103,8 @@ export function Today() {
   const focus = useSettings((s) => s.focus)
   const monday = addDays(today, -weekday(today))
   const freeDay = useSettings((s) => s.freeDay)
-  /** The free-play day the routine was asked for anyway. */
-  const [anyway, setAnyway] = useState('')
+  /** The routine or free play, chosen by hand on a free-play day. */
+  const [choice, setChoice] = useState<{ date: string; free: boolean } | null>(null)
   const [run, setRun] = useState<Run | null>(null)
   /** The check just ended: its result card places a stage. */
   const [result, setResult] = useState<{ id: number | undefined; started: number } | null>(null)
@@ -185,8 +185,14 @@ export function Today() {
     if (!run) delete attemptContext.session
   }, [run])
 
-  /** A free-play day, unless the routine was asked for. A first run (no stage yet) offers the check even then. */
-  const isFree = (date: string) => picked !== null && weekday(date) === freeDay && anyway !== date
+  /**
+   * A free-play day opens on free play. Not on the day a stage begins: a first run gets the check, then the routine,
+   * with free play a button away.
+   */
+  const isFree = (date: string) =>
+    picked !== null &&
+    weekday(date) === freeDay &&
+    (choice?.date === date ? choice.free : stageSince !== date)
 
   /** Start a session: the day's routine, or the re-entry check. */
   const begin = async (routine: Routine, kind?: 'check') => {
@@ -269,7 +275,7 @@ export function Today() {
             : {},
   )
 
-  if (free) return <FreePlay onRoutine={() => setAnyway(today)} />
+  if (free) return <FreePlay onRoutine={() => setChoice({ date: today, free: false })} />
   if (run)
     return (
       <Session
@@ -327,6 +333,15 @@ export function Today() {
           onMove={moveUp}
           onDecline={notYet}
         />
+      )}
+      {weekday(today) === freeDay && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
+          <p className="text-lg">
+            <span className="font-extrabold">{WEEKDAYS[freeDay]} is your free-play day.</span> The routine is
+            here if you want it.
+          </p>
+          <Button onClick={() => setChoice({ date: today, free: true })}>Free play</Button>
+        </div>
       )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
