@@ -2,7 +2,7 @@ import type { Attempt } from '../data/db'
 import type { DegreeSetId } from '../theory/ear'
 import { LICKS } from '../theory/lick-catalog'
 import { lickFits, type Lick } from '../theory/licks'
-import { parseBars } from '../theory/numbers'
+import { parseBars, parseNashville, realize } from '../theory/numbers'
 import { PROGRESSIONS } from '../theory/progressions'
 import { STRING_SETS, type Inversion, type StringSet } from '../theory/triads'
 import { accuracy } from './adaptive'
@@ -255,7 +255,7 @@ export function todayRoutine(
       id: 'create',
       title: 'Create',
       goal: named
-        ? `Record a variation of ${named} over a ${key} vamp.`
+        ? `Record a variation of ${named} over a vamp on ${realize(parseNashville(lick.lick.fits), key)[0]!.symbol}.`
         : `Record one phrase of your own over a ${key} vamp.`,
     },
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },

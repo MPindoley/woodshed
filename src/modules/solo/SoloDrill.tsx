@@ -150,6 +150,8 @@ export function SoloDrill(props: {
    * otherwise the lick gets its own → / ← once the card is graded.
    */
   lick?: { title: string; exercise: string; shape: number[] }
+  /** Free play on a lick (Today's Create): its degrees of the key and its place on the neck, not the position's. */
+  vary?: { degrees: string[]; window: [number, number] | undefined }
   /** A take starred or unstarred (Today's Create keeps a variation by its star). */
   onStar?: (starred: boolean) => void
 }) {
@@ -186,7 +188,7 @@ export function SoloDrill(props: {
   const chart = cfg.bars
   const beats = cfg.style.beats
   const positions = useMemo(() => positionsFor(keyOf, chart, neck), [keyOf, chart, neck])
-  const window = positions[props.position]?.window
+  const window = props.vary ? props.vary.window : positions[props.position]?.window
   const flat = useMemo(() => chart.flat(), [chart])
   const options = frozen?.options ?? cardOptions(props.options, keyOf, flat)
   const line = useMemo(
@@ -214,6 +216,7 @@ export function SoloDrill(props: {
         chord: now,
         coming,
         window,
+        degrees: props.vary?.degrees,
         card,
         options,
         reference,

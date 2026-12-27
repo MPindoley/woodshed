@@ -3,7 +3,7 @@ import { DEFAULT_OPTIONS } from '../../practice/cards'
 import { chartOf } from '../../practice/take.fixture'
 import { TUNINGS } from '../../theory/fretboard'
 import type { Key } from '../../theory/types'
-import { lane, positionsFor, type LaneInput } from './lane'
+import { lane, lickWindow, positionsFor, type LaneInput } from './lane'
 
 const A: Key = { tonic: 'A', mode: 'major' }
 const blues = chartOf('17 47 17 17 47 47 17 17 57 47 17 57', 'A')
@@ -102,5 +102,24 @@ describe('lane', () => {
   it('Enclosures ghost each spot once, though two targets a string apart share a neighbor', () => {
     const ghosts = cells(lane(base({ card: 'enclose', coming: D7, window: undefined })).ghosts)
     expect(ghosts).toEqual([...new Set(ghosts)])
+  })
+
+  it('Free play shows the key’s pentatonic, or the notes of the lick being varied', () => {
+    expect(names(lane(base({ card: 'free' })).notes)).toEqual(['A=1', 'B=2', 'C#=3', 'E=5', 'F#=6'])
+    const minor = lane(base({ card: 'free', degrees: ['1', 'b3', '4', '5', 'b7'] }))
+    expect(names(minor.notes)).toEqual(['A=1', 'C=b3', 'D=4', 'E=5', 'G=b7'])
+  })
+})
+
+describe('lickWindow', () => {
+  it('is the lick’s own frets widened by one, at least a hand wide, on the neck', () => {
+    expect(lickWindow([8, 5, 7], {})).toEqual([4, 9])
+    expect(lickWindow([5, 5], {})).toEqual([4, 9])
+    expect(lickWindow([0, 3], {})).toEqual([0, 4])
+    expect(lickWindow([19, 22], {})).toEqual([18, 22])
+    expect(lickWindow([5, 8], { capo: 5 })).toEqual([5, 9])
+  })
+  it('is the whole neck in a tuning without the standard intervals, where the tab’s frets mean other notes', () => {
+    expect(lickWindow([5, 8], { tuning: TUNINGS.dadgad })).toBeUndefined()
   })
 })
