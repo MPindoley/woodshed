@@ -109,8 +109,9 @@ export function Vocab() {
         <p className="text-2xl font-extrabold wrap-anywhere">{lick.title}</p>
         <p className="text-lg text-muted">
           {lick.own ? 'Yours · ' : ''}
-          {STYLE_NAMES[lick.style]} · fits <NumberLabel label={lick.fits} /> · difficulty {lick.difficulty} ·{' '}
-          {lick.techniques.map((t) => TECHNIQUE_NAMES[t].toLowerCase()).join(', ')}
+          {STYLE_NAMES[lick.style]} · fits <NumberLabel label={lick.fits} /> · difficulty {lick.difficulty}
+          {lick.techniques.length > 0 &&
+            ` · ${lick.techniques.map((t) => TECHNIQUE_NAMES[t].toLowerCase()).join(', ')}`}
         </p>
       </div>
       {content}
