@@ -219,6 +219,7 @@ export function Fretboard(props: FretboardProps) {
   }
 
   const text = hint === 'full' ? labels : 'none'
+  const named = text === 'degrees' || text === 'intervals'
   const faint = hint === 'ghost'
   const inView = (c: Cell) => !window || (c.fret >= window[0] && c.fret <= window[1])
   const finger = labels === 'fingers' ? fingers(notes, window?.[0], capo) : []
@@ -296,6 +297,7 @@ export function Fretboard(props: FretboardProps) {
                 {...at(g)}
                 degree={g.degree}
                 text={labels === 'fingers' ? '' : labelFor(text, g)}
+                named={named}
                 ghost
                 opacity={(faint ? 0.6 : 1) * (inView(g) ? 1 : 0.5)}
               />
@@ -307,6 +309,7 @@ export function Fretboard(props: FretboardProps) {
                 {...at(x)}
                 degree={x.degree}
                 text={labelFor(text, x, finger[i])}
+                named={named}
                 ghost={faint}
                 opacity={inView(x) ? 1 : 0.35}
               />
