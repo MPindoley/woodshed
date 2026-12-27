@@ -45,6 +45,21 @@ describe('technique drills', () => {
     expect([s.from.fret, s.to.fret, s.to.midi - s.from.midi]).toEqual([12, 14, 2])
   })
 
+  it('turns the double-stop walk round at the last fret', () => {
+    const cs = doubleStops('C', 'thirds', { ...neck, capo: 7 })
+    expect(cs.map(names)).toEqual(['C E', 'D F', 'E G', 'F A', 'E G', 'D F', 'C E'])
+    // One more pair fits on 24 frets.
+    expect(doubleStops('C', 'thirds', { ...neck, frets: 24, capo: 7 }).map(names)[4]).toBe('G B')
+    for (const key of MAJOR_KEYS)
+      for (const kind of ['thirds', 'sixths'] as const)
+        for (const frets of [22, 24])
+          for (let capo = 0; capo <= 11; capo++)
+            for (const n of doubleStops(key, kind, { ...neck, frets, capo }).flat()) {
+              expect(n.fret).toBeGreaterThanOrEqual(capo)
+              expect(n.fret).toBeLessThanOrEqual(frets)
+            }
+  })
+
   it('walks diatonic 3rds on strings 3-2 and 6ths on strings 3-1 up to the 5 and back', () => {
     const thirds = doubleStops('C', 'thirds', neck)
     expect(thirds.map(names)).toEqual(['C E', 'D F', 'E G', 'F A', 'G B', 'F A', 'E G', 'D F', 'C E'])

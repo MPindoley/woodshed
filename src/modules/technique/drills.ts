@@ -42,7 +42,7 @@ export const TECH: Record<TechniqueId, TechDrill> = {
   },
   'double-stop': {
     title: 'Double stops',
-    goal: 'Walk the key in pairs, two strings at once, up to the 5 and back.',
+    goal: 'Walk the key in pairs, two strings at once, up to the 5 (or the last fret) and back.',
     how: 'Pick both strings together; mute the string between them with the fretting finger when there is one.',
   },
   rake: {
@@ -146,10 +146,10 @@ export const rakeNote = (key: string, neck: Neck) => noteOn(key, 1, '5', neck)
 
 /**
  * The key's diatonic 3rds (strings 3-2) or 6ths (strings 3-1, string 2 muted between), the lower note walking
- * 1 2 3 4 5 and back down from the tonic's lowest fret on the G string.
+ * 1 2 3 4 5 and back down from the tonic's lowest fret on the G string. It turns round early at the last fret.
  */
 export function doubleStops(key: string, kind: 'thirds' | 'sixths', neck: Neck): FretNote[][] {
-  const { tuning } = neckOf(neck)
+  const { tuning, frets } = neckOf(neck)
   const notes = scale(key, 'major')
   const top = kind === 'thirds' ? 2 : 1
   const tonic = noteOn(key, 3, '1', neck, 0)
@@ -164,7 +164,8 @@ export function doubleStops(key: string, kind: 'thirds' | 'sixths', neck: Neck):
       { string: top, fret: at(top, hiMidi), midi: hiMidi, ...hi },
     ]
   }
-  return [0, 1, 2, 3, 4, 3, 2, 1, 0].map(pair)
+  const up = [0, 1, 2, 3, 4].map(pair).filter((p) => p.every((n) => n.fret <= frets))
+  return [...up, ...up.slice(0, -1).reverse()]
 }
 
 /**
