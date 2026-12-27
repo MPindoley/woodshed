@@ -34,7 +34,7 @@ src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes,
-               vocab, technique, review, capstone, journal, progress
+               vocab, technique, course, review, capstone, journal, progress
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -147,7 +147,7 @@ always come with it.
 - An upright screen under 1024 px (an iPad in portrait) uses the phone's scrolling neck strip (`strip:` in
   `src/index.css`).
 - Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
-- Routes: `/today`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
+- Routes: `/today`, `/course`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
   `/notes`, `/vocab`, `/technique`, `/journal`, `/progress`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
@@ -611,6 +611,39 @@ always come with it.
   with its lessons inside Today, and alphaTab reads Guitar Pro files. He approved the six-step plan the same day ("merge
   it when finished and start phase 8"): one pull request a step, each ending in a stop for his feedback.
 - **2026-12-27** PR 13 (playtest fixes) merged at Matt's ask, before the guitar test.
+- **2026-12-27** Phase 8 plan, six steps: 8.1 course engine with levels 1 and 2; 8.2 Song Workshop (import through alphaTab,
+  typed charts with sections, the first pieces, "comp this chart"); 8.3 transcription and Composition Pad; 8.4 levels 3–4;
+  8.5 levels 5–6; 8.6 levels 7–8. The app says "college-level" and names no school, artist or song. Matt can pass a
+  check on his own word after listening back, as with capstones.
+- **2026-12-27** Step 8.1, the course (`src/practice/course.ts`, `src/modules/course/`).
+  - Eight levels replace stages 2–7 everywhere: stage 2 → level 1, 3 → 2, 4 → 3, 5 → 4, 6 → 6, 7 → 8 (levels 5 and 7 are
+    new). The settings store is v4 (`level`, `levelSince`, `later`), Dexie v5 (licks carry a level). Capstones keep the
+    numbers they were saved under (`capstone-2` ends level 1). Log entries above this one say "stage".
+  - A unit is a lesson (3–5 cards and a question), a daily drill and a check. All it remembers is saved attempts:
+    `lesson-<id>`, `check-<id>`, and `unit-<id>` where no other drill's name fits. "Not yet" on a lesson's question is never a
+    miss; the question comes back on recall days.
+  - Two units run at once, one for the neck and one for the ear and time. A check comes up 3 days after its lesson, one a
+    day, until it passes; a new lesson goes first. A unit open for 21 days may be set aside (`later`); the units that need it
+    open, and it comes back when nothing else is left. The capstone waits until every unit is passed or set aside.
+  - Minutes while a level has units under way (levels without units yet keep the Phase 6 table):
+
+    | Block         | 20  | 40  | 60  |
+    | ------------- | --- | --- | --- |
+    | Tune          | 1   | 1   | 1   |
+    | Lesson        | 2   | 3   | 3   |
+    | Groove        | 3   | 4   | 6   |
+    | Unit          | 4   | 6   | 9   |
+    | Review        | 2   | 3   | 5   |
+    | Ear and voice | 3   | 5   | 8   |
+    | Reading       | –   | 4   | 6   |
+    | Vocabulary    | –   | 4   | 6   |
+    | Solo          | 4   | 8   | 10  |
+    | Create        | –   | 4   | 4   |
+    | Reflect       | 1   | 2   | 2   |
+
+    A recall question takes 1 minute and the rest goes to the unit's drill; a check day has no lesson and gives its
+    minutes to the check. At 40 minutes Reading and Create take turns; at 20, Reading takes Ear's block every other day.
+
 - **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
   minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove under
   triplet licks; stage 2 solos that never use the lick; three licks with a single position in most keys, which pass
