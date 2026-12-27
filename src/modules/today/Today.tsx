@@ -13,7 +13,7 @@ import {
   type PracticeSession,
 } from '../../data/db'
 import { pruneTakes } from '../../data/recordings'
-import { addDays, formatDay, localDate, weekday } from '../../practice/calendar'
+import { addDays, doneLine, formatDay, localDate, weekday } from '../../practice/calendar'
 import { openStage, STAGES } from '../../practice/curriculum'
 import { reentryRoutine } from '../../practice/reentry'
 import { todayRoutine, yesterdayDrill, type Routine } from '../../practice/routine'
@@ -324,6 +324,7 @@ export function Today() {
   if (picked === null) return <FirstRun onCheck={check} />
 
   const { notes, triads } = saved?.week ?? {}
+  const done = saved && doneLine(saved.sessions, today)
   return (
     <Page title="Today">
       {offer && (
@@ -345,7 +346,7 @@ export function Today() {
       )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Goal text={routine.goal} ref={heading} />
+          <Goal text={done ?? routine.goal} ref={heading} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
@@ -387,16 +388,16 @@ export function Today() {
       </section>
       {/* On a phone Start stays in reach at the bottom while the page scrolls. */}
       <div className="phone:sticky phone:bottom-[var(--nav-h)] phone:z-10 phone:order-last phone:-mx-4 phone:-mb-4 phone:border-t phone:border-line phone:bg-bg phone:px-4 phone:py-3">
-        {/* While the next-stage offer holds the pedal, Start is a plain button. */}
+        {/* A plain button while the next-stage offer holds the pedal, and once today's session is done. */}
         <Button
-          variant={offer ? 'secondary' : 'primary'}
+          variant={offer || done ? 'secondary' : 'primary'}
           size="lg"
           kbd={offer ? undefined : 'ArrowRight'}
           className="min-w-48 phone:w-full"
           disabled={!ready}
           onClick={start}
         >
-          Start
+          {done ? 'Play again' : 'Start'}
         </Button>
       </div>
       {newWeek && (
