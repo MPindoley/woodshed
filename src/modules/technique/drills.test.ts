@@ -10,9 +10,11 @@ import {
   GUITAR_DRILLS,
   pattern,
   pickSince,
+  rakeNote,
   slideNotes,
   TECH,
   trill,
+  vibratoNote,
 } from './drills'
 
 const neck = { tuning: TUNINGS.standard, frets: 22, capo: 0 }
@@ -100,6 +102,16 @@ describe('technique drills in any tuning and with any capo', () => {
       expect(bendNotes('E', 2, other)).toEqual(bendNotes('E', 2, neck))
       expect(doubleStops('E', 'sixths', other)).toEqual(doubleStops('E', 'sixths', neck))
     }
+  })
+
+  it('never bend, slide or shake a string that is open at the capo', () => {
+    for (const key of MAJOR_KEYS)
+      for (let capo = 0; capo <= 11; capo++) {
+        const at = { ...neck, capo }
+        const starts = [1, 2, 3].map((semis) => bendNotes(key, semis, at).from)
+        for (const n of [...starts, vibratoNote(key, at), slideNotes(key, at).from, rakeNote(key, at)])
+          expect(n.fret, `${key} capo ${capo}`).toBeGreaterThan(capo)
+      }
   })
 
   it('always have a chord shape with every string the patterns pick', () => {

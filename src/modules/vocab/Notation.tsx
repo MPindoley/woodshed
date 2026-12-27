@@ -33,6 +33,7 @@ function draw(VF: VexFlow, el: HTMLDivElement, { notes, lick, tonic }: NotationP
         dots: p.dots,
         type: p.notes.length ? 'n' : 'r',
       })
+      note.setStemStyle({ strokeStyle: 'currentColor' })
       if (p.dots) Dot.buildAndAttach([note], { all: true })
       if (!p.tied)
         p.notes.forEach((m, k) => {

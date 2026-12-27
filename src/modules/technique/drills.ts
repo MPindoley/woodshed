@@ -100,12 +100,12 @@ const neckOf = ({ frets, capo }: Neck) => neck({ frets, capo })
 
 const spell = (key: string, degree: Degree) => Note.transpose(key, degreeToInterval(degree))
 
-/** A key's degree on one string, at its lowest fret at or above `from` (and the capo). */
+/** A key's degree on one string, at its lowest fret at or above `from`. Any `from` but 0 asks for a fretted note: a string open at the capo can't bend, slide or shake. */
 export function noteOn(key: string, string: number, degree: Degree, neck: Neck, from = 5): FretNote {
   const { tuning, capo } = neckOf(neck)
   const note = spell(key, degree)
   const open = midiAt(tuning, string, 0)
-  const low = Math.max(from, capo)
+  const low = Math.max(from, from ? capo + 1 : capo)
   const fret = low + ((((Note.chroma(note) - open - low) % 12) + 12) % 12)
   return { string, fret, midi: open + fret, note, degree }
 }
