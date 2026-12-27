@@ -47,7 +47,6 @@ better, most useful first. "Phase 8" points to the step of the plan that covers 
 ## Small things worth doing sometime
 
 - End a session with one card: what passed, which tempo moved, the take to listen back to, tomorrow's lick.
-- Resume a session after a reload.
 - Two tabs open at once still overwrite each other's rhythm, harmony, solo and ear settings.
 - Import a backup. Export exists, but nothing reads it back yet, so a lost phone loses the practice history. (Phase 9)
 - In phone landscape the neck starts below the screen on most pages.
