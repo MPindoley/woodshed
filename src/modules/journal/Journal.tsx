@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { db, type Attempt, type PracticeSession, type TakeRecording } from '../../data/db'
 import { starTake } from '../../data/recordings'
-import { addDays, formatDay, localDate } from '../../practice/calendar'
+import { addDays, formatDay, localDate, mondayOf } from '../../practice/calendar'
 import { weekReview } from '../../practice/weekly'
 import { Button } from '../../ui/Button'
 import { Panel, Segmented } from '../../ui/Field'
 import { Page } from '../../ui/Page'
 import { useTab } from '../../ui/useTab'
 import { FocusLine } from './FocusLine'
-import { journalWeeks, mondayOf } from './journal'
+import { groupBy, journalWeeks } from './journal'
 import { SessionEntry } from './SessionEntry'
 import { KEEP_RULE, usePlayer } from './player'
 import { TakesView } from './Takes'
@@ -30,12 +30,18 @@ const WEEKS = 4
 
 const short = (date: string) => formatDay(date, { day: 'numeric', month: 'short' })
 
-/** A Map of rows by session id. */
-function bySession<T extends { session?: number }>(rows: T[]) {
-  const out = new Map<number, T[]>()
-  for (const r of rows) if (r.session !== undefined) out.set(r.session, [...(out.get(r.session) ?? []), r])
-  return out
+type ByWeek = Map<string, Attempt[]>
+
+/** A week's review, from the attempts by Monday week: only its own week and the one before are read. */
+function reviewOf(byWeek: ByWeek, sessions: PracticeSession[], monday: string) {
+  const near = [addDays(monday, -7), monday].flatMap((m) => byWeek.get(m) ?? [])
+  return weekReview(near, sessions, monday)
 }
+
+/** Kept while its data stands, so showing more weeks, a star or a playing take never works out every review again. */
+const Review = memo(function Review(p: { byWeek: ByWeek; sessions: PracticeSession[]; monday: string }) {
+  return <WeekReview review={reviewOf(p.byWeek, p.sessions, p.monday)} />
+})
 
 /**
  * The journal: every session by week, newest first, each week opening with its review (this week's with its
@@ -64,10 +70,11 @@ export function Journal() {
   }, [])
 
   const weeks = useMemo(() => (data ? journalWeeks(data, today) : []), [data, today])
-  const lookup = useMemo(
-    () => ({ attempts: bySession(data?.attempts ?? []), takes: bySession(data?.takes ?? []) }),
-    [data],
-  )
+  // By what they hold, not by `data`: starring a take changes the takes alone.
+  const { attempts, takes } = data ?? {}
+  const byWeek = useMemo(() => groupBy(attempts ?? [], (a) => mondayOf(localDate(a.time))), [attempts])
+  const attemptsOf = useMemo(() => groupBy(attempts ?? [], (a) => a.session), [attempts])
+  const takesOf = useMemo(() => groupBy(takes ?? [], (t) => t.session), [takes])
   const star = (id: number, starred: boolean) => {
     setData((d) => d && { ...d, takes: d.takes.map((t) => (t.id === id ? { ...t, starred } : t)) })
     starTake(id, starred).catch((e: unknown) => console.warn('Could not star the take', e))
@@ -111,11 +118,11 @@ export function Journal() {
                 ref={i && i === shown - WEEKS ? earlier : undefined}
                 title={`${name} · ${range}`}
               >
-                <WeekReview review={weekReview(data.attempts, data.sessions, monday)} />
+                <Review byWeek={byWeek} sessions={data.sessions} monday={monday} />
                 {monday === thisWeek && (
                   <FocusLine
                     monday={monday}
-                    suggested={weekReview(data.attempts, data.sessions, addDays(monday, -7)).suggested}
+                    suggested={reviewOf(byWeek, data.sessions, addDays(monday, -7)).suggested}
                   />
                 )}
                 {sessions.length > 0 && (
@@ -124,8 +131,8 @@ export function Journal() {
                       <SessionEntry
                         key={s.id}
                         s={s}
-                        attempts={lookup.attempts.get(s.id!) ?? []}
-                        takes={lookup.takes.get(s.id!) ?? []}
+                        attempts={attemptsOf.get(s.id) ?? []}
+                        takes={takesOf.get(s.id) ?? []}
                         player={player}
                         onStar={star}
                       />

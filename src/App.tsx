@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   NavLink,
   Navigate,
@@ -7,6 +7,7 @@ import {
   Routes,
   createBrowserRouter,
   useLocation,
+  useRouteError,
 } from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Ear } from './modules/ear/Ear'
@@ -25,7 +26,7 @@ import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
 import { Vocab } from './modules/vocab/Vocab'
 import { useMic } from './audio/mic'
-import { IconButton } from './ui/Button'
+import { Actions, Button, IconButton } from './ui/Button'
 import { MicPanel } from './ui/MicPanel'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { Sheet } from './ui/Sheet'
@@ -56,10 +57,48 @@ const TABS = ['/today', '/solo', '/harmony', '/ear']
 type PanelId = 'none' | 'neck' | 'mic' | 'pages'
 
 // A data router, so a running session can block navigation (useBlocker); the shell keeps its own <Routes>.
-const router = createBrowserRouter([{ path: '*', element: <Shell /> }])
+const router = createBrowserRouter([{ path: '*', element: <Shell />, errorElement: <Crashed /> }])
 
 export default function App() {
   return <RouterProvider router={router} />
+}
+
+/** In place of the app when a page crashes. Both ways out load the app afresh. */
+function Crashed() {
+  const error = useRouteError()
+  return (
+    <>
+      <header className="band flex h-14 items-center px-4 text-xl font-extrabold tracking-tight">
+        Woodshed
+      </header>
+      <main role="alert" className="flex max-w-3xl flex-col gap-5 px-8 py-6 phone:px-4">
+        <h1 className="text-display font-extrabold text-balance">This page stopped working</h1>
+        <p className="text-lg">Your saved practice is still on this device.</p>
+        <Actions>
+          <Button size="lg" onClick={() => location.reload()}>
+            Reload
+          </Button>
+          <Button variant="primary" size="lg" onClick={() => location.assign('/today')}>
+            Back to Today
+          </Button>
+        </Actions>
+        <p className="border-t border-line pt-3 text-base break-words text-muted">
+          What went wrong: {String(error)}
+        </p>
+      </main>
+    </>
+  )
+}
+
+/** Past the page links and the page's tabs, onto its task: the first section (else the page's heading). */
+function skipToTask(e: MouseEvent) {
+  e.preventDefault()
+  const task =
+    document.querySelector<HTMLElement>('main section') ?? document.querySelector<HTMLElement>('main h1')
+  if (!task) return
+  task.tabIndex = -1
+  task.focus()
+  task.addEventListener('blur', () => task.removeAttribute('tabindex'), { once: true })
 }
 
 function Shell() {
@@ -70,10 +109,20 @@ function Shell() {
   const running = useRunning((s) => s.running)
   const { pathname } = useLocation()
   const here = MODULES.find((m) => m.path === pathname)
+  useEffect(() => {
+    document.title = here ? `${here.name} · Woodshed` : 'Woodshed'
+  }, [here])
   const toggle = (p: PanelId) => setPanel(panel === p ? 'none' : p)
   const close = () => setPanel('none')
   return (
     <div className="flex h-dvh flex-col phone:block phone:h-auto phone:min-h-dvh phone:pb-[var(--nav-h)]">
+      <a
+        href="#task"
+        onClick={skipToTask}
+        className="fixed top-1.5 left-4 z-30 inline-flex min-h-11 -translate-y-20 items-center bg-bg px-4 font-bold text-ink underline focus:translate-y-0"
+      >
+        Skip to the drill
+      </a>
       <header className="band flex h-14 shrink-0 items-center gap-3 px-4 phone:sticky phone:top-0 phone:z-20 phone:gap-2 phone:pr-2">
         <span className={`hidden ${running ? '' : 'short:contents'}`}>
           <IconButton

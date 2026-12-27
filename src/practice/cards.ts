@@ -120,6 +120,8 @@ export interface CardResult {
   detail: string
   /** The mic can't judge this card. */
   self?: boolean
+  /** Too short to grade at all, by the mic or by hand (capstone 7 under its 16 bars). */
+  short?: boolean
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n

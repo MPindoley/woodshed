@@ -12,6 +12,7 @@ const LEANS: readonly (readonly ['' | Lean, string])[] = [
   ['degrees', 'Drone degrees'],
   ['intervals', 'Intervals'],
   ['sing', 'Sing to fret'],
+  ['call', 'Call and response'],
 ]
 
 /**

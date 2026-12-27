@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { db, type OwnLick } from '../../data/db'
+import { db, NOT_SAVING, type OwnLick } from '../../data/db'
 import { formatTab, type Lick, type LickNote } from '../../theory/licks'
 import { displace, invert, retarget, truncate } from '../../theory/mutate'
 import { diatonicChords } from '../../theory/numbers'
@@ -90,7 +90,8 @@ export function Mutator({
       setSaid({ ok: true, text: `Saved as “${own.title}” in your licks.` })
       onSaved(own)
     } catch (e) {
-      setSaid({ ok: false, text: `Couldn’t save it: ${e instanceof Error ? e.message : String(e)}` })
+      console.warn('Could not save the lick', e)
+      setSaid({ ok: false, text: `Couldn’t save it. ${NOT_SAVING}` })
     }
   }
   const pick = (k: Kind) => {

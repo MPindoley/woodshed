@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { Attempt, PracticeSession, TakeRecording } from '../../data/db'
 import { formatDay } from '../../practice/calendar'
 import { stageOf } from '../../practice/curriculum'
@@ -33,7 +34,6 @@ export function SessionEntry(props: {
     s.rating && `rated ${s.rating} of 5`,
     takes.length && `${takes.length} ${takes.length === 1 ? 'take' : 'takes'}`,
   ].filter(Boolean)
-  const blocks = sessionBlocks(s, props.attempts)
   return (
     <Disclosure
       label={formatDay(s.date, { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -44,26 +44,7 @@ export function SessionEntry(props: {
         {meta.join(' · ')}
       </p>
       {s.note && <p className="text-lg">“{s.note}”</p>}
-      <ol aria-label="Blocks" className="flex flex-col">
-        {blocks.map((b, i) => (
-          <li key={b.id} className="flex gap-3 border-t border-line py-2 first:border-t-0">
-            <span className="flex h-[1lh] w-[18px] shrink-0 items-center">
-              {b.id !== 'other' && <Mark size="sm">{LETTERS[i]}</Mark>}
-            </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-base">
-                <span className="font-extrabold">{b.title}</span>
-                {b.id !== 'other' && <span className="text-muted"> · {ran(b.seconds)}</span>}
-              </p>
-              {b.lines.map((l) => (
-                <p key={l} className="text-base">
-                  {l}
-                </p>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <Blocks s={s} attempts={props.attempts} />
       {takes.length > 0 && (
         <section aria-label="Takes" className="flex flex-col gap-1">
           <h3 className="text-sm font-semibold text-muted">Takes</h3>
@@ -73,3 +54,30 @@ export function SessionEntry(props: {
     </Disclosure>
   )
 }
+
+/** Kept while its session stands: the journal can hold hundreds, and a star or a playing take changes none. */
+const Blocks = memo(function Blocks({ s, attempts }: { s: PracticeSession; attempts: Attempt[] }) {
+  const blocks = sessionBlocks(s, attempts)
+  return (
+    <ol aria-label="Blocks" className="flex flex-col">
+      {blocks.map((b, i) => (
+        <li key={b.id} className="flex gap-3 border-t border-line py-2 first:border-t-0">
+          <span className="flex h-[1lh] w-[18px] shrink-0 items-center">
+            {b.id !== 'other' && <Mark size="sm">{LETTERS[i]}</Mark>}
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-base">
+              <span className="font-extrabold">{b.title}</span>
+              {b.id !== 'other' && <span className="text-muted"> · {ran(b.seconds)}</span>}
+            </p>
+            {b.lines.map((l) => (
+              <p key={l} className="text-base">
+                {l}
+              </p>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+})

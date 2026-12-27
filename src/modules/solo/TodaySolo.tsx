@@ -19,6 +19,7 @@ import { SoloDrill, type TakeNote } from './SoloDrill'
 import { useSolo } from './store'
 import { useLadder } from '../today/useAdaptive'
 import { LickTab } from '../vocab/LickTab'
+import { lickTonic } from '../vocab/plan'
 
 const MUTE = { drums: false, bass: false, keys: false }
 
@@ -96,15 +97,15 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
  */
 export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t: TakeNote) => void }) {
   const s = useSolo()
-  const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
   const l = routine.lick?.lick
+  const key = useMemo(
+    () => ({ tonic: l ? lickTonic(l, routine.key) : routine.key, mode: 'major' as const }),
+    [l, routine.key],
+  )
   const bars = useMemo(() => realizeBars(parseBars(l?.fits ?? '1'), key), [l, key])
   const [today] = useState(() => localDate(Date.now()))
   const neck = useNeck()
-  const v = useMemo(
-    () => l && variationFor(l, routine.key, today, neck.capo),
-    [l, routine.key, today, neck.capo],
-  )
+  const v = useMemo(() => l && variationFor(l, key.tonic, today, neck.capo), [l, key.tonic, today, neck.capo])
   const vary = l &&
     v && {
       // Its scale, plus any note of it from outside that scale.

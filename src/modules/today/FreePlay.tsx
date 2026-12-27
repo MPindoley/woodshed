@@ -3,6 +3,7 @@ import { useMic } from '../../audio/mic'
 import { STYLES } from '../../audio/styles'
 import { parseBars } from '../../theory/numbers'
 import { Button } from '../../ui/Button'
+import { NotSaving } from '../../ui/NotSaving'
 import { Controls } from '../../ui/Page'
 import { BandControls } from '../harmony/BandControls'
 import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
@@ -35,6 +36,7 @@ export function FreePlay({ onRoutine }: { onRoutine: () => void }) {
       startsMic
       header={
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line pb-4">
+          <NotSaving />
           <p className="text-lg">
             <span className="font-extrabold">Free-play day.</span> Play whatever you like over the band.{' '}
             {micOn

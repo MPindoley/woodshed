@@ -4,7 +4,7 @@ import { LICKS } from '../theory/lick-catalog'
 import type { Lick } from '../theory/licks'
 import { addDays } from './calendar'
 import { stageLicks, stageOf, type StageId } from './curriculum'
-import { todayRoutine, yesterdayDrill, type Length } from './routine'
+import { todayRoutine, withoutMic, yesterdayDrill, type Length } from './routine'
 import { lickExercise } from './vocab'
 
 const minutes = (length: Length) => todayRoutine('2026-12-10', length).blocks.map((b) => [b.id, b.minutes])
@@ -99,6 +99,24 @@ describe('todayRoutine', () => {
   })
 })
 
+describe('why an ear drill comes round again', () => {
+  const again = (drill: 'intervals' | 'sing', accuracy: number, lean?: 'intervals') =>
+    todayRoutine('2026-12-07', 20, { ear: { drill, accuracy } }, { lean }).again
+
+  it('names the drill and yesterday’s score', () => {
+    expect(again('intervals', 2 / 3)).toBe('Intervals again: 67% yesterday.')
+    // Never rounded up to the 80% that would have moved it on.
+    expect(again('sing', 0.798)).toBe('Sing to fret again: 79% yesterday.')
+  })
+
+  it('says nothing when the rotation or the week’s focus chose the drill', () => {
+    expect(again('intervals', 0.9)).toBeUndefined()
+    expect(again('sing', 0.5, 'intervals')).toBeUndefined()
+    expect(again('intervals', 0.5, 'intervals')).toBeUndefined()
+    expect(todayRoutine('2026-12-07', 20).again).toBeUndefined()
+  })
+})
+
 describe('todayRoutine at a stage', () => {
   it('follows stage 2 by default', () => {
     const r = todayRoutine('2026-12-10', 40)
@@ -111,9 +129,13 @@ describe('todayRoutine at a stage', () => {
     expect(r).toMatchObject({ stage: 3, key: 'E', climb: 'boxes', earSet: 'blues' })
     expect(r.decks).toEqual(['fret', 'triad', 'degree', 'lick'])
     expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
-      title: 'Pentatonic box',
-      goal: 'Climb pentatonic box 4 in E',
+      title: 'Minor pentatonic box',
+      goal: 'Climb E minor pentatonic, box 4',
     })
+    // A week in Db: its minor is written C#.
+    const db = todayRoutine(addDays('2026-12-07', 7 * 7), 40, {}, { stage: 6 })
+    expect(db.key).toBe('Db')
+    expect(db.blocks.find((b) => b.id === 'climb')!.goal).toBe('Climb C# minor pentatonic, box 5')
   })
 
   it('moves the pentatonic box on every day', () => {
@@ -174,7 +196,7 @@ describe('the lick of the day', () => {
     expect(r.goal).toBe('Three notes only, over 1 5 6- 4 in C.')
     expect(r.solo.lick).toBeUndefined()
     expect(block(r, 'solo').goal).toBe(r.goal)
-    expect(block(r, 'create').goal).toBe(`Record a variation of “${first!.title}” over a vamp on C7.`)
+    expect(block(r, 'create').goal).toBe(`Record a variation of “${first!.title}” over the chord it fits.`)
   })
 
   it('moves on a step as each passes, and to the next lick once steps 1–3 have', () => {
@@ -248,6 +270,27 @@ describe('the lick of the day', () => {
     const r = todayRoutine(day, 20, {}, { stage: 3, attempts, own: [own] })
     expect(r.learned.map((l) => l.id)).toEqual([second!.id, 'own-1'])
     expect(todayRoutine(day, 20).learned).toEqual([])
+  })
+})
+
+describe('withoutMic', () => {
+  const ear = (r: ReturnType<typeof todayRoutine>) => r.blocks.find((b) => b.id === 'ear')!
+
+  it('gives a day whose ear drill needs the mic one Matt can grade himself, titled as such', () => {
+    const sing = todayRoutine('2026-12-10', 20, {}, { lean: 'sing' })
+    const call = todayRoutine('2026-12-10', 20, {}, { lean: 'call' })
+    const degrees = todayRoutine('2026-12-10', 20, {}, { lean: 'degrees' })
+    const intervals = todayRoutine('2026-12-10', 20, {}, { lean: 'intervals' })
+    expect(ear(sing).title).toBe('Sing to fret')
+    expect(withoutMic(sing)).toEqual(degrees)
+    expect(withoutMic(call)).toEqual(intervals)
+  })
+
+  it('leaves the drills that need no mic alone', () => {
+    for (const lean of ['degrees', 'intervals'] as const) {
+      const r = todayRoutine('2026-12-10', 20, {}, { lean })
+      expect(withoutMic(r)).toEqual(r)
+    }
   })
 })
 

@@ -2,8 +2,9 @@ import type { Attempt } from '../data/db'
 import type { DegreeSetId } from '../theory/ear'
 import { LICKS } from '../theory/lick-catalog'
 import { lickFits, type Lick } from '../theory/licks'
-import { parseBars, parseNashville, realize } from '../theory/numbers'
+import { parseBars } from '../theory/numbers'
 import { PROGRESSIONS } from '../theory/progressions'
+import { parallelMinor } from '../theory/scales'
 import { STRING_SETS, type Inversion, type StringSet } from '../theory/triads'
 import { accuracy } from './adaptive'
 import { dayNumber } from './calendar'
@@ -74,8 +75,10 @@ export interface Routine {
   solo: { chart: string; card: CardId; lick?: Lick }
   groove: GrooveDrill
   ear: EarDrillId
+  /** Why yesterday's ear drill comes round again, when it does. */
+  again?: string
   blocks: Block[]
-  /** The stage's capstone, when it is due (the Application block becomes it). */
+  /** The stage's capstone, when it is due (it takes the Solo block's place). */
   capstone?: Capstone
   /** The lick of the day and its next step, on days with a Vocabulary block (Create varies it). */
   lick?: { lick: Lick; step: LickStep }
@@ -137,16 +140,34 @@ export function yesterdayDrill(attempts: Attempt[]): Yesterday | undefined {
   return { drill: most.drill, accuracy: accuracy(most.tries.filter((a) => a.result !== 'unsure')) ?? 1 }
 }
 
-const EAR_TITLES: Record<EarDrillId, string> = {
-  degrees: 'Drone degrees',
-  intervals: 'Intervals',
-  sing: 'Sing to fret',
-  call: 'Call and response',
+const earBlock = (ear: EarDrillId, key: MajorKey): Pick<Block, 'title' | 'goal'> =>
+  ({
+    degrees: { title: 'Drone degrees', goal: `Name, sing and play each degree of ${key} over the drone.` },
+    intervals: { title: 'Intervals', goal: 'Name each interval, then sing and play its top note.' },
+    sing: { title: 'Sing to fret', goal: `Sing a line in ${key} and find it on the neck.` },
+    call: { title: 'Call and response', goal: 'Hear a phrase, sing it back, then play it back.' },
+  })[ear]
+
+/**
+ * The routine for a session whose mic is off: only the mic can grade Sing to fret and Call and response, so the Ear
+ * block runs a drill the player can grade instead.
+ */
+export function withoutMic(r: Routine): Routine {
+  const swap: Partial<Record<EarDrillId, EarDrillId>> = { sing: 'degrees', call: 'intervals' }
+  const ear = swap[r.ear]
+  if (!ear) return r
+  return { ...r, ear, blocks: r.blocks.map((b) => (b.id === 'ear' ? { ...b, ...earBlock(ear, r.key) } : b)) }
 }
 
 const INVERSIONS = ['root position', '1st inversion', '2nd inversion'] as const
 export const climbGoal = (key: string, set: StringSet, inversion: Inversion) =>
   `Climb ${key} major triads on strings ${set}, ${INVERSIONS[inversion]}`
+
+/** The box climb is the minor pentatonic on the key's tonic (BoxDrill). */
+export const boxClimb = (key: string, box: number) => ({
+  title: 'Minor pentatonic box',
+  goal: `Climb ${parallelMinor(key)} minor pentatonic, box ${box}`,
+})
 
 const LICK_GOALS: Record<LickStep, string> = {
   slow: 'at half speed, note for note',
@@ -210,7 +231,10 @@ export function todayRoutine(
   const grooves = Object.keys(ROTATIONS.groove) as GrooveDrill[]
   const ears = Object.keys(ROTATIONS.ear) as EarDrillId[]
   const groove = grooves.find((d) => d === opts.lean) ?? grooves[mod(day, grooves.length)]!
-  const ear = ears.find((d) => d === opts.lean) ?? rotateEar(ears, day, history.ear)
+  const leant = ears.find((d) => d === opts.lean)
+  const ear = leant ?? rotateEar(ears, day, history.ear)
+  // Under 80%, so never rounded up to it.
+  const score = !leant && ear === history.ear?.drill && Math.min(79, Math.round(100 * history.ear.accuracy))
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []
   const attempts = opts.attempts ?? []
@@ -234,17 +258,8 @@ export function todayRoutine(
     { id: 'review', title: 'Review', goal: 'The cards due today, then up to 8 new ones.' },
     stage.climb === 'triads'
       ? { id: 'climb', title: 'Climb the key', goal: climbGoal(key, set, inversion) }
-      : { id: 'climb', title: 'Pentatonic box', goal: `Climb pentatonic box ${box} in ${key}` },
-    {
-      id: 'ear',
-      title: EAR_TITLES[ear],
-      goal: {
-        degrees: `Name, sing and play each degree of ${key} over the drone.`,
-        intervals: `Name each interval, then sing and play its top note.`,
-        sing: `Sing a line in ${key} and find it on the neck.`,
-        call: 'Hear a phrase, sing it back, then play it back.',
-      }[ear],
-    },
+      : { id: 'climb', ...boxClimb(key, box) },
+    { id: 'ear', ...earBlock(ear, key) },
     {
       id: 'vocab',
       title: 'Lick of the day',
@@ -255,7 +270,7 @@ export function todayRoutine(
       id: 'create',
       title: 'Create',
       goal: named
-        ? `Record a variation of ${named} over a vamp on ${realize(parseNashville(lick.lick.fits), key)[0]!.symbol}.`
+        ? `Record a variation of ${named} over the chord it fits.`
         : `Record one phrase of your own over a ${key} vamp.`,
     },
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
@@ -275,6 +290,7 @@ export function todayRoutine(
     solo,
     groove,
     ear,
+    ...(score !== false && { again: `${earBlock(ear, key).title} again: ${score}% yesterday.` }),
     blocks,
     ...(due && { capstone: stage.capstone }),
     ...(lick && { lick }),

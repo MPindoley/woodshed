@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { DEGREE_SETS, INTERVALS, degreeNote, degreeOf, homeMidi, intervalPrompt, snapToScale } from './ear'
+import {
+  CHROMATIC,
+  DEGREE_SETS,
+  INTERVALS,
+  degreeNote,
+  degreeOf,
+  homeMidi,
+  intervalPrompt,
+  snapToScale,
+} from './ear'
 
 describe('ear degrees', () => {
   it('names every pitch as a chromatic degree spelled from the key', () => {
@@ -31,8 +40,17 @@ describe('ear degrees', () => {
   })
 
   it('has the degree sets', () => {
-    expect(DEGREE_SETS.blues.degrees).toEqual(['1', 'b3', '4', '5', 'b7'])
+    expect(DEGREE_SETS.blues.degrees).toEqual(['1', 'b3', '4', 'b5', '5', 'b7'])
     expect(DEGREE_SETS.chromatic.degrees).toHaveLength(12)
+  })
+
+  it('puts every degree nearest a tritone over home from home up, the blues b5 included', () => {
+    for (const tonic of ['C', 'A', 'F#', 'Eb']) {
+      const over = (d: string) => degreeNote(tonic, d, homeMidi(tonic) + 6).midi - homeMidi(tonic)
+      expect(CHROMATIC.map(over)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+      expect(DEGREE_SETS.blues.degrees.map(over)).toEqual([0, 3, 5, 6, 7, 10])
+    }
+    expect(degreeNote('A', 'b5', homeMidi('A') + 6).note).toBe('Eb')
   })
 })
 

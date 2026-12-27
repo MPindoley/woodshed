@@ -64,11 +64,11 @@ export function useCall(playing: boolean, opts: CallOptions) {
     const windows: Window[] = []
     let cycle: { start: number; bars: number; phrase: PhraseNote[]; level: number } | null = null
 
-    const onBar = (bar: ScheduledBar, beat: number) => {
+    const onBar = (bar: ScheduledBar, beat: number, bus: AudioNode) => {
       const o = ref.current
       if (bar.index < 0) {
         marks.push({ time: bar.time, section: -1 })
-        return pluck(homeMidi(o.tonic), bar.time, beat)
+        return pluck(homeMidi(o.tonic), bar.time, beat, undefined, bus)
       }
       if (!cycle || bar.index >= cycle.start + (o.sungOnly ? 2 : 4) * cycle.bars) {
         const bars = CALL_LEVELS[o.level - 1]!.bars
@@ -83,7 +83,7 @@ export function useCall(playing: boolean, opts: CallOptions) {
       if (section === 0 || section === 2) {
         for (const n of cycle.phrase)
           if (Math.floor(n.at / 4) === inSection)
-            pluck(n.midi, bar.time + (n.at - inSection * 4) * beat, n.dur * beat * 0.9)
+            pluck(n.midi, bar.time + (n.at - inSection * 4) * beat, n.dur * beat * 0.9, undefined, bus)
       } else if (inSection === 0) {
         const grid = CALL_LEVELS[cycle.level - 1]!.grid
         windows.push({
