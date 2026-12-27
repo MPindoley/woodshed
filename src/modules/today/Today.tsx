@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { Fragment, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type Ref } from 'react'
 import { useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
@@ -94,7 +94,7 @@ export function Today() {
   const [params] = useSearchParams()
   // shortcut: ?fast runs each routine minute in 3 s, for end-to-end tests only; drop it once tests fake the clock.
   const secondsPerMinute = params.has('fast') ? 3 : 60
-  const [today] = useState(() => localDate(Date.now()))
+  const [today, setToday] = useState(() => localDate(Date.now()))
   /** Null until read. */
   const [history, setHistory] = useState<History | null>(null)
   const picked = useSettings((s) => s.stage)
@@ -197,15 +197,36 @@ export function Today() {
     attemptContext.session = from?.id
     setRun({ started: from?.started ?? Date.now(), routine, length: from?.length ?? minutes, kind, from })
   }
-  const start = () => begin(routine)
+  // Start on a page left open since yesterday shows the new day first.
+  const start = () => {
+    if (!newDay()) begin(routine)
+  }
   const check = () => begin(reentryRoutine(today), 'check')
   const carryOn = () => cut && begin(cut.routine, cut.from.kind, cut.from)
   const fresh = picked === null ? check : start
-  /** Read the practice data again; until it is in, nothing old is offered. */
+  /** Read the day and the practice data again; until they are in, nothing old is offered. */
   const reload = () => {
+    setToday(localDate(Date.now()))
     setSaved(null)
+    setHistory(null)
     setReads((n) => n + 1)
   }
+  /** Whether the day has changed since it was read; if so the page moves on to it. */
+  const newDay = () => {
+    if (localDate(Date.now()) === today) return false
+    setAnyway(false)
+    reload()
+    return true
+  }
+  // An app left open overnight comes back on the new day (a running session keeps its own).
+  const wake = useEffectEvent(() => {
+    if (!document.hidden && !run) newDay()
+  })
+  useEffect(() => {
+    const onChange = () => wake()
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
 
   // Trying the capstone, its way back and the offer's answer take away the focused button: focus that would fall to
   // the page goes to the new view's heading. Kept on the page when nothing had it (the keys and the pedal).
