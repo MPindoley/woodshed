@@ -19,6 +19,7 @@ import { CaptionedNeck } from '../chord-lab/parts'
 import { BeatLights, PlayButton } from '../rhythm/parts'
 import { useRhythm } from '../rhythm/store'
 import { useMetronome } from '../rhythm/useMetronome'
+import { yourGrade } from '../solo/grade'
 import { usePedal } from '../today/running'
 import type { Step } from '../triads/StepDrill'
 import { barAt, holds } from './timed'
@@ -348,7 +349,7 @@ export function TimedSteps(props: {
               ) : done.graded ? (
                 <Verdict
                   kind={done.graded}
-                  title={done.graded === 'pass' ? 'Got it' : 'Not yet'}
+                  title={yourGrade(done.graded, 'not yet')}
                   detail={`Heard ${count} of ${n} bars · saved`}
                 />
               ) : (

@@ -11,9 +11,9 @@ import { useKeys } from '../../ui/useKeys'
 import { SkillMap } from '../progress/SkillMap'
 
 /**
- * The re-entry check's end: what it heard (a skill map of the check's own attempts) and the stage it suggests,
- * which Matt can change. → starts at the chosen stage (it becomes the stage and the placed one, also on the
- * check's session row); ← keeps the current stage.
+ * The re-entry check's end: what it heard, or what was answered when the mic was off (a skill map of the check's own
+ * attempts), and the stage it suggests, which Matt can change. → starts at the chosen stage (it becomes the stage and
+ * the placed one, also on the check's session row); ← keeps the current stage.
  */
 export function CheckResult({ id, started, onDone }: { id?: number; started: number; onDone: () => void }) {
   const stage = useSettings((s) => s.stage)
@@ -30,6 +30,8 @@ export function CheckResult({ id, started, onDone }: { id?: number; started: num
   const suggested = attempts && suggestStage(attempts)
   const map = useMemo(() => attempts && mastery(attempts, Infinity), [attempts])
   const chosen = pick ?? suggested ?? 2
+  /** With the mic off (or never sure), every answer is the player's own. */
+  const heard = attempts?.some((a) => a.source === 'mic')
 
   const startAt = () => {
     set({ stage: chosen, placed: chosen })
@@ -74,7 +76,7 @@ export function CheckResult({ id, started, onDone }: { id?: number; started: num
           </Button>
         </div>
       </section>
-      <Panel title="What the check heard">
+      <Panel title={heard ? 'What the check heard' : 'What you answered'}>
         <SkillMap mastery={map} compact />
         <p className="text-base text-muted">
           {attempts.length} {attempts.length === 1 ? 'answer' : 'answers'} saved in the check. An area with

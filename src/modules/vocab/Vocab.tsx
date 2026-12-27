@@ -51,10 +51,12 @@ export function Vocab() {
   const here = view?.id === lick.id ? view : fresh
   const set = (patch: Partial<View>) => setView({ ...here, ...patch })
   const minor = isMinor(lick)
-  const positions = useMemo(() => lickPositions(lick, here.tonic), [lick, here.tonic])
-  const home = useMemo(() => lickNotes(lick, here.tonic), [lick, here.tonic])
+  const positions = useMemo(() => lickPositions(lick, here.tonic, capo), [lick, here.tonic, capo])
+  const home = useMemo(() => lickNotes(lick, here.tonic, undefined, capo), [lick, here.tonic, capo])
   const homeAt = Math.min(...home.map((n) => n.fret))
-  const notes = useMemo(() => lickNotes(lick, here.tonic, here.window), [lick, here.tonic, here.window])
+  // A capo moved up past the chosen position: back to the home one.
+  const at = positions.some((p) => p.window === here.window) ? here.window : undefined
+  const notes = useMemo(() => lickNotes(lick, here.tonic, at, capo), [lick, here.tonic, at, capo])
 
   const pick = (id: string) => {
     setParams({ lick: id }, { replace: true })
@@ -86,7 +88,7 @@ export function Vocab() {
       </Page>
     )
 
-  const where = here.window === undefined ? homeAt : here.window
+  const where = at ?? homeAt
   const frame = (content: ReactNode, board: ReactNode) => (
     <Page title="Vocabulary" board={board}>
       <div ref={top} className="flex scroll-mt-20 flex-col gap-1">
@@ -166,7 +168,7 @@ export function Vocab() {
       lick={lick}
       step={here.step}
       tonic={here.tonic}
-      window={here.window}
+      window={at}
       notation={notation}
       frame={frame}
       onDone={() =>

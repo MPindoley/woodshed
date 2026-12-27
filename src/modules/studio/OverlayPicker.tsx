@@ -39,7 +39,8 @@ export function OverlayPicker(props: {
           .map((v) => chart(v, neck.capo))
       : []
   return (
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+    // A phone's chip rows scroll, so they lend this box no width of their own: it takes the rest of its row.
+    <div className="flex flex-wrap items-end gap-x-5 gap-y-3 phone:min-w-[min(20rem,100%)] phone:grow">
       <Segmented
         label={label}
         value={o.kind}

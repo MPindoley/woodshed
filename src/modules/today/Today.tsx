@@ -19,6 +19,7 @@ import { reentryRoutine } from '../../practice/reentry'
 import { todayRoutine, yesterdayDrill, type History, type Routine } from '../../practice/routine'
 import { weekReview } from '../../practice/weekly'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
+import { useHarmony } from '../harmony/store'
 import { FocusLine } from '../journal/FocusLine'
 import { WeekReview } from '../journal/WeekReview'
 import { Button } from '../../ui/Button'
@@ -96,6 +97,7 @@ export function Today() {
   const [history, setHistory] = useState<History | null>(null)
   const picked = useSettings((s) => s.stage)
   const stage = picked ?? 2
+  const stageSince = useSettings((s) => s.stageSince)
   const placed = useSettings((s) => s.placed)
   const declined = useSettings((s) => s.declined)
   const capstoneDay = useSettings((s) => s.capstoneDay)
@@ -114,6 +116,8 @@ export function Today() {
   const [reads, setReads] = useState(0)
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
   const own = saved?.own
+  /** Stage 7 solos over the Harmony Lab chart. */
+  const chart = useHarmony((h) => h.text)
   const lastPlayed = useMemo(
     () =>
       [...(saved?.practiced ?? [])]
@@ -125,9 +129,18 @@ export function Today() {
   const routine = useMemo(
     () =>
       withCapstone(
-        todayRoutine(today, length, history ?? {}, { stage, lean, attempts, capstoneDay, lastPlayed, own }),
+        todayRoutine(today, length, history ?? {}, {
+          stage,
+          stageSince,
+          lean,
+          attempts,
+          capstoneDay,
+          lastPlayed,
+          own,
+          chart,
+        }),
       ),
-    [today, length, history, stage, lean, attempts, capstoneDay, lastPlayed, own],
+    [today, length, history, stage, stageSince, lean, attempts, capstoneDay, lastPlayed, own, chart],
   )
   useEffect(() => {
     let live = true
@@ -150,10 +163,10 @@ export function Today() {
       },
     )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
-    // Yesterday's ear and groove drills: a failing one comes round again.
+    // Yesterday's ear drill: a failing one comes round again.
     const midnight = new Date().setHours(0, 0, 0, 0)
     void attemptsBetween(midnight - DAY, midnight).then(
-      (a) => live && setHistory({ groove: yesterdayDrill(a, 'groove'), ear: yesterdayDrill(a, 'ear') }),
+      (a) => live && setHistory({ ear: yesterdayDrill(a) }),
       () => live && setHistory({}),
     )
     return () => {
@@ -420,9 +433,9 @@ export function Today() {
   )
 }
 
-/** The day's goal, its chart (1 5 6- 4) drawn as Nashville numbers and kept on one line. */
+/** The day's goal, its chart (1 5 6- 4, 1-7 4) drawn as Nashville numbers and kept on one line. */
 function Goal({ text, ref }: { text: string; ref: Ref<HTMLParagraphElement> }) {
-  const [before, chart, after] = text.split(/((?:[1-7]-? )+[1-7]-?)/)
+  const [before, chart, after] = text.split(/((?:b?[1-7](?:-|maj)?7? )+b?[1-7](?:-|maj)?7?)/)
   return (
     <p
       ref={ref}
