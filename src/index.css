@@ -25,6 +25,18 @@
   }
 }
 @custom-variant short (@media (max-height: 31.25rem));
+/* The neck as a 1:1 strip that scrolls sideways: a phone, and an upright iPad, too narrow for a whole neck to tap. */
+@custom-variant strip {
+  @media (max-width: 47.99rem) {
+    @slot;
+  }
+  @media (max-height: 31.25rem) {
+    @slot;
+  }
+  @media (max-width: 63.99rem) and (orientation: portrait) {
+    @slot;
+  }
+}
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*

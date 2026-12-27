@@ -46,7 +46,7 @@ const BOARDS = {
 const span = (a: number, b: number) => ({ x: Math.min(a, b), width: Math.abs(b - a) })
 
 /**
- * Board, inlays, frets, nut, strings, capo, the shade outside the spotlight window, and fret numbers. Purely
+ * Board, inlays, frets, nut, strings (the asked one heavy and numbered), capo, the shade outside the spotlight window, and fret numbers. Purely
  * decorative: the markers carry the meaning.
  */
 export function NeckArt(props: {
@@ -56,14 +56,16 @@ export function NeckArt(props: {
   capo: number
   wood: keyof typeof BOARDS
   window?: [number, number]
+  asked?: number
 }) {
-  const { n, frets, strings, capo, wood, window } = props
+  const { n, frets, strings, capo, wood, window, asked } = props
   const b = BOARDS[wood]
   const { boardTop: top, boardBottom: bottom } = n
   const height = bottom - top
   // -1 when the nut is on the left (right-handed), +1 when the neck is mirrored.
   const toNut = n.wireX(0) < n.wireX(1) ? -1 : 1
   const openEdge = n.noteX(0) + toNut * 14 // under an open-string marker, so no stub shows past it
+  const ends = { x1: openEdge, x2: n.wireX(frets) } // every string
   const yMid = (a: number, c: number) => (n.stringY(a) + n.stringY(c)) / 2
   const fretRange = Array.from({ length: frets }, (_, i) => i + 1)
   // The live part of the neck: the spotlight window, or everything from the capo up. The rest is shaded.
@@ -115,14 +117,32 @@ export function NeckArt(props: {
       {Array.from({ length: strings }, (_, i) => i + 1).map((s) => (
         <line
           key={s}
-          x1={openEdge}
-          x2={n.wireX(frets)}
+          {...ends}
           y1={n.stringY(s)}
           y2={n.stringY(s)}
           stroke={s >= 4 ? b.wound : b.string}
           strokeWidth={GAUGE[s - 1] ?? 3.2}
         />
       ))}
+      {asked && (
+        <>
+          {/* Cased in the page color, so the ink reads on every board. */}
+          <line
+            {...ends}
+            y1={n.stringY(asked)}
+            y2={n.stringY(asked)}
+            stroke="var(--color-bg)"
+            strokeWidth={10}
+          />
+          <line
+            {...ends}
+            y1={n.stringY(asked)}
+            y2={n.stringY(asked)}
+            stroke="var(--color-ink)"
+            strokeWidth={5}
+          />
+        </>
+      )}
       {shade.map((s) => (
         <rect key={s.x} {...s} y={top - 2} height={height + 4} fill="var(--color-bg)" opacity={0.62} />
       ))}
@@ -135,6 +155,22 @@ export function NeckArt(props: {
           stroke="var(--color-ink)"
           strokeWidth={1.5}
         />
+      )}
+      {asked && (
+        <>
+          <circle cx={from + toNut * 11} cy={n.stringY(asked)} r={9} fill="var(--color-bg)" />
+          <text
+            x={from + toNut * 11}
+            y={n.stringY(asked)}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={17}
+            fontWeight={800}
+            fill="var(--color-ink)"
+          >
+            {asked}
+          </text>
+        </>
       )}
       {capo > 0 && (
         <>

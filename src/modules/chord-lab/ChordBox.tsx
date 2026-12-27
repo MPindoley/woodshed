@@ -1,6 +1,5 @@
-import { intervalRole } from '../../theory/intervals'
+import { FretMarker, R } from '../../fretboard/FretMarker'
 import type { FretNote } from '../../theory/types'
-import { INTERVAL_STYLE } from '../../ui/interval-colors'
 import { useSettings } from '../../ui/settings'
 
 const GAP = 11 // between strings
@@ -8,7 +7,7 @@ const ROW = 13 // between frets
 const SIDE = 17 // room for the base fret number, beside the low string
 const EDGE = 7 // beside the high string
 const TOP = 13 // room for x and o
-const R = 4.6
+const DOT = 4.6 // a note's radius
 
 /**
  * A small engraved chord diagram: strings upright (low string on the left, mirrored like the neck when left-handed),
@@ -80,37 +79,15 @@ export function ChordBox({
       })}
       {notes
         .filter((n) => rel(n) > 0)
-        .map((n) => {
-          const { color, shape } = INTERVAL_STYLE[intervalRole(n.degree)]
-          const [cx, cy] = [x(n.string), y(rel(n))]
-          const key = `${n.string}:${n.fret}`
-          if (shape === 'square')
-            return (
-              <rect key={key} x={cx - R} y={cy - R} width={2 * R} height={2 * R} fill={color} stroke="none" />
-            )
-          if (shape === 'diamond')
-            return (
-              <path
-                key={key}
-                d={`M${cx} ${cy - R - 1}l${R + 1} ${R + 1}l${-R - 1} ${R + 1}l${-R - 1} ${-R - 1}z`}
-                fill={color}
-                stroke="none"
-              />
-            )
-          if (shape === 'ring')
-            return (
-              <circle
-                key={key}
-                cx={cx}
-                cy={cy}
-                r={R - 0.6}
-                fill="var(--color-bg)"
-                stroke={color}
-                strokeWidth={1.8}
-              />
-            )
-          return <circle key={key} cx={cx} cy={cy} r={R} fill={color} stroke="none" />
-        })}
+        .map((n) => (
+          <g
+            key={`${n.string}:${n.fret}`}
+            transform={`translate(${x(n.string)} ${y(rel(n))}) scale(${DOT / R})`}
+            stroke="none"
+          >
+            <FretMarker x={0} y={0} degree={n.degree} text="" />
+          </g>
+        ))}
     </svg>
   )
 }

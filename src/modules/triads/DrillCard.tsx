@@ -41,15 +41,19 @@ export function DrillCard(props: {
   const heard = listen?.message
   return (
     <section aria-label="Drill" className="flex flex-col gap-4">
-      <Status>
-        {last && (
-          <Verdict
-            kind={last.ok ? 'pass' : 'miss'}
-            title={last.ok ? (last.mic ? 'Heard it' : 'Got it') : 'Missed'}
-            detail={music(last.item)}
-          />
-        )}
-      </Status>
+      {/* Its line is kept free before the first grade, so the buttons don't drop when it comes. */}
+      <div className={tally ? 'min-h-6' : 'contents'}>
+        <Status>
+          {last && (
+            <Verdict
+              kind={last.ok ? 'pass' : 'miss'}
+              title={last.ok ? (last.mic ? 'Heard it' : 'Got it') : 'Missed'}
+              detail={music(last.item)}
+              oneLine
+            />
+          )}
+        </Status>
+      </div>
       <div aria-live="polite">
         <p className="text-display font-extrabold text-balance">{prompt}</p>
         {detail && <p className="mt-2 text-xl">{detail}</p>}

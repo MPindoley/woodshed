@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAP, labelSpot, neckLayout, scrollToShow, wire } from './geometry'
+import { GAP, gesture, labelSpot, neckLayout, scrollToShow, wire } from './geometry'
 
 describe('neck geometry', () => {
   it('puts the 12th fret at half the scale length and the 24th at three quarters', () => {
@@ -50,6 +50,23 @@ describe('scrolling the phone strip to the notes', () => {
 
   it('leaves the strip where it is when the notes span more than a screen', () => {
     expect(scrollToShow(0, 1300, 400, 250)).toBeNull()
+  })
+})
+
+describe('telling touches apart', () => {
+  it('is a tap while the finger stays put, wobble included', () => {
+    expect(gesture(0, 0)).toBe('tap')
+    expect(gesture(-6, 8)).toBe('tap')
+  })
+
+  it('is a swipe once it goes sideways, slanted or not', () => {
+    expect(gesture(-40, 2)).toBe('swipe')
+    expect(gesture(30, -24)).toBe('swipe')
+  })
+
+  it('is a drag once it goes across the strings', () => {
+    expect(gesture(3, 26)).toBe('drag')
+    expect(gesture(-20, -48)).toBe('drag')
   })
 })
 
