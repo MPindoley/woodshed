@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { QUALITIES, chord, type QualityId } from '../../theory/chords'
-import { ROOTS, type Root } from '../../ui/constants'
+import { rootFor, rootOptions, type Root } from '../../ui/constants'
 import { DegreeChip } from '../../ui/DegreeChip'
 import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select } from '../../ui/Field'
@@ -20,8 +20,9 @@ const TABS = [
 ] as const
 
 export function ChordLab() {
-  const [root, setRoot] = useState<Root>('C')
+  const [key, setKey] = useState<Root>('C')
   const [quality, setQuality] = useState<QualityId>('maj7')
+  const root = rootFor(key, QUALITIES[quality].formula)
   const [tab, setTab] = useTab(TABS)
   const [picked, setPicked] = useState('')
   const c = chord(root, quality)
@@ -39,9 +40,9 @@ export function ChordLab() {
             <div className="flex gap-3">
               <Select
                 label="Root"
-                value={root}
-                options={ROOTS.map((r) => [r, music(r)] as const)}
-                onChange={setRoot}
+                value={key}
+                options={rootOptions(QUALITIES[quality].formula)}
+                onChange={setKey}
               />
               <Select label="Quality" value={quality} options={QUALITY_OPTIONS} onChange={setQuality} />
             </div>

@@ -5,7 +5,7 @@ import { playNotes } from '../../audio/pluck'
 import { positions } from '../../theory/fretboard'
 import { degreeToInterval } from '../../theory/intervals'
 import { SCALES, isMode, scale, type ScaleId } from '../../theory/scales'
-import { ROOTS, type Root } from '../../ui/constants'
+import { rootFor, rootOptions, type Root } from '../../ui/constants'
 import { Button, Chip } from '../../ui/Button'
 import { Panel, Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
@@ -41,15 +41,16 @@ export function ScaleExplorer() {
 function Explore({ header }: { header: ReactNode }) {
   const neck = useNeck()
   const caged = standardIntervals(useSettings((s) => s.tuning))
-  const [root, setRoot] = useState<Root>('A')
+  const [key, setKey] = useState<Root>('A')
   const [id, setId] = useState<ScaleId>('minor-pentatonic')
+  const root = rootFor(key, SCALES[id].formula)
   const [from, setFrom] = useState<ScaleId>()
   // Index into the shape list (-1 = whole neck), so stepping modes stays in the same area of the neck.
   const [view, setView] = useState(-1)
   const [mix, setMix] = useState(false)
   const [drone, setDrone] = useState(false)
 
-  useEffect(() => (drone ? startDrone(Note.midi(`${root}2`)!) : undefined), [drone, root])
+  useEffect(() => (drone ? startDrone(Note.midi(`${key}2`)!) : undefined), [drone, key])
 
   const { positions: pos, nps } = caged ? shapesFor(root, id, neck) : { positions: [], nps: [] }
   const shapes = [...pos, ...nps]
@@ -113,12 +114,7 @@ function Explore({ header }: { header: ReactNode }) {
             {gloss && <span className="text-xl text-muted">{music(gloss)}</span>}
           </h2>
           <div className="flex gap-3">
-            <Select
-              label="Root"
-              value={root}
-              options={ROOTS.map((r) => [r, music(r)] as const)}
-              onChange={setRoot}
-            />
+            <Select label="Root" value={key} options={rootOptions(SCALES[id].formula)} onChange={setKey} />
             <Select
               label="Scale"
               value={id}
