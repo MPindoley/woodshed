@@ -114,17 +114,17 @@ export function Segmented<T extends string | number>(props: {
       className={`flex max-w-full flex-col gap-1.5 ${LABEL} phone:w-full ${tabs ? 'border-b border-line' : ''}`}
     >
       <span className={tabs ? 'sr-only' : ''}>{props.label}</span>
-      {/* One row that scrolls sideways on a phone, instead of wrapping into a wall of buttons. Its padding, taken
-          back by a negative margin, is room for the focus ring, which the scroller would otherwise clip; a tab row
-          runs out to the screen edge (the page's 16 px margin), so a tab is never cut off at the margin. Keyboard
-          focus brings a choice half-hidden at the edge fully into view (a tap never scrolls). */}
+      {/* Wraps where it doesn't fit; on a phone, one row that scrolls sideways, instead of a wall of buttons. Its
+          padding, taken back by a negative margin, is room for the focus ring, which the scroller would otherwise
+          clip; a tab row runs out to the screen edge (the page's 16 px margin), so a tab is never cut off at the
+          margin. Keyboard focus brings a choice half-hidden at the edge fully into view (a tap never scrolls). */}
       <div
         ref={row}
         onFocus={(e) =>
           e.target.matches(':focus-visible') &&
           e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         }
-        className={`flex phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-5 phone:-mx-4 phone:-my-1.5 phone:scroll-px-4 phone:px-4 phone:py-1.5' : 'flex-wrap gap-1.5 phone:-m-1.5 phone:scroll-px-1.5 phone:p-1.5'}`}
+        className={`flex flex-wrap phone:flex-nowrap phone:overflow-x-auto phone:[contain:inline-size] ${tabs ? 'gap-x-5 phone:-mx-4 phone:-my-1.5 phone:scroll-px-4 phone:px-4 phone:py-1.5' : 'gap-1.5 phone:-m-1.5 phone:scroll-px-1.5 phone:p-1.5'}`}
       >
         {props.options.map((o) => {
           const [value, text] = Array.isArray(o) ? o : [o, String(o)]
