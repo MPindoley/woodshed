@@ -1,7 +1,7 @@
 import type { Attempt } from '../../data/db'
 import { localDate } from '../../practice/calendar'
 import { Check, Cross } from '../../ui/Button'
-import { music } from '../../ui/music'
+import { ChartText } from '../../ui/NumberLabel'
 import { Sheet } from '../../ui/Sheet'
 import { drillName } from '../../practice/drills'
 import { day, seconds, signedCents, signedMs } from './format'
@@ -66,7 +66,9 @@ export function BehindSheet({ behind, onClose }: { behind: Behind; onClose: () =
                 className="flex flex-col gap-0.5 border-b border-line py-2.5 last:border-b-0"
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 font-semibold">{music(a.item || drillName(a.exercise))}</span>
+                  <span className="min-w-0 font-semibold">
+                    <ChartText text={a.item || drillName(a.exercise)} />
+                  </span>
                   <span className="shrink-0 font-extrabold tabular-nums">{measure(a)}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">

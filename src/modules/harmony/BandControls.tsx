@@ -70,7 +70,7 @@ export function BandButton() {
   const key = asKey(h.key)
   const muted = MIXES.filter(([m]) => h.mute[m]).map(([, name]) => name.toLowerCase())
   const summary =
-    `${key.tonic} ${key.mode} · ${STYLES[h.style].name} · ${h.bpm} bpm` +
+    `${music(key.tonic)} ${key.mode} · ${STYLES[h.style].name} · ${h.bpm} bpm` +
     (muted.length ? ` · no ${muted.join(' or ')}` : '')
   return (
     <>
@@ -82,7 +82,7 @@ export function BandButton() {
         onClick={() => setOpen(true)}
         className="max-w-full text-left"
       >
-        {music(summary)}
+        {summary}
       </Button>
       {open && (
         <Sheet label="Band" onClose={() => setOpen(false)}>

@@ -5,6 +5,7 @@ import { chart, voicings, type VoicingType } from '../../theory/voicings'
 import { Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select, Toggle } from '../../ui/Field'
+import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { ChordBox } from './ChordBox'
@@ -130,7 +131,7 @@ export function VoicingsTab(props: {
                     {c}
                   </span>{' '}
                   <span className="text-center text-sm leading-tight font-normal text-muted">{words(v)}</span>
-                  <span className="sr-only">: {v.notes.map((n) => n.note).join(' ')}</span>
+                  <span className="sr-only">: {music(v.notes.map((n) => n.note).join(' '))}</span>
                 </Chip>
               </li>
             )

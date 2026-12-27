@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Lick, LickNote } from '../../theory/licks'
+import { music } from '../../ui/music'
 import { keySignature, links, pieces, writtenKey, writtenNotes } from './notation'
 import { isMinor } from './plan'
 
@@ -162,7 +163,7 @@ export function Notation({ notes, lick, tonic }: NotationProps) {
     <div
       ref={ref}
       role="img"
-      aria-label={`Standard notation, key of ${tonic}${isMinor(lick) ? ' minor' : ''}`}
+      aria-label={`Standard notation, key of ${music(tonic)}${isMinor(lick) ? ' minor' : ''}`}
       // Contained, so a wide staff scrolls in here and never widens the page.
       className="min-h-[150px] overflow-x-auto text-ink contain-inline-size"
     />

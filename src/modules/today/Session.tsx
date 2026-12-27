@@ -23,6 +23,7 @@ import { Button, IconButton } from '../../ui/Button'
 import { LETTERS, Mark, Staff } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
+import { ChartText } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { PedalOwnsPrimary } from '../../ui/primary'
 import { HintContext } from '../../ui/settings'
@@ -363,7 +364,9 @@ export function Session(props: {
             <Mark filled>{LETTERS[i]}</Mark>
             <span className="min-w-0">{block.title}</span>
           </h2>
-          <p className="mt-1 hidden text-base text-band-muted md:block short:hidden">{block.goal}</p>
+          <p className="mt-1 hidden text-base text-band-muted md:block short:hidden">
+            <ChartText text={block.goal} />
+          </p>
         </div>
         <div className="md:order-3 max-md:short:order-3 short:[&_p>span:first-child]:text-4xl">
           <span className="sr-only">Time left </span>
@@ -684,7 +687,9 @@ function UpNext(props: {
               {next.title}
               <span className="text-lg font-normal text-muted">· {next.minutes} min</span>
             </p>
-            <p className="text-lg text-muted">{next.goal}</p>
+            <p className="text-lg text-muted">
+              <ChartText text={next.goal} />
+            </p>
           </div>
         )}
       </section>

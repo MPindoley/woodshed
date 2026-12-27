@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { startMic, useMic } from '../../audio/mic'
 import {
@@ -27,7 +27,7 @@ import { Disclosure } from '../../ui/Disclosure'
 import { Panel, Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { NotSaving } from '../../ui/NotSaving'
-import { NumberLabel } from '../../ui/NumberLabel'
+import { ChartText } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
@@ -492,27 +492,15 @@ export function Today() {
   )
 }
 
-/** The day's goal, its chart (1 5 6- 4, 1-7 4) drawn as Nashville numbers and kept on one line. */
+/** The day's goal, its chart drawn as Nashville numbers. */
 function Goal({ text, ref }: { text: string; ref: Ref<HTMLParagraphElement> }) {
-  const [before, chart, after] = text.split(/((?:b?[1-7](?:-|maj)?7? )+b?[1-7](?:-|maj)?7?)/)
   return (
     <p
       ref={ref}
       tabIndex={-1}
       className="max-w-3xl text-3xl leading-tight font-extrabold text-balance md:text-4xl"
     >
-      {music(before!)}
-      {chart && (
-        <span className="whitespace-nowrap">
-          {chart.split(' ').map((n, i) => (
-            <Fragment key={i}>
-              {i > 0 && ' '}
-              <NumberLabel label={n} />
-            </Fragment>
-          ))}
-        </span>
-      )}
-      {after && music(after)}
+      <ChartText text={text} />
     </p>
   )
 }

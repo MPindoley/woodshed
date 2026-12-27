@@ -16,6 +16,7 @@ import { midiAt } from '../theory/fretboard'
 import { intervalName } from '../theory/intervals'
 import type { FretNote, Tuning } from '../theory/types'
 import { useRunning } from '../modules/today/running'
+import { music } from '../ui/music'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
 import { drillTakes } from '../ui/useKeys'
 import { BoardBar } from './BoardBar'
@@ -239,7 +240,7 @@ export function Fretboard(props: FretboardProps) {
           viewBox={`0 0 ${n.width} ${n.height}`}
           role="application"
           aria-roledescription="fretboard"
-          aria-label={`${label}. Arrow keys move, Enter plays.`}
+          aria-label={`${music(label)}. Arrow keys move, Enter plays.`}
           tabIndex={0}
           className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ink strip:h-[clamp(150px,30dvh,190px)] strip:w-auto strip:max-w-none strip:touch-pan-x"
           onPointerDown={onPointerDown}

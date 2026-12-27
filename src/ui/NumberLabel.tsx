@@ -1,5 +1,7 @@
 import { music } from './music'
 
+/** Two numbers or more in a row (1-7 4), or one minor chord (4-, but not the 4 of strings 4-3-2). */
+const CHART = /((?:b?[1-7](?:-|maj)?7? )+b?[1-7](?:-|maj)?7?|\bb?[1-7]-7?(?![\w-]))/
 const PARTS = /^([b#]?[1-7])(-?)(.*?)(\/[b#]?[1-7])?$/
 
 /** Nashville number with its quality raised: 57 → 5⁷, 2-7 → 2⁻⁷ (a real minus), b7 → ♭7, 1maj7/3 → 1ᵐᵃʲ⁷/3. */
@@ -22,4 +24,17 @@ export function ChartLabel({ text }: { text: string }) {
     .trim()
     .split(/([\s()]+)/)
     .map((t, i) => (i % 2 ? t : t && <NumberLabel key={i} label={t} />))
+}
+
+/** Words with a chart in them (over 1 5 6- 4 in Ab, over borrowed 4-): its numbers as ChartLabel, on one line. */
+export function ChartText({ text }: { text: string }) {
+  return text.split(CHART).map((t, i) =>
+    i % 2 ? (
+      <span key={i} className="whitespace-nowrap">
+        <ChartLabel text={t} />
+      </span>
+    ) : (
+      music(t)
+    ),
+  )
 }
