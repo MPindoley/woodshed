@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { exportJson } from '../data/db'
 import { useRunning } from '../modules/today/running'
+import { localDate } from '../practice/calendar'
 import { TUNINGS } from '../theory/fretboard'
 import { Button } from './Button'
 import { Segmented, Select, Toggle } from './Field'
@@ -16,7 +17,7 @@ async function downloadPractice() {
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = `woodshed-practice-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = `woodshed-practice-${localDate(Date.now())}.json`
   a.click()
   URL.revokeObjectURL(url)
 }
