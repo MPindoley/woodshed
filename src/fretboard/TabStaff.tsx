@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { usePhone } from '../ui/usePhone'
 import { FretMarker } from './FretMarker'
+import { tabWords } from './tabWords'
 
 /** One note of a tab column: its fret (or `x`) and the engraver's marks for what it does. */
 export interface TabNote {
@@ -128,7 +129,7 @@ function StrokeMark({ x, y, up }: { x: number; y: number; up: boolean }) {
 
 /**
  * Tab, high E on top: one bar of `perRow` steps per row, as wide as the room allows, the count (1 e & a) and the
- * pick's strokes above it, the step heard now boxed in heavy ink.
+ * pick's strokes above it, the step heard now boxed in heavy ink. A screen reader gets it as a list, step by step.
  */
 export function TabStaff({
   cols,
@@ -170,88 +171,103 @@ export function TabStaff({
   )
   const y = (s: number) => top + (s - 1) * gap
   return (
-    <div ref={box} role="img" aria-label={label} className="flex flex-col gap-2 overflow-x-auto">
-      {rows.map((row, r) => (
-        <svg key={r} width={width} height={height} className="shrink-0 text-ink" aria-hidden>
-          {Array.from({ length: strings }, (_, i) => (
-            <line key={i} x1={left} x2={width - left} y1={y(i + 1)} y2={y(i + 1)} className="stroke-rule" />
-          ))}
-          {[left, width - left].map((x) => (
-            <line key={x} x1={x} x2={x} y1={y(1)} y2={y(strings)} className="stroke-ink" strokeWidth={1.5} />
-          ))}
-          {row.map((col, k) => {
-            const i = r * perRow + k
-            const x = left + (k + 0.5) * w
-            const beat = k % perBeat === 0
-            return (
-              <g key={k}>
-                {current === i && (
-                  <rect
-                    x={x - w / 2 + 1}
-                    y={1}
-                    width={w - 2}
-                    height={height - 2}
-                    rx={2}
-                    fill="none"
-                    className="stroke-ink"
-                    strokeWidth={2.5}
-                  />
-                )}
-                <text
-                  x={x}
-                  y={15}
-                  textAnchor="middle"
-                  className={beat ? 'fill-ink font-extrabold' : 'fill-muted'}
-                  fontSize={phone ? 13 : 15}
-                >
-                  {beat ? Math.floor(k / perBeat) + 1 : perBeat === 4 ? COUNT[k % 4] : ''}
-                </text>
-                {col.stroke && (
-                  <g opacity={col.rest ? 0.3 : 1}>
-                    <StrokeMark x={x} y={31} up={col.stroke === 'up'} />
-                  </g>
-                )}
-                {col.notes.map((n) => (
-                  <NoteMarks
-                    key={n.string}
-                    n={n}
-                    x={x}
-                    w={w}
-                    y={y(n.string)}
-                    top={top - 22}
-                    end={width - left}
-                  />
-                ))}
-                {col.notes.map((n) => (
-                  <g key={n.string}>
+    <div className="relative min-w-0">
+      <div ref={box} role="img" aria-label={label} className="flex flex-col gap-2 overflow-x-auto">
+        {rows.map((row, r) => (
+          <svg key={r} width={width} height={height} className="shrink-0 text-ink" aria-hidden>
+            {Array.from({ length: strings }, (_, i) => (
+              <line key={i} x1={left} x2={width - left} y1={y(i + 1)} y2={y(i + 1)} className="stroke-rule" />
+            ))}
+            {[left, width - left].map((x) => (
+              <line
+                key={x}
+                x1={x}
+                x2={x}
+                y1={y(1)}
+                y2={y(strings)}
+                className="stroke-ink"
+                strokeWidth={1.5}
+              />
+            ))}
+            {row.map((col, k) => {
+              const i = r * perRow + k
+              const x = left + (k + 0.5) * w
+              const beat = k % perBeat === 0
+              return (
+                <g key={k}>
+                  {current === i && (
                     <rect
-                      x={x - w / 2 + 2}
-                      y={y(n.string) - 7}
-                      width={w - 4}
-                      height={14}
-                      className="fill-bg"
+                      x={x - w / 2 + 1}
+                      y={1}
+                      width={w - 2}
+                      height={height - 2}
+                      rx={2}
+                      fill="none"
+                      className="stroke-ink"
+                      strokeWidth={2.5}
                     />
-                    <text
+                  )}
+                  <text
+                    x={x}
+                    y={15}
+                    textAnchor="middle"
+                    className={beat ? 'fill-ink font-extrabold' : 'fill-muted'}
+                    fontSize={phone ? 13 : 15}
+                  >
+                    {beat ? Math.floor(k / perBeat) + 1 : perBeat === 4 ? COUNT[k % 4] : ''}
+                  </text>
+                  {col.stroke && (
+                    <g opacity={col.rest ? 0.3 : 1}>
+                      <StrokeMark x={x} y={31} up={col.stroke === 'up'} />
+                    </g>
+                  )}
+                  {col.notes.map((n) => (
+                    <NoteMarks
+                      key={n.string}
+                      n={n}
                       x={x}
-                      y={y(n.string) + 5}
-                      textAnchor="middle"
-                      fontSize={phone ? 14 : 15}
-                      className="fill-ink font-bold"
-                    >
-                      {n.text}
-                    </text>
-                  </g>
-                ))}
-                {col.under?.map((d, j) => (
-                  <g key={j} transform={`translate(${x} ${y(strings) + 22 + j * ROW}) scale(${under})`}>
-                    <FretMarker x={0} y={0} degree={d} text={d} />
-                  </g>
-                ))}
-              </g>
-            )
-          })}
-        </svg>
-      ))}
+                      w={w}
+                      y={y(n.string)}
+                      top={top - 22}
+                      end={width - left}
+                    />
+                  ))}
+                  {col.notes.map((n) => (
+                    <g key={n.string}>
+                      <rect
+                        x={x - w / 2 + 2}
+                        y={y(n.string) - 7}
+                        width={w - 4}
+                        height={14}
+                        className="fill-bg"
+                      />
+                      <text
+                        x={x}
+                        y={y(n.string) + 5}
+                        textAnchor="middle"
+                        fontSize={phone ? 14 : 15}
+                        className="fill-ink font-bold"
+                      >
+                        {n.text}
+                      </text>
+                    </g>
+                  ))}
+                  {col.under?.map((d, j) => (
+                    <g key={j} transform={`translate(${x} ${y(strings) + 22 + j * ROW}) scale(${under})`}>
+                      <FretMarker x={0} y={0} degree={d} text={d} />
+                    </g>
+                  ))}
+                </g>
+              )
+            })}
+          </svg>
+        ))}
+      </div>
+      <ol aria-label={`${label}, in words`} className="sr-only">
+        {tabWords(cols, perBeat, perRow).map((line, i) => (
+          <li key={i}>{line}</li>
+        ))}
+      </ol>
     </div>
   )
 }
