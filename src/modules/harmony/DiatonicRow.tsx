@@ -3,6 +3,7 @@ import type { Key } from '../../theory/types'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { FN } from './fn'
+import { FnRule } from './Timeline'
 
 /** The key's own chords: tap one to hear it and add it to the chart. */
 export function DiatonicRow(props: {
@@ -18,7 +19,7 @@ export function DiatonicRow(props: {
       className="flex flex-wrap gap-1.5 phone:grid phone:grid-cols-4"
     >
       {props.chords.map((c) => {
-        const fn = FN[chordFunctions([c], props.songKey)[0]!.func]
+        const { func } = chordFunctions([c], props.songKey)[0]!
         return (
           <button
             key={c.symbol}
@@ -26,15 +27,12 @@ export function DiatonicRow(props: {
             onClick={() => props.onPick(c)}
             className="flex min-w-22 flex-col gap-1 rounded-sm border border-rule px-2.5 pt-2 pb-1.5 text-left transition-colors duration-150 hover:border-ink phone:min-w-0"
           >
-            <span aria-hidden className={`block w-full ${fn.rule}`} />
-            <span className="flex w-full items-baseline justify-between gap-2 text-xl font-extrabold">
+            <FnRule func={func} />
+            <span className="text-xl font-extrabold">
               {props.labels === 'roman' ? music(c.roman) : <NumberLabel label={c.number} />}
-              <span aria-hidden className="text-sm font-bold">
-                {fn.letter}
-              </span>
             </span>{' '}
             <span className="truncate text-base font-semibold">{music(c.symbol)}</span>
-            <span className="sr-only">, {fn.name}: add to the chart</span>
+            <span className="sr-only">, {FN[func].name}: add to the chart</span>
           </button>
         )
       })}
