@@ -125,24 +125,23 @@ export function Session(props: {
       ? techniqueFor(lick.lick, guitar ?? 'electric', routine.stage, localDate(started))
       : null
 
-  /**
-   * Record this block's time, never more than it was planned for, and save the session (saves run one after another,
-   * so the row keeps its id).
-   */
-  const finishBlock = (extra: Partial<PracticeSession> = {}) => {
+  /** Save the session as it stands (saves run one after another, so the row keeps its id). */
+  const save = () => {
+    const { rating, note } = reflection.current
+    const row = { date: localDate(started), started, length, guitar, kind, blocks: played.current, rating }
+    saving.current = saving.current.then((id) =>
+      saveSession({ ...row, id, note: note || undefined }).catch((e: unknown) => {
+        console.warn('Could not save the session', e)
+        return id
+      }),
+    )
+    return saving.current
+  }
+  /** Record this block's time, never more than it was planned for, and save the session. */
+  const finishBlock = () => {
     const seconds = Math.min(total, Math.round(ranAt(performance.now())))
     if (seconds > 0) played.current = [...played.current, { id: block.id, seconds }]
-    const blocks = played.current
-    if (!blocks.length) return saving.current
-    saving.current = saving.current
-      .then((id) =>
-        saveSession({ id, date: localDate(started), started, length, guitar, kind, blocks, ...extra }),
-      )
-      .catch((e: unknown) => {
-        console.warn('Could not save the session', e)
-        return undefined
-      })
-    return saving.current
+    return played.current.length ? save() : saving.current
   }
 
   const advance = () => {
@@ -171,8 +170,8 @@ export function Session(props: {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
   )
-  const end = async (extra?: Partial<PracticeSession>) => {
-    const saved = up ? saving.current : finishBlock(extra)
+  const end = async () => {
+    const saved = up ? saving.current : finishBlock()
     // Save first (it starts at once), then leave if the Leave dialog is holding a way out: Leave was chosen,
     // or the session ended by itself while the dialog was open.
     if (blocker.state === 'blocked') blocker.proceed()
@@ -180,7 +179,7 @@ export function Session(props: {
     onEnd()
   }
   const timeUp = useEffectEvent(() => {
-    if (!next) return void end(reflectionOf(reflection.current))
+    if (!next) return void end()
     void finishBlock()
     setUp(true)
     setCount(COUNTDOWN)
@@ -398,8 +397,11 @@ export function Session(props: {
                     check={kind === 'check'}
                     technique={technique}
                     onDone={advance}
-                    onReflect={(r) => void end(reflectionOf(r))}
-                    onReflectChange={(r) => (reflection.current = r)}
+                    onReflect={() => void end()}
+                    onReflectChange={(r) => {
+                      reflection.current = r
+                      void save()
+                    }}
                     onTake={(t) => setLast({ block: i, take: t })}
                   />
                 </PedalOwnsPrimary>
@@ -501,7 +503,7 @@ function BlockView(props: {
   technique: TechniqueId | null
   /** The block has nothing left before its time is up: go on. */
   onDone: () => void
-  onReflect: (r: Reflection) => void
+  onReflect: () => void
   onReflectChange: (r: Reflection) => void
   onTake: (t: TakeNote) => void
 }) {
@@ -573,8 +575,6 @@ function Vocab({ tonic, sungOnly }: { tonic: string; sungOnly: boolean }) {
     <CallTab tonic={tonic} header={null} tempo={{ bpm, set }} sungOnly={sungOnly} />
   )
 }
-
-const reflectionOf = ({ rating, note }: Reflection) => ({ rating, note: note || undefined })
 
 /** A capstone take on the time-up card, to hear before grading it (the pedal bar's → stays the one filled button). */
 function ListenBack({ saved }: { saved: Promise<number | undefined> }) {
