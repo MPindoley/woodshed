@@ -78,9 +78,11 @@ describe('lane', () => {
     expect(names(lane(base({ card: 'motif', chord: D7, reference: 'key' })).notes)).toContain('D=4')
   })
 
-  it('Three notes only shows just those key degrees, named from the chord', () => {
+  it('Three notes and One note show just their key degrees, named from the key like their instruction', () => {
     const l = lane(base({ card: 'three', chord: D7 }))
-    expect(names(l.notes)).toEqual(['A=5', 'C=b7', 'D=1'])
+    expect(names(l.notes)).toEqual(['A=1', 'C=b3', 'D=4'])
+    const one = lane(base({ card: 'rhythm', chord: D7, options: { ...DEFAULT_OPTIONS, degree: 'b3' } }))
+    expect(names(one.notes)).toEqual(['C=b3'])
   })
 
   it('One string only shows the chord tones along that string', () => {

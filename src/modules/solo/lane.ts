@@ -66,13 +66,16 @@ export interface Lane {
   rings: Cell[]
 }
 
+/** The cards that ask for degrees of the key: their neck counts from the key too, whatever the label setting. */
+export const countsFromKey = (card: CardId | 'free') => card === 'three' || card === 'rhythm'
+
 const spell = (root: string, degree: string) => Note.transpose(root, degreeToInterval(degree))
 
 /** The notes the neck shows for a card, at this moment of the changes. */
 export function lane(i: LaneInput): Lane {
   const inside = (n: FretNote) => !i.window || (n.fret >= i.window[0] && n.fret <= i.window[1])
   const relabel = (n: FretNote): FretNote =>
-    i.reference === 'key' ? { ...n, degree: degreeBetween(i.key.tonic, n.note) } : n
+    i.reference === 'key' || countsFromKey(i.card) ? { ...n, degree: degreeBetween(i.key.tonic, n.note) } : n
   const place = (notes: SpelledNote[]) => positions(notes, i.neck).filter(inside).map(relabel)
   const tones = (c: RealizedChord) => chord(c.root, c.quality).notes
   const guides = (c: RealizedChord) => tones(c).filter((n) => guideDegrees(c.quality).includes(n.degree))
