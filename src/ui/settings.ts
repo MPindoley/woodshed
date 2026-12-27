@@ -90,6 +90,11 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
   ),
 )
 
+// Another tab saved its settings: take them, or the next change here would put the old ones back.
+globalThis.addEventListener?.('storage', (e) => {
+  if (e.key === 'woodshed-settings') void useSettings.persist.rehydrate()
+})
+
 /** A hint level that overrides the setting for the necks inside it (Today's hint fade). */
 export const HintContext = createContext<HintLevel | null>(null)
 
