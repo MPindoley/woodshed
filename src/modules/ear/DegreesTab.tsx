@@ -15,9 +15,12 @@ function degreeItem(
   tonic: string,
   degrees: Degree[],
   neck: ReturnType<typeof useNeck>,
+  /** A review card's degree. */
   fixed?: Degree,
+  /** The degree asked just before: never the same one twice in a row. */
+  last?: string,
 ): EarItem {
-  const degree = fixed ?? pick(degrees)
+  const degree = fixed ?? pick(degrees.filter((d) => d !== last))
   const home = homeMidi(tonic)
   const t = degreeNote(tonic, degree, home + CHROMATIC.indexOf(degree))
   return {
@@ -60,7 +63,7 @@ export function DegreesDrill(props: {
       title={title}
       exercise={card ? 'review-degree' : 'ear-degree'}
       intro={`Hear it, then name it. 1 to 7 are the notes of the ${music(tonic)} major scale, counted up from ${music(tonic)}.`}
-      make={() => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree)}
+      make={(last) => degreeItem(tonic, DEGREE_SETS[set].degrees, neck, card?.degree, last)}
       onNext={card?.onNext}
       header={header}
       summary={[summary, `drone ${drone ? 'on' : 'off'}`].filter(Boolean).join(' · ')}

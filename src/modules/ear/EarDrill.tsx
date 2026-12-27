@@ -66,7 +66,8 @@ export function EarDrill(props: {
   exercise: string
   /** The first instruction, until the first prompt plays. */
   intro: string
-  make: () => EarItem
+  /** A new item; `last` is the answer of the one before it, never asked again at once. */
+  make: (last?: string) => EarItem
   header?: ReactNode
   /** Settings, folded under the drill; `summary` says what they are set to. */
   options?: ReactNode
@@ -76,7 +77,7 @@ export function EarDrill(props: {
 }) {
   const { title, exercise, intro, make, header, options, summary, onNext } = props
   const mic = useMic((m) => m.status === 'on')
-  const [item, setItem] = useState(make)
+  const [item, setItem] = useState(() => make())
   const [step, setStep] = useState<Step>('name')
   /** The name was shown before it was picked: the player says whether they had it. */
   const [revealed, setRevealed] = useState(false)
@@ -166,7 +167,7 @@ export function EarDrill(props: {
   const heardIt = (c: number) => grade(true, 'mic', { kind: 'pass', title: 'Heard it', detail: off(c) }, c)
   const next = () => {
     if (onNext) return onNext(passed.includes('named'))
-    const it = make()
+    const it = make(item.answer)
     setItem(it)
     setSaid(null)
     setPassed([])
