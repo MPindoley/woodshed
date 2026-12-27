@@ -1,4 +1,4 @@
-import { Note } from 'tonal'
+import { Interval, Note } from 'tonal'
 import { midiAt, neck, type NeckOptions } from './fretboard'
 import type { FretNote, SpelledNote } from './types'
 
@@ -27,7 +27,7 @@ export function embellishments(
     })
 }
 
-/** 3rds on adjacent strings and 6ths with one string between, from the shape and the notes around it. */
+/** 3rds on adjacent strings and 6ths with one string between, by sound and by spelling, from the shape and the notes around it. */
 export function doubleStops(
   shape: FretNote[],
   scaleNotes: SpelledNote[],
@@ -35,14 +35,18 @@ export function doubleStops(
   opts: NeckOptions = {},
 ): [FretNote, FretNote][] {
   const pool = [...shape, ...embellishments(shape, scaleNotes, reach, opts)]
-  const sizes: Record<number, number[]> = { 1: [3, 4], 2: [8, 9] }
+  const names: Record<number, string[]> = { 1: ['3m', '3M'], 2: ['6m', '6M'] }
   return pool
     .flatMap((lo) =>
       pool
-        .filter(
-          (hi) =>
-            sizes[lo.string - hi.string]?.includes(hi.midi - lo.midi) && Math.abs(hi.fret - lo.fret) <= 2,
-        )
+        .filter((hi) => {
+          const name = Interval.distance(lo.note, hi.note)
+          return (
+            names[lo.string - hi.string]?.includes(name) &&
+            Interval.semitones(name) === hi.midi - lo.midi &&
+            Math.abs(hi.fret - lo.fret) <= 2
+          )
+        })
         .map((hi): [FretNote, FretNote] => [lo, hi]),
     )
     .sort(([a, b], [c, d]) => d.string - b.string || a.fret - c.fret || b.fret - d.fret)

@@ -7,7 +7,7 @@ import { Segmented, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { QUALITY_OPTIONS } from '../../ui/options'
 import { useTab } from '../../ui/useTab'
-import { COLOR_NOTES } from './colorNotes'
+import { colorNote } from './colorNotes'
 import { EmbellishTab } from './EmbellishTab'
 import { FormulaTable } from './parts'
 import { VoiceLeadingTab } from './VoiceLeadingTab'
@@ -54,7 +54,7 @@ export function ChordLab() {
                   <span className="w-14 shrink-0">
                     <DegreeChip degree={n.degree} />
                   </span>
-                  <span>{COLOR_NOTES[n.degree]}</span>
+                  <span>{colorNote(n.degree, quality)}</span>
                 </li>
               ))}
             </ul>
