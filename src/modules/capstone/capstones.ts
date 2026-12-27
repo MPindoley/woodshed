@@ -78,3 +78,10 @@ export function comping(take: Take, gate: number): CardResult {
     detail: `${on} of ${ms.length} strums within ±${ON_TIME_MS} ms`,
   }
 }
+
+/** Capstone 7: the player's own grade, on a take of 16 bars or more. */
+export function ownPiece(take: Take): CardResult {
+  const n = take.bars.length
+  if (n >= 16) return { pass: false, self: true, detail: `${n} bars` }
+  return { pass: false, self: true, short: true, detail: `${n} bars: the piece asks for 16 or more` }
+}

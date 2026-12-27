@@ -425,8 +425,8 @@ export function Today() {
           onChange={(v) => set({ capstoneDay: v })}
         />
         <p className="text-base text-muted">
-          From this day to the end of the week, the Application block runs the stage&rsquo;s capstone until it
-          passes.
+          From this day to the end of the week, the stage&rsquo;s capstone takes the Solo block&rsquo;s place,
+          once a week until it passes. A new stage&rsquo;s first one waits at least 3 days.
         </p>
       </Disclosure>
     </Page>

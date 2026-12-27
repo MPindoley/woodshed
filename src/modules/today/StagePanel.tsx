@@ -61,7 +61,7 @@ export function StagePanel(props: {
   /** The focus last week's review suggests; null hides the focus line (the Monday card shows it). */
   suggested?: { text: string; lean?: Lean } | null
   focus: boolean
-  /** Today is capstone day (the Application block runs it). */
+  /** Today is capstone day (it takes the Solo block's place). */
   due: boolean
   /** The capstone weekday's name. */
   day: string
@@ -102,7 +102,7 @@ export function StagePanel(props: {
         ) : (
           <p className="text-base">
             {props.due
-              ? 'Today is capstone day: the Application block runs it.'
+              ? 'Today is capstone day: the Capstone block runs it.'
               : `Capstone day is ${props.day}.`}
           </p>
         )}

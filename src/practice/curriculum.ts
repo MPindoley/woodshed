@@ -71,7 +71,7 @@ export const STAGES: readonly Stage[] = [
     licks: { styles: ['blues'], hardest: 1 },
     capstone: capstone(
       2,
-      'G C D voice-led at 80 bpm',
+      'G C D G voice-led at 80 bpm',
       'Play G C D G voice-led on each of the 4 string sets, one chord per bar, with a click at 80 bpm (16 bars).',
       'Every chord heard.',
     ),
