@@ -294,13 +294,15 @@ export function SoloDrill(props: {
     })
   }
 
+  // Counted apart from `run`: StrictMode's rehearsed unmount calls a waiting start off, not a running take's recorder.
+  const asked = useRef(0)
   // The band waits for the browser's answer. Asked once: with the mic refused, Start is the band alone.
   const begin = () => {
     const { status } = useMic.getState()
     if (!props.startsMic || status === 'on' || status === 'blocked') return start()
     if (status === 'starting') return
-    const token = ++run.current
-    void startMic(inputId || undefined).then(() => run.current === token && startRef.current())
+    const token = ++asked.current
+    void startMic(inputId || undefined).then(() => asked.current === token && startRef.current())
   }
 
   const stop = () => {
@@ -387,7 +389,7 @@ export function SoloDrill(props: {
   const stopRef = useRef(stop)
   useEffect(() => {
     // Not playing: leaving only calls off a start still waiting for the mic.
-    stopRef.current = playing ? stop : () => void run.current++
+    stopRef.current = playing ? stop : () => void asked.current++
   })
   useEffect(() => () => stopRef.current(), [])
 
