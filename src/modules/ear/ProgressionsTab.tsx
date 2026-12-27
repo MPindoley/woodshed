@@ -67,7 +67,7 @@ export function ProgressionAnswer(props: {
     setShown(false)
   }
   const bars = realize(prog, tonic).map((c) => [c])
-  const heard = useBacking(playing, { bars, style: STYLES.pop, bpm: STYLES.pop.bpm, mute: ON })
+  const heard = useBacking(playing, { bars, style: STYLES.pop, bpm: STYLES.pop.bpm, mute: ON }, prog)
   const pool = earPool(level)
   const answered = answer.length === prog.length
   const done = answered || shown
