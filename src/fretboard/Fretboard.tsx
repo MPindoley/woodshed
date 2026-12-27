@@ -19,7 +19,7 @@ import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/setting
 import { drillTakes } from '../ui/useKeys'
 import { BoardBar } from './BoardBar'
 import { FretMarker, R } from './FretMarker'
-import { labelSpot, neckLayout, scrollToShow } from './geometry'
+import { gesture, labelSpot, neckLayout, scrollToShow } from './geometry'
 import { NeckArt } from './NeckArt'
 import { useStrip } from './useStrip'
 
@@ -80,7 +80,7 @@ export function Fretboard(props: FretboardProps) {
   const strip = useStrip(leftHanded)
   const dragging = useRef(false)
   // A touch waits to see whether it is a tap (play), a drag across strings (path) or a swipe (scroll, plays nothing).
-  const touch = useRef<Cell | null>(null)
+  const touch = useRef<{ cell: Cell; x: number; y: number } | null>(null)
   const pulseId = useRef(0)
   const raf = useRef(0)
   const [path, setPath] = useState<Cell[]>([])
@@ -146,7 +146,10 @@ export function Fretboard(props: FretboardProps) {
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     const c = toCell(e)
     if (c.fret < capo) return
-    if (e.pointerType === 'touch') return void (touch.current = c)
+    if (e.pointerType === 'touch') {
+      touch.current = { cell: c, x: e.clientX, y: e.clientY }
+      return setPath([])
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     dragging.current = true
     setPath([c])
@@ -156,18 +159,21 @@ export function Fretboard(props: FretboardProps) {
     if (!touch.current && !dragging.current) return
     const c = toCell(e)
     const start = touch.current
-    if (start && !same(start, c)) {
-      // Across the strings (a sideways swipe scrolls instead, and cancels the pointer first).
-      touch.current = null
-      dragging.current = true
-      setPath([start])
-      play(start)
+    if (start) {
+      const now = gesture(e.clientX - start.x, e.clientY - start.y)
+      if (now === 'swipe') touch.current = null
+      if (now === 'drag' && c.string !== start.cell.string) {
+        touch.current = null
+        dragging.current = true
+        setPath([start.cell])
+        play(start.cell)
+      }
     }
     if (!dragging.current) return
     setPath((p) => (c.fret < capo || same(p.at(-1)!, c) ? p : [...p, c]))
   }
   const onPointerUp = () => {
-    if (touch.current) play(touch.current)
+    if (touch.current) play(touch.current.cell)
     touch.current = null
     dragging.current = false
     if (path.length > 1) playBack(path)
@@ -219,6 +225,7 @@ export function Fretboard(props: FretboardProps) {
           onPointerCancel={() => {
             touch.current = null
             dragging.current = false
+            setPath([])
           }}
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
