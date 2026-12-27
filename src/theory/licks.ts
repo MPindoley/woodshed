@@ -65,7 +65,7 @@ export interface Lick {
 // starts on a step with its fret; its marks follow (`7b9r7`, `5~`, `7x`) and may run into later steps on its own line.
 // `h p / \` sit anywhere between a note and the next one on its string: `10h12-` is two 16ths.
 
-// shortcut: tabs and re-fingering assume standard tuning, which every lick is written in.
+// Tabs and re-fingering are in standard tuning, whatever the neck is set to; the pages say so (`StandardTuning`).
 const TUNING = TUNINGS.standard
 /** Re-fingering stays on a 22-fret neck; typed tab may reach 24. */
 const LAST_FRET = neck().frets
@@ -91,8 +91,8 @@ const MARKS: Record<NoteTech, (n: LickNote) => string> = {
 const TOKEN = /(\d{1,2})((?:b\d{1,2}|r\d{0,2}|~|x)*)/y
 const NOT_A_MARK = (c: string) => `"${c}" isn't a tab mark (b r h p / \\ ~ x).`
 
-const isSlur = (t: NoteTech) => t in SLUR_NAME
-const isSlide = (t: NoteTech) => t.startsWith('slide')
+export const isSlur = (t: NoteTech) => t in SLUR_NAME
+export const isSlide = (t: NoteTech) => t.startsWith('slide')
 const rises = (t: NoteTech) => t === 'hammer' || t === 'slide-up'
 const mod = (n: number, m: number) => ((n % m) + m) % m
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)

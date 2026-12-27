@@ -106,7 +106,7 @@ const half = (notes: LickNote[]) => Math.ceil(new Set(notes.map((n) => n.at)).si
 const VARIATIONS: readonly [string, Mutation][] = [
   ['Move it an 8th later', (n, l) => displace(n, (l.perBeat ?? 4) === 3 ? 1 : 2)],
   ['Move it a beat later', (n, l) => displace(n, l.perBeat ?? 4)],
-  ['Turn it upside down', (n, l, tonic, capo) => invert(n, tonic, l.scale, capo)],
+  ['Turn it upside down', (n, l, tonic, capo) => invert(n, tonic, l, capo)],
   ['Play only its first half', (n, l) => truncate(n, half(n), 'start', l.perBeat)],
   ['Play only its last half', (n, l) => truncate(n, half(n), 'end', l.perBeat)],
 ]

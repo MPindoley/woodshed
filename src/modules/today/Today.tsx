@@ -6,7 +6,6 @@ import {
   attemptsBetween,
   db,
   practicedDates,
-  saveSession,
   weekNumbers,
   type Attempt,
   type OwnLick,
@@ -16,7 +15,7 @@ import { pruneTakes } from '../../data/recordings'
 import { addDays, doneLine, formatDay, localDate, weekday } from '../../practice/calendar'
 import { openStage, STAGES } from '../../practice/curriculum'
 import { reentryRoutine } from '../../practice/reentry'
-import { todayRoutine, yesterdayDrill, type Routine } from '../../practice/routine'
+import { todayRoutine, yesterdayDrill, type Length, type Routine } from '../../practice/routine'
 import { weekReview } from '../../practice/weekly'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { useHarmony } from '../harmony/store'
@@ -34,9 +33,11 @@ import { useSettings } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { withCapstone } from './capstoneDay'
 import { Calendar } from './Calendar'
+import { CarryOn } from './CarryOn'
 import { CheckResult } from './CheckResult'
 import { FreePlay } from './FreePlay'
 import { Session } from './Session'
+import { unfinished } from './sessions'
 import { FirstRun, NextStage, StagePanel } from './StagePanel'
 
 const DAY = 24 * 3600 * 1000
@@ -73,17 +74,18 @@ interface Saved {
 interface Run {
   started: number
   routine: Routine
-  id: number | undefined
   /** Minutes planned. */
   length: number
   kind?: 'check'
+  /** The unfinished session it carries on. */
+  from?: PracticeSession
 }
 
 /**
  * Today: the day's goal and routine and one Start; then the session runs block by block. First run (no stage yet)
  * offers the 12-minute re-entry check or a stage picked by hand; the check ends on a card that places a stage. The
  * home also carries the stage panel, a next-stage offer when a capstone opens one, and on a new week last week's
- * review with this week's focus.
+ * review with this week's focus. A session cut off today (a reload, a closed tab) can be carried on, before any of it.
  */
 export function Today() {
   const length = useSettings((s) => s.sessionMinutes)
@@ -117,22 +119,22 @@ export function Today() {
   const attempts = useMemo(() => saved?.attempts ?? [], [saved])
   /** Stage 7 solos over the Harmony Lab chart. */
   const chart = useHarmony((h) => h.text)
-  /** A day's session, from what is saved so far. */
+  /** A day's session, from what is saved so far (or was, at `until`). */
   const plan = useCallback(
-    (date: string) => {
+    (date: string, minutes: Length, until = Infinity) => {
       // Yesterday's ear drill: a failing one comes round again.
       const yesterday = attempts.filter((a) => localDate(a.time) === addDays(date, -1))
       return withCapstone(
         todayRoutine(
           date,
-          length,
+          minutes,
           { ear: yesterdayDrill(yesterday) },
           {
             stage,
             stageSince,
             // The focus set for the week (its Monday) leans the routine toward one drill.
             lean: focus?.week === addDays(date, -weekday(date)) ? focus.lean : undefined,
-            attempts,
+            attempts: attempts.filter((a) => a.time < until),
             capstoneDay,
             lastPlayed: [...(saved?.practiced ?? [])]
               .filter((d) => d < date)
@@ -144,9 +146,18 @@ export function Today() {
         ),
       )
     },
-    [length, stage, stageSince, focus, attempts, capstoneDay, saved, chart],
+    [stage, stageSince, focus, attempts, capstoneDay, saved, chart],
   )
-  const routine = useMemo(() => plan(today), [plan, today])
+  const routine = useMemo(() => plan(today, length), [plan, today, length])
+  /** Today's session that was cut off, with the routine it had at Start. */
+  const cut = useMemo(() => {
+    const from = saved && unfinished(saved.sessions, today)
+    if (!from) return null
+    return {
+      from,
+      routine: from.kind ? reentryRoutine(today) : plan(today, from.length as Length, from.started),
+    }
+  }, [saved, today, plan])
   useEffect(() => {
     let live = true
     const since = Date.now() - RECENT
@@ -196,33 +207,26 @@ export function Today() {
     weekday(date) === freeDay &&
     (choice?.date === date ? choice.free : stageSince !== date)
 
-  /** Start a session: the day's routine, or the re-entry check. */
-  const begin = async (routine: Routine, kind?: 'check') => {
-    if (run) return
+  /** Start a session (the day's routine, or the re-entry check), or carry one on. */
+  const begin = (routine: Routine, kind?: 'check', from?: PracticeSession) => {
     if (useMic.getState().status !== 'on') void startMic(inputId || undefined)
-    const started = Date.now()
     const minutes = kind ? routine.blocks.reduce((t, b) => t + b.minutes, 0) : length
-    // The row exists from Start, so every attempt can point to its session.
-    const id = await saveSession({
-      date: localDate(started),
-      started,
-      length: minutes,
-      guitar,
-      blocks: [],
-      ...(kind && { kind }),
-    }).catch(() => undefined)
-    attemptContext.session = id
-    setRun({ started, routine, id, length: minutes, kind })
+    attemptContext.session = from?.id
+    setRun({ started: from?.started ?? Date.now(), routine, length: from?.length ?? minutes, kind, from })
   }
   const start = () => {
     // Left on screen past midnight, Start is the new day's: its session, or its free play.
     const date = localDate(Date.now())
     setToday(date)
-    if (date === today || !isFree(date)) void begin(plan(date))
+    if (date === today || !isFree(date)) begin(plan(date, length))
   }
-  const check = () => void begin(reentryRoutine(localDate(Date.now())), 'check')
+  const check = () => begin(reentryRoutine(localDate(Date.now())), 'check')
+  const carryOn = () => cut && begin(cut.routine, cut.from.kind, cut.from)
+  const fresh = picked === null ? check : start
+  /** Read the day and the practice data again; until it is in, nothing old is offered. */
   const reload = () => {
     setToday(localDate(Date.now()))
+    setSaved(null)
     setReads((n) => n + 1)
   }
 
@@ -242,7 +246,7 @@ export function Today() {
   }
 
   const open = openStage(placed, attempts)
-  const offer = saved && picked !== null && open > picked && open !== declined ? open : null
+  const offer = saved && !cut && picked !== null && open > picked && open !== declined ? open : null
   const moveUp = () => {
     if (!offer) return
     keepFocus()
@@ -261,20 +265,23 @@ export function Today() {
   const newWeek =
     !!review && review.days > 0 && focus?.week !== monday && !saved!.sessions.some((s) => s.date >= monday)
 
-  const free = !run && isFree(today)
+  // A session to carry on comes before the day's free play, unless free play was chosen by hand.
+  const free = !run && isFree(today) && (!cut || choice?.date === today)
   const away = busy || free
   // Start waits for the saved data: without it a passed capstone looks due and the next-stage offer is missing.
   const ready = !!saved
   useKeys(
     away
       ? {}
-      : offer
-        ? { ArrowRight: moveUp, ArrowLeft: notYet }
-        : picked === null
-          ? { ' ': check, ArrowRight: check }
-          : ready
-            ? { ' ': start, ArrowRight: start }
-            : {},
+      : cut
+        ? { ' ': carryOn, ArrowRight: carryOn, ArrowLeft: fresh }
+        : offer
+          ? { ArrowRight: moveUp, ArrowLeft: notYet }
+          : picked === null
+            ? { ' ': check, ArrowRight: check }
+            : ready
+              ? { ' ': start, ArrowRight: start }
+              : {},
   )
 
   if (free) return <FreePlay onRoutine={() => setChoice({ date: today, free: false })} />
@@ -284,8 +291,8 @@ export function Today() {
         {...run}
         guitar={guitar}
         secondsPerMinute={secondsPerMinute}
-        onEnd={() => {
-          if (run.kind === 'check') setResult({ id: run.id, started: run.started })
+        onEnd={(id) => {
+          if (run.kind === 'check') setResult({ id, started: run.started })
           setRun(null)
           reload()
         }}
@@ -323,10 +330,13 @@ export function Today() {
         }
       />
     )
-  if (picked === null) return <FirstRun onCheck={check} />
+  const offerCut = cut && (
+    <CarryOn from={cut.from} blocks={cut.routine.blocks} onCarryOn={carryOn} onFresh={fresh} />
+  )
+  if (picked === null) return offerCut ? <Page title="Today">{offerCut}</Page> : <FirstRun onCheck={check} />
 
   const { notes, triads } = saved?.week ?? {}
-  const done = saved && doneLine(saved.sessions, today)
+  const done = saved && !cut && doneLine(saved.sessions, today)
   return (
     <Page title="Today">
       <NotSaving />
@@ -349,7 +359,7 @@ export function Today() {
       )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Goal text={done ?? routine.goal} ref={heading} />
+          <Goal text={done || routine.goal} ref={heading} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
@@ -404,16 +414,18 @@ export function Today() {
       {/* On a phone Start stays in reach at the bottom while the page scrolls. */}
       <div className="phone:sticky phone:bottom-[var(--nav-h)] phone:z-10 phone:order-last phone:-mx-4 phone:-mb-4 phone:border-t phone:border-line phone:bg-bg phone:px-4 phone:py-3">
         {/* A plain button while the next-stage offer holds the pedal, and once today's session is done. */}
-        <Button
-          variant={offer || done ? 'secondary' : 'primary'}
-          size="lg"
-          kbd={offer ? undefined : 'ArrowRight'}
-          className="min-w-48 phone:w-full"
-          disabled={!ready}
-          onClick={start}
-        >
-          {done ? 'Play again' : 'Start'}
-        </Button>
+        {offerCut || (
+          <Button
+            variant={offer || done ? 'secondary' : 'primary'}
+            size="lg"
+            kbd={offer ? undefined : 'ArrowRight'}
+            className="min-w-48 phone:w-full"
+            disabled={!ready}
+            onClick={start}
+          >
+            {done ? 'Play again' : 'Start'}
+          </Button>
+        )}
       </div>
       {newWeek && (
         <Panel title="Last week">

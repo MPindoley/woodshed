@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { saveAttempt } from '../../data/db'
 import { LICK_STEPS, lickExercise, type LickStep } from '../../practice/vocab'
@@ -11,13 +11,13 @@ import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { usePedal } from '../today/running'
 import { Burst } from './Burst'
 import { LickNeck, LickTab } from './LickTab'
 import { Notation } from './Notation'
-import { keySignature } from './notation'
 import { expectedNotes, fretSpan, isMinor, nextKeys, STEP_NAMES, targetBpm } from './plan'
 import { useFollow, useLickPlayer } from './useLickPlayer'
 
@@ -70,7 +70,10 @@ export function LickSteps(props: LickStepsProps) {
       </Page>
     ))
   const header = (
-    <Stepper steps={STEP_NAMES} current={LICK_STEPS.indexOf(step)} label={`${lick.title}: steps`} />
+    <>
+      <StandardTuning />
+      <Stepper steps={STEP_NAMES} current={LICK_STEPS.indexOf(step)} label={`${lick.title}: steps`} />
+    </>
   )
   const list = useMemo((): Item[] => {
     const minor = isMinor(lick)
@@ -132,8 +135,7 @@ export function LickSteps(props: LickStepsProps) {
     )
   return (
     <Practice
-      // A new lick, step, key or capo starts the step over.
-      key={id}
+      id={id}
       {...props}
       list={list}
       header={header}
@@ -145,6 +147,7 @@ export function LickSteps(props: LickStepsProps) {
 
 /** Steps 1–3: one try per item (1 for slow, 3 positions, 3 keys); the step passes when each is got. */
 function Practice({
+  id,
   lick,
   step,
   list,
@@ -152,7 +155,7 @@ function Practice({
   frame,
   notation,
   onDone,
-}: LickStepsProps & { list: Item[]; header: ReactNode; frame: Frame }) {
+}: LickStepsProps & { id: string; list: Item[]; header: ReactNode; frame: Frame }) {
   const perBeat = lick.perBeat ?? 4
   const [k, setK] = useState(0)
   const [round, setRound] = useState(0)
@@ -160,10 +163,23 @@ function Practice({
   const [revealed, setRevealed] = useState(false)
   const [speed, setSpeed] = useState(step === 'slow' ? 50 : 75)
   const [withClick, setClick] = useState(true)
-  const item = list[k]!
+  // A new lick, step, key or capo starts the step over. Not a `key`: the page is drawn in here, and drawing it anew
+  // would lose the scroll place and the focus of the select that changed it.
+  const [was, setWas] = useState(id)
+  if (was !== id) {
+    setWas(id)
+    setK(0)
+    setRound((r) => r + 1)
+    setHeard([])
+    setRevealed(false)
+    setSpeed(step === 'slow' ? 50 : 75)
+  }
+  const item = list[was === id ? k : 0]!
   const expected = useMemo(() => expectedNotes(item.notes), [item])
   const f = useFollow(expected, `${k}:${round}`, () => {})
   const player = useLickPlayer()
+  const { stop } = player
+  useEffect(() => stop, [id, stop])
   const bpm = Math.round((targetBpm(lick) * speed) / 100)
   const last = k + 1 === list.length
 
@@ -226,9 +242,7 @@ function Practice({
             current={player.step}
             label={`${lick.title}, ${item.prompt}, as tab`}
           />
-          {notation && (
-            <Notation notes={item.notes} perBeat={perBeat} keySig={keySignature(item.tonic, isMinor(lick))} />
-          )}
+          {notation && <Notation notes={item.notes} lick={lick} tonic={item.tonic} />}
         </div>
         <Status className="min-h-7 phone:order-1">
           {f.pass ? (

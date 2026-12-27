@@ -53,11 +53,11 @@ export function Mutator({
     const half = Math.max(1, Math.ceil(onsets / 2))
     if (kind === 'eighth') return displace(notes, perBeat === 4 ? 2 : 1)
     if (kind === 'beat') return displace(notes, perBeat)
-    if (kind === 'invert') return invert(notes, tonic, lick.scale, capo)
+    if (kind === 'invert') return invert(notes, tonic, lick, capo)
     if (kind === 'first') return truncate(notes, half, 'start', perBeat)
     if (kind === 'last') return truncate(notes, half, 'end', perBeat)
     return retarget(notes, tonic, target, lick.scale, capo)
-  }, [kind, notes, perBeat, tonic, lick.scale, onsets, target, capo])
+  }, [kind, notes, perBeat, tonic, lick, onsets, target, capo])
   const name = KINDS.find(([k]) => k === kind)![1].toLowerCase()
 
   const save = async () => {

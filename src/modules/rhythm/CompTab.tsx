@@ -3,6 +3,7 @@ import { Fretboard } from '../../fretboard/Fretboard'
 import { TabStaff, type TabCol } from '../../fretboard/TabStaff'
 import { REP_BARS } from '../../practice/adaptive'
 import { COMPING, overCapo, patternNotes, shapeNotes, type CompStep } from '../../practice/comping'
+import { TUNINGS } from '../../theory/fretboard'
 import { stringFrets } from '../../theory/voicings'
 import { Actions, Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
@@ -10,6 +11,7 @@ import { Panel, Select, Toggle } from '../../ui/Field'
 import { MicOff } from '../../ui/MicOff'
 import { music } from '../../ui/music'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
 import { BpmControl, TimingStrip } from './parts'
@@ -76,6 +78,7 @@ export function CompTab({
 
   const content = (
     <>
+      <StandardTuning />
       <section aria-label="Comping pattern" className="flex flex-col gap-4">
         <div className="max-w-sm">
           <Select
@@ -169,6 +172,7 @@ export function CompTab({
     <Fretboard
       notes={now}
       ghosts={ghosts}
+      tuning={TUNINGS.standard}
       label={`${p.title}: ${music(shape.name)} on the neck`}
       caption={`${music(shape.name)} · ${stringFrets([now], capo)}`}
     />

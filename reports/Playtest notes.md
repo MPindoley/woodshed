@@ -27,7 +27,7 @@ better, most useful first. "Phase 8" points to the step of the plan that covers 
 
 ## Intermediate players
 
-- Today should say why it picked a drill: "Intervals again: 67% yesterday".
+- Today now says why an ear drill comes round again. It should do the same for every block.
 - The Harmony Lab needs repeats, sections and saved charts, and a way to loop the two hard bars. (8.2)
 - Chord Lab's voicings never reach the band or Today. "Comp this chart" would use them. (8.2)
 - Minor keys need their own harmony: the 5 chord with a raised 7, minor 2-5-1, minor blues. The library now has the charts; the teaching comes in 8.4.
@@ -48,6 +48,7 @@ better, most useful first. "Phase 8" points to the step of the plan that covers 
 
 - End a session with one card: what passed, which tempo moved, the take to listen back to, tomorrow's lick.
 - Resume a session after a reload.
+- Two tabs open at once still overwrite each other's rhythm, harmony, solo and ear settings.
 - Import a backup. Export exists, but nothing reads it back yet, so a lost phone loses the practice history. (Phase 9)
 - In phone landscape the neck starts below the screen on most pages.
 - Start solos at 80% of the style's tempo instead of 60%; a pop chart at 45 bpm doesn't groove.

@@ -5,6 +5,7 @@ import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { DrillCard } from '../triads/DrillCard'
 import { useDrill } from '../triads/useDrill'
 import { LickNeck, LickTab } from '../vocab/LickTab'
@@ -53,6 +54,7 @@ export function LickCard(props: { lick: Lick; tonic: string; onNext: (ok: boolea
         />
       }
     >
+      <StandardTuning />
       <DrillCard
         drill={drill}
         tally={false}

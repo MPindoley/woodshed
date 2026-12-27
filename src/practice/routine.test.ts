@@ -196,7 +196,7 @@ describe('the lick of the day', () => {
     expect(r.goal).toBe('Three notes only, over 1 5 6- 4 in C.')
     expect(r.solo.lick).toBeUndefined()
     expect(block(r, 'solo').goal).toBe(r.goal)
-    expect(block(r, 'create').goal).toBe(`Record a variation of “${first!.title}” over a C vamp.`)
+    expect(block(r, 'create').goal).toBe(`Record a variation of “${first!.title}” over the chord it fits.`)
   })
 
   it('moves on a step as each passes, and to the next lick once steps 1–3 have', () => {

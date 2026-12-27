@@ -1,5 +1,6 @@
 import { Fretboard } from '../../fretboard/Fretboard'
 import { TabStaff, type TabCol, type TabNote } from '../../fretboard/TabStaff'
+import { TUNINGS } from '../../theory/fretboard'
 import type { LickNote, NoteTech } from '../../theory/licks'
 import { useNeck } from '../../ui/settings'
 
@@ -11,7 +12,7 @@ const SLUR: Partial<Record<NoteTech, NonNullable<TabNote['slur']>['mark']>> = {
 }
 
 /** A lick's notes as tab columns, one per grid step, with their marks and the degree row under them. */
-function lickCols(notes: readonly LickNote[], perBeat: number, capo = 0): TabCol[] {
+function lickCols(notes: readonly LickNote[], perBeat: number, capo: number): TabCol[] {
   // To the end of the last note's bar: a held last note doesn't add an empty bar of tab.
   const bar = 4 * perBeat
   const end = Math.ceil((Math.max(-1, ...notes.map((n) => n.at)) + 1) / bar) * bar
@@ -43,17 +44,20 @@ export function LickTab({
   notes,
   perBeat = 4,
   current = null,
+  capo,
   label,
 }: {
   notes: readonly LickNote[]
   perBeat?: number
+  /** Where fret 0 is: the neck's capo, unless the tab shows frets as typed. */
+  capo?: number
   current?: number | null
   label: string
 }) {
-  const { capo } = useNeck()
+  const neck = useNeck()
   return (
     <TabStaff
-      cols={lickCols(notes, perBeat, capo)}
+      cols={lickCols(notes, perBeat, capo ?? neck.capo)}
       perBeat={perBeat}
       perRow={4 * perBeat}
       current={current}
@@ -88,6 +92,7 @@ export function LickNeck({
     <Fretboard
       {...lit(notes, step)}
       window={notes.length && hi - lo <= 4 ? [lo, lo + 4] : undefined}
+      tuning={TUNINGS.standard}
       label={label}
       caption={label}
     />

@@ -270,7 +270,7 @@ export function todayRoutine(
       id: 'create',
       title: 'Create',
       goal: named
-        ? `Record a variation of ${named} over a ${key} vamp.`
+        ? `Record a variation of ${named} over the chord it fits.`
         : `Record one phrase of your own over a ${key} vamp.`,
     },
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },

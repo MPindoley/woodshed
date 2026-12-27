@@ -3,7 +3,8 @@
 import { Interval, Note } from 'tonal'
 import { chord, type QualityId } from './chords'
 import { degreeToInterval } from './intervals'
-import { canShift, placeNotes, spellFrom, tidySlurs, type LickNote, type NoteTech } from './licks'
+import { canShift, placeNotes, spellFrom, tidySlurs, type Lick, type LickNote, type NoteTech } from './licks'
+import { parseNashville, realize } from './numbers'
 import { SCALES, type ScaleId } from './scales'
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
@@ -23,19 +24,36 @@ export function displace(notes: readonly LickNote[], steps: number): LickNote[] 
 
 /**
  * Upside down: every interval from the first note mirrored, then snapped to the nearest scale tone (a tie goes
- * lower). Slurs flip with the motion; a bend keeps its size if it still ends in the scale, else takes the nearest
- * size that does. Re-fingered where the lick sits.
+ * lower). The lick ends on a tone of the chord it fits, as `retarget`'s do. Slurs flip with the motion; a bend keeps
+ * its size if it still ends in the scale, else takes the nearest size that does. Re-fingered where the lick sits.
  */
-export function invert(notes: readonly LickNote[], tonic: string, scale: ScaleId, capo = 0): LickNote[] {
+export function invert(
+  notes: readonly LickNote[],
+  tonic: string,
+  { scale, fits }: Pick<Lick, 'scale' | 'fits'>,
+  capo = 0,
+): LickNote[] {
   const pivot = notes[0]!.midi
+  const end = notes.at(-1)!.at
   const tones = SCALES[scale].formula.map((d) =>
     mod(Note.chroma(tonic)! + Interval.semitones(degreeToInterval(d))!, 12),
   )
-  const inScale = (m: number) => tones.includes(mod(m, 12))
+  const c = realize(parseNashville(fits), tonic).at(-1)!
+  const chordTones = chord(c.root, c.quality).notes.map((n) => Note.chroma(n.note)!)
+  // The chord's tones that the scale has; all of them for a chord outside it.
+  const shared = chordTones.filter((t) => tones.includes(t))
+  const landings = shared.length ? shared : chordTones
   const mirrored = notes
     .map((n) => {
-      const midi = [0, -1, 1, -2, 2, -3, 3].map((d) => 2 * pivot - n.midi + d).find(inScale)!
-      const bend = n.bend && [n.bend, n.bend - 1, n.bend + 1].find((b) => b > 0 && inScale(midi + b))
+      const inScale = (m: number) => tones.includes(mod(m, 12))
+      const lands = (m: number) => (n.at === end ? landings : tones).includes(mod(m, 12))
+      const nearest = (ok: (m: number) => boolean) =>
+        [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6].map((d) => 2 * pivot - n.midi + d).find(ok)
+      const sizes = n.bend ? [n.bend, n.bend - 1, n.bend + 1].filter((b) => b > 0) : []
+      // A closing bend that is held ends on its target; every other note on its fret.
+      const held = n.at === end && n.bend && !n.tech.includes('release')
+      const midi = (held && nearest((m) => inScale(m) && sizes.some((b) => lands(m + b)))) || nearest(lands)!
+      const bend = sizes.find((b) => (held ? lands : inScale)(midi + b))
       const tech = n.tech.filter((t) => bend || (t !== 'bend' && t !== 'release')).map((t) => FLIP[t] ?? t)
       const out: LickNote = { ...n, midi, ...spellFrom(tonic, midi, scale), tech, bend }
       if (!bend) delete out.bend

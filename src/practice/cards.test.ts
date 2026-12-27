@@ -8,10 +8,11 @@ import {
   cardOptions,
   check,
   findBends,
+  needsChanges,
   type CardOptions,
 } from './cards'
 import type { Take, TakeFrame } from './take'
-import { n, popTake } from './take.fixture'
+import { chartOf, n, popTake } from './take.fixture'
 const o = (patch: Partial<CardOptions> = {}): CardOptions => ({ ...DEFAULT_OPTIONS, ...patch })
 /** G D Em C: 3rds B F# G E, 7ths-or-5ths D A B G. Bars start at 10, 12, 14, 16, … */
 const THIRDS = [59, 66, 67, 64]
@@ -60,6 +61,24 @@ describe('check details', () => {
   })
 })
 
+describe('a take the mic can’t judge', () => {
+  /** 8 loud-to-soft bars that would pass Bends and Dynamics, with no note heard. */
+  const hiss = { ...popTake([]), frames: [...bend(10, 57, 59), ...bend(11, 57, 59), ...bend(12.1, 57, 62)] }
+  it('never passes a card with no notes played', () => {
+    for (const c of CARDS) expect([c.id, check(c.id, o(), hiss).pass]).toEqual([c.id, false])
+  })
+  it('never passes a card about changes on a chart that has none, and says what the card needs', () => {
+    const one = { ...popTake([n(59, 10), n(62, 12), n(59, 18)]), chart: chartOf('1 1', 'G') }
+    for (const id of ['thirds', 'guide', 'enclose'] as const) {
+      expect(needsChanges(id, one.chart.flat())).toBe(true)
+      expect(check(id, o(), one)).toEqual({ pass: false, detail: 'This card needs a chart with changes' })
+    }
+    expect(needsChanges('space', one.chart.flat())).toBe(false)
+    expect(needsChanges('thirds', popTake([]).chart.flat())).toBe(false)
+    expect(needsChanges('thirds', [])).toBe(false) // the chart doesn't read: the page says so
+  })
+})
+
 describe('three notes only', () => {
   const set = o({ degrees: ['1', '2', '3'] }) // G A B
   it('passes with 90% of 8 or more notes in the set', () => {
@@ -84,7 +103,25 @@ describe('one string only', () => {
 describe('chord tones, 3rd on beat 1', () => {
   it('passes when every change of a chorus lands on its 3rd', () => {
     const take = popTake(THIRDS.map((m, i) => n(m, 10 + 2 * i)))
-    expect(check('thirds', o(), take)).toMatchObject({ pass: true, detail: '4 of 8 changes on the 3rd' })
+    expect(check('thirds', o(), take)).toMatchObject({
+      pass: true,
+      detail: '4 of 8 changes on the 3rd, 4 of 4 notes chord tones',
+    })
+  })
+  it('does not pass when under 90% of that chorus is chord tones', () => {
+    // Each 3rd on beat 1, then a C# on every other beat.
+    const junk = THIRDS.flatMap((m, i) => [0, 0.5, 1, 1.5].map((b) => n(b ? 61 : m, 10 + 2 * i + b)))
+    expect(check('thirds', o(), popTake(junk))).toMatchObject({
+      pass: false,
+      detail: '4 of 8 changes on the 3rd, 4 of 16 notes chord tones',
+    })
+    // The next chorus is clean: it passes on its own.
+    const clean = THIRDS.map((m, i) => n(m, 18 + 2 * i))
+    expect(check('thirds', o(), popTake([...junk, ...clean])).pass).toBe(true)
+  })
+  it('counts a 3rd picked a grid step ahead of its change', () => {
+    const early = popTake(THIRDS.map((m, i) => n(m, i ? 9.75 + 2 * i : 10)))
+    expect(check('thirds', o(), early).pass).toBe(true)
   })
   it('does not pass when one change lands on the root', () => {
     const take = popTake([59, 62, 67, 64].map((m, i) => n(m, 10 + 2 * i)))
@@ -197,7 +234,7 @@ function bend(t: number, from: number, to: number): TakeFrame[] {
 }
 
 describe('bends to pitch', () => {
-  const take = (frames: TakeFrame[]): Take => ({ ...popTake([]), frames })
+  const take = (frames: TakeFrame[]): Take => ({ ...popTake([n(57, 10)]), frames })
   it('counts a bend that rises without a new pick and holds on a chord tone', () => {
     const frames = [...bend(10, 57, 59.05), ...bend(11, 57, 58.9), ...bend(14, 57, 59)] // A to B over G, G, Em
     expect(findBends(take(frames)).map((b) => b.to)).toEqual([59, 59, 59])
@@ -207,18 +244,19 @@ describe('bends to pitch', () => {
     const frames = [...bend(10, 57, 58.5), ...bend(12, 55, 57 - 0.3), ...bend(16, 62, 64)]
     expect(findBends(take(frames)).map((b) => b.to)).toEqual([64]) // E over C
   })
-  it('names the nearest chord tone and how far off it is', () => {
-    expect(bendTarget(58.9, { root: 'G', quality: 'maj' }, { tonic: 'G', mode: 'major' })).toEqual({
-      midi: 59,
-      note: 'B',
-      cents: -10,
-    })
+  it('aims at the nearest chord tone above the picked note, never below it', () => {
+    const over = (root: string, pitch: number, picked: number) =>
+      bendTarget(pitch, picked, { root, quality: 'maj' }, { tonic: 'G', mode: 'major' })
+    expect(over('G', 58.9, 57)).toEqual({ midi: 59, note: 'B', cents: -10 })
+    expect(over('G', 59.2, 57.1)).toEqual({ midi: 59, note: 'B', cents: 20 }) // a little past it
+    expect(over('C', 62, 60)).toEqual({ midi: 64, note: 'E', cents: -200 }) // D bent from C aims at E, not back at C
+    expect(over('C', 60.1, 59.9)).toEqual({ midi: 64, note: 'E', cents: -390 }) // a chord tone, just picked: the next one
   })
 })
 
 describe('dynamics', () => {
   const take = (rms: number[]): Take => ({
-    ...popTake([]),
+    ...popTake([n(60, 10)]),
     frames: rms.flatMap((r, bar) =>
       Array.from({ length: 10 }, (_, k) => ({
         t: 10 + bar * 2 + k * 0.2,

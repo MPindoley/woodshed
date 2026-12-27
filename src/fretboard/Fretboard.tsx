@@ -14,7 +14,7 @@ import { audio, playNotes, pluck } from '../audio/pluck'
 import { fingers } from '../theory/fingering'
 import { midiAt } from '../theory/fretboard'
 import { intervalName } from '../theory/intervals'
-import type { FretNote } from '../theory/types'
+import type { FretNote, Tuning } from '../theory/types'
 import { useRunning } from '../modules/today/running'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
 import { drillTakes } from '../ui/useKeys'
@@ -47,6 +47,8 @@ export interface FretboardProps {
   lines?: MoveLine[]
   /** Spotlight these frets and dim the rest. */
   window?: [number, number]
+  /** Draw and sound the neck in this tuning, not the one it is set to (material written for standard tuning). */
+  tuning?: Tuning
   /** The notes are a drill's answer: a phone scrolls to them, or to their lowest shape when they don't all fit. */
   reveal?: boolean
   /** The string a drill asks about: drawn in heavy ink with its number. */
@@ -88,7 +90,8 @@ export function Fretboard(props: FretboardProps) {
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
   const routine = useRunning((s) => s.hint)
   const hint = useContext(HintContext) ?? routine ?? chosen
-  const { tuning, frets, capo } = useNeck()
+  const { tuning: set, frets, capo } = useNeck()
+  const tuning = props.tuning ?? set
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
   const svg = useRef<SVGSVGElement>(null)

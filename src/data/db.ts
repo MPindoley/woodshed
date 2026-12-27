@@ -29,7 +29,7 @@ export interface Attempt {
   hint?: HintLevel
 }
 
-/** One Today session, saved after every block so a session stopped halfway still counts. */
+/** One Today session, saved from its first finished block on, so a session stopped halfway still counts. */
 export interface PracticeSession {
   id?: number
   /** Local calendar day, 'YYYY-MM-DD'. */
@@ -45,6 +45,8 @@ export interface PracticeSession {
   guitar?: 'electric' | 'acoustic'
   /** The blocks played so far and how long each ran. */
   blocks: { id: string; seconds: number }[]
+  /** The block it is in (its time so far may be the last of `blocks`); unset once the session has ended. */
+  at?: string
   /** 1–5, from the Reflect block. */
   rating?: number
   note?: string
