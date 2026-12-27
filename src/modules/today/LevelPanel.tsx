@@ -2,12 +2,14 @@ import { useMemo } from 'react'
 import { Link } from 'react-router'
 import type { Attempt } from '../../data/db'
 import { formatDay, localDate } from '../../practice/calendar'
-import { LEVELS, levelOf, type LevelId } from '../../practice/curriculum'
+import { unitStates, type CourseDay } from '../../practice/course'
+import { LEVELS, levelOf, type Capstone, type LevelId } from '../../practice/curriculum'
 import { AREAS, MIN_TRIES, mastery } from '../../practice/progress'
 import type { Lean } from '../../practice/routine'
 import { Actions, Button, Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Panel } from '../../ui/Field'
+import { ChartText } from '../../ui/NumberLabel'
 import { NotSaving } from '../../ui/NotSaving'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
@@ -52,9 +54,38 @@ export function FirstRun({ onCheck }: { onCheck: () => void }) {
   )
 }
 
+/** A capstone in words: its title, what to play and what a mic pass needs; the day it passed, once it has. */
+export function CapstoneBrief({ capstone: c, attempts }: { capstone: Capstone; attempts: Attempt[] }) {
+  const passed = attempts.find((a) => a.exercise === c.exercise && a.result === 'pass')
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <p className="text-lg">
+        <span className="text-muted">Capstone: </span>
+        <span className="font-extrabold">{c.title}</span>
+      </p>
+      <p className="max-w-2xl text-lg">{c.task}</p>
+      <p className="text-base text-muted">Mic pass: {c.mic}</p>
+      {passed && (
+        <Verdict
+          kind="pass"
+          title="Passed"
+          detail={formatDay(localDate(passed.time), { month: 'long', day: 'numeric' })}
+        />
+      )}
+    </div>
+  )
+}
+
+/** A link to another page, a finger tall. */
+export const PageLink = ({ to, children }: { to: string; children: string }) => (
+  <Link to={to} className="inline-flex min-h-11 items-center font-semibold text-ink underline">
+    {children}
+  </Link>
+)
+
 /**
- * The level panel: where Today's material comes from, the level's capstone (try it now, unless today's session runs
- * it), the week's focus, a compact skill map folded under its weakest area, and a quiet way to run the check again.
+ * The level panel: where Today's material comes from, its course units (how many are passed, which are under way), the
+ * level's capstone (try it now, unless today's session runs it), the week's focus, a compact skill map folded under its weakest area, and a quiet way to run the check again.
  */
 export function LevelPanel(props: {
   level: LevelId
@@ -63,6 +94,8 @@ export function LevelPanel(props: {
   /** The focus last week's review suggests; null hides the focus line (the Monday card shows it). */
   suggested?: { text: string; lean?: Lean } | null
   focus: boolean
+  /** The course units under way; unset once they are all passed, or at a level without units. */
+  course?: CourseDay
   /** Today is capstone day (it takes the Solo block's place). */
   due: boolean
   /** The capstone weekday's name. */
@@ -70,11 +103,13 @@ export function LevelPanel(props: {
   onTry: () => void
   onCheck: () => void
 }) {
-  const { level, attempts } = props
+  const { level, attempts, course } = props
+  const later = useSettings((x) => x.later)
+  const units = unitStates(level, attempts, later)
   const s = levelOf(level)
   const c = s.capstone
   const map = useMemo(() => mastery(attempts, Infinity), [attempts])
-  const passed = attempts.find((a) => a.exercise === c?.exercise && a.result === 'pass')
+  const passed = attempts.some((a) => a.exercise === c?.exercise && a.result === 'pass')
   const scored = AREAS.filter((a) => map[a.id].score !== null).sort(
     (a, b) => map[a.id].score! - map[b.id].score!,
   )
@@ -94,25 +129,31 @@ export function LevelPanel(props: {
   return (
     <Panel title={`Level ${level} of 8 · ${s.name}`}>
       <p className="max-w-2xl text-lg">At the end you can {s.can}.</p>
+      {units.length > 0 && (
+        <div className="flex flex-col items-start">
+          <p className="max-w-2xl text-lg">
+            {units.filter((u) => u.status === 'passed').length} of {units.length} units passed.
+            {course && (
+              <>
+                {' '}
+                Under way:{' '}
+                <ChartText text={course.units.map(({ unit }) => `${unit.id} ${unit.title}`).join(' and ')} />.
+              </>
+            )}
+          </p>
+          <PageLink to="/course">Every unit, on the Course page</PageLink>
+        </div>
+      )}
       {c ? (
         <div className="flex flex-col items-start gap-2">
-          <p className="text-lg">
-            <span className="text-muted">Capstone: </span>
-            <span className="font-extrabold">{c.title}</span>
-          </p>
-          <p className="max-w-2xl text-lg">{c.task}</p>
-          <p className="text-base text-muted">Mic pass: {c.mic}</p>
-          {passed ? (
-            <Verdict
-              kind="pass"
-              title="Passed"
-              detail={formatDay(localDate(passed.time), { month: 'long', day: 'numeric' })}
-            />
-          ) : (
+          <CapstoneBrief capstone={c} attempts={attempts} />
+          {!passed && (
             <p className="text-base">
               {props.due
                 ? 'Today is capstone day: the Capstone block runs it.'
-                : `Capstone day is ${props.day}.`}
+                : course && !course.ready
+                  ? 'It comes up once the level’s units are passed or set aside.'
+                  : `Capstone day is ${props.day}.`}
             </p>
           )}
           {!props.due && (
@@ -132,12 +173,9 @@ export function LevelPanel(props: {
           The last 40 tries per area, out of 100, once an area has {MIN_TRIES}.
         </p>
         <SkillMap mastery={map} compact />
-        <Link
-          to="/progress"
-          className="inline-flex min-h-11 items-center self-start font-semibold text-ink underline"
-        >
-          Progress: every area in full
-        </Link>
+        <div>
+          <PageLink to="/progress">Progress: every area in full</PageLink>
+        </div>
       </Disclosure>
       <div>
         <Button variant="ghost" className="-ml-4" onClick={props.onCheck}>
