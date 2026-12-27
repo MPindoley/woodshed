@@ -149,14 +149,17 @@ export function SoloDrill(props: {
   /** A take starred or unstarred (Today's Create keeps a variation by its star). */
   onStar?: (starred: boolean) => void
 }) {
-  const { keyOf, bars, card, reference, onTake, goal, lick } = props
+  const { bars, reference, onTake, goal, lick } = props
   const neck = useNeck()
   const latencyMs = useSettings((s) => s.latencyMs)
   const inputId = useSettings((s) => s.inputId)
   const micOn = useMic((m) => m.status === 'on')
   const [playing, setPlaying] = useState(false)
-  /** The band as it was at Start: a take keeps its chart and tempo. */
-  const [frozen, setFrozen] = useState<BackingConfig | null>(null)
+  /** The band, key, card and options as they were at Start: a change lands on the next take. */
+  const [frozen, setFrozen] = useState<
+    (BackingConfig & { keyOf: Key; card: SoloCard; options: CardOptions }) | null
+  >(null)
+  const { keyOf, card } = frozen ?? props
   const [played, setPlayed] = useState<ScheduledBar[]>([])
   const [live, setLive] = useState<Played[]>([])
   const [takes, setTakes] = useState<Done[]>([])
@@ -181,7 +184,7 @@ export function SoloDrill(props: {
   const positions = useMemo(() => positionsFor(keyOf, chart, neck), [keyOf, chart, neck])
   const window = positions[props.position]?.window
   const flat = useMemo(() => chart.flat(), [chart])
-  const options = cardOptions(props.options, keyOf, flat)
+  const options = frozen?.options ?? cardOptions(props.options, keyOf, flat)
   const line = useMemo(
     () =>
       flat.length
@@ -271,7 +274,7 @@ export function SoloDrill(props: {
     const token = ++run.current
     setPlayed([])
     setLive([])
-    setFrozen(cfg)
+    setFrozen({ ...cfg, keyOf, card, options })
     setPlaying(true)
     gate.current = 0
     if (useMic.getState().status !== 'on') return
