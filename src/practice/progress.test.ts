@@ -12,6 +12,7 @@ import {
   mastery,
   minutesByArea,
   tempoHistory,
+  tempoLine,
   timingAttempts,
   timingByWeek,
 } from './progress'
@@ -133,6 +134,27 @@ describe('tempoHistory', () => {
       { date: '2026-12-15', bpm: 80 },
     ])
     expect(tempoHistory(reps, 'rhythm-gap')).toEqual([])
+  })
+
+  it('charts a line longer than 12 weeks by the best of each Monday week', () => {
+    const rep = (date: string, bpm: number) => attempt('rhythm-gap', { time: at(date), bpm })
+    const twelve = [rep('2026-09-21', 60), rep('2026-09-23', 64), rep('2026-12-14', 80)]
+    expect(tempoLine(twelve, 'rhythm-gap')).toEqual({
+      weekly: false,
+      points: [
+        { date: '2026-09-21', bpm: 60 },
+        { date: '2026-09-23', bpm: 64 },
+        { date: '2026-12-14', bpm: 80 },
+      ],
+    })
+    expect(tempoLine([...twelve, rep('2026-12-15', 76)], 'rhythm-gap')).toEqual({
+      weekly: true,
+      points: [
+        { date: '2026-09-21', bpm: 64 },
+        { date: '2026-12-14', bpm: 80 },
+      ],
+    })
+    expect(tempoLine([], 'rhythm-gap')).toEqual({ weekly: false, points: [] })
   })
 })
 

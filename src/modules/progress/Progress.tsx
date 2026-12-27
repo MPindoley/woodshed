@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { db, type Attempt, type PracticeSession, type TakeRecording } from '../../data/db'
 import { localDate } from '../../practice/calendar'
 import { AREAS, areaAttempts, mastery } from '../../practice/progress'
@@ -40,11 +40,21 @@ export function Progress() {
         <p className="text-lg text-muted">Reading your practice…</p>
       </Page>
     )
+  return (
+    <Page title="Progress">
+      <Views data={data} open={setBehind} />
+      {behind && <BehindSheet behind={behind} onClose={() => setBehind(null)} />}
+    </Page>
+  )
+}
+
+/** Every view, drawn again only for new data: opening and closing the sheet over them costs nothing. */
+const Views = memo(function Views({ data, open }: { data: Data; open: (b: Behind) => void }) {
   const { attempts, sessions, takes, now } = data
   const m = mastery(attempts, now)
   const scored = AREAS.filter((a) => m[a.id] !== null).length
   return (
-    <Page title="Progress">
+    <>
       <Panel title="Skill map">
         <Reading>
           {scored
@@ -56,7 +66,7 @@ export function Progress() {
           onOpen={(area) => {
             const a = AREAS.find((x) => x.id === area)!
             const tries = areaAttempts(attempts, now)[area]
-            setBehind({
+            open({
               title: `${a.name}: ${m[area]} of 100`,
               note: `The ${tries.length} tries this score comes from.`,
               attempts: tries,
@@ -65,24 +75,23 @@ export function Progress() {
         />
       </Panel>
       <Panel title="Fretboard notes">
-        <HeatMap attempts={attempts} open={setBehind} />
+        <HeatMap attempts={attempts} open={open} />
       </Panel>
       <Panel title="Tempo">
-        <TempoCharts attempts={attempts} open={setBehind} />
+        <TempoCharts attempts={attempts} open={open} />
       </Panel>
       <Panel title="Ear">
-        <EarBars attempts={attempts} open={setBehind} />
+        <EarBars attempts={attempts} open={open} />
       </Panel>
       <Panel title="Timing by week">
-        <TimingWeeks attempts={attempts} today={localDate(now)} open={setBehind} />
+        <TimingWeeks attempts={attempts} today={localDate(now)} open={open} />
       </Panel>
       <Panel title="Minutes by area">
-        <Minutes sessions={sessions} open={setBehind} />
+        <Minutes sessions={sessions} open={open} />
       </Panel>
       <Panel title="Before and after">
         <Takes takes={takes} />
       </Panel>
-      {behind && <BehindSheet behind={behind} onClose={() => setBehind(null)} />}
-    </Page>
+    </>
   )
-}
+})

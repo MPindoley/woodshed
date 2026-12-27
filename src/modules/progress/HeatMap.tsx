@@ -25,7 +25,14 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
   const n = neckLayout(FRETS, 6, leftHanded, 1000)
 
   if (!s.tried) return <Reading>Find a few notes with the mic on to start this map.</Reading>
-  const finds = (key: string) => attempts.filter((a) => cellOf(a) === key)
+  const finds = new Map<string, Attempt[]>()
+  for (const a of attempts) {
+    const key = cellOf(a)
+    if (!key) continue
+    const list = finds.get(key)
+    if (list) list.push(a)
+    else finds.set(key, [a])
+  }
   return (
     <>
       <Reading>
@@ -54,8 +61,8 @@ export function HeatMap({ attempts, open }: { attempts: Attempt[]; open: (b: Beh
             const y = n.stringY(string) - GAP / 2 + 2
             const h = GAP - 4
             const k = known(c)
-            const list = finds(key)
-            const note = music(list[0]?.item.split(' ')[0] ?? '')
+            const list = finds.get(key)!
+            const note = music(list[0]!.item.split(' ')[0]!)
             const median = c.medianMs === undefined ? '' : `, median ${seconds(c.medianMs)}`
             // The name holds what the box shows (its median, or found/tried first), so it can be said to click it.
             const said = k

@@ -3,7 +3,7 @@ import type { Attempt, PracticeSession } from '../data/db'
 import { CHROMATIC, INTERVALS } from '../theory/ear'
 import { positions } from '../theory/fretboard'
 import { accuracy } from './adaptive'
-import { calendarGrid, dayNumber, localDate } from './calendar'
+import { calendarGrid, dayNumber, localDate, mondayOf } from './calendar'
 
 export type Area = 'notes' | 'triads' | 'ear' | 'audiation' | 'soloing' | 'numbers' | 'groove'
 
@@ -110,13 +110,24 @@ export function mastery(attempts: Attempt[], now: number): Record<Area, number |
 
 /** The best clean tempo of each day for the exercises starting with `exercise`, oldest first. */
 export function tempoHistory(attempts: Attempt[], exercise: string): { date: string; bpm: number }[] {
-  const best = new Map<string, number>()
-  for (const a of [...attempts].sort(byTime)) {
-    if (!a.exercise.startsWith(exercise) || a.result !== 'pass' || a.bpm === undefined) continue
-    const date = localDate(a.time)
-    best.set(date, Math.max(best.get(date) ?? 0, a.bpm))
-  }
-  return [...best].map(([date, bpm]) => ({ date, bpm }))
+  const clean = attempts.filter(
+    (a) => a.exercise.startsWith(exercise) && a.result === 'pass' && a.bpm !== undefined,
+  )
+  return best(clean.sort(byTime).map((a) => ({ date: localDate(a.time), bpm: a.bpm! })))
+}
+
+/** The highest bpm of each date, in the order the dates first come. */
+function best(points: { date: string; bpm: number }[]) {
+  const by = new Map<string, number>()
+  for (const { date, bpm } of points) by.set(date, Math.max(by.get(date) ?? 0, bpm))
+  return [...by].map(([date, bpm]) => ({ date, bpm }))
+}
+
+/** `tempoHistory` for a chart: once it covers more than 12 weeks, the best of each week, dated by its Monday. */
+export function tempoLine(attempts: Attempt[], exercise: string) {
+  const days = tempoHistory(attempts, exercise)
+  const weekly = days.length > 0 && dayNumber(days.at(-1)!.date) - dayNumber(days[0]!.date) > 12 * 7
+  return { weekly, points: weekly ? best(days.map((d) => ({ ...d, date: mondayOf(d.date) }))) : days }
 }
 
 export interface Tally {
@@ -175,10 +186,8 @@ export function timingAttempts(
 ): { week: string; attempts: Attempt[] }[] {
   const out = calendarGrid(today, weeks).map((w) => ({ week: w[0]!, attempts: [] as Attempt[] }))
   const first = dayNumber(out[0]!.week)
-  for (const a of [...attempts].sort(byTime)) {
-    if (!TIMING.test(a.exercise) || a.ms === undefined) continue
+  for (const a of attempts.filter((a) => a.ms !== undefined && TIMING.test(a.exercise)).sort(byTime))
     out[Math.floor((dayNumber(localDate(a.time)) - first) / 7)]?.attempts.push(a)
-  }
   return out
 }
 
@@ -241,7 +250,14 @@ export interface HeatCell {
  * The fretHeat cell a find lands on, 'string:fret', or null when it is not a find on a named string (see fretHeat).
  */
 export function cellOf(a: Attempt): string | null {
-  const m = a.exercise === 'notes-find' && /^(\S+) on string (\d)$/.exec(a.item)
+  if (a.exercise !== 'notes-find') return null
+  if (!CELLS.has(a.item)) CELLS.set(a.item, placeOf(a.item))
+  return CELLS.get(a.item)!
+}
+/** Each item's cell, kept: a year holds a thousand finds of the same hundred items. */
+const CELLS = new Map<string, string | null>()
+function placeOf(item: string) {
+  const m = /^(\S+) on string (\d)$/.exec(item)
   if (!m) return null
   const string = Number(m[2])
   const frets = positions([{ note: m[1]!, degree: '1' }])
