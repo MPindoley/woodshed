@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { bpmAt, type MetronomeConfig } from '../../audio/metronome'
+import { bpmAt, onBackbeat, type MetronomeConfig } from '../../audio/metronome'
 import { useMic } from '../../audio/mic'
 import { Disclosure } from '../../ui/Disclosure'
 import { Segmented, Select, Toggle } from '../../ui/Field'
@@ -31,11 +31,14 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
   const r = useRhythm()
   const micOn = useMic((m) => m.status === 'on')
   const [playing, setPlaying] = useState(false)
-  const { bpm, beats, subdivision, accent, backbeat, useGap, gap, useRamp, ramp } = r
+  const { bpm, beats, subdivision, accent, useGap, gap, useRamp, ramp } = r
   const groups = r.grouped ? GROUPS[beats] : undefined
   // Swing moves the off-beat 8ths or 16ths: quarters and triplets have none.
   const swings = subdivision === 2 || subdivision === 4
   const swing = swings ? r.swing : 50
+  // Only a bar of 2, 4 or 6/8 has a backbeat.
+  const backbeats = groups ? (beats === 6 ? '8th 4' : null) : ({ 2: '2', 4: '2 and 4' }[beats] ?? null)
+  const backbeat = r.backbeat && !!backbeats
   const cfg = useMemo<MetronomeConfig>(
     () => ({
       bpm,
@@ -89,7 +92,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
             click={click}
             accent={accent && !backbeat}
             groups={groups}
-            silent={(b) => backbeat && b % 2 === 0}
+            silent={(b) => backbeat && !onBackbeat({ groups }, b)}
           />
         </section>
         <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
@@ -159,7 +162,13 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
         </Controls>
         <div className="flex flex-col">
           <Toggle label="Accent beat 1" checked={accent} onChange={(v) => r.set({ accent: v })} />
-          <Toggle label="Click on 2 and 4 only" checked={backbeat} onChange={(v) => r.set({ backbeat: v })} />
+          {backbeats && (
+            <Toggle
+              label={`Click on ${backbeats} only`}
+              checked={backbeat}
+              onChange={(v) => r.set({ backbeat: v })}
+            />
+          )}
           <Toggle label="Gap click: silent bars" checked={useGap} onChange={(v) => r.set({ useGap: v })} />
           {useGap && (
             <div className="pb-2 pl-8">

@@ -25,6 +25,23 @@ describe('metronome click times', () => {
     expect(bar).toHaveLength(4)
   })
 
+  it('silences every subdivision in backbeat mode', () => {
+    const heard = (cfg: Partial<MetronomeConfig>) =>
+      clickTimes({ ...base, backbeat: true, ...cfg }, 0, 1)
+        .filter((c) => !c.silent)
+        .map((c) => [c.beat, c.sub])
+    expect(heard({ subdivision: 2 })).toEqual([
+      [1, 0],
+      [3, 0],
+    ])
+    expect(heard({ beats: 2, subdivision: 4 })).toEqual([[1, 0]])
+  })
+
+  it('the backbeat of 6/8 is its middle pulse, 8th 4', () => {
+    const bar = clickTimes({ ...base, beats: 6, groups: [3, 3], subdivision: 2, backbeat: true }, 0, 1)
+    expect(bar.filter((c) => !c.silent).map((c) => [c.beat, c.sub])).toEqual([[3, 0]])
+  })
+
   it('keeps silent subdivisions in the grid (constant motion clicks quarters, measures 16ths)', () => {
     const bar = clickTimes({ ...base, subdivision: 4, silentSubs: true }, 0, 1)
     expect(bar).toHaveLength(16)

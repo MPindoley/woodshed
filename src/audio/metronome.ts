@@ -10,7 +10,7 @@ export interface MetronomeConfig {
   groups?: readonly number[]
   /** Swing, 50 (straight) to 75: where the off-beat 8th (or 16th) falls, as a percent of its pair. */
   swing?: number
-  /** Click only on beats 2 and 4 (every second beat). */
+  /** Click only on beats 2 and 4 (every second beat); with `groups`, on each group's first beat but the bar's. */
   backbeat: boolean
   /** Subdivisions stay in the timing grid but are not sounded. */
   silentSubs?: boolean
@@ -59,6 +59,10 @@ export function groupStarts(cfg: Pick<MetronomeConfig, 'groups'>): number[] {
   return out
 }
 
+/** The beats a backbeat click sounds on: 2 and 4, or 8th 4 in 6/8. */
+export const onBackbeat = (cfg: Pick<MetronomeConfig, 'groups'>, beat: number) =>
+  cfg.groups ? beat > 0 && groupStarts(cfg).includes(beat) : beat % 2 === 1
+
 /** Every click (sounded or silent) in bars [from, to). */
 export function clickTimes(cfg: MetronomeConfig, from: number, to: number): Click[] {
   const out: Click[] = []
@@ -75,7 +79,8 @@ export function clickTimes(cfg: MetronomeConfig, from: number, to: number): Clic
           beat,
           sub,
           accent: cfg.accent && !cfg.backbeat && sub === 0 && starts.includes(beat),
-          silent: gapped || (!!cfg.silentSubs && sub > 0) || (cfg.backbeat && sub === 0 && beat % 2 === 0),
+          silent:
+            gapped || (!!cfg.silentSubs && sub > 0) || (cfg.backbeat && (sub > 0 || !onBackbeat(cfg, beat))),
         })
       }
     }
