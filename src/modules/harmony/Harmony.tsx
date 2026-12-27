@@ -108,6 +108,27 @@ export function Harmony() {
         </p>
       </section>
 
+      {/* Above the chart, so Start and Stop stay on a phone's first screen however long the chart is. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <PlayButton
+          variant="primary"
+          size="lg"
+          kbd="ArrowRight"
+          playing={playing}
+          disabled={!bars.length}
+          onClick={toggle}
+          className="phone:flex-1"
+        />
+        <p className="min-w-28 text-lg text-muted tabular-nums" aria-live="polite">
+          {!heard
+            ? `${bars.length} ${bars.length === 1 ? 'bar' : 'bars'}`
+            : heard.index === -1
+              ? 'Count-in…'
+              : `Bar ${heard.bar + 1} of ${bars.length}`}
+        </p>
+        <BandButton />
+      </div>
+
       <Timeline
         bars={bars}
         songKey={key}
@@ -119,22 +140,6 @@ export function Harmony() {
           if (!playing) hear(bars[s.bar]![s.chord]!)
         }}
       />
-
-      <div className="flex flex-wrap items-center gap-3">
-        <PlayButton
-          variant="primary"
-          size="lg"
-          kbd="ArrowRight"
-          playing={playing}
-          disabled={!bars.length}
-          onClick={toggle}
-          className="phone:w-full"
-        />
-        <BandButton />
-        <p className="text-lg text-muted tabular-nums" aria-live="polite">
-          {!heard ? '' : heard.index === -1 ? 'Count-in…' : `Bar ${heard.bar + 1} of ${bars.length}`}
-        </p>
-      </div>
 
       <Panel title="Chords in the key">
         <DiatonicRow
