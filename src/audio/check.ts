@@ -20,14 +20,14 @@ export const spelledWithOctave = (note: string, midi: number) =>
 
 /**
  * A heard pitch by name, for the notes on show (a key's tonic will do): one of them as they spell it, any other as
- * its degree from the root they are measured from. Only with no key or chord is it a sharp. Where the degree alone
- * would need a double accidental it reads as the plain note.
+ * its degree from the root they are measured from. Only with no key or chord is it a sharp, or a flat beside a note
+ * asked for as one. Where the degree alone would need a double accidental it reads as the plain note.
  */
 export function heardName(midi: number, shown: readonly { note: string; degree?: Degree }[] = []): string {
   const same = shown.find((n) => Note.chroma(n.note) === midi % 12)
   if (same) return spelledWithOctave(same.note, midi)
   const [ref] = shown
-  if (!ref?.degree) return Note.fromMidiSharps(midi)
+  if (!ref?.degree) return ref?.note.endsWith('b') ? Note.fromMidi(midi) : Note.fromMidiSharps(midi)
   const { note } = degreeOf(Note.transpose(ref.note, `-${degreeToInterval(ref.degree)}`), midi)
   return spelledWithOctave(/bb|##/.test(note) ? Note.simplify(note) : note, midi)
 }

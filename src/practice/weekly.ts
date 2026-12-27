@@ -1,3 +1,4 @@
+import { Note } from 'tonal'
 import type { Attempt, PracticeSession } from '../data/db'
 import { TECH } from '../modules/technique/drills'
 import { LICKS } from '../theory/lick-catalog'
@@ -38,7 +39,12 @@ const DRILLS: Drill[] = [
   { prefix: 'ear-sing-play', lean: 'sing' },
   { prefix: 'ear-call', lean: 'call' },
   { prefix: 'ear-progression' },
-  { prefix: 'notes-find', label: (i) => i, focus: (w) => `Find ${w}` },
+  // Bb and A# are one place on the neck: counted together, under the sharp.
+  {
+    prefix: 'notes-find',
+    label: (i) => i.replace(/^[A-G]b/, (n) => Note.enharmonic(n)),
+    focus: (w) => `Find ${w}`,
+  },
   { prefix: 'triads-climb' },
   { prefix: 'triads-find' },
   { prefix: 'triads-progression' },

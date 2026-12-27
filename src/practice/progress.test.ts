@@ -311,6 +311,8 @@ describe('the attempts behind each number', () => {
 
   it('places a find on its cell, and ear answers under their degree or interval', () => {
     expect(cellOf(attempt('notes-find', { item: 'C on string 5' }))).toBe('5:3')
+    for (const note of ['Bb', 'A#'])
+      expect(cellOf(attempt('notes-find', { item: `${note} on string 5` }))).toBe('5:1')
     expect(cellOf(attempt('notes-find', { item: 'C anywhere' }))).toBeNull()
     expect(cellOf(attempt('triads-find', { item: 'C on string 5' }))).toBeNull()
     expect(earLabel(attempt('review-degree-name', { item: 'b3 in C' }))).toEqual({
