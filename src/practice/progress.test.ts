@@ -142,6 +142,7 @@ describe('earAccuracy', () => {
       attempt('ear-degree-name', { item: '5 in G' }),
       attempt('review-degree-name', { item: 'b3 in C', result: 'miss' }),
       attempt('ear-degree-name', { item: 'b3 in D' }),
+      attempt('ear-degree-name', { item: 'b5 in D' }),
       attempt('ear-degree-sing', { item: '1 in D' }),
       attempt('ear-interval-name', { item: 'P5 up' }),
       attempt('ear-interval-name', { item: 'm3 together', result: 'miss' }),
@@ -149,6 +150,7 @@ describe('earAccuracy', () => {
     expect(earAccuracy(named)).toEqual({
       degrees: [
         { label: 'b3', right: 1, tries: 2 },
+        { label: 'b5', right: 1, tries: 1 },
         { label: '5', right: 1, tries: 1 },
       ],
       intervals: [

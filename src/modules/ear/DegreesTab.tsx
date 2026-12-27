@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { startDrone } from '../../audio/drone'
 import { audio, pluck } from '../../audio/pluck'
-import { CHROMATIC, DEGREE_SETS, degreeNote, homeMidi, type DegreeSetId } from '../../theory/ear'
+import { DEGREE_SETS, degreeNote, homeMidi, type DegreeSetId } from '../../theory/ear'
 import { positions } from '../../theory/fretboard'
 import type { Degree } from '../../theory/types'
 import { Toggle } from '../../ui/Field'
@@ -21,8 +21,8 @@ function degreeItem(
   last?: string,
 ): EarItem {
   const degree = fixed ?? pick(degrees.filter((d) => d !== last))
-  const home = homeMidi(tonic)
-  const t = degreeNote(tonic, degree, home + CHROMATIC.indexOf(degree))
+  // Nearest a tritone over home: from home up to the 7.
+  const t = degreeNote(tonic, degree, homeMidi(tonic) + 6)
   return {
     item: `${degree} in ${tonic}`,
     answers: degrees.map((d) => ({ id: d, label: d, ...(/^\d$/.test(d) && { key: d }) })),
