@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { STYLES } from '../../audio/styles'
 import { saveAttempt } from '../../data/db'
-import { earPool, earProgression, sameChord } from '../../theory/ear-progressions'
+import { EAR_KEYS, earPool, earProgression, sameChord } from '../../theory/ear-progressions'
 import { formatBars, realize, type NumberChord } from '../../theory/numbers'
 import { Actions, Button, Check, Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Stepper } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
+import { Kbd } from '../../ui/Kbd'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
@@ -48,7 +49,7 @@ export function ProgressionsTab(props: {
 
 /**
  * One progression to name: play it on the band, pick its chords in order (saved once answered), or show the
- * answer. → plays it, then goes on with `next` once it is answered or shown; ← shows the answer.
+ * answer. → plays it, then goes on with `next` once it is answered or shown; ← shows the answer; the number keys pick.
  */
 export function ProgressionAnswer(props: {
   tonic: string
@@ -96,6 +97,7 @@ export function ProgressionAnswer(props: {
     Backspace: undo,
     ArrowRight: done ? next.run : toggle,
     ...(!done && { ArrowLeft: () => setShown(true) }),
+    ...(!done && Object.fromEntries(pool.map((c, i) => [EAR_KEYS[i]!, () => pick(c)]))),
   })
   usePedal(done ? undefined : 'Show answer', done ? next.label : playing ? 'Stop' : 'Play it')
 
@@ -178,10 +180,14 @@ export function ProgressionAnswer(props: {
         >
           {realized.map((c, i) => (
             <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
-              <span className="text-2xl font-extrabold">
+              <span className="flex items-center gap-2 text-2xl font-extrabold">
+                <span aria-hidden className="contents">
+                  <Kbd k={EAR_KEYS[i]!} />
+                </span>
                 <NumberLabel label={c.number} />
               </span>{' '}
               <span className="text-sm font-normal text-muted">{music(c.symbol)}</span>
+              <span className="sr-only"> (key {EAR_KEYS[i]})</span>
             </Chip>
           ))}
         </div>

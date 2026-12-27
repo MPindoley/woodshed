@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MetronomeConfig } from '../../audio/metronome'
 import { onOnset, useMic } from '../../audio/mic'
-import { calibrate, offsetsMs } from '../../audio/timing'
+import { calibrate, calibrationHint, offsetsMs } from '../../audio/timing'
 import { Panel } from '../../ui/Field'
 import { MicOff } from '../../ui/MicOff'
 import { useSettings } from '../../ui/settings'
@@ -24,7 +24,7 @@ const PLAY_BARS = 4
 // shortcut: hits over 300 ms late are not matched (long Bluetooth chains), widen the reach if one shows up.
 const REACH = 0.35
 
-type Result = ReturnType<typeof calibrate> & { heard: number }
+type Result = ReturnType<typeof calibrate> & { heard: number; near: number }
 
 /** What the run measured, or why it couldn't (never a "fail": the player tries again). */
 function ResultVerdict({ result }: { result: Result }) {
@@ -38,13 +38,7 @@ function ResultVerdict({ result }: { result: Result }) {
         detail={`Your hits were within ${ms(result.spreadMs)} ms of each other. Saved for this device.`}
       />
     )
-  const why =
-    result.heard < 8
-      ? `Heard ${result.heard} of 16 hits. Turn the input up or play a little harder.`
-      : result.latencyMs < -15
-        ? `Your hits landed about ${ms(-result.latencyMs)} ms before the clicks. Play right on each click rather than ahead of it.`
-        : `The hits were spread over ${ms(result.spreadMs)} ms, so the measurement isn't reliable. Keep each hit short and steady.`
-  return <Verdict kind="unsure" size="lg" title="Not sure, try again" detail={why} />
+  return <Verdict kind="unsure" size="lg" title="Not sure, try again" detail={calibrationHint(result)} />
 }
 
 /** Play along with 16 clicks; the median delay from click to heard hit is the round trip on this device. */
@@ -76,7 +70,9 @@ export function CalibrateTab() {
     const offsets = offsetsMs(hits.current, grid, 0, REACH)
     const r = calibrate(offsets)
     if (r.ok) set({ latencyMs: Math.max(0, r.latencyMs) })
-    setResult({ ...r, heard: offsets.length })
+    // Every hit since just before the first click counts as heard, near a click or not; the count-in's don't.
+    const heard = hits.current.filter((t) => t >= grid[0]! - REACH).length
+    setResult({ ...r, heard, near: offsets.length })
     setRunning(false)
   }, [done, run, set])
 

@@ -78,7 +78,7 @@ export function Studio() {
         </>
       }
     >
-      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+      <section aria-label="On the neck" className="flex flex-wrap items-start gap-x-5 gap-y-3">
         <Select
           label="Root"
           value={root}
@@ -86,7 +86,7 @@ export function Studio() {
           onChange={setRoot}
         />
         <OverlayPicker label="Show" root={root} value={main} onChange={setMain} />
-      </div>
+      </section>
       {!caged && (
         <p className="text-base text-muted">
           CAGED shapes assume standard tuning, so they are hidden in this tuning.
