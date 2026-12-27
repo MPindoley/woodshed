@@ -24,6 +24,13 @@ const SUBS = [
   [3, 'Triplets'],
   [4, '16ths'],
 ] as const
+/** In 6/8 and 7/8 a beat is an 8th, so each choice is half as long. */
+const GROUPED_SUBS = [
+  [1, '8ths'],
+  [2, '16ths'],
+  [3, '16th triplets'],
+  [4, '32nds'],
+] as const
 const swingWord = (s: number) =>
   s === 50 ? 'straight' : Math.abs(s - 200 / 3) < 1 ? 'triplet feel' : `${s}%`
 
@@ -33,6 +40,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
   const [playing, setPlaying] = useState(false)
   const { bpm, beats, subdivision, accent, useGap, gap, useRamp, ramp } = r
   const groups = r.grouped ? GROUPS[beats] : undefined
+  const subs = groups ? GROUPED_SUBS : SUBS
   // Swing moves the off-beat 8ths or 16ths: quarters and triplets have none.
   const swings = subdivision === 2 || subdivision === 4
   const swing = swings ? r.swing : 50
@@ -76,7 +84,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
               <Readout value={click.beat + 1} unit={`of ${beats}`} />
             ) : (
               <p className="text-lg text-muted">
-                {beats} beats a bar · start the click and the beat shows here.
+                {beats} {groups ? '8ths' : 'beats'} a bar · start the click and the beat shows here.
               </p>
             )}
             <p className="text-right text-lg tabular-nums" aria-live="polite">
@@ -96,7 +104,16 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
             silent={(b) => backbeat && !onBackbeat({ groups }, b)}
           />
         </section>
-        <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
+        <div className="flex flex-col gap-2">
+          <BpmControl size="lg" bpm={bpm} onChange={(v) => r.set({ bpm: v })} />
+          {groups && (
+            <p className="max-w-lg text-sm text-muted">
+              The bpm counts 8ths.
+              {beats === 6 &&
+                ` The band counts 6/8 in dotted quarters, so ${bpm} here is ${Math.round(bpm / 3)} there.`}
+            </p>
+          )}
+        </div>
         <PlayButton
           variant="primary"
           size="lg"
@@ -112,7 +129,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
         label="Click options"
         summary={[
           groups ? `${beats}/8` : `${beats} beats`,
-          SUBS.find(([v]) => v === subdivision)![1].toLowerCase(),
+          subs.find(([v]) => v === subdivision)![1].toLowerCase(),
           swings && `swing ${swingWord(swing)}`,
         ]
           .filter(Boolean)
@@ -128,7 +145,7 @@ export function MetronomeTab({ onHit }: { onHit: (ms: number) => void }) {
           <Segmented
             label="Clicks per beat"
             value={subdivision}
-            options={SUBS}
+            options={subs}
             onChange={(v) => r.set({ subdivision: v })}
           />
           {swings && (
