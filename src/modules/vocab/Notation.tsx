@@ -90,7 +90,11 @@ export function Notation({
   useEffect(() => {
     let live = true
     import('vexflow/bravura')
-      .then((VF) => live && ref.current && draw(VF, ref.current, notes, perBeat, keySig, barW))
+      .then(async (VF) => {
+        // The import starts loading the music font; drawn before it is in, every note sits in the wrong place.
+        await document.fonts.ready
+        if (live && ref.current) draw(VF, ref.current, notes, perBeat, keySig, barW)
+      })
       .catch((e) => {
         console.warn('Could not draw the notation', e)
         if (live) setFailed(true)
