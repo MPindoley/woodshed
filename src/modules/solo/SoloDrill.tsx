@@ -451,6 +451,14 @@ export function SoloDrill(props: {
                 (coming ? `; next, ${coming.symbol}, shown faded` : '')
               : 'No chart yet'
           }
+          caption={
+            !now
+              ? 'No chart yet'
+              : card === 'free'
+                ? `${music(keyOf.tonic)} ${keyOf.mode} pentatonic`
+                : `${music(now.symbol)} · ${titleOf(card)}` +
+                  (coming ? ` · next ${music(coming.symbol)}, faded` : '')
+          }
         />
       }
     >
