@@ -25,6 +25,8 @@ export interface EarItem {
   answers: { id: string; label: string; key?: string }[]
   answer: string
   target: { note: string; midi: number }
+  /** Which note of the prompt the target is, when it has two. */
+  asks?: string
   /** Play the prompt now; returns the audio-clock time it ends. */
   play: () => number
   neck: FretNote[]
@@ -227,14 +229,16 @@ export function EarDrill(props: {
     .map((k) => `${k} ${tally[k][0]} of ${tally[k][1]}`)
     .join(' · ')
   const prompt = { name: revealed ? label : 'Name it', sing: 'Sing it', play: 'Play it', done: label }[step]
+  const ask = item.asks ?? 'it'
+  const then = mic ? '. Any octave counts.' : ', then grade yourself.'
   const hint = {
     name: revealed
       ? 'Did you name it right?'
       : started
         ? 'Pick its name, or say it and show the answer.'
         : intro,
-    sing: mic ? 'Any octave counts.' : 'Sing it, then grade yourself.',
-    play: mic ? 'On the guitar. Any octave counts.' : 'On the guitar, then grade yourself.',
+    sing: `Sing ${ask}${then}`,
+    play: `Play ${ask} on the guitar${then}`,
     done: music(item.reveal),
   }[step]
   const result: Said | null =

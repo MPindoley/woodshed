@@ -30,6 +30,7 @@ function intervalItem(
     answers: ids.map((i) => ({ id: i, label: INTERVALS.find((x) => x.id === i)!.short })),
     answer: id,
     target: to,
+    asks: dir === 'harmonic' ? 'the top note' : 'the second note',
     play: () => {
       const now = audio().ctx.currentTime + 0.05
       if (dir === 'harmonic') {
