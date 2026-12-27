@@ -79,9 +79,10 @@ export function SingTab(props: {
   const outside = board.filter((n) => !scale.includes(n.degree))
 
   const start = async () => {
+    const level = gateAbove(await measureFloor())
+    // Only now, so the last result stays up while the floor is measured.
     setSung([])
     setPlayed([])
-    const level = gateAbove(await measureFloor())
     setGate({ level, quiet: 0 })
     setStep('sing')
   }
