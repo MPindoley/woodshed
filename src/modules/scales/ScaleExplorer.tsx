@@ -1,7 +1,7 @@
-import { useEffect, useState, type FocusEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { Interval, Note } from 'tonal'
 import { startDrone } from '../../audio/drone'
-import { playNotes } from '../../audio/pluck'
+import { playRun } from '../../audio/pluck'
 import { positions } from '../../theory/fretboard'
 import { degreeToInterval } from '../../theory/intervals'
 import { SCALES, isMode, scale, type ScaleId } from '../../theory/scales'
@@ -73,10 +73,14 @@ function Explore({ header }: { header: ReactNode }) {
   // "Blues (minor pentatonic + b5)": the plain name big, the gloss quiet.
   const [, title, gloss] = /^(.*?)\s*(?:\((.*)\))?$/.exec(name)!
 
+  // One scale at a time: a second press starts it over, and leaving the page stops it.
+  const stopScale = useRef<() => void>(undefined)
+  useEffect(() => () => stopScale.current?.(), [])
   const playScale = () => {
     const base = Note.midi(`${root}3`)!
     const up = SCALES[id].formula.map((d) => base + (Interval.semitones(degreeToInterval(d))! % 12))
-    playNotes([...up, base + 12], 0.3)
+    stopScale.current?.()
+    stopScale.current = playRun([...up, base + 12], 0.3)
   }
 
   const chip = (s: Shape, i: number) => (

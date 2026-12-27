@@ -53,9 +53,15 @@ function voice(c: AudioContext, midi: number) {
 /**
  * Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s.
  * `bend` pushes the string up that many semitones just after the pick (and lets it back down by the end with
- * `release`).
+ * `release`). `to`: a bus of its own, to be cut short with it.
  */
-export function pluck(midi: number, when = 0, dur?: number, bend?: { semis: number; release?: boolean }) {
+export function pluck(
+  midi: number,
+  when = 0,
+  dur?: number,
+  bend?: { semis: number; release?: boolean },
+  to?: AudioNode,
+) {
   const { ctx: c, out: o } = audio()
   const { buffer, freq } = voice(c, midi)
   const src = c.createBufferSource()
@@ -64,7 +70,7 @@ export function pluck(midi: number, when = 0, dur?: number, bend?: { semis: numb
   src.playbackRate.value = rate
   const gain = c.createGain()
   gain.gain.value = 0.35
-  src.connect(gain).connect(o)
+  src.connect(gain).connect(to ?? o)
   const at = Math.max(when, c.currentTime)
   src.start(at)
   if (bend) {
@@ -90,6 +96,19 @@ export function playNotes(midis: number[], gap = 0.03): number[] {
     pluck(m, t0 + i * gap)
     return t0 + i * gap
   })
+}
+
+/** Play a longer run of notes, `gap` seconds apart. Returns a function that silences what is left of it. */
+export function playRun(midis: number[], gap: number): () => void {
+  const { ctx: c, out: o } = audio()
+  const bus = c.createGain()
+  bus.connect(o)
+  const t0 = c.currentTime + 0.02
+  midis.forEach((m, i) => pluck(m, t0 + i * gap, undefined, undefined, bus))
+  return () => {
+    bus.gain.setTargetAtTime(0, c.currentTime, 0.02)
+    setTimeout(() => bus.disconnect(), 300) // cleanup after the fade, not sound timing
+  }
 }
 
 let noise: AudioBuffer | undefined
