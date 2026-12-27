@@ -71,7 +71,8 @@ export function Studio() {
           {live && <LiveReadout notes={a.notes} text={a.text} onMidi={setHeard} />}
           <CaptionedNeck
             notes={a.notes}
-            rings={[...(b?.notes ?? []), ...heardCells]}
+            rings={b?.notes}
+            heard={heardCells}
             window={window}
             label={a.text + (b ? ` · ringed: ${b.text}` : '')}
           />

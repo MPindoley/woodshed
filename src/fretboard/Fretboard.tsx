@@ -40,6 +40,8 @@ export interface FretboardProps {
   ghosts?: FretNote[]
   /** Dashed accent halos: an overlapping shape, common tones, a changed mode degree. */
   rings?: Cell[]
+  /** Where the note the mic hears sounds: a solid heavy ring, on top of any dashed one. */
+  heard?: Cell[]
   lines?: MoveLine[]
   /** Spotlight these frets and dim the rest. */
   window?: [number, number]
@@ -67,7 +69,18 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
   })[mode]
 
 export function Fretboard(props: FretboardProps) {
-  const { notes, ghosts = [], rings = [], lines = [], window, reveal, asked, label, caption } = props
+  const {
+    notes,
+    ghosts = [],
+    rings = [],
+    heard = [],
+    lines = [],
+    window,
+    reveal,
+    asked,
+    label,
+    caption,
+  } = props
   const { labels: chosenLabels, hint: chosen, leftHanded, wood } = useSettings()
   const labels = props.labels ?? chosenLabels
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
@@ -292,6 +305,13 @@ export function Fretboard(props: FretboardProps) {
                 ghost={faint}
                 opacity={inView(x) ? 1 : 0.35}
               />
+            ))}
+          {show &&
+            heard.map((c) => (
+              <g key={`h${c.string}`} fill="none">
+                <circle cx={at(c).x} cy={at(c).y} r={R + 3} stroke="var(--color-bg)" strokeWidth={6} />
+                <circle cx={at(c).x} cy={at(c).y} r={R + 3} stroke="var(--color-ink)" strokeWidth={4} />
+              </g>
             ))}
           {show &&
             lines.map((l) => {
