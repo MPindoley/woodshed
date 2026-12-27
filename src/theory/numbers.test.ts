@@ -101,6 +101,15 @@ describe('Roman numerals', () => {
     expect(c).toMatchObject({ symbol: 'D7', number: '27', roman: 'V7/V' })
   })
 
+  it('writes a slash bass in words, as a numeral slash means "of"', () => {
+    const label = (text: string) => realize(parseNashville(text), 'G').map((c) => [c.number, c.roman])
+    expect(label('1/3 57/7 4/b7')).toEqual([
+      ['1/3', 'I, 3 in the bass'],
+      ['57/7', 'V7, 7 in the bass'],
+      ['4/b7', 'IV, b7 in the bass'],
+    ])
+  })
+
   it('writes a secondary aimed at a minor chord in lower case', () => {
     expect(realize(parseRoman('V7/ii'), 'C')[0]).toMatchObject({ symbol: 'A7', roman: 'V7/ii' })
   })
@@ -254,6 +263,26 @@ describe('chart bars', () => {
   it('writes bars back the way they were typed', () => {
     for (const text of ['1 5 6- 4', '17 47 (17 57)', '1/3 4maj7 2-7 57', 'b6 b7 1'])
       expect(formatBars(parseBars(text))).toBe(text)
+  })
+
+  // [typed, symbols in G, the same bars in numbers, shown in Roman numerals]
+  it.each([
+    ['1 V/V 5 1', 'G A D G', '1 2 5 1', 'I V/V V I'],
+    ['1 V7/ii (2- 57) 1', 'G E7 Am D7 G', '1 67 (2- 57) 1', 'I V7/ii ii V7 I'],
+    ['1 vii°7/V 5', 'G C#dim7 D', '1 #4°7 5', 'I vii°7/V V'],
+    ['1 V7/bVII b7 4', 'G C7 F C', '1 47 b7 4', 'I V7/bVII bVII IV'],
+    ['I V vi IV', 'G D Em C', '1 5 6- 4', 'I V vi IV'],
+  ])('reads Roman numerals, secondary dominants too: %s', (text, symbols, numbers, romans) => {
+    const bars = parseBars(text)
+    const chords = realize(bars.flat(), 'G')
+    expect(chords.map((c) => c.symbol).join(' ')).toBe(symbols)
+    expect(formatBars(bars)).toBe(numbers)
+    expect(chords.map((c) => c.roman).join(' ')).toBe(romans)
+  })
+
+  it('keeps a secondary dominant on its chord when the numbers move to the minor tonic', () => {
+    const bars = parseBars('vi V7/vi vi') // Am E7 Am
+    expect(formatBars(renumber(bars, 'C', 'A'))).toBe('1- 57 1-')
   })
 
   it('renumbers a minor-key progression between the relative major and the minor tonic', () => {

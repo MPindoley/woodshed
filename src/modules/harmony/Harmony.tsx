@@ -84,7 +84,8 @@ export function Harmony() {
         {/* The error takes the help line's place, so the chart below doesn't jump as you type. */}
         {!error && (
           <p id="chart-help" className="text-sm text-muted">
-            One number per bar; (2- 5) shares a bar. - minor, 7 dominant, maj7, /3 slash bass.
+            One number per bar; (2- 5) shares a bar. - minor, 7 dominant, maj7, /3 slash bass. Roman numerals
+            work too: V7/V is the 5 of 5.
           </p>
         )}
         <p role="alert" className="flex items-center gap-2 text-base font-semibold">

@@ -36,6 +36,8 @@ export function Timeline(props: {
             const now = !!heard && heard.bar === b && heard.chord === i
             const picked = !heard && selected.bar === b && selected.chord === i
             const fn = FN[func]
+            // 'I, 3 in the bass': the numeral large, the words on their own line.
+            const [numeral = '', bass] = c.roman.split(', ')
             return (
               <button
                 key={i}
@@ -48,13 +50,14 @@ export function Timeline(props: {
                 <span aria-hidden className={`block w-full ${fn.rule}`} />
                 <span className="flex w-full items-baseline justify-between gap-1">
                   <span className="truncate text-2xl font-extrabold">
-                    {labels === 'roman' ? music(c.roman) : <NumberLabel label={c.number} />}
+                    {labels === 'roman' ? music(numeral) : <NumberLabel label={c.number} />}
                   </span>
                   <span aria-hidden className="flex shrink-0 items-center text-sm font-bold">
                     {fn.letter}
                     {resolves(note) && <Icon name="arrow-right" size={14} strokeWidth={2.25} />}
                   </span>
                 </span>{' '}
+                {labels === 'roman' && bass && <span className="text-sm leading-tight">{music(bass)}</span>}{' '}
                 <span className="truncate text-base font-semibold">{music(c.symbol)}</span>
                 {/* Named by what it shows, then the rest in words. */}
                 <span className="sr-only">

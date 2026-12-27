@@ -10,7 +10,7 @@ export interface NumberChord {
   quality: QualityId
   /** Slash bass as a degree of the key (Nashville 1/3). */
   bass?: Degree
-  /** Secondary target (Roman V/V): the root is `degree` above this degree of the key. */
+  /** Secondary target: Roman V/V is the 2 of the key, `of` its 5. Only the Roman label reads it. */
   of?: Degree
 }
 
@@ -65,7 +65,7 @@ export function parseBars(text: string): NumberChord[][] {
     const bar = group.startsWith('(') ? tokens(group.slice(1, -1)) : [group]
     if (!bar.length) throw new Error(`Empty parentheses ${where}`)
     return bar.map((token) => {
-      const c = nashvilleChord(token)
+      const c = nashvilleChord(token) ?? romanChord(token)
       if (!c) throw new Error(`Can't read "${token}" ${where}`)
       return c
     })
@@ -86,7 +86,11 @@ export function formatBars(bars: NumberChord[][]): string {
 export function renumber(bars: NumberChord[][], fromTonic: string, toTonic: string): NumberChord[][] {
   const move = (d: Degree) => degreeBetween(toTonic, up(fromTonic, d))
   return bars.map((bar) =>
-    bar.map((c) => ({ ...c, degree: move(c.degree), ...(c.bass && { bass: move(c.bass) }) })),
+    bar.map(({ degree, quality, bass }) => ({
+      degree: move(degree),
+      quality,
+      ...(bass && { bass: move(bass) }),
+    })),
   )
 }
 
@@ -110,16 +114,20 @@ function romanQuality(upper: boolean, marker: string, suffix: string): QualityId
   return q && family(q) === 'maj' ? q : undefined
 }
 
+function romanChord(token: string): NumberChord | undefined {
+  const m = ROMAN_RE.exec(token)
+  if (!m) return undefined
+  const [, acc = '', numeral = '', marker = '', suffix = '', ofAcc = '', ofNumeral] = m
+  const quality = romanQuality(numeral === numeral.toUpperCase(), marker, suffix)
+  if (!quality) return undefined
+  const degree = numeralDegree(acc, numeral)
+  if (!ofNumeral) return { degree, quality }
+  const of = numeralDegree(ofAcc, ofNumeral)
+  return { degree: degreeBetween('C', up(up('C', of), degree)), quality, of }
+}
+
 export function parseRoman(text: string): NumberChord[] {
-  return tokens(text).map((token, i) => {
-    const m = ROMAN_RE.exec(token)
-    if (!m) return fail(token, i)
-    const [, acc = '', numeral = '', marker = '', suffix = '', ofAcc = '', ofNumeral] = m
-    const quality = romanQuality(numeral === numeral.toUpperCase(), marker, suffix)
-    if (!quality) return fail(token, i)
-    const degree = numeralDegree(acc, numeral)
-    return ofNumeral ? { degree, quality, of: numeralDegree(ofAcc, ofNumeral) } : { degree, quality }
-  })
+  return tokens(text).map((token, i) => romanChord(token) ?? fail(token, i))
 }
 
 const ROMAN_SUFFIX: Partial<Record<QualityId, string>> = {
@@ -254,18 +262,19 @@ const up = (from: string, degree: Degree) => Note.transpose(from, degreeToInterv
 /** Spell number chords in a key. Realizing the same chords in another key is a transposition. */
 export function realize(chords: NumberChord[], tonic: string): RealizedChord[] {
   return chords.map((c) => {
-    const root = up(c.of ? up(tonic, c.of) : tonic, c.degree)
+    const root = up(tonic, c.degree)
     const bass = c.bass && up(tonic, c.bass)
-    const rootDegree = c.of ? degreeBetween(tonic, root) : c.degree
-    const slash = c.bass ? `/${c.bass}` : ''
-    const target = c.of ? `/${romanLabel(c.of, MAJOR_TARGETS.has(c.of) ? 'maj' : 'min')}` : ''
+    const roman = c.of
+      ? `${romanLabel(degreeBetween(up(tonic, c.of), root), c.quality)}/${romanLabel(c.of, MAJOR_TARGETS.has(c.of) ? 'maj' : 'min')}`
+      : romanLabel(c.degree, c.quality)
     return {
       root,
       quality: c.quality,
       ...(bass && { bass }),
       symbol: chordSymbol(root, c.quality, bass),
-      number: numberLabel(rootDegree, c.quality) + slash,
-      roman: romanLabel(c.degree, c.quality) + target + slash,
+      number: numberLabel(c.degree, c.quality) + (c.bass ? `/${c.bass}` : ''),
+      // In words: after a numeral, a slash means "of".
+      roman: roman + (c.bass ? `, ${c.bass} in the bass` : ''),
     }
   })
 }
