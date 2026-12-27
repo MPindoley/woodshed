@@ -595,6 +595,9 @@ always come with it.
     fretted pitch as a grace note.
   - Skill map: an area gets a score only from 20 graded tries; the re-entry check shows raw counts. Untimed triads count
     half until capstone 2 is passed.
+  - Session: a row is saved from the first finished block on, and its `at` names the block it is in until it ends. After
+    a reload or a closed tab, Today offers to carry on in that block (→) or start fresh (←). The time-up card ignores
+    both pedals for its first 0.7 s. An app left open overnight moves to the new day when it comes back into view.
   - Metronome: a tempo change takes over at the next beat (drills that count bars restart). The backbeat click exists
     only in 2, 4 and 6/8.
   - When saving fails, show `NOT_SAVING`, never the database's error.
