@@ -244,11 +244,13 @@ describe('bends to pitch', () => {
     const frames = [...bend(10, 57, 58.5), ...bend(12, 55, 57 - 0.3), ...bend(16, 62, 64)]
     expect(findBends(take(frames)).map((b) => b.to)).toEqual([64]) // E over C
   })
-  it('names the nearest chord tone and how far off it is', () => {
-    expect(bendTarget(58.9, { root: 'G', quality: 'maj' }, { tonic: 'G', mode: 'major' })).toEqual({
-      midi: 59,
-      cents: -10,
-    })
+  it('aims at the nearest chord tone above the picked note, never below it', () => {
+    const over = (root: string, pitch: number, picked: number) =>
+      bendTarget(pitch, picked, { root, quality: 'maj' }, { tonic: 'G', mode: 'major' })
+    expect(over('G', 58.9, 57)).toEqual({ midi: 59, cents: -10 })
+    expect(over('G', 59.2, 57.1)).toEqual({ midi: 59, cents: 20 }) // a little past it
+    expect(over('C', 62, 60)).toEqual({ midi: 64, cents: -200 }) // D bent from C aims at E, not back at C
+    expect(over('C', 60.1, 59.9)).toEqual({ midi: 64, cents: -390 }) // a chord tone, just picked: the next one
   })
 })
 

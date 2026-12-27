@@ -223,12 +223,15 @@ export function findBends(take: Take): Bend[] {
   return out
 }
 
-/** The chord tone nearest a pitch (fractional MIDI) and how far off it is, for the bend meter. */
-export function bendTarget(pitch: number, chord: ChordRef, key: Key) {
-  const near = Math.round(pitch)
-  const midi = [0, -1, 1, -2, 2, -3, 3]
-    .map((d) => near + d)
-    .find((m) => noteRole(m, chord, key).role === 'chord')!
+/**
+ * For the bend meter: the chord tone above the picked note nearest the pitch now (both fractional MIDI), and how far
+ * off it is.
+ */
+export function bendTarget(pitch: number, picked: number, chord: ChordRef, key: Key) {
+  const above = Array.from({ length: 12 }, (_, i) => Math.round(picked) + 1 + i)
+  const midi = above
+    .filter((m) => noteRole(m, chord, key).role === 'chord')
+    .reduce((best, m) => (Math.abs(m - pitch) < Math.abs(best - pitch) ? m : best))
   return { midi, cents: Math.round((pitch - midi) * 100) }
 }
 

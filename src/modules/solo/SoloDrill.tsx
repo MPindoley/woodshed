@@ -4,6 +4,7 @@ import { IN_TUNE_CENTS } from '../../audio/check'
 import { startMic, useHeldPitch, useMic } from '../../audio/mic'
 import type { BackingConfig, ScheduledBar } from '../../audio/player'
 import { audio } from '../../audio/pluck'
+import { usePitchTrack } from '../../audio/usePitchTrack'
 import { playTake, startRecording, type Recording } from '../../audio/recorder'
 import { saveAttempt } from '../../data/db'
 import { saveTake, starTake } from '../../data/recordings'
@@ -93,7 +94,9 @@ const DYNAMICS_CUES = ['Soft', 'Soft', 'Build', 'Build', 'Build', 'Build', 'Loud
 
 function BendMeter({ chord, keyOf }: { chord: RealizedChord; keyOf: Key }) {
   const held = useHeldPitch()
-  const target = held && bendTarget(held.midi + held.cents / 100, chord, keyOf)
+  const picked = usePitchTrack()[0]?.pitch
+  const target =
+    held && picked !== undefined ? bendTarget(held.midi + held.cents / 100, picked, chord, keyOf) : null
   return (
     <div className="max-w-md">
       <Meter
