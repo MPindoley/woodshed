@@ -18,6 +18,7 @@ import { useRunning } from '../modules/today/running'
 import { HintContext, useNeck, useSettings, type LabelMode } from '../ui/settings'
 import { drillTakes } from '../ui/useKeys'
 import { BoardBar } from './BoardBar'
+import { cellWords } from './cellWords'
 import { FretMarker, R } from './FretMarker'
 import { gesture, labelSpot, neckLayout, scrollToShow } from './geometry'
 import { NeckArt } from './NeckArt'
@@ -132,12 +133,17 @@ export function Fretboard(props: FretboardProps) {
 
   const midi = (c: Cell) => midiAt(tuning, c.string, c.fret)
   const flash = (c: Cell) => setPulse({ ...c, id: ++pulseId.current })
+  const show = hint !== 'hidden'
+  /** Moves the cursor and says what is there; a hidden board gives no degree or shape away. */
+  const moveTo = (c: Cell) => {
+    setCursor(c)
+    const name = Note.pitchClass(Note.fromMidiSharps(midi(c)))
+    setSaid(cellWords(c, name, show ? notes : [], show ? ghosts : [], capo))
+  }
   const play = (c: Cell) => {
     pluck(midi(c))
     flash(c)
-    setCursor(c)
-    const spelled = notes.find((x) => same(x, c))?.note ?? Note.pitchClass(Note.fromMidiSharps(midi(c)))
-    setSaid(`${spelled}, string ${c.string}, fret ${c.fret - capo}`)
+    moveTo(c)
   }
   const playBack = (cells: Cell[]) => {
     const times = playNotes(cells.map(midi), 0.2)
@@ -206,13 +212,12 @@ export function Fretboard(props: FretboardProps) {
     e.preventDefault()
     e.stopPropagation()
     if (!move) return play(cursor)
-    setCursor((c) => ({
-      string: Math.min(strings, Math.max(1, c.string + move[0])),
-      fret: Math.min(frets, Math.max(capo, c.fret + move[1])),
-    }))
+    moveTo({
+      string: Math.min(strings, Math.max(1, cursor.string + move[0])),
+      fret: Math.min(frets, Math.max(capo, cursor.fret + move[1])),
+    })
   }
 
-  const show = hint !== 'hidden'
   const text = hint === 'full' ? labels : 'none'
   const faint = hint === 'ghost'
   const inView = (c: Cell) => !window || (c.fret >= window[0] && c.fret <= window[1])
