@@ -58,7 +58,7 @@ describe('LEVELS', () => {
     expect(s3.climb).toBe('boxes')
     expect(s3.earSet).toBe('blues')
     expect(s3.charts).toEqual(['12-bar blues', 'Slow 12-bar blues'])
-    expect(s3.cards).toEqual(['bends', 'space', 'string', 'three'])
+    expect(s3.cards).toEqual(['bends', 'space', 'string', 'three', 'mix', 'aab'])
     expect(levelOf(1).charts).toEqual(['Three chords: 1 4 5 1', 'Pop: 1 5 6- 4'])
     expect(levelOf(1).cards).toEqual(['thirds', 'three'])
     expect(levelOf(4).keys).toEqual(['E', 'A', 'D', 'G'])

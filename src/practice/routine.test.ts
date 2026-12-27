@@ -85,7 +85,7 @@ describe('todayRoutine', () => {
       return r.goal
     }
     expect(goal(1, 0)).toBe('Chord tones, 3rd on beat 1, over 1 4 5 1 in C.')
-    expect(goal(2, 5)).toBe('Space, over a slow 12-bar blues in A.')
+    expect(goal(2, 7)).toBe('Space, over a slow 12-bar blues in E.')
     expect(goal(6, 0)).toBe('Motif, over borrowed 4- in C.')
     expect(goal(8, 0)).toBe('Motif, over your Harmony Lab chart in C.')
   })

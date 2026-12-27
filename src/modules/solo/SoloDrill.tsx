@@ -15,7 +15,7 @@ import {
   cardOptions,
   check,
   motifSteps,
-  needsChanges,
+  needs,
   type CardId,
   type CardOptions,
   type CardResult,
@@ -90,6 +90,7 @@ export interface Goal {
 }
 
 const MOTIF_CUES = ['State the idea', 'Repeat it', 'Transpose it', 'Displace it', 'Invert it', 'Extend it']
+const AAB_CUES = ['Say it', 'Rest', 'Say it again', 'Rest', 'Answer', 'Rest']
 const DYNAMICS_CUES = ['Soft', 'Soft', 'Build', 'Build', 'Build', 'Build', 'Loudest', 'Ease off']
 
 function BendMeter({ chord, keyOf }: { chord: RealizedChord; keyOf: Key }) {
@@ -425,9 +426,11 @@ export function SoloDrill(props: {
           : 'REST'
         : card === 'motif'
           ? MOTIF_CUES[Math.floor(index / 2) % 6]
-          : card === 'dynamics'
-            ? `Bar ${(index % 8) + 1} of 8: ${DYNAMICS_CUES[index % 8]}`
-            : null
+          : card === 'aab'
+            ? `Bar ${(index % 12) + 1} of 12: ${AAB_CUES[Math.floor(index / 2) % 6]}`
+            : card === 'dynamics'
+              ? `Bar ${(index % 8) + 1} of 8: ${DYNAMICS_CUES[index % 8]}`
+              : null
   const liveBars = played.filter((b) => b.index <= index)
   const liveTake: Take | null =
     playing && micOn && frozen?.mic && liveBars.length
@@ -444,6 +447,7 @@ export function SoloDrill(props: {
         }
       : null
   const view = takes[shown]
+  const missing = card !== 'free' && needs(card, keyOf, flat)
 
   return (
     <Page
@@ -497,9 +501,9 @@ export function SoloDrill(props: {
                 : CARDS.find((c) => c.id === card)!.line(options, flat)),
           )}
         </p>
-        {!goal && card !== 'free' && needsChanges(card, flat) && (
+        {!goal && missing && (
           <p className="text-lg font-semibold">
-            This card needs a chart with changes: here the chord stays the same, so there is nothing to land.
+            This card needs {missing}: the mic has nothing to check over this one.
           </p>
         )}
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
