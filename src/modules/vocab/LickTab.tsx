@@ -23,7 +23,6 @@ function lickCols(notes: readonly LickNote[], perBeat: number, capo = 0): TabCol
         const next = notes.find((x) => x.string === n.string && x.at > n.at)
         return {
           string: n.string,
-          // shortcut: a lick under a capo reads behind the capo bar as a negative fret; rare enough to leave.
           text: n.tech.includes('mute') ? 'x' : String(n.fret - capo),
           bend: n.bend,
           release: n.tech.includes('release'),

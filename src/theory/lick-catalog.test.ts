@@ -184,17 +184,28 @@ describe('each lick', () => {
     }
   })
 
-  each('%s re-fingers into 3 positions, at home and in the next three keys', (_, l) => {
-    for (const key of [l.tonic, ...nextKeys(l.tonic)]) {
-      const ps = lickPositions(l, key)
-      const home = fingering(lickNotes(l, key))
-      expect(ps.length, `${l.id} in ${key}`).toBe(3)
-      expect(ps.map((p) => fingering(p.notes))).toContain(home)
-      expect(new Set(ps.map((p) => fingering(p.notes))).size).toBe(3)
-      for (const p of ps.filter((q) => fingering(q.notes) !== home))
-        for (const n of p.notes)
-          expect(n.fret >= p.window && n.fret <= p.window + 4 && n.fret <= 17).toBe(true)
-    }
+  // Fewer than 3 where the neck has no more: a whole-step bend sits on strings 1–3, and a slur needs its string.
+  each('%s re-fingers into up to 3 playable positions, at home and in the next three keys', (_, l) => {
+    const marks = (ns: LickNote[]) => ns.flatMap((n) => n.tech).join()
+    const thickBend = (ns: LickNote[]) => ns.some((n) => (n.bend ?? 0) >= 2 && n.string >= 4)
+    for (const key of [l.tonic, ...nextKeys(l.tonic)])
+      for (const capo of [0, 7]) {
+        const at = `${l.id} in ${key}, capo ${capo}`
+        const ps = lickPositions(l, key, capo)
+        const home = lickNotes(l, key, undefined, capo)
+        expect(ps.length, at).toBeLessThanOrEqual(3)
+        expect(ps.map((p) => fingering(p.notes))).toContain(fingering(home))
+        expect(new Set(ps.map((p) => fingering(p.notes))).size).toBe(ps.length)
+        for (const p of ps) {
+          if (!thickBend(notesOf(l))) expect(thickBend(p.notes), at).toBe(false)
+          expect(marks(p.notes), at).toBe(marks(notesOf(l)))
+          expect(new Set(p.notes.map((n, i) => n.midi - home[i]!.midi)).size, at).toBe(1)
+          for (const n of p.notes) expect(n.fret >= capo && n.fret <= 22, at).toBe(true)
+          if (fingering(p.notes) !== fingering(home))
+            for (const n of p.notes)
+              expect(n.fret >= p.window && n.fret <= p.window + 4 && n.fret <= 17, at).toBe(true)
+        }
+      }
   })
 
   each('%s moves to the next three keys around the circle', (_, l) => {

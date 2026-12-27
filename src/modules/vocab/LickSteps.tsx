@@ -75,7 +75,7 @@ export function LickSteps(props: LickStepsProps) {
   const list = useMemo((): Item[] => {
     const minor = isMinor(lick)
     if (step === 'positions')
-      return lickPositions(lick, tonic).map((p, k, all) => {
+      return lickPositions(lick, tonic, capo).map((p, k, all) => {
         const where = `${keyName(tonic, minor)} · frets ${fretSpan(p.notes, capo, p.window)}`
         return {
           notes: p.notes,
@@ -89,7 +89,7 @@ export function LickSteps(props: LickStepsProps) {
       })
     if (step === 'keys')
       return nextKeys(tonic, minor).map((t, k) => {
-        const notes = lickNotes(lick, t)
+        const notes = lickNotes(lick, t, undefined, capo)
         return {
           notes,
           tonic: t,
@@ -99,7 +99,7 @@ export function LickSteps(props: LickStepsProps) {
           what: `key ${k + 1} of 3`,
         }
       })
-    const notes = lickNotes(lick, tonic, window)
+    const notes = lickNotes(lick, tonic, window, capo)
     return [
       {
         notes,
@@ -112,8 +112,8 @@ export function LickSteps(props: LickStepsProps) {
       },
     ]
   }, [lick, step, tonic, window, capo])
-  // After the slow step passes, burst mode follows (until the lick, step or key changes).
-  const id = `${lick.id} ${step} ${tonic} ${window}`
+  // After the slow step passes, burst mode follows (until the lick, step, key or capo changes).
+  const id = `${lick.id} ${step} ${tonic} ${window} ${capo}`
   const [burstFor, setBurstFor] = useState<string | null>(null)
   if (burstFor === id)
     return <Burst {...props} notes={list[0]!.notes} where={list[0]!.where} header={header} frame={frame} />
@@ -132,7 +132,7 @@ export function LickSteps(props: LickStepsProps) {
     )
   return (
     <Practice
-      // A new lick, step or key starts the step over.
+      // A new lick, step, key or capo starts the step over.
       key={id}
       {...props}
       list={list}

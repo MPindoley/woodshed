@@ -2,9 +2,8 @@
 // marks (`formatTab` throws when a bend-release outgrows the steps before the next note on its string).
 import { Interval, Note } from 'tonal'
 import { chord, type QualityId } from './chords'
-import { neck } from './fretboard'
 import { degreeToInterval } from './intervals'
-import { placeNotes, spellFrom, tidySlurs, type LickNote, type NoteTech } from './licks'
+import { canShift, placeNotes, spellFrom, tidySlurs, type LickNote, type NoteTech } from './licks'
 import { SCALES, type ScaleId } from './scales'
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
@@ -27,7 +26,7 @@ export function displace(notes: readonly LickNote[], steps: number): LickNote[] 
  * lower). Slurs flip with the motion; a bend keeps its size if it still ends in the scale, else takes the nearest
  * size that does. Re-fingered where the lick sits.
  */
-export function invert(notes: readonly LickNote[], tonic: string, scale: ScaleId): LickNote[] {
+export function invert(notes: readonly LickNote[], tonic: string, scale: ScaleId, capo = 0): LickNote[] {
   const pivot = notes[0]!.midi
   const tones = SCALES[scale].formula.map((d) =>
     mod(Note.chroma(tonic)! + Interval.semitones(degreeToInterval(d))!, 12),
@@ -43,7 +42,7 @@ export function invert(notes: readonly LickNote[], tonic: string, scale: ScaleId
       return out
     })
     .filter((n, i, all) => all.findIndex((x) => x.at === n.at && x.midi === n.midi) === i)
-  return placeNotes(mirrored)
+  return placeNotes(mirrored, undefined, capo)
 }
 
 /**
@@ -65,14 +64,15 @@ export function truncate(
 
 /**
  * Moved to fit another chord: transposed by the smallest step (a tie goes down) that lands the last note (the top of
- * a closing double stop) on one of the chord's tones. The fingering keeps its shape, an octave off if the neck needs
- * it. Degrees stay spelled from the key's tonic, in the lick's scale (a blues ♭5, not a ♯4).
+ * a closing double stop) on one of the chord's tones. The fingering keeps its shape, an octave off if the neck or the
+ * capo needs it. Degrees stay spelled from the key's tonic, in the lick's scale (a blues ♭5, not a ♯4).
  */
 export function retarget(
   notes: readonly LickNote[],
   tonic: string,
   target: { root: string; quality: QualityId },
   scale: ScaleId,
+  capo = 0,
 ): LickNote[] {
   const last = notes.at(-1)!
   const moves = chord(target.root, target.quality).notes.map(
@@ -84,6 +84,6 @@ export function retarget(
   if (k === 0) return notes.map((n) => ({ ...n }))
   const move = (d: number) =>
     notes.map((n) => ({ ...n, fret: n.fret + d, midi: n.midi + d, ...spellFrom(tonic, n.midi + d, scale) }))
-  const d = [k, k + 12, k - 12].find((d) => notes.every((n) => n.fret + d >= 0 && n.fret + d <= neck().frets))
-  return d === undefined ? placeNotes(move(k)) : move(d)
+  const d = [k, k + 12, k - 12].find((d) => canShift(notes, d, capo))
+  return d === undefined ? placeNotes(move(k), undefined, capo) : move(d)
 }

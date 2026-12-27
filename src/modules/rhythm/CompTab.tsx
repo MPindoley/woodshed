@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Fretboard } from '../../fretboard/Fretboard'
 import { TabStaff, type TabCol } from '../../fretboard/TabStaff'
 import { REP_BARS } from '../../practice/adaptive'
-import { COMPING, patternNotes, shapeNotes, type CompStep } from '../../practice/comping'
+import { COMPING, overCapo, patternNotes, shapeNotes, type CompStep } from '../../practice/comping'
 import { stringFrets } from '../../theory/voicings'
 import { Actions, Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
@@ -43,7 +43,7 @@ export function CompTab({
 }) {
   const { comp, compBpm: bpm, motionBackbeat: backbeat, set } = useRhythm()
   const { capo } = useNeck()
-  const p = COMPING.find((x) => x.id === comp) ?? COMPING[0]!
+  const p = useMemo(() => overCapo(COMPING.find((x) => x.id === comp) ?? COMPING[0]!, capo), [comp, capo])
   const c = useComp(p, bpm, backbeat, onHit)
   const { mode, setMode, steps, step } = c
   const reps = () => setMode((m) => (m === 'reps' ? 'idle' : 'reps'))
