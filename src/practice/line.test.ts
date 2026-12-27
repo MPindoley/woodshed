@@ -63,11 +63,12 @@ describe('lineResult', () => {
     })
     expect(lineResult(j(18, 20), { notes: 0.9 }, false)).toMatchObject({ pass: true })
   })
-  it('wants the rests kept clear', () => {
-    expect(lineResult(j(20, 20, 0, 4), { notes: 0.8, time: 0.8 }, true)).toMatchObject({
-      pass: false,
-      work: 'rests',
-    })
+  it('wants the rests kept clear where the mark says so', () => {
+    const rhythm = { notes: 0.8, time: 0.8, rests: true }
+    expect(lineResult(j(20, 20, 0, 4), rhythm, true)).toMatchObject({ pass: false, work: 'rests' })
+    expect(lineResult(j(20, 20, 0, 2), rhythm, true).pass).toBe(true)
+    // A re-picked or ringing note between the notes of a scale is no rest played over.
+    expect(lineResult(j(20, 20, 0, 4), { notes: 1, time: 0.8 }, true).pass).toBe(true)
   })
   it('passes nothing on silence', () => {
     expect(lineResult(j(0, 0), { notes: 0 }, true).pass).toBe(false)
