@@ -2,17 +2,20 @@
 import type { BackingConfig } from '../../audio/player'
 import { median } from '../../audio/timing'
 import type { Attempt, PracticeSession, TakeRecording } from '../../data/db'
-import { addDays, localDate, weekday } from '../../practice/calendar'
+import { localDate, mondayOf } from '../../practice/calendar'
 import { drillName } from '../../practice/drills'
 import { graded } from '../../practice/progress'
 import { reentryRoutine } from '../../practice/reentry'
 
-export const mondayOf = (date: string) => addDays(date, -weekday(date))
-
 /** Map.groupBy, which the ES2023 lib lacks. */
-function groupBy<T>(xs: T[], key: (x: T) => string) {
-  const out = new Map<string, T[]>()
-  for (const x of xs) out.set(key(x), [...(out.get(key(x)) ?? []), x])
+export function groupBy<T, K>(xs: T[], key: (x: T) => K) {
+  const out = new Map<K, T[]>()
+  for (const x of xs) {
+    const k = key(x)
+    const list = out.get(k)
+    if (list) list.push(x)
+    else out.set(k, [x])
+  }
   return out
 }
 
@@ -131,8 +134,9 @@ export function journalWeeks(
     ...[...data.attempts, ...data.takes].map((a) => localDate(a.time)),
   ]
   if (!days.length) return []
-  const mondays = [...new Set([mondayOf(today), ...days.map(mondayOf)])].sort().reverse()
-  return mondays.map((monday) => ({ monday, sessions: sessions.filter((s) => mondayOf(s.date) === monday) }))
+  const mondays = [...new Set([today, ...new Set(days)].map(mondayOf))].sort().reverse()
+  const byWeek = groupBy(sessions, (s) => mondayOf(s.date))
+  return mondays.map((monday) => ({ monday, sessions: byWeek.get(monday) ?? [] }))
 }
 
 /** Saved takes by drill: the drill with the latest take first, each drill's newest take first. */
