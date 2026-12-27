@@ -229,7 +229,7 @@ export function Fretboard(props: FretboardProps) {
   return (
     <div className="flex flex-col gap-2">
       <BoardBar caption={caption} labels={labels} hint={hint} />
-      <div ref={strip} className="phone:overflow-x-auto phone:overscroll-x-contain">
+      <div ref={strip} className="strip:overflow-x-auto strip:overscroll-x-contain">
         <svg
           ref={svg}
           viewBox={`0 0 ${n.width} ${n.height}`}
@@ -237,7 +237,7 @@ export function Fretboard(props: FretboardProps) {
           aria-roledescription="fretboard"
           aria-label={`${label}. Arrow keys move, Enter plays.`}
           tabIndex={0}
-          className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ink phone:h-[clamp(150px,30dvh,190px)] phone:w-auto phone:max-w-none phone:touch-pan-x"
+          className="w-full touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ink strip:h-[clamp(150px,30dvh,190px)] strip:w-auto strip:max-w-none strip:touch-pan-x"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
