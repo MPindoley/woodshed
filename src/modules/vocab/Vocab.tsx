@@ -42,6 +42,8 @@ export function Vocab() {
   const [editing, setEditing] = useState<OwnLick | 'new' | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [notation, setNotation] = useState(false)
+  // Held here: a new key, position or step draws the page again, and the fold must not shut between two choices.
+  const [placing, setPlacing] = useState(false)
   const top = useRef<HTMLDivElement>(null)
   const lick = licks.find((l) => l.id === params.get('lick')) ?? licks[0]!
   const [view, setView] = useState<View | null>(null)
@@ -102,6 +104,8 @@ export function Vocab() {
       {content}
       <Disclosure
         label="Key and position"
+        open={placing}
+        onToggle={setPlacing}
         summary={`${music(here.tonic)} ${minor ? 'minor' : 'major'} · frets ${fretSpan(notes, capo, where)}${notation ? ' · notation' : ''}`}
       >
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">

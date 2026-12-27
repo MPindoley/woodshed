@@ -38,6 +38,7 @@ function draw(VF: VexFlow, el: HTMLDivElement, { notes, lick, tonic }: NotationP
         p.notes.forEach((m, k) => {
           if (!m.grace) return
           const fretted = new GraceNote({ keys: [writtenKey(m.grace)], duration: '8', slash: true })
+          fretted.setStemStyle({ strokeStyle: 'currentColor' })
           note.addModifier(new GraceNoteGroup([fretted], true), k)
         })
       return { ...p, bar: i, line: lineOf(i), note }

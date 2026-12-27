@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { click, startClock } from '../../audio/clock'
 import { onNote, useMic } from '../../audio/mic'
 import { audio, pluck, scratch } from '../../audio/pluck'
@@ -74,7 +74,8 @@ export function useLickPlayer() {
     stopRef.current = end
     return t0
   }
-  return { step, playing: step !== null, play, stop: () => stopRef.current?.() }
+  const stop = useCallback(() => stopRef.current?.(), [])
+  return { step, playing: step !== null, play, stop }
 }
 
 /**
