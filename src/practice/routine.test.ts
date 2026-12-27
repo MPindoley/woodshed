@@ -99,6 +99,24 @@ describe('todayRoutine', () => {
   })
 })
 
+describe('why an ear drill comes round again', () => {
+  const again = (drill: 'intervals' | 'sing', accuracy: number, lean?: 'intervals') =>
+    todayRoutine('2026-12-07', 20, { ear: { drill, accuracy } }, { lean }).again
+
+  it('names the drill and yesterday’s score', () => {
+    expect(again('intervals', 2 / 3)).toBe('Intervals again: 67% yesterday.')
+    // Never rounded up to the 80% that would have moved it on.
+    expect(again('sing', 0.798)).toBe('Sing to fret again: 79% yesterday.')
+  })
+
+  it('says nothing when the rotation or the week’s focus chose the drill', () => {
+    expect(again('intervals', 0.9)).toBeUndefined()
+    expect(again('sing', 0.5, 'intervals')).toBeUndefined()
+    expect(again('intervals', 0.5, 'intervals')).toBeUndefined()
+    expect(todayRoutine('2026-12-07', 20).again).toBeUndefined()
+  })
+})
+
 describe('todayRoutine at a stage', () => {
   it('follows stage 2 by default', () => {
     const r = todayRoutine('2026-12-10', 40)
@@ -111,9 +129,13 @@ describe('todayRoutine at a stage', () => {
     expect(r).toMatchObject({ stage: 3, key: 'E', climb: 'boxes', earSet: 'blues' })
     expect(r.decks).toEqual(['fret', 'triad', 'degree', 'lick'])
     expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
-      title: 'Pentatonic box',
-      goal: 'Climb pentatonic box 4 in E',
+      title: 'Minor pentatonic box',
+      goal: 'Climb E minor pentatonic, box 4',
     })
+    // A week in Db: its minor is written C#.
+    const db = todayRoutine(addDays('2026-12-07', 7 * 7), 40, {}, { stage: 6 })
+    expect(db.key).toBe('Db')
+    expect(db.blocks.find((b) => b.id === 'climb')!.goal).toBe('Climb C# minor pentatonic, box 5')
   })
 
   it('moves the pentatonic box on every day', () => {
