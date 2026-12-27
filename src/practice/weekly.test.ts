@@ -97,6 +97,10 @@ describe('weekReview', () => {
     expect(
       weekReview([rep('rhythm-gap', LAST, 72), rep('rhythm-gap', MONDAY, 72)], [], MONDAY).suggested,
     ).toEqual({ text: 'Gap click: clean reps at 72 bpm', lean: 'gap' })
+    expect(weekReview(attempts('ear-call', MONDAY, 10, 6), [], MONDAY).suggested).toEqual({
+      text: 'Call and response',
+      lean: 'call',
+    })
   })
 
   it('leaves unsure answers out, keeps an improving drill off the stuck list, and suggests nothing when nothing is stuck', () => {

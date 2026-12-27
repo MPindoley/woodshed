@@ -34,8 +34,10 @@ function tone(c: ChordLike, re: RegExp, fallback: number) {
   return d ? semis(d) : fallback
 }
 
+/** A bass guitar's low E. */
+const LOW_E = 28
 /** Lowest place of a pitch class from E1 up (MIDI 28–39). */
-const low = (note: string) => 28 + mod(chroma(note) - 4, 12)
+const low = (note: string) => LOW_E + mod(chroma(note) - 4, 12)
 
 export function bassNote(token: string, c: ChordLike, next: ChordLike): number {
   const root = low(c.root)
@@ -49,8 +51,8 @@ export function bassNote(token: string, c: ChordLike, next: ChordLike): number {
     L: fifth - 12,
   }
   if (token === 'R') return c.bass ? low(c.bass) : root
-  if (token === 'A') return low(next.root) - 1
-  return root + (steps[token] ?? 0)
+  const midi = token === 'A' ? low(next.bass ?? next.root) - 1 : root + (steps[token] ?? 0)
+  return midi < LOW_E ? midi + 12 : midi
 }
 
 /** A close voicing near middle C (at most 4 notes), moving the least from `prev`; ties go lower. */

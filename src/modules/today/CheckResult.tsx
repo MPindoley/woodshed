@@ -77,7 +77,7 @@ export function CheckResult({ id, started, onDone }: { id?: number; started: num
         </div>
       </section>
       <Panel title={heard ? 'What the check heard' : 'What you answered'}>
-        <SkillMap mastery={map} compact />
+        <SkillMap mastery={map} compact raw />
         <p className="text-base text-muted">
           {attempts.length} {attempts.length === 1 ? 'answer' : 'answers'} saved in the check. An area with
           nothing saved shows a dash.

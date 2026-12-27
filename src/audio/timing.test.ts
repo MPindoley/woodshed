@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibrate, histogram, offsetsMs, summarize } from './timing'
+import { calibrate, calibrationHint, histogram, offsetsMs, summarize } from './timing'
 
 describe('timing against a grid', () => {
   const grid = [1, 1.5, 2, 2.5, 3]
@@ -45,6 +45,26 @@ describe('latency calibration', () => {
   it('rejects hits that land before the clicks (playing ahead), allowing a few ms of anticipation', () => {
     expect(calibrate(Array(10).fill(-60)).ok).toBe(false)
     expect(calibrate(Array(10).fill(-8)).ok).toBe(true)
+  })
+})
+
+describe('why a calibration measured nothing', () => {
+  const hint = (heard: number, offsets: number[]) =>
+    calibrationHint({ ...calibrate(offsets), heard, near: offsets.length })
+
+  it('blames the level only when hits are missing', () => {
+    expect(hint(5, [80, 82, 81, 84, 79])).toMatch(/^Heard 5 of 16 hits\. Turn the input up/)
+    expect(hint(3, [])).toMatch(/^Heard 3 of 16 hits\. Turn the input up/)
+  })
+
+  it('says when the hits came through but far from the clicks', () => {
+    expect(hint(16, [])).toMatch(/^Heard 16 hits, but none close to a click\./)
+    expect(hint(16, [290, 295, 299])).toMatch(/^Heard 16 hits, but only 3 close to a click\./)
+  })
+
+  it('says when the hits ran ahead of the clicks or were too spread out', () => {
+    expect(hint(16, Array(16).fill(-60))).toMatch(/about 60 ms before the clicks/)
+    expect(hint(10, [20, 90, 140, 60, 10, 120, 70, 30, 150, 50])).toMatch(/spread over/)
   })
 })
 

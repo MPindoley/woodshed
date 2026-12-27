@@ -3,11 +3,12 @@ import { Link } from 'react-router'
 import type { Attempt } from '../../data/db'
 import { formatDay, localDate } from '../../practice/calendar'
 import { STAGES, stageOf, type StageId } from '../../practice/curriculum'
-import { AREAS, mastery } from '../../practice/progress'
+import { AREAS, MIN_TRIES, mastery } from '../../practice/progress'
 import type { Lean } from '../../practice/routine'
 import { Actions, Button, Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Panel } from '../../ui/Field'
+import { NotSaving } from '../../ui/NotSaving'
 import { Page } from '../../ui/Page'
 import { useSettings } from '../../ui/settings'
 import { Verdict } from '../../ui/Verdict'
@@ -19,6 +20,7 @@ export function FirstRun({ onCheck }: { onCheck: () => void }) {
   const set = useSettings((s) => s.set)
   return (
     <Page title="Today">
+      <NotSaving />
       <section aria-label="Start here" className="flex flex-col items-start gap-4">
         <p className="max-w-3xl text-3xl leading-tight font-extrabold md:text-4xl">
           Start with a 12-minute check
@@ -72,18 +74,22 @@ export function StagePanel(props: {
   const s = stageOf(stage)
   const map = useMemo(() => mastery(attempts, Infinity), [attempts])
   const passed = attempts.find((a) => a.exercise === s.capstone.exercise && a.result === 'pass')
-  const tried = AREAS.filter((a) => map[a.id] !== null).sort((a, b) => map[a.id]! - map[b.id]!)
-  const weakest = tried[0]
-  const untried = AREAS.length - tried.length
-  // "weakest" only among two or more areas; the untried ones are named as a count, not as weak.
+  const scored = AREAS.filter((a) => map[a.id].score !== null).sort(
+    (a, b) => map[a.id].score! - map[b.id].score!,
+  )
+  const weakest = scored[0]
+  const unscored = AREAS.length - scored.length
+  // "weakest" only among two or more areas; those without a score yet are named as a count, not as weak.
   const summary = weakest
     ? [
-        `${tried.length > 1 ? 'weakest: ' : ''}${weakest.name} ${map[weakest.id]}`,
-        untried && `${untried} not tried yet`,
+        `${scored.length > 1 ? 'weakest: ' : ''}${weakest.name} ${map[weakest.id].score}`,
+        unscored && `${unscored} without a score yet`,
       ]
         .filter(Boolean)
         .join(' · ')
-    : 'nothing saved yet'
+    : AREAS.some((a) => map[a.id].tries)
+      ? 'too few tries for a score yet'
+      : 'nothing saved yet'
   return (
     <Panel title={`Stage ${stage} of 7 · ${s.name}`}>
       <div className="flex flex-col items-start gap-2">
@@ -114,7 +120,9 @@ export function StagePanel(props: {
       </div>
       {props.focus && <FocusLine monday={props.monday} suggested={props.suggested} />}
       <Disclosure label="Skill map" summary={summary}>
-        <p className="text-sm text-muted">The last 40 tries per area, out of 100.</p>
+        <p className="text-sm text-muted">
+          The last 40 tries per area, out of 100, once an area has {MIN_TRIES}.
+        </p>
         <SkillMap mastery={map} compact />
         <Link
           to="/progress"

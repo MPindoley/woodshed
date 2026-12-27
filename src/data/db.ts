@@ -180,6 +180,22 @@ export async function exportJson(settings?: object) {
   )
 }
 
+/** Shown (after a ✗) wherever saving fails: why, in plain words, never the database's own error. */
+export const NOT_SAVING =
+  'This browser isn’t saving your practice. Use a normal window (not a private one), or free some space.'
+
+/** Whether the browser keeps practice data, by writing one card and taking it back: false when IndexedDB is missing, blocked or full. */
+export const canSave = () =>
+  db
+    .transaction('rw', db.cards, async () => {
+      await db.cards.put({ id: 'probe' } as Schedule)
+      await db.cards.delete('probe')
+    })
+    .then(
+      () => true,
+      () => false,
+    )
+
 /** Ask the browser not to evict practice data under storage pressure (it may still say no). */
 export function persistStorage() {
   return navigator.storage?.persist?.() ?? Promise.resolve(false)

@@ -1,9 +1,10 @@
 import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
+import { useMic } from '../../audio/mic'
 import { playNotes } from '../../audio/pluck'
 import { attemptContext, saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import type { Block, BlockId, Routine } from '../../practice/routine'
+import { withoutMic, type Block, type BlockId, type Routine } from '../../practice/routine'
 import { techniqueFor, type TechniqueId } from '../../practice/vocab'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
 import { CallTab } from '../ear/CallTab'
@@ -81,9 +82,15 @@ export function Session(props: {
   /** The session is over; `id`: its saved row. */
   onEnd: (id: number | undefined) => void
 }) {
-  const { routine, length, started, from, guitar, kind, secondsPerMinute, onEnd } = props
-  const first = pickUp(routine.blocks, from)
+  const { length, started, from, guitar, kind, secondsPerMinute, onEnd } = props
+  const first = pickUp(props.routine.blocks, from)
   const [i, setI] = useState(first.i)
+  const mic = useMic((m) => m.status)
+  /** Whether the Ear block started without the mic: fixed then, so the mic never swaps a drill under way. */
+  const [earMicOff, setEarMicOff] = useState<boolean | null>(null)
+  // Until then a mic still starting counts as on: a session carried on in its Ear block opens on the right drill.
+  const routine =
+    (earMicOff ?? (mic === 'off' || mic === 'blocked')) ? withoutMic(props.routine) : props.routine
   /** Seconds this block ran before the current stretch. */
   const [banked, setBanked] = useState(first.banked)
   /** performance.now() when the current stretch began; null while paused. */
@@ -169,6 +176,7 @@ export function Session(props: {
   const advance = () => {
     if (!next || tooSoon()) return
     if (!up) finishBlock(next.id)
+    if (next.id === 'ear') setEarMicOff(mic !== 'on')
     useRunning.setState({ paused: false })
     setI(i + 1)
     setBanked(0)

@@ -7,18 +7,20 @@ import { lickExercise, lickShape, variationFor } from '../../practice/vocab'
 import { lickNotes } from '../../theory/licks'
 import { parseBars } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
-import { relativeMinor } from '../../theory/scales'
+import { relativeMinor, SCALES } from '../../theory/scales'
 import type { Key } from '../../theory/types'
 import { Disclosure } from '../../ui/Disclosure'
 import { useNeck } from '../../ui/settings'
 import { Readout } from '../../ui/Verdict'
 import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
+import { lickWindow } from './lane'
 import { SoloDrill, type TakeNote } from './SoloDrill'
 import { useSolo } from './store'
 import { useLadder } from '../today/useAdaptive'
 import { LickTab } from '../vocab/LickTab'
 import { lickTonic } from '../vocab/plan'
+import { scaleName } from '../scales/shapes'
 
 const MUTE = { drums: false, bass: false, keys: false }
 
@@ -89,23 +91,32 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
   )
 }
 
-const VAMP = parseBars('1')
-
 /**
  * Today's Create block: free play over a one-chord vamp in the week's key; each take is saved, nothing graded. With
- * a lick of the day it asks for a variation (step 5) and suggests one; starring a take keeps it as that step.
+ * a lick of the day it asks for a variation (step 5) and suggests one, over the chord the lick fits and with the
+ * lick's scale on the neck, where the tab sits; starring a take keeps it as that step.
  */
 export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t: TakeNote) => void }) {
   const s = useSolo()
-  const key = useMemo(() => ({ tonic: routine.key, mode: 'major' as const }), [routine.key])
-  const bars = useMemo(() => realizeBars(VAMP, key), [key])
   const l = routine.lick?.lick
-  const [today] = useState(() => localDate(Date.now()))
-  const { capo } = useNeck()
-  const v = useMemo(
-    () => l && variationFor(l, lickTonic(l, routine.key), today, capo),
-    [l, routine.key, today, capo],
+  const key = useMemo(
+    () => ({ tonic: l ? lickTonic(l, routine.key) : routine.key, mode: 'major' as const }),
+    [l, routine.key],
   )
+  const bars = useMemo(() => realizeBars(parseBars(l?.fits ?? '1'), key), [l, key])
+  const [today] = useState(() => localDate(Date.now()))
+  const neck = useNeck()
+  const v = useMemo(() => l && variationFor(l, key.tonic, today, neck.capo), [l, key.tonic, today, neck.capo])
+  const vary = l &&
+    v && {
+      scale: scaleName(key.tonic, l.scale),
+      // Its scale, plus any note of it from outside that scale.
+      degrees: [...new Set([...SCALES[l.scale].formula, ...v.notes.map((n) => n.degree)])],
+      window: lickWindow(
+        v.notes.map((n) => n.fret),
+        neck,
+      ),
+    }
   const kept = useRef(false)
   const keep = (starred: boolean) => {
     if (!l || !starred || kept.current) return
@@ -129,6 +140,7 @@ export function TodayCreate({ routine, onTake }: { routine: Routine; onTake: (t:
       reference="key"
       onTake={onTake}
       auto
+      vary={vary}
       onStar={keep}
       header={
         l &&

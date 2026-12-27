@@ -13,8 +13,11 @@ export interface BackingConfig {
   style: Style
   bpm: number
   mute: Record<Mix, boolean>
-  /** Called as each bar is scheduled, count-in included, to add sounds of its own on the same clock. */
-  onBar?: (bar: ScheduledBar, beat: number) => void
+  /**
+   * Called as each bar is scheduled, count-in included, to add sounds of its own on the same clock; sent to `bus`, they
+   * stop with the band.
+   */
+  onBar?: (bar: ScheduledBar, beat: number, bus: AudioNode) => void
 }
 
 export interface ScheduledBar {
@@ -66,7 +69,7 @@ export function startBacking(
       }
       const length = cfg.style.beats * beat
       bars.push({ index, time: next, length })
-      cfg.onBar?.(bars.at(-1)!, beat)
+      cfg.onBar?.(bars.at(-1)!, beat, bus)
       if (bars.length > 64) bars.splice(0, 32)
       next += length
       index++

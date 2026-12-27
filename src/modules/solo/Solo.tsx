@@ -11,7 +11,7 @@ import { Controls } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { BandButton } from '../harmony/BandControls'
 import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
-import { positionsFor } from './lane'
+import { countsFromKey, positionsFor } from './lane'
 import { SoloDrill } from './SoloDrill'
 import { useSolo } from './store'
 
@@ -120,7 +120,10 @@ export function Solo() {
                   <ChartLabel text={h.text} />
                 </b>{' '}
                 ·{' '}
-                <Link to="/harmony" className="font-semibold text-ink underline">
+                <Link
+                  to="/harmony"
+                  className="inline-flex min-h-11 items-center font-semibold text-ink underline"
+                >
                   Edit it in the Harmony Lab
                 </Link>
               </p>
@@ -134,15 +137,17 @@ export function Solo() {
                   onChange={(position) => s.set({ position })}
                 />
               )}
-              <Segmented
-                label="Label notes from"
-                value={s.reference}
-                options={[
-                  ['chord', 'Chord root'],
-                  ['key', 'Key tonic'],
-                ]}
-                onChange={(reference) => s.set({ reference })}
-              />
+              {!countsFromKey(s.card) && (
+                <Segmented
+                  label="Label notes from"
+                  value={s.reference}
+                  options={[
+                    ['chord', 'Chord root'],
+                    ['key', 'Key tonic'],
+                  ]}
+                  onChange={(reference) => s.set({ reference })}
+                />
+              )}
             </Controls>
             {positions.length === 1 && (
               <p className="text-base text-muted">

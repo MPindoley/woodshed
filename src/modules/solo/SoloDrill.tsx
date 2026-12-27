@@ -4,6 +4,7 @@ import { IN_TUNE_CENTS } from '../../audio/check'
 import { startMic, useHeldPitch, useMic } from '../../audio/mic'
 import type { BackingConfig, ScheduledBar } from '../../audio/player'
 import { audio } from '../../audio/pluck'
+import { usePitchTrack } from '../../audio/usePitchTrack'
 import { playTake, startRecording, type Recording } from '../../audio/recorder'
 import { saveAttempt } from '../../data/db'
 import { saveTake, starTake } from '../../data/recordings'
@@ -15,6 +16,7 @@ import {
   cardOptions,
   check,
   motifSteps,
+  needsChanges,
   type CardId,
   type CardOptions,
   type CardResult,
@@ -48,6 +50,7 @@ const FREE = {
   title: 'Free play',
   line: 'Play a phrase of your own: anything goes.',
 }
+const NOT_RECORDED = 'Not recorded: the mic was off when the take started.'
 const warn = (e: unknown) => console.warn('Could not star the take', e)
 const titleOf = (card: SoloCard) => (card === 'free' ? FREE.title : CARDS.find((c) => c.id === card)!.title)
 
@@ -92,7 +95,9 @@ const DYNAMICS_CUES = ['Soft', 'Soft', 'Build', 'Build', 'Build', 'Build', 'Loud
 
 function BendMeter({ chord, keyOf }: { chord: RealizedChord; keyOf: Key }) {
   const held = useHeldPitch()
-  const target = held && bendTarget(held.midi + held.cents / 100, chord, keyOf)
+  const picked = usePitchTrack()[0]?.pitch
+  const target =
+    held && picked !== undefined ? bendTarget(held.midi + held.cents / 100, picked, chord, keyOf) : null
   return (
     <div className="max-w-md">
       <Meter
@@ -145,17 +150,22 @@ export function SoloDrill(props: {
    * otherwise the lick gets its own → / ← once the card is graded.
    */
   lick?: { title: string; exercise: string; shape: number[] }
+  /** Free play on a lick (Today's Create): its scale, its degrees of the key and its place on the neck. */
+  vary?: { scale: string; degrees: string[]; window: [number, number] | undefined }
   /** A take starred or unstarred (Today's Create keeps a variation by its star). */
   onStar?: (starred: boolean) => void
 }) {
-  const { keyOf, bars, card, reference, onTake, goal, lick } = props
+  const { bars, reference, onTake, goal, lick } = props
   const neck = useNeck()
   const latencyMs = useSettings((s) => s.latencyMs)
   const inputId = useSettings((s) => s.inputId)
   const micOn = useMic((m) => m.status === 'on')
   const [playing, setPlaying] = useState(false)
-  /** The band as it was at Start: a take keeps its chart and tempo. */
-  const [frozen, setFrozen] = useState<BackingConfig | null>(null)
+  /** The band, key, card, options and mic as they were at Start: a change lands on the next take. */
+  const [frozen, setFrozen] = useState<
+    (BackingConfig & { keyOf: Key; card: SoloCard; options: CardOptions; mic: boolean }) | null
+  >(null)
+  const { keyOf, card } = frozen ?? props
   const [played, setPlayed] = useState<ScheduledBar[]>([])
   const [live, setLive] = useState<Played[]>([])
   const [takes, setTakes] = useState<Done[]>([])
@@ -178,9 +188,9 @@ export function SoloDrill(props: {
   const chart = cfg.bars
   const beats = cfg.style.beats
   const positions = useMemo(() => positionsFor(keyOf, chart, neck), [keyOf, chart, neck])
-  const window = positions[props.position]?.window
+  const window = props.vary ? props.vary.window : positions[props.position]?.window
   const flat = useMemo(() => chart.flat(), [chart])
-  const options = cardOptions(props.options, keyOf, flat)
+  const options = frozen?.options ?? cardOptions(props.options, keyOf, flat)
   const line = useMemo(
     () =>
       flat.length
@@ -206,6 +216,7 @@ export function SoloDrill(props: {
         chord: now,
         coming,
         window,
+        degrees: props.vary?.degrees,
         card,
         options,
         reference,
@@ -270,10 +281,11 @@ export function SoloDrill(props: {
     const token = ++run.current
     setPlayed([])
     setLive([])
-    setFrozen(cfg)
+    const mic = useMic.getState().status === 'on'
+    setFrozen({ ...cfg, keyOf, card, options, mic })
     setPlaying(true)
     gate.current = 0
-    if (useMic.getState().status !== 'on') return
+    if (!mic) return
     // The quiet moments of the count-in set the level a note must clear (noodling meanwhile doesn't raise it).
     void measureFloor(1000, 0.1).then((floor) => {
       if (run.current !== token) return
@@ -282,17 +294,15 @@ export function SoloDrill(props: {
     })
   }
 
+  // Counted apart from `run`: StrictMode's rehearsed unmount calls a waiting start off, not a running take's recorder.
+  const asked = useRef(0)
   // The band waits for the browser's answer. Asked once: with the mic refused, Start is the band alone.
-  const asking = useRef(false)
   const begin = () => {
     const { status } = useMic.getState()
     if (!props.startsMic || status === 'on' || status === 'blocked') return start()
     if (status === 'starting') return
-    asking.current = true
-    void startMic(inputId || undefined).then(() => {
-      if (asking.current) startRef.current()
-      asking.current = false
-    })
+    const token = ++asked.current
+    void startMic(inputId || undefined).then(() => asked.current === token && startRef.current())
   }
 
   const stop = () => {
@@ -347,7 +357,7 @@ export function SoloDrill(props: {
       lick: !lick ? null : lickHeard ? 'heard' : 'ask',
       summary:
         (!r
-          ? 'Not recorded: the mic was off.'
+          ? NOT_RECORDED
           : result
             ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
               `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
@@ -379,7 +389,7 @@ export function SoloDrill(props: {
   const stopRef = useRef(stop)
   useEffect(() => {
     // Not playing: leaving only calls off a start still waiting for the mic.
-    stopRef.current = playing ? stop : () => void (asking.current = false)
+    stopRef.current = playing ? stop : () => void asked.current++
   })
   useEffect(() => () => stopRef.current(), [])
 
@@ -425,7 +435,7 @@ export function SoloDrill(props: {
             : null
   const liveBars = played.filter((b) => b.index <= index)
   const liveTake: Take | null =
-    playing && micOn && frozen && liveBars.length
+    playing && micOn && frozen?.mic && liveBars.length
       ? {
           key: keyOf,
           chart: frozen.bars,
@@ -454,6 +464,14 @@ export function SoloDrill(props: {
               ? `${now.symbol}: notes for ${name(card)}` +
                 (coming ? `; next, ${coming.symbol}, shown faded` : '')
               : 'No chart yet'
+          }
+          caption={
+            !now
+              ? 'No chart yet'
+              : card === 'free'
+                ? music(props.vary?.scale ?? `${keyOf.tonic} ${keyOf.mode} pentatonic`)
+                : `${music(now.symbol)} · ${titleOf(card)}` +
+                  (coming ? ` · next ${music(coming.symbol)}, faded` : '')
           }
         />
       }
@@ -484,6 +502,11 @@ export function SoloDrill(props: {
                 : CARDS.find((c) => c.id === card)!.line(options)),
           )}
         </p>
+        {!goal && card !== 'free' && needsChanges(card, flat) && (
+          <p className="text-lg font-semibold">
+            This card needs a chart with changes: here the chord stays the same, so there is nothing to land.
+          </p>
+        )}
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
         <PlayButton
           variant={waiting ? 'secondary' : 'primary'}
@@ -502,7 +525,9 @@ export function SoloDrill(props: {
         <MicOff>Turn the mic on for the readout and review. The band and the neck run without it.</MicOff>
         {micOn && (
           <p className="text-base text-muted">
-            Headphones help: through the speaker the mic also hears the band.
+            {frozen && !frozen.mic
+              ? 'The mic joins on the next take.'
+              : 'Headphones help: through the speaker the mic also hears the band.'}
           </p>
         )}
         {liveTake && <ReadoutView r={readout(liveTake, placeNotes(liveTake))} timed={liveTake.timed} />}
@@ -553,6 +578,11 @@ function Review(props: {
   onStar: (starred: boolean) => void
 }) {
   const { d, goal, open, onGrade } = props
+  // The review mounts as a take ends: bring its question out from under the fold (or the neck).
+  const asking = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    asking.current?.scrollIntoView({ block: 'nearest' }) // in braces: newer Chrome returns a promise here
+  }, [])
   const placed = d.take ? placeNotes(d.take) : []
   const title = goal?.title ?? titleOf(d.card)
   const motif = d.card === 'motif' && d.take ? motifSteps(d.take, placed).motif : []
@@ -575,6 +605,7 @@ function Review(props: {
           </Button>
         )}
       </div>
+      {!d.recorded && !goal && <p className="text-base text-muted">{NOT_RECORDED}</p>}
       <div className="flex flex-col gap-4" role="status">
         {d.card === 'free' && !goal ? null : d.cut ? (
           <Verdict kind="info" size="lg" title="Cut short by the pause" detail="Not graded" />
@@ -612,7 +643,7 @@ function Review(props: {
           />
         )}
         {open && (
-          <>
+          <div ref={asking} className="flex flex-col gap-4">
             <p className="text-lg">{open.question}</p>
             <Actions>
               <Button kbd="ArrowLeft" onClick={() => onGrade('miss')}>
@@ -622,7 +653,7 @@ function Review(props: {
                 {open.right}
               </Button>
             </Actions>
-          </>
+          </div>
         )}
       </div>
       {motif.length > 0 && (

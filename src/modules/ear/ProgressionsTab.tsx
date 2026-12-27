@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { STYLES } from '../../audio/styles'
 import { saveAttempt } from '../../data/db'
-import { earPool, earProgression, sameChord } from '../../theory/ear-progressions'
+import { EAR_KEYS, earPool, earProgression, sameChord } from '../../theory/ear-progressions'
 import { formatBars, realize, type NumberChord } from '../../theory/numbers'
 import { Actions, Button, Check, Chip } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Stepper } from '../../ui/Engraving'
 import { Icon } from '../../ui/icons'
+import { Kbd } from '../../ui/Kbd'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
@@ -21,19 +22,22 @@ const STEPS = ['Listen', 'Pick the chords', 'Check']
 /** Hear a 4-bar progression on the band and answer in numbers. */
 export function ProgressionsTab(props: {
   tonic: string
+  /** The minor key chosen, when `tonic` is its relative major. */
+  minor?: string
   level: number
   header: ReactNode
   /** Settings folded under the drill; `summary` names them. */
   options?: ReactNode
   summary?: string
 }) {
-  const { tonic, level, header, options, summary } = props
+  const { tonic, minor, level, header, options, summary } = props
   const [prog, setProg] = useState(() => earProgression(level))
   return (
     <Page title="Ear">
       {header}
       <ProgressionAnswer
         tonic={tonic}
+        minor={minor}
         level={level}
         prog={prog}
         next={{ label: 'Next', run: () => setProg(earProgression(level)) }}
@@ -45,17 +49,18 @@ export function ProgressionsTab(props: {
 
 /**
  * One progression to name: play it on the band, pick its chords in order (saved once answered), or show the
- * answer. → plays it, then goes on with `next` once it is answered or shown; ← shows the answer.
+ * answer. → plays it, then goes on with `next` once it is answered or shown; ← shows the answer; the number keys pick.
  */
 export function ProgressionAnswer(props: {
   tonic: string
+  minor?: string
   level: number
   prog: NumberChord[]
   next: { label: string; run: () => void }
   /** Play it on mount (Today). */
   auto?: boolean
 }) {
-  const { tonic, level, prog, next } = props
+  const { tonic, minor, level, prog, next } = props
   const [answer, setAnswer] = useState<NumberChord[]>([])
   const [shown, setShown] = useState(false)
   const [playing, setPlaying] = useState(!!props.auto)
@@ -67,7 +72,7 @@ export function ProgressionAnswer(props: {
     setShown(false)
   }
   const bars = realize(prog, tonic).map((c) => [c])
-  const heard = useBacking(playing, { bars, style: STYLES.pop, bpm: STYLES.pop.bpm, mute: ON })
+  const heard = useBacking(playing, { bars, style: STYLES.pop, bpm: STYLES.pop.bpm, mute: ON }, prog)
   const pool = earPool(level)
   const answered = answer.length === prog.length
   const done = answered || shown
@@ -92,6 +97,7 @@ export function ProgressionAnswer(props: {
     Backspace: undo,
     ArrowRight: done ? next.run : toggle,
     ...(!done && { ArrowLeft: () => setShown(true) }),
+    ...(!done && Object.fromEntries(pool.map((c, i) => [EAR_KEYS[i]!, () => pick(c)]))),
   })
   usePedal(done ? undefined : 'Show answer', done ? next.label : playing ? 'Stop' : 'Play it')
 
@@ -122,7 +128,8 @@ export function ProgressionAnswer(props: {
         )}
       </div>
       <p className="text-lg text-muted">
-        Four bars in {music(tonic)}, starting on 1. Pick the chords in order.
+        Four bars in {music(tonic)}
+        {minor && `, the relative major of ${music(minor)} minor`}, starting on 1. Pick the chords in order.
       </p>
       <ol aria-label="Your answer" className="grid grid-cols-4 border-y border-ink">
         {prog.map((c, i) => {
@@ -173,10 +180,14 @@ export function ProgressionAnswer(props: {
         >
           {realized.map((c, i) => (
             <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
-              <span className="text-2xl font-extrabold">
+              <span className="flex items-center gap-2 text-2xl font-extrabold">
+                <span aria-hidden className="contents">
+                  <Kbd k={EAR_KEYS[i]!} />
+                </span>
                 <NumberLabel label={c.number} />
               </span>{' '}
               <span className="text-sm font-normal text-muted">{music(c.symbol)}</span>
+              <span className="sr-only"> (key {EAR_KEYS[i]})</span>
             </Chip>
           ))}
         </div>

@@ -1,13 +1,16 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { pickTracker, type PitchPoint } from './dsp/track'
-import { onFrame } from './mic'
+import { onFrame, useMic } from './mic'
+
+const NONE: PitchPoint[] = []
 
 /**
  * The pitch track of the pick ringing now, live from the mic, for the Technique Lab's meters: feed it to
  * `bendResult` or `vibrato` (the last 2 s or so). `onEnd` gets each pick once it ends (a new pick, or a quarter
- * second with no clear pitch), for grading. Re-renders at most once per animation frame.
+ * second with no clear pitch), for grading. Empty while the mic is off. Re-renders at most once per animation frame.
  */
 export function usePitchTrack(onEnd?: (track: PitchPoint[]) => void) {
+  const mic = useMic((m) => m.status === 'on')
   const [track, setTrack] = useState<PitchPoint[]>([])
   const ended = useEffectEvent((t: PitchPoint[]) => onEnd?.(t))
   useEffect(() => {
@@ -31,5 +34,5 @@ export function usePitchTrack(onEnd?: (track: PitchPoint[]) => void) {
       cancelAnimationFrame(raf)
     }
   }, [])
-  return track
+  return mic ? track : NONE
 }

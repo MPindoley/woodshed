@@ -38,7 +38,24 @@ describe('bass notes', () => {
     expect(bassNote('R', { root: 'D#', quality: 'maj' }, C)).toBe(39)
     expect(pc(bassNote('R', { root: 'C', quality: 'maj', bass: 'E' }, C))).toBe('E')
     expect(pc(bassNote('A', C, F))).toBe('E')
+    // 1 to 5/7 in G: the line walks up to the slash bass F#, not to the root D.
+    expect(pc(bassNote('A', { root: 'G', quality: 'maj' }, { root: 'D', quality: 'maj', bass: 'F#' }))).toBe(
+      'F',
+    )
     expect(bassNote('L', C, C)).toBe(bassNote('5', C, C) - 12)
+  })
+
+  it('never goes under a bass guitar’s low E', () => {
+    const roots = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+    for (const token of ['R', '3', '5', '6', '7', '8', 'L', 'A'])
+      for (const quality of ['maj', 'dim', 'aug'] as const)
+        for (const root of roots)
+          expect(
+            bassNote(token, { root, quality }, { root, quality }),
+            `${token} ${root}`,
+          ).toBeGreaterThanOrEqual(28)
+    // The approach to E is the D# above it.
+    expect(bassNote('A', C, { root: 'E', quality: 'maj' })).toBe(39)
   })
 })
 

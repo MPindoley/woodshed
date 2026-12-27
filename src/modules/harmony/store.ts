@@ -54,7 +54,7 @@ export function numberedFrom(key: Key, numbering: HarmonySettings['numbering']):
 
 /** Spell chart bars in a key, keeping split bars together. */
 export function realizeBars(bars: NumberChord[][], from: Key): RealizedChord[][] {
-  const flat = realize(bars.flat(), from.tonic, from.mode)
+  const flat = realize(bars.flat(), from.tonic)
   let i = 0
   return bars.map((bar) => bar.map(() => flat[i++]!))
 }
