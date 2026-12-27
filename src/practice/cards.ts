@@ -7,6 +7,7 @@ import {
   isInverted,
   isRepeat,
   isTransposed,
+  minorHome,
   noteRole,
   type ChordRef,
 } from '../theory/solo'
@@ -26,8 +27,9 @@ export type CardId =
   'three' | 'string' | 'thirds' | 'guide' | 'rhythm' | 'space' | 'motif' | 'enclose' | 'bends' | 'dynamics'
 
 export interface CardOptions {
-  /** Three notes only: degrees of the key. */
+  /** Three notes only: degrees of the key. They follow the chart (cardOptions) until the player picks them. */
   degrees: [Degree, Degree, Degree]
+  picked?: boolean
   /** One string only. */
   string: number
   /** One note, rhythm only: a degree of the key. */
@@ -38,47 +40,74 @@ export interface CardOptions {
 
 export const DEFAULT_OPTIONS: CardOptions = { degrees: ['1', 'b3', '4'], string: 2, degree: '1', target: '3' }
 
-export const CARDS: { id: CardId; title: string; line: (o: CardOptions) => string }[] = [
+/** The options for a chart: the three notes not picked by hand are 1 b3 4 over a blues or minor chart, else 1 2 3. */
+export function cardOptions(o: CardOptions, key: Key, chords: readonly ChordRef[]): CardOptions {
+  if (o.picked) return o
+  return { ...o, degrees: minorHome(key, chords[0]) ? ['1', 'b3', '4'] : ['1', '2', '3'] }
+}
+
+export interface Card {
+  id: CardId
+  title: string
+  line: (o: CardOptions) => string
+  /** The card leaves the notes free, so the lick of the day can be worked into its solo. */
+  lick: boolean
+}
+
+export const CARDS: Card[] = [
   {
     id: 'thirds',
+    lick: false,
     title: 'Chord tones, 3rd on beat 1',
     line: () => 'Play only chord tones, and hit each chord’s 3rd on its beat 1.',
   },
   {
     id: 'guide',
+    lick: false,
     title: 'Guide tones',
     line: () => 'Follow the line of 3rds and 7ths, moving as little as you can.',
   },
   {
     id: 'three',
+    lick: false,
     title: 'Three notes only',
     line: (o) => `Make music with just ${o.degrees.join(' ')}: rhythm and space do the rest.`,
   },
   {
     id: 'string',
+    lick: false,
     title: 'One string only',
     line: (o) => `Stay on string ${o.string}: slide and shift along it.`,
   },
   {
     id: 'rhythm',
+    lick: false,
     title: 'One note, rhythm only',
     line: (o) => `One note, ${o.degree}: say it all with rhythm.`,
   },
-  { id: 'space', title: 'Space', line: () => 'Play 2 bars, rest 2. Let the band breathe.' },
+  { id: 'space', lick: true, title: 'Space', line: () => 'Play 2 bars, rest 2. Let the band breathe.' },
   {
     id: 'motif',
+    lick: true,
     title: 'Motif',
     line: () =>
       'State a 3 to 5 note idea in bars 1–2, then repeat, transpose, displace, invert and extend it.',
   },
   {
     id: 'enclose',
+    lick: true,
     title: 'Enclosures',
     line: (o) => `Land each change on its ${o.target === '3' ? '3rd' : 'root'}, from above and below.`,
   },
-  { id: 'bends', title: 'Bends to pitch', line: () => 'Bend up to a chord tone and hold it in tune.' },
+  {
+    id: 'bends',
+    lick: true,
+    title: 'Bends to pitch',
+    line: () => 'Bend up to a chord tone and hold it in tune.',
+  },
   {
     id: 'dynamics',
+    lick: true,
     title: 'Dynamics',
     line: () => '8 bars: start soft, build to your loudest at bar 7, ease at 8.',
   },

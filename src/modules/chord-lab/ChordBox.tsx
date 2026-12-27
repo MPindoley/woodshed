@@ -1,17 +1,19 @@
 import { intervalRole } from '../../theory/intervals'
 import type { FretNote } from '../../theory/types'
 import { INTERVAL_STYLE } from '../../ui/interval-colors'
+import { useSettings } from '../../ui/settings'
 
 const GAP = 11 // between strings
 const ROW = 13 // between frets
-const LEFT = 17 // room for the base fret number
+const SIDE = 17 // room for the base fret number, beside the low string
+const EDGE = 7 // beside the high string
 const TOP = 13 // room for x and o
 const R = 4.6
 
 /**
- * A small engraved chord diagram: strings upright (low string on the left), the nut on top or the base fret
- * numbered, x over muted strings, o over open ones, each note in its interval color and shape. Decorative: the
- * card around it names the frets and notes.
+ * A small engraved chord diagram: strings upright (low string on the left, mirrored like the neck when left-handed),
+ * the nut on top or the base fret numbered, x over muted strings, o over open ones, each note in its interval color
+ * and shape. Decorative: the card around it names the frets and notes.
  */
 export function ChordBox({
   notes,
@@ -22,19 +24,20 @@ export function ChordBox({
   strings?: number
   capo?: number
 }) {
+  const leftHanded = useSettings((s) => s.leftHanded)
   const rel = (n: FretNote) => n.fret - capo
   const fretted = notes.filter((n) => rel(n) > 0).map(rel)
   const top = fretted.length ? Math.max(...fretted) : 0
   const base = top <= 4 ? 1 : Math.min(...fretted)
   const rows = Math.max(4, top - base + 1)
-  const x = (s: number) => LEFT + (strings - s) * GAP
+  const x = (s: number) => (leftHanded ? EDGE + (s - 1) * GAP : SIDE + (strings - s) * GAP)
   const y = (f: number) => TOP + (f - base + 0.5) * ROW
   const bottom = TOP + rows * ROW
   const all = Array.from({ length: strings }, (_, i) => i + 1)
   return (
     <svg
       aria-hidden
-      viewBox={`0 0 ${x(1) + 7} ${bottom + 3}`}
+      viewBox={`0 0 ${SIDE + (strings - 1) * GAP + EDGE} ${bottom + 3}`}
       className="h-auto w-[5.25rem] overflow-visible"
       fill="none"
       stroke="currentColor"
@@ -45,8 +48,8 @@ export function ChordBox({
       {Array.from({ length: rows + 1 }, (_, r) => (
         <line
           key={r}
-          x1={x(strings) - 0.5}
-          x2={x(1) + 0.5}
+          x1={Math.min(x(strings), x(1)) - 0.5}
+          x2={Math.max(x(strings), x(1)) + 0.5}
           y1={TOP + r * ROW}
           y2={TOP + r * ROW}
           strokeWidth={r === 0 && base === 1 ? 3 : 0.9}
@@ -54,9 +57,9 @@ export function ChordBox({
       ))}
       {base > 1 && (
         <text
-          x={x(strings) - 5}
+          x={x(strings) + (leftHanded ? 5 : -5)}
           y={y(base)}
-          textAnchor="end"
+          textAnchor={leftHanded ? 'start' : 'end'}
           dominantBaseline="central"
           fontSize={10}
           fontWeight={700}

@@ -4,6 +4,7 @@ import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
+import { useNeck } from '../../ui/settings'
 import { DrillCard } from '../triads/DrillCard'
 import { useDrill } from '../triads/useDrill'
 import { LickNeck, LickTab } from '../vocab/LickTab'
@@ -16,7 +17,8 @@ import { useFollow, useLickPlayer } from '../vocab/useLickPlayer'
  */
 export function LickCard(props: { lick: Lick; tonic: string; onNext: (ok: boolean) => void }) {
   const { lick, tonic } = props
-  const notes = useMemo(() => lickNotes(lick, tonic), [lick, tonic])
+  const { capo } = useNeck()
+  const notes = useMemo(() => lickNotes(lick, tonic, undefined, capo), [lick, tonic, capo])
   const perBeat = lick.perBeat ?? 4
   const player = useLickPlayer()
   const hear = () =>
