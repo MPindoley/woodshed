@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { barsOf, chartOf, n, popTake } from '../../practice/take.fixture'
 import type { Take, TakeFrame } from '../../practice/take'
 import { STRING_SETS } from '../../theory/triads'
-import { changesLanded, comping, endedEarly, strumOffsets, voiceLedRun } from './capstones'
+import { changesLanded, comping, endedEarly, ownPiece, strumOffsets, voiceLedRun } from './capstones'
 
 describe('capstone 2: G C D G voice-led on each string set', () => {
   const run = voiceLedRun()
@@ -127,5 +127,17 @@ describe('a capstone take stopped before its last bar', () => {
   it('keeps a result the player grades anyway', () => {
     const self = { pass: false, self: true, detail: 'grade this one by ear' }
     expect(endedEarly(self, 4, 16)).toEqual({ ...self, detail: 'grade this one by ear (take ended early)' })
+  })
+})
+
+describe('capstone 7: a piece of 16 bars or more', () => {
+  it('is the player’s to grade from 16 bars on, and not gradable under them', () => {
+    expect(ownPiece(popTake([], 16))).toEqual({ pass: false, self: true, detail: '16 bars' })
+    expect(ownPiece(popTake([], 9))).toEqual({
+      pass: false,
+      self: true,
+      short: true,
+      detail: '9 bars: the piece asks for 16 or more',
+    })
   })
 })

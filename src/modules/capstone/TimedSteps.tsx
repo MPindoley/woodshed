@@ -338,7 +338,13 @@ export function TimedSteps(props: {
           {!waiting && play}
           <Status>
             {done &&
-              (!done.take ? (
+              (!done.take && props.onGrade ? (
+                <Verdict
+                  kind="info"
+                  title="Not recorded"
+                  detail="Turn the mic on and play it again to get a pass or grade it yourself."
+                />
+              ) : !done.take ? (
                 <Verdict kind="info" title="Run over" detail={`${n} bars at ${bpm} bpm`} />
               ) : count === n ? (
                 <Verdict

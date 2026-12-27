@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { STYLES, type Style } from '../../audio/styles'
+import { useMic } from '../../audio/mic'
 import { saveAttempt } from '../../data/db'
 import { saveTake, starTake } from '../../data/recordings'
 import { localDate } from '../../practice/calendar'
@@ -16,7 +17,7 @@ import { ProgressionAnswer } from '../ear/ProgressionsTab'
 import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
 import { SoloDrill, type Goal, type TakeNote } from '../solo/SoloDrill'
 import { useSolo } from '../solo/store'
-import { changesLanded, comping, voiceLedRun } from './capstones'
+import { changesLanded, comping, ownPiece, voiceLedRun } from './capstones'
 import { TimedSteps } from './TimedSteps'
 
 interface Common {
@@ -33,7 +34,7 @@ const ALL_PARTS = { drums: false, bass: false, keys: false }
 const BARS_16 = 'The take stops by itself after 16 bars.'
 
 /**
- * A stage's capstone, run anywhere (Today's Application block, the stage panel): the task in one sentence and
+ * A stage's capstone, run anywhere (Today's Capstone block, the stage panel): the task in one sentence and
  * what a mic pass needs, → to start and stop, a listen-back, then → Got it or ← Not yet. A mic pass is saved at
  * once. Attempts and takes are saved as `capstone-<stage>`; `onTake` reports each take as it ends, with `grade`
  * while it still needs one (as Today's Solo block does).
@@ -102,11 +103,17 @@ export function CapstoneRunner(props: {
 }
 
 function Brief({ c }: { c: Capstone }) {
+  const micOn = useMic((m) => m.status === 'on')
   return (
     <section aria-label="Capstone" className="flex flex-col gap-1">
       <h2 className="text-xl font-extrabold">Capstone · {c.title}</h2>
       <p className="text-lg">{c.task}</p>
       <p className="text-base text-muted">Mic: {c.mic}</p>
+      {!micOn && (
+        <p className="text-base font-semibold">
+          Turn the mic on before you start: a pass or your own grade needs the recording.
+        </p>
+      )}
     </section>
   )
 }
@@ -270,11 +277,7 @@ function OwnPiece(props: Common) {
       bpm={h.bpm}
       mute={h.mute}
       line="Play your own piece over your chart, 16 bars or more, then stop the take."
-      check={(take) => ({
-        pass: false,
-        self: true,
-        detail: `${take.bars.length} bars${take.bars.length < 16 ? ': the piece asks for 16 or more' : ''}`,
-      })}
+      check={ownPiece}
     />
   )
 }

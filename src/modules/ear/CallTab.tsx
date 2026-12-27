@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { STYLES } from '../../audio/styles'
 import { CALL_LEVELS } from '../../theory/phrases'
+import { parallelMinor } from '../../theory/scales'
 import { Actions, Button, Check } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Marker } from '../../ui/DegreeChip'
@@ -86,8 +87,9 @@ export function CallTab(props: {
   /** Call and sing back only, no played answer (the re-entry check's Sing-match). */
   sungOnly?: boolean
 }) {
-  const { tonic, header, options, summary, tempo, sungOnly } = props
+  const { header, options, summary, tempo, sungOnly } = props
   const e = useEar()
+  const tonic = e.callScale === 'minor-pentatonic' ? parallelMinor(props.tonic) : props.tonic
   const [playing, setPlaying] = useState(!!tempo)
   const bpm = tempo?.bpm ?? e.callBpm
   const { section, answers, mic } = useCall(playing, {
