@@ -45,6 +45,8 @@ export interface FretboardProps {
   window?: [number, number]
   /** The notes are a drill's answer: a phone scrolls to them, or to their lowest shape when they don't all fit. */
   reveal?: boolean
+  /** The string a drill asks about: drawn in heavy ink with its number. */
+  asked?: number
   /** What this board writes on its notes, whatever the Neck sheet says (an answer shown by its name). */
   labels?: LabelMode
   /** What the board shows, for screen readers. */
@@ -65,7 +67,7 @@ const labelFor = (mode: LabelMode, n: FretNote, finger?: number) =>
   })[mode]
 
 export function Fretboard(props: FretboardProps) {
-  const { notes, ghosts = [], rings = [], lines = [], window, reveal, label, caption } = props
+  const { notes, ghosts = [], rings = [], lines = [], window, reveal, asked, label, caption } = props
   const { labels: chosenLabels, hint: chosen, leftHanded, wood } = useSettings()
   const labels = props.labels ?? chosenLabels
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
@@ -222,7 +224,15 @@ export function Fretboard(props: FretboardProps) {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         >
-          <NeckArt n={n} frets={frets} strings={strings} capo={capo} wood={wood} window={window} />
+          <NeckArt
+            n={n}
+            frets={frets}
+            strings={strings}
+            capo={capo}
+            wood={wood}
+            window={window}
+            asked={asked}
+          />
           {show &&
             lines.map((l) => {
               const [a, b] = [at(l.from), at(l.to)]
