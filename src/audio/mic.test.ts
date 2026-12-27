@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openInput } from './input'
+import { openInput, type OpenInput } from './input'
 import { startMic, stopMic, useMic } from './mic'
 
 vi.mock('./input', () => ({ openInput: vi.fn(), audioInputs: () => Promise.resolve([]) }))
 const open = vi.mocked(openInput)
+const input = () => ({ label: 'Mic', spectrum: vi.fn(), record: vi.fn(), stop: vi.fn() }) satisfies OpenInput
 const state = () => useMic.getState()
 
 beforeEach(() => {
@@ -25,5 +26,21 @@ describe('a mic that will not open', () => {
       await startMic()
       expect(state()).toMatchObject({ status: 'off', message: expect.stringMatching(/^No mic found/) })
     }
+  })
+})
+
+describe('a mic that stops by itself (a phone call, an unplugged interface)', () => {
+  it('shows as off with the reason, and can be turned on again', async () => {
+    const first = input()
+    open.mockResolvedValue(first)
+    await startMic()
+    expect(state().status).toBe('on')
+    open.mock.calls[0]![2]()
+    expect(first.stop).toHaveBeenCalled()
+    expect(state()).toMatchObject({ status: 'off', message: expect.stringMatching(/^The mic stopped/) })
+    await startMic()
+    expect(state()).toMatchObject({ status: 'on', message: '' })
+    stopMic()
+    expect(state()).toMatchObject({ status: 'off', message: '' })
   })
 })
