@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PracticeSession } from '../data/db'
 import { addDays, calendarGrid, consistency, doneLine, formatDay, localDate, weekday } from './calendar'
+
+afterEach(() => void vi.useRealTimers())
 
 describe('dates', () => {
   it('names a moment by its local date', () => {
@@ -16,9 +18,16 @@ describe('dates', () => {
   })
 
   it('names a day in words, whatever the time zone', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 26) })
     expect(formatDay('2026-12-10', { weekday: 'long', month: 'short', day: 'numeric' }, 'en-US')).toBe(
       'Thursday, Dec 10',
     )
+  })
+
+  it('gives the year of a day from another year, and never of a month alone', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 26) })
+    expect(formatDay('2025-12-26', { month: 'short', day: 'numeric' }, 'en-US')).toBe('Dec 26, 2025')
+    expect(formatDay('2025-12-26', { month: 'short' }, 'en-US')).toBe('Dec')
   })
 
   it('counts weekdays from Monday', () => {

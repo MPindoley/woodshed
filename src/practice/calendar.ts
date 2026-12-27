@@ -21,13 +21,24 @@ export function addDays(date: string, n: number) {
   return new Date((dayNumber(date) + n) * DAY).toISOString().slice(0, 10)
 }
 
-/** A day in words, e.g. formatDay('2026-12-10', { weekday: 'long' }) = 'Thursday'. */
+/**
+ * A day in words, e.g. formatDay('2026-12-10', { weekday: 'long' }) = 'Thursday'. A day of the month from another year
+ * than this one names its year.
+ */
 export function formatDay(date: string, options: Intl.DateTimeFormatOptions, locale?: string) {
-  return new Date(dayNumber(date) * DAY).toLocaleDateString(locale, { ...options, timeZone: 'UTC' })
+  const dated = options.day && !date.startsWith(`${new Date().getFullYear()}-`)
+  return new Date(dayNumber(date) * DAY).toLocaleDateString(locale, {
+    ...(dated && { year: 'numeric' }),
+    ...options,
+    timeZone: 'UTC',
+  })
 }
 
 /** 0 = Monday … 6 = Sunday (1970-01-01 was a Thursday). */
 export const weekday = (date: string) => (dayNumber(date) + 3) % 7
+
+/** The Monday of the week that holds `date`. */
+export const mondayOf = (date: string) => addDays(date, -weekday(date))
 
 /** The last `weeks` weeks, Monday first, ending with the week that holds `today` (its later days included). */
 export function calendarGrid(today: string, weeks = 12): string[][] {

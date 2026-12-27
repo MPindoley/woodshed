@@ -7,9 +7,10 @@ import { offsetsMs } from '../../audio/timing'
 import { useSettings } from '../../ui/settings'
 
 /**
- * Run `cfg` while it is set (memoize it: a new object restarts the clicks). `click` is the click being heard
- * now, with the speaker's output latency taken off, and changes once per click; `onBar` hears each new bar;
- * `onStep` hears each grid click as it is scheduled (ahead of time, on the audio clock).
+ * Run `cfg` while it is set (memoize it: a new object restarts the clicks). A new tempo alone takes over at the next
+ * beat, except in a drill that counts bars (`onBar`): there it starts again at bar 0, so a rep has one tempo. `click`
+ * is the click being heard now, with the speaker's output latency taken off, and changes once per click; `onBar` hears
+ * each new bar; `onStep` hears each grid click as it is scheduled (ahead of time, on the audio clock).
  */
 export function useMetronome(
   cfg: MetronomeConfig | null,
@@ -20,16 +21,20 @@ export function useMetronome(
   const vol = useRef(volume)
   const bar = useRef(onBar)
   const step = useRef(onStep)
+  const latest = useRef(cfg)
   useEffect(() => {
     bar.current = onBar
     step.current = onStep
+    latest.current = cfg
   })
   const run = useRef<RunningMetronome | null>(null)
   const [click, setClick] = useState<Click | null>(null)
   useEffect(() => {
     vol.current = volume
   }, [volume])
+  const started = cfg && !onBar ? JSON.stringify({ ...cfg, bpm: 0 }) : cfg
   useEffect(() => {
+    const cfg = latest.current
     if (!cfg) return
     const { ctx } = audio()
     const m = startMetronome(
@@ -56,6 +61,9 @@ export function useMetronome(
       run.current = null
       setClick(null)
     }
+  }, [started])
+  useEffect(() => {
+    if (cfg) run.current?.retune(cfg)
   }, [cfg])
   return { run, click }
 }

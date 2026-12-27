@@ -3,6 +3,7 @@ import { Dexie } from 'dexie'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   attemptContext,
+  canSave,
   db,
   exportJson,
   type OwnLick,
@@ -156,6 +157,14 @@ describe('saved practice', () => {
     ])
     expect((await db.attempts.toArray())[1]).not.toHaveProperty('session')
     await db.attempts.clear()
+  })
+
+  it('knows whether the browser keeps practice data, and leaves nothing behind', async () => {
+    expect(await canSave()).toBe(true)
+    expect(await db.cards.count()).toBe(0)
+    db.close() // as when the browser refuses the database
+    expect(await canSave()).toBe(false)
+    await db.open()
   })
 
   it('does not count a session that ended before its first block as a practiced day', async () => {
