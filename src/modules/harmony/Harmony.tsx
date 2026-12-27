@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { bassNote, keysVoicing } from '../../audio/backing'
 import { playNotes } from '../../audio/pluck'
 import { STYLES } from '../../audio/styles'
-import { Fretboard } from '../../fretboard/Fretboard'
 import { chord } from '../../theory/chords'
 import { positions } from '../../theory/fretboard'
 import { diatonicChords, formatBars, parseBars, renumber, type RealizedChord } from '../../theory/numbers'
@@ -13,6 +12,7 @@ import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
+import { CaptionedNeck } from '../chord-lab/parts'
 import { PlayButton } from '../rhythm/parts'
 import { BandButton } from './BandControls'
 import { CapoLine } from './CapoLine'
@@ -58,7 +58,7 @@ export function Harmony() {
     <Page
       title="Harmony Lab"
       board={
-        <Fretboard
+        <CaptionedNeck
           notes={shown ? positions(chord(shown.root, shown.quality).notes, neck) : []}
           label={shown ? `${shown.symbol} chord tones across the neck` : 'No chord yet'}
         />

@@ -91,15 +91,18 @@ export function MicPanel() {
           Clipping: turn the input gain down a little.
         </p>
       )}
-      <p className="border-t border-line pt-4 text-base">
+      <p className="border-t border-line pt-2 text-base">
         {latencyMs === null ? 'Latency not calibrated yet. ' : `Latency ${Math.round(latencyMs)} ms. `}
-        <Link to="/rhythm?tab=calibrate" className="font-semibold underline">
+        <Link
+          to="/rhythm?tab=calibrate"
+          className="inline-flex min-h-11 items-center font-semibold underline"
+        >
           {latencyMs === null ? 'Calibrate' : 'Recalibrate'}
         </Link>
       </p>
       <p className="text-base text-muted">
         Bluetooth headphones add delay: recalibrate with them on. If the input above shows the headset, pick
-        the phone&rsquo;s mic (a headset mic drops the headphones into call quality).
+        this device&rsquo;s own mic (a headset mic drops the headphones into call quality).
       </p>
     </div>
   )

@@ -42,7 +42,10 @@ export function ReadoutView({ r, timed }: { r: Readout; timed: boolean }) {
       {!timed && (
         <p className="text-base text-muted">
           Timing shows once latency is calibrated:{' '}
-          <Link to="/rhythm?tab=calibrate" className="font-semibold text-ink underline">
+          <Link
+            to="/rhythm?tab=calibrate"
+            className="inline-flex min-h-11 items-center font-semibold text-ink underline"
+          >
             Calibrate
           </Link>
           .
