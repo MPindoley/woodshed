@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { STYLES } from '../../audio/styles'
-import { CARDS, type CardOptions } from '../../practice/cards'
+import { cardOptions, CARDS, type CardOptions } from '../../practice/cards'
 import { parseBars } from '../../theory/numbers'
 import { Chip } from '../../ui/Button'
 import { Panel, Segmented, Select } from '../../ui/Field'
@@ -36,7 +36,7 @@ export function Solo() {
     }
   }, [h.text, key, h.numbering])
   const positions = positionsFor(key, bars, neck)
-  const o = s.options
+  const o = cardOptions(s.options, key, bars.flat())
   const setOption = (patch: Partial<CardOptions>) => s.set({ options: { ...o, ...patch } })
 
   return (
@@ -76,7 +76,9 @@ export function Solo() {
                     label="Notes"
                     value={o.degrees.join(' ')}
                     options={THREE.map((d) => [d.join(' '), music(d.join(' '))] as const)}
-                    onChange={(v) => setOption({ degrees: THREE.find((d) => d.join(' ') === v)! })}
+                    onChange={(v) =>
+                      setOption({ degrees: THREE.find((d) => d.join(' ') === v)!, picked: true })
+                    }
                   />
                 )}
                 {s.card === 'string' && (

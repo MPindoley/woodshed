@@ -39,7 +39,7 @@ export function TodaySolo({ routine, onTake }: { routine: Routine; onTake: (t: T
   const bars = useMemo(() => realizeBars(parseBars(p.text), key), [p.text, key])
   const style = STYLES[p.style]
   const [bpm, setBpm] = useLadder(`solo-${routine.solo.card}`, style.bpm)
-  const l = routine.lick?.lick
+  const l = routine.solo.lick
   const lick = useMemo(
     () =>
       l && {

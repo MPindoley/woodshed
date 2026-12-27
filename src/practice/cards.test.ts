@@ -1,10 +1,56 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_OPTIONS, barLevels, bendTarget, check, findBends, type CardOptions } from './cards'
+import { parseBars, realize } from '../theory/numbers'
+import {
+  CARDS,
+  DEFAULT_OPTIONS,
+  barLevels,
+  bendTarget,
+  cardOptions,
+  check,
+  findBends,
+  type CardOptions,
+} from './cards'
 import type { Take, TakeFrame } from './take'
 import { n, popTake } from './take.fixture'
 const o = (patch: Partial<CardOptions> = {}): CardOptions => ({ ...DEFAULT_OPTIONS, ...patch })
 /** G D Em C: 3rds B F# G E, 7ths-or-5ths D A B G. Bars start at 10, 12, 14, 16, … */
 const THIRDS = [59, 66, 67, 64]
+
+describe('CARDS', () => {
+  it('says for every card whether a lick can live in it: the card leaves the notes free', () => {
+    expect(Object.fromEntries(CARDS.map((c) => [c.id, c.lick]))).toEqual({
+      thirds: false, // chord tones only
+      guide: false, // 3rds and 7ths only
+      three: false,
+      string: false, // every lick crosses strings
+      rhythm: false, // one note
+      space: true,
+      motif: true,
+      enclose: true,
+      bends: true,
+      dynamics: true,
+    })
+  })
+})
+
+describe('cardOptions', () => {
+  const three = (chart: string, mode: 'major' | 'minor' = 'major', patch: Partial<CardOptions> = {}) =>
+    cardOptions(o(patch), { tonic: 'A', mode }, realize(parseBars(chart).flat(), 'A', mode)).degrees.join(' ')
+
+  it('takes 1 2 3 over a major-key chart and 1 b3 4 over a blues or a minor one', () => {
+    expect(three('1 5 6- 4')).toBe('1 2 3')
+    expect(three('2-7 57 1maj7')).toBe('1 2 3')
+    expect(three('17 47 17 57')).toBe('1 b3 4')
+    expect(three('1-7 1-7 47 47')).toBe('1 b3 4')
+    expect(three('1- 4- 5')).toBe('1 b3 4')
+    expect(three('1- b6 b3', 'minor')).toBe('1 b3 4')
+  })
+
+  it('keeps the three notes the player picked', () => {
+    expect(three('17 47', 'major', { degrees: ['5', '6', '1'], picked: true })).toBe('5 6 1')
+    expect(three('1 4', 'major', { degrees: ['1', 'b3', '4'], picked: true })).toBe('1 b3 4')
+  })
+})
 
 describe('three notes only', () => {
   const set = o({ degrees: ['1', '2', '3'] }) // G A B

@@ -2,7 +2,7 @@ import { median } from '../audio/timing'
 import type { Attempt } from '../data/db'
 import { accuracy } from './adaptive'
 import type { StageId } from './curriculum'
-import { todayRoutine, type Block, type Routine } from './routine'
+import { climbGoal, todayRoutine, type Block, type Routine } from './routine'
 
 /** The re-entry check: about 12 minutes on the Session runner, one short block per area, in the week's key. */
 export function reentryRoutine(date: string): Routine {
@@ -11,7 +11,7 @@ export function reentryRoutine(date: string): Routine {
     { id: 'tune', title: 'Tune', minutes: 1, goal: 'Tune every string.' },
     { id: 'groove', title: 'Gap click', minutes: 2, goal: 'Keep the time through the silent bars.' },
     { id: 'notes', title: 'Find the note', minutes: 2, goal: 'Find each note as fast as you can.' },
-    { id: 'climb', title: 'Triads', minutes: 2, goal: `Climb ${key} major triads on strings ${set}` },
+    { id: 'climb', title: 'Triads', minutes: 2, goal: climbGoal(key, set, 0) },
     { id: 'box', title: 'Pentatonic box', minutes: 2, goal: `Climb pentatonic box 1 in ${key}` },
     {
       id: 'ear',
@@ -25,6 +25,7 @@ export function reentryRoutine(date: string): Routine {
     stage,
     key,
     set,
+    inversion: 0,
     climb: 'triads',
     box: 1,
     earSet: 'major',

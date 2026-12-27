@@ -491,7 +491,12 @@ function BlockView(props: {
       return routine.climb === 'boxes' ? (
         <BoxDrill tonic={routine.key} box={routine.box} header={null} />
       ) : (
-        <ClimbDrill header={null} initialKey={routine.key} initialSet={routine.set} />
+        <ClimbDrill
+          header={null}
+          initialKey={routine.key}
+          initialSet={routine.set}
+          initialInversion={routine.inversion}
+        />
       )
     case 'box':
       return <BoxDrill tonic={routine.key} box={routine.box} header={null} />
