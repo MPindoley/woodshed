@@ -92,6 +92,21 @@ export interface Goal {
 const MOTIF_CUES = ['State the idea', 'Repeat it', 'Transpose it', 'Displace it', 'Invert it', 'Extend it']
 const AAB_CUES = ['Say it', 'Rest', 'Say it again', 'Rest', 'Answer', 'Rest']
 const DYNAMICS_CUES = ['Soft', 'Soft', 'Build', 'Build', 'Build', 'Build', 'Loudest', 'Ease off']
+/** What to do in this bar (from 0), for the cards that say so. */
+function cueFor(card: SoloCard, index: number) {
+  switch (card) {
+    case 'space':
+      return index % 4 < 2 ? 'PLAY' : 'REST'
+    case 'motif':
+      return MOTIF_CUES[Math.floor(index / 2) % 6]!
+    case 'aab':
+      return `Bar ${(index % 12) + 1} of 12: ${AAB_CUES[Math.floor(index / 2) % 6]}`
+    case 'dynamics':
+      return `Bar ${(index % 8) + 1} of 8: ${DYNAMICS_CUES[index % 8]}`
+    default:
+      return null
+  }
+}
 
 function BendMeter({ chord, keyOf }: { chord: RealizedChord; keyOf: Key }) {
   const held = useHeldPitch()
@@ -200,27 +215,32 @@ export function SoloDrill(props: {
   const barAt = spot?.bar ?? 0
   const chordAt = spot?.chord ?? 0
   const now = chart[barAt]?.[chordAt]
+  // While the band sits its silent bars out, nothing on screen may count them for the player.
+  const { silent } = cfg
+  const hush =
+    spot && silent?.includes(barAt) ? `Bars ${silent[0]! + 1} to ${silent.at(-1)! + 1}: keep the time` : null
   const split = chart[barAt]?.length ?? 1
   const next =
     chordAt + 1 < split ? chart[barAt]![chordAt + 1] : chart[(barAt + 1) % (chart.length || 1)]?.[0]
   const lastBeat = Math.round(((chordAt + 1) * beats) / split) - 1
   const coming = spot && next && next.symbol !== now?.symbol && spot.beat === lastBeat ? next : null
   const flatAt = chart.slice(0, barAt).reduce((s, b) => s + b.length, 0) + chordAt
-  const shownLane = now
-    ? lane({
-        key: keyOf,
-        chord: now,
-        coming,
-        window,
-        degrees: props.vary?.degrees,
-        card,
-        options,
-        reference,
-        guide: line[flatAt] ?? null,
-        nextGuide: line[(flatAt + 1) % (line.length || 1)] ?? null,
-        neck,
-      })
-    : { notes: [], ghosts: [], rings: [] }
+  const shownLane =
+    now && !hush
+      ? lane({
+          key: keyOf,
+          chord: now,
+          coming,
+          window,
+          degrees: props.vary?.degrees,
+          card,
+          options,
+          reference,
+          guide: line[flatAt] ?? null,
+          nextGuide: line[(flatAt + 1) % (line.length || 1)] ?? null,
+          neck,
+        })
+      : { notes: [], ghosts: [], rings: [] }
 
   const latency = () => {
     const { ctx } = audio()
@@ -329,7 +349,13 @@ export function SoloDrill(props: {
       take && (goal ? goal.check(take, gate.current) : card !== 'free' ? check(card, options, take) : null)
     // Stopped before its last chorus (→, or the block's time-up), the take's check saw only part of it.
     const result = checked && props.choruses ? endedEarly(checked, bs.length, limit) : checked
-    const band = { bars: frozen.bars, style: frozen.style, bpm: frozen.bpm, mute: frozen.mute }
+    const band = {
+      bars: frozen.bars,
+      style: frozen.style,
+      bpm: frozen.bpm,
+      mute: frozen.mute,
+      ...(frozen.silent && { silent: frozen.silent }),
+    }
     const r = take && readout(take, placeNotes(take))
     const lickHeard =
       !!lick &&
@@ -418,19 +444,7 @@ export function SoloDrill(props: {
 
   const index = spot?.index ?? -1
   const cue =
-    !spot || !playing
-      ? null
-      : card === 'space'
-        ? index % 4 < 2
-          ? 'PLAY'
-          : 'REST'
-        : card === 'motif'
-          ? MOTIF_CUES[Math.floor(index / 2) % 6]
-          : card === 'aab'
-            ? `Bar ${(index % 12) + 1} of 12: ${AAB_CUES[Math.floor(index / 2) % 6]}`
-            : card === 'dynamics'
-              ? `Bar ${(index % 8) + 1} of 8: ${DYNAMICS_CUES[index % 8]}`
-              : null
+    !spot || !playing ? null : silent ? (hush ?? `Bar ${barAt + 1} of ${chart.length}`) : cueFor(card, index)
   const liveBars = played.filter((b) => b.index <= index)
   const liveTake: Take | null =
     playing && micOn && frozen?.mic && liveBars.length
@@ -459,18 +473,20 @@ export function SoloDrill(props: {
           rings={shownLane.rings}
           window={window}
           label={
-            now
+            hush ??
+            (now
               ? `${now.symbol}: notes for ${name(card)}` +
                 (coming ? `; next, ${coming.symbol}, shown faded` : '')
-              : 'No chart yet'
+              : 'No chart yet')
           }
           caption={
-            !now
+            hush ??
+            (!now
               ? 'No chart yet'
               : card === 'free'
                 ? music(props.vary?.scale ?? `${keyOf.tonic} ${keyOf.mode} pentatonic`)
                 : `${music(now.symbol)} · ${titleOf(card)}` +
-                  (coming ? ` · next ${music(coming.symbol)}, faded` : '')
+                  (coming ? ` · next ${music(coming.symbol)}, faded` : ''))
           }
         />
       }
@@ -480,13 +496,13 @@ export function SoloDrill(props: {
         <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
           <div className="min-w-24">
             <p className="text-sm font-semibold text-muted">{heard?.index === -1 ? 'Count-in' : 'Now'}</p>
-            <p className="text-display font-extrabold">{now ? music(now.symbol) : '–'}</p>
+            <p className="text-display font-extrabold">{now && !hush ? music(now.symbol) : '–'}</p>
           </div>
           <div className="min-w-20">
             <p className="text-sm font-semibold text-muted">Next</p>
-            <p className="text-3xl font-extrabold text-muted">{next ? music(next.symbol) : '–'}</p>
+            <p className="text-3xl font-extrabold text-muted">{next && !hush ? music(next.symbol) : '–'}</p>
           </div>
-          <BeatLights beats={beats} click={heard} accent={false} silent={() => false} />
+          <BeatLights beats={beats} click={hush ? null : heard} accent={false} silent={() => !!hush} />
         </div>
         {cue && (
           <p className="text-4xl font-extrabold" aria-live="polite">
@@ -529,7 +545,9 @@ export function SoloDrill(props: {
               : 'Headphones help: through the speaker the mic also hears the band.'}
           </p>
         )}
-        {liveTake && <ReadoutView r={readout(liveTake, placeNotes(liveTake))} timed={liveTake.timed} />}
+        {liveTake && !hush && (
+          <ReadoutView r={readout(liveTake, placeNotes(liveTake))} timed={liveTake.timed} />
+        )}
       </section>
 
       {!playing && takes.length > 1 && (
