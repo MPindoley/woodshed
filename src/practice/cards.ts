@@ -228,8 +228,22 @@ export function barLevels(take: Take): number[] {
   })
 }
 
+/** A card about landing the changes, on a chart whose chord never changes: it has nothing to check. */
+export const needsChanges = (id: CardId, chords: readonly { symbol: string }[]) =>
+  ['thirds', 'guide', 'enclose'].includes(id) &&
+  chords.length > 0 &&
+  chords.every((c) => c.symbol === chords[0]!.symbol)
+
+/** What the mic heard of a card's rule. It never passes a take with no notes, nor one with no change to land. */
 export function check(id: CardId, o: CardOptions, take: Take): CardResult {
+  if (needsChanges(id, take.chart.flat()))
+    return { pass: false, detail: 'This card needs a chart with changes' }
   const placed = placeNotes(take)
+  const result = judge(id, o, take, placed)
+  return placed.length ? result : { ...result, pass: false }
+}
+
+function judge(id: CardId, o: CardOptions, take: Take, placed: PlacedNote[]): CardResult {
   const l = landings(take, placed)
   switch (id) {
     case 'three': {

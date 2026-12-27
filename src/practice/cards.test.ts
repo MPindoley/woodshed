@@ -8,10 +8,11 @@ import {
   cardOptions,
   check,
   findBends,
+  needsChanges,
   type CardOptions,
 } from './cards'
 import type { Take, TakeFrame } from './take'
-import { n, popTake } from './take.fixture'
+import { chartOf, n, popTake } from './take.fixture'
 const o = (patch: Partial<CardOptions> = {}): CardOptions => ({ ...DEFAULT_OPTIONS, ...patch })
 /** G D Em C: 3rds B F# G E, 7ths-or-5ths D A B G. Bars start at 10, 12, 14, 16, … */
 const THIRDS = [59, 66, 67, 64]
@@ -57,6 +58,24 @@ describe('check details', () => {
     for (const c of CARDS)
       for (const take of [popTake([]), popTake([], 2)])
         expect(check(c.id, o(), take).detail).not.toMatch(/\.$/)
+  })
+})
+
+describe('a take the mic can’t judge', () => {
+  /** 8 loud-to-soft bars that would pass Bends and Dynamics, with no note heard. */
+  const hiss = { ...popTake([]), frames: [...bend(10, 57, 59), ...bend(11, 57, 59), ...bend(12.1, 57, 62)] }
+  it('never passes a card with no notes played', () => {
+    for (const c of CARDS) expect([c.id, check(c.id, o(), hiss).pass]).toEqual([c.id, false])
+  })
+  it('never passes a card about changes on a chart that has none, and says what the card needs', () => {
+    const one = { ...popTake([n(59, 10), n(62, 12), n(59, 18)]), chart: chartOf('1 1', 'G') }
+    for (const id of ['thirds', 'guide', 'enclose'] as const) {
+      expect(needsChanges(id, one.chart.flat())).toBe(true)
+      expect(check(id, o(), one)).toEqual({ pass: false, detail: 'This card needs a chart with changes' })
+    }
+    expect(needsChanges('space', one.chart.flat())).toBe(false)
+    expect(needsChanges('thirds', popTake([]).chart.flat())).toBe(false)
+    expect(needsChanges('thirds', [])).toBe(false) // the chart doesn't read: the page says so
   })
 })
 
@@ -197,7 +216,7 @@ function bend(t: number, from: number, to: number): TakeFrame[] {
 }
 
 describe('bends to pitch', () => {
-  const take = (frames: TakeFrame[]): Take => ({ ...popTake([]), frames })
+  const take = (frames: TakeFrame[]): Take => ({ ...popTake([n(57, 10)]), frames })
   it('counts a bend that rises without a new pick and holds on a chord tone', () => {
     const frames = [...bend(10, 57, 59.05), ...bend(11, 57, 58.9), ...bend(14, 57, 59)] // A to B over G, G, Em
     expect(findBends(take(frames)).map((b) => b.to)).toEqual([59, 59, 59])
@@ -217,7 +236,7 @@ describe('bends to pitch', () => {
 
 describe('dynamics', () => {
   const take = (rms: number[]): Take => ({
-    ...popTake([]),
+    ...popTake([n(60, 10)]),
     frames: rms.flatMap((r, bar) =>
       Array.from({ length: 10 }, (_, k) => ({
         t: 10 + bar * 2 + k * 0.2,

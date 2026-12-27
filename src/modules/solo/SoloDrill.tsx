@@ -15,6 +15,7 @@ import {
   cardOptions,
   check,
   motifSteps,
+  needsChanges,
   type CardId,
   type CardOptions,
   type CardResult,
@@ -480,6 +481,11 @@ export function SoloDrill(props: {
                 : CARDS.find((c) => c.id === card)!.line(options)),
           )}
         </p>
+        {!goal && card !== 'free' && needsChanges(card, flat) && (
+          <p className="text-lg font-semibold">
+            This card needs a chart with changes: here the chord stays the same, so there is nothing to land.
+          </p>
+        )}
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
         <PlayButton
           variant={waiting ? 'secondary' : 'primary'}
