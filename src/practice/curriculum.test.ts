@@ -43,11 +43,11 @@ describe('LEVELS', () => {
 
   it('adds review decks level by level and never drops one', () => {
     expect(LEVELS.map((s) => s.decks)).toEqual([
-      ['fret', 'triad'],
-      ['fret', 'triad', 'degree', 'lick'],
-      ['fret', 'triad', 'degree', 'lick', 'progression'],
-      ['fret', 'triad', 'degree', 'lick', 'progression'],
-      ...Array(4).fill(['fret', 'triad', 'degree', 'lick', 'progression', 'seventh']),
+      ['fret', 'triad', 'signature'],
+      ['fret', 'triad', 'signature', 'degree', 'lick'],
+      ['fret', 'triad', 'signature', 'degree', 'lick', 'progression'],
+      ['fret', 'triad', 'signature', 'degree', 'lick', 'progression'],
+      ...Array(4).fill(['fret', 'triad', 'signature', 'degree', 'lick', 'progression', 'seventh']),
     ])
   })
 

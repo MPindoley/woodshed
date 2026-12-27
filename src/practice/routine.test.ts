@@ -133,14 +133,19 @@ describe('why an ear drill comes round again', () => {
 describe('todayRoutine at a level', () => {
   it('follows level 1 by default', () => {
     const r = todayRoutine('2026-12-10', 40)
-    expect(r).toMatchObject({ level: 1, climb: 'triads', earSet: 'chordTones', decks: ['fret', 'triad'] })
+    expect(r).toMatchObject({
+      level: 1,
+      climb: 'triads',
+      earSet: 'chordTones',
+      decks: ['fret', 'triad', 'signature'],
+    })
     expect(r.capstone).toBeUndefined()
   })
 
   it('takes the level’s keys, climb, ear set and decks', () => {
     const r = todayRoutine('2026-12-15', 40, {}, { level: 2, attempts: finished(2) })
     expect(r).toMatchObject({ level: 2, key: 'E', climb: 'boxes', earSet: 'blues' })
-    expect(r.decks).toEqual(['fret', 'triad', 'degree', 'lick'])
+    expect(r.decks).toEqual(['fret', 'triad', 'signature', 'degree', 'lick'])
     expect(r.blocks.find((b) => b.id === 'climb')).toMatchObject({
       title: 'Minor pentatonic box',
       goal: 'Climb E minor pentatonic, box 4',

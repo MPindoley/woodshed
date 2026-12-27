@@ -59,7 +59,7 @@ const capstone = (id: CapstoneId, title: string, task: string, mic: string): Cap
 })
 
 const CHANGES = '80% of the changes landed on a chord tone.'
-const DEGREE_DECKS: readonly Deck[] = ['fret', 'triad', 'degree', 'lick']
+const DEGREE_DECKS: readonly Deck[] = ['fret', 'triad', 'signature', 'degree', 'lick']
 const PROGRESSION_DECKS: readonly Deck[] = [...DEGREE_DECKS, 'progression']
 const ALL_DECKS: readonly Deck[] = [...PROGRESSION_DECKS, 'seventh']
 
@@ -71,7 +71,7 @@ export const LEVELS: readonly Level[] = [
     can: 'find any note, play any triad and major scale in time, and read an easy line',
     keys: 'circle',
     climb: 'triads',
-    decks: ['fret', 'triad'],
+    decks: ['fret', 'triad', 'signature'],
     earSet: 'chordTones',
     charts: ['Three chords: 1 4 5 1', 'Pop: 1 5 6- 4'],
     cards: ['thirds', 'three'],

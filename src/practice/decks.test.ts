@@ -37,6 +37,12 @@ describe('review decks', () => {
     )
   })
 
+  it('asks for all fifteen key signatures, from none to seven accidentals, sharps first', () => {
+    expect(DECKS.signature).toEqual(
+      'C G F D Bb A Eb E Ab B Db F# Gb C# Cb'.split(' ').map((t) => `signature:${t}`),
+    )
+  })
+
   it('introduces degrees 1 5 3 4 6 2 7, then the chromatic ones', () => {
     expect(DECKS.degree.map((id) => id.split(':')[1]).sort()).toEqual([...CHROMATIC].sort())
     expect(DECKS.degree.map((id) => id.split(':')[1])).toEqual([
@@ -68,6 +74,7 @@ describe('review decks', () => {
     expect(cardPrompt('fret:6:G')).toEqual({ deck: 'fret', string: 6, note: 'G' })
     expect(cardPrompt('fret:2:C#')).toEqual({ deck: 'fret', string: 2, note: 'C#' })
     expect(cardPrompt('formula:m7b5')).toEqual({ deck: 'formula', quality: 'm7b5' })
+    expect(cardPrompt('signature:Eb')).toEqual({ deck: 'signature', tonic: 'Eb' })
     expect(cardPrompt('degree:b3')).toEqual({ deck: 'degree', degree: 'b3' })
     expect(cardPrompt('prog:2:1 6- 4 5')).toEqual({ deck: 'progression', level: 2, text: '1 6- 4 5' })
     expect(cardPrompt('lick:flat-seven-bend')).toEqual({ deck: 'lick', id: 'flat-seven-bend' })
@@ -87,17 +94,17 @@ describe('reviewQueue', () => {
     expect(q.slice(2)).toEqual([
       'fret:6:E',
       'formula:maj',
+      'signature:C',
       'formula:7',
       'degree:5',
       'prog:1:' + DECKS.progression[0]!.slice(7),
       'fret:6:F',
       'formula:min',
-      'formula:maj7',
     ])
   })
 
   it('serves only as many new cards as are left for the day', () => {
-    expect(reviewQueue([], now, 3)).toEqual(['fret:6:C', 'formula:maj', 'formula:7'])
+    expect(reviewQueue([], now, 3)).toEqual(['fret:6:C', 'formula:maj', 'signature:C'])
     expect(reviewQueue([], now, 0)).toEqual([])
   })
 })
