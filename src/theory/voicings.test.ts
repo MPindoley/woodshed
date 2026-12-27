@@ -37,6 +37,15 @@ describe('voicings', () => {
     expect(chart(d, 2)).toBe('x32010')
   })
 
+  it('lists voicings from the capo up the neck', () => {
+    // With a capo on 3, a string at fret 3 rings open: the shape's place is its lowest fretted note above it.
+    const lowest = voicings('Eb', 'maj', { capo: 3 })
+      .filter((v) => !v.types.includes('open'))
+      .map((v) => Math.min(...v.notes.filter((n) => n.fret > 3).map((n) => n.fret)))
+    expect(lowest.length).toBeGreaterThan(20)
+    expect(lowest).toEqual([...lowest].sort((x, y) => x - y))
+  })
+
   it('includes the F barre chord', () => {
     expect(charts('F', 'maj')).toContain('133211')
   })

@@ -36,7 +36,7 @@ describe('CARDS', () => {
 
 describe('cardOptions', () => {
   const three = (chart: string, mode: 'major' | 'minor' = 'major', patch: Partial<CardOptions> = {}) =>
-    cardOptions(o(patch), { tonic: 'A', mode }, realize(parseBars(chart).flat(), 'A', mode)).degrees.join(' ')
+    cardOptions(o(patch), { tonic: 'A', mode }, realize(parseBars(chart).flat(), 'A')).degrees.join(' ')
 
   it('takes 1 2 3 over a major-key chart and 1 b3 4 over a blues or a minor one', () => {
     expect(three('1 5 6- 4')).toBe('1 2 3')

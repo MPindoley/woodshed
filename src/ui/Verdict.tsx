@@ -11,11 +11,14 @@ export function Verdict({
   title,
   detail,
   size = 'md',
+  oneLine = false,
 }: {
   kind: 'pass' | 'unsure' | 'miss' | 'info'
   title: ReactNode
   detail?: ReactNode
   size?: 'md' | 'lg'
+  /** Cut a long detail short instead of wrapping it, so nothing below moves. */
+  oneLine?: boolean
 }) {
   const glyph = {
     pass: <Check className={size === 'lg' ? 'size-6' : 'size-4'} />,
@@ -37,9 +40,9 @@ export function Verdict({
           {glyph}
         </span>
       )}
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="font-extrabold">{title}</span>
-        {detail && <span className="text-muted">{detail}</span>}
+      <span className={`flex min-w-0 items-baseline gap-x-2 gap-y-0.5 ${oneLine ? '' : 'flex-wrap'}`}>
+        <span className={`font-extrabold ${oneLine ? 'shrink-0' : ''}`}>{title}</span>
+        {detail && <span className={`text-muted ${oneLine ? 'truncate' : ''}`}>{detail}</span>}
       </span>
     </p>
   )

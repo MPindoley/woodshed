@@ -244,7 +244,7 @@ export function TabStaff({
                 ))}
                 {col.under?.map((d, j) => (
                   <g key={j} transform={`translate(${x} ${y(strings) + 22 + j * ROW}) scale(${under})`}>
-                    <FretMarker x={0} y={0} degree={d} text={d} />
+                    <FretMarker x={0} y={0} degree={d} text={d} named />
                   </g>
                 ))}
               </g>

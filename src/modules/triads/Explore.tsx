@@ -3,7 +3,7 @@ import { playNotes } from '../../audio/pluck'
 import { QUALITIES } from '../../theory/chords'
 import { triads, type Inversion, type StringSet, type TriadQuality } from '../../theory/triads'
 import { Chip } from '../../ui/Button'
-import { ROOTS, type Root } from '../../ui/constants'
+import { rootFor, rootOptions, type Root } from '../../ui/constants'
 import { Panel, Select } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { INVERSION_NAMES, SET_OPTIONS, TRIAD_OPTIONS } from '../../ui/options'
@@ -15,8 +15,9 @@ import { CaptionedNeck } from '../chord-lab/parts'
 /** Every place a triad sits on one string set. */
 export function Explore({ header }: { header: ReactNode }) {
   const neck = useNeck()
-  const [root, setRoot] = useState<Root>('C')
+  const [key, setKey] = useState<Root>('C')
   const [quality, setQuality] = useState<TriadQuality>('maj')
+  const root = rootFor(key, QUALITIES[quality].formula)
   const [inversion, setInversion] = useState<Inversion | 'all'>('all')
   const [set, setSet] = useState<StringSet>('4-3-2')
   const shapes = (inversion === 'all' ? ([0, 1, 2] as const) : [inversion])
@@ -65,9 +66,9 @@ export function Explore({ header }: { header: ReactNode }) {
         <Controls>
           <Select
             label="Root"
-            value={root}
-            options={ROOTS.map((r) => [r, music(r)] as const)}
-            onChange={setRoot}
+            value={key}
+            options={rootOptions(QUALITIES[quality].formula)}
+            onChange={setKey}
           />
           <Select label="Quality" value={quality} options={TRIAD_OPTIONS} onChange={setQuality} />
           <Select

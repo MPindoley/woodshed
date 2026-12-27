@@ -14,7 +14,7 @@ export function music(text: string): string {
     )
     .replace(/(^|[^A-Za-z])(bb|##|b|#)(?=\d)/g, (_, p: string, a: string) => p + SIGN(a))
     .replace(
-      /(^|[\s(/])(b|#)(?=(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)\b)/g,
+      /(^|[\s(/])(b|#)(?=(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(maj|sus|add|\d|[°ø+]|\b))/g,
       (_, p: string, a: string) => p + SIGN(a),
     )
 }

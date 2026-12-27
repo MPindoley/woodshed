@@ -3,14 +3,14 @@ import { cagedShapes } from '../../theory/caged'
 import { midiAt } from '../../theory/fretboard'
 import { QUALITIES } from '../../theory/chords'
 import { SCALES } from '../../theory/scales'
-import { ROOTS, type Root } from '../../ui/constants'
+import { rootOptions, type Root } from '../../ui/constants'
 import { Panel, Segmented, Select, Toggle } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { standardIntervals, useNeck, useSettings } from '../../ui/settings'
 import { CaptionedNeck } from '../chord-lab/parts'
 import { LiveReadout } from './LiveReadout'
-import { DEFAULT_OVERLAY, buildOverlay, type Overlay } from './overlays'
+import { DEFAULT_OVERLAY, buildOverlay, overlayFormula, type Overlay } from './overlays'
 import { OverlayPicker } from './OverlayPicker'
 
 type Spotlight = 'off' | 'window' | 'shape'
@@ -71,7 +71,8 @@ export function Studio() {
           {live && <LiveReadout notes={a.notes} text={a.text} onMidi={setHeard} />}
           <CaptionedNeck
             notes={a.notes}
-            rings={[...(b?.notes ?? []), ...heardCells]}
+            rings={b?.notes}
+            heard={heardCells}
             window={window}
             label={a.text + (b ? ` · ringed: ${b.text}` : '')}
           />
@@ -79,12 +80,7 @@ export function Studio() {
       }
     >
       <section aria-label="On the neck" className="flex flex-wrap items-start gap-x-5 gap-y-3">
-        <Select
-          label="Root"
-          value={root}
-          options={ROOTS.map((r) => [r, music(r)] as const)}
-          onChange={setRoot}
-        />
+        <Select label="Root" value={root} options={rootOptions(overlayFormula(main))} onChange={setRoot} />
         <OverlayPicker label="Show" root={root} value={main} onChange={setMain} />
       </section>
       {!caged && (
