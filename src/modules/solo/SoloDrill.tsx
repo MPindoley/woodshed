@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Note } from 'tonal'
 import { IN_TUNE_CENTS } from '../../audio/check'
-import { useHeldPitch, useMic } from '../../audio/mic'
+import { startMic, useHeldPitch, useMic } from '../../audio/mic'
 import type { BackingConfig, ScheduledBar } from '../../audio/player'
 import { audio } from '../../audio/pluck'
 import { playTake, startRecording, type Recording } from '../../audio/recorder'
@@ -45,7 +45,7 @@ import { ReadoutView } from './Readout'
 export type SoloCard = CardId | 'free'
 const FREE = {
   title: 'Free play',
-  line: 'Play a phrase of your own: anything goes. Each take is saved.',
+  line: 'Play a phrase of your own: anything goes.',
 }
 const warn = (e: unknown) => console.warn('Could not star the take', e)
 const titleOf = (card: SoloCard) => (card === 'free' ? FREE.title : CARDS.find((c) => c.id === card)!.title)
@@ -136,6 +136,8 @@ export function SoloDrill(props: {
   onTake?: (t: TakeNote) => void
   /** Start the band on mount (Today). */
   auto?: boolean
+  /** The free-play day: Start turns the mic on first (a session's own Start does it for the blocks). */
+  startsMic?: boolean
   goal?: Goal
   /** Stop the take by itself after this many passes through the chart. */
   choruses?: number
@@ -150,6 +152,7 @@ export function SoloDrill(props: {
   const { keyOf, bars, card, reference, onTake, goal, lick } = props
   const neck = useNeck()
   const latencyMs = useSettings((s) => s.latencyMs)
+  const inputId = useSettings((s) => s.inputId)
   const micOn = useMic((m) => m.status === 'on')
   const [playing, setPlaying] = useState(false)
   /** The band as it was at Start: a take keeps its chart and tempo. */
@@ -248,13 +251,22 @@ export function SoloDrill(props: {
     setFrozen(cfg)
     setPlaying(true)
     gate.current = 0
-    if (!micOn) return
+    if (useMic.getState().status !== 'on') return
     // The quiet moments of the count-in set the level a note must clear (noodling meanwhile doesn't raise it).
     void measureFloor(1000, 0.1).then((floor) => {
       if (run.current !== token) return
       gate.current = gateAbove(floor)
       recorder.current = startRecording(latency(), () => gate.current, setLive)
     })
+  }
+
+  // The band waits for the browser's answer. Asked once: with the mic refused, Start is the band alone.
+  const begin = () => {
+    const { status } = useMic.getState()
+    if (!props.startsMic || status === 'on' || status === 'blocked') return start()
+    if (status === 'starting') return
+    const token = ++run.current
+    void startMic(inputId || undefined).then(() => run.current === token && startRef.current())
   }
 
   const stop = () => {
@@ -359,7 +371,8 @@ export function SoloDrill(props: {
   // (cut short by a pause, it isn't graded).
   const stopRef = useRef(stop)
   useEffect(() => {
-    stopRef.current = playing ? stop : () => {}
+    // Not playing: leaving only calls off a start still waiting for the mic.
+    stopRef.current = playing ? stop : () => void run.current++
   })
   useEffect(() => () => stopRef.current(), [])
 
@@ -373,8 +386,8 @@ export function SoloDrill(props: {
   const waiting = !playing && latest && gradable(latest)
   // On a 2-button pedal → starts a take, stops it, then grades it "got it"; ← grades it "missed".
   useKeys({
-    ' ': () => (playing ? stop() : start()),
-    ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : start()),
+    ' ': () => (playing ? stop() : begin()),
+    ArrowRight: () => (playing ? stop() : waiting ? grade(latest, 'pass', 'self') : begin()),
     ...(waiting && { ArrowLeft: () => grade(latest, 'miss', 'self') }),
   })
   usePedal(
@@ -460,7 +473,10 @@ export function SoloDrill(props: {
           </p>
         )}
         <p className="text-lg">
-          {goal?.line ?? (card === 'free' ? FREE.line : CARDS.find((c) => c.id === card)!.line(options))}
+          {goal?.line ??
+            (card === 'free'
+              ? FREE.line + (micOn ? ' Each take is saved.' : '')
+              : CARDS.find((c) => c.id === card)!.line(options))}
         </p>
         {card === 'bends' && now && micOn && <BendMeter chord={now} keyOf={keyOf} />}
         <PlayButton
@@ -468,7 +484,7 @@ export function SoloDrill(props: {
           size="lg"
           kbd={waiting ? ' ' : 'ArrowRight'}
           playing={playing}
-          onClick={playing ? stop : start}
+          onClick={playing ? stop : begin}
           className="self-start phone:self-stretch"
         />
         {!chart.length && (
