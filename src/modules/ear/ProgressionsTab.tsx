@@ -21,19 +21,22 @@ const STEPS = ['Listen', 'Pick the chords', 'Check']
 /** Hear a 4-bar progression on the band and answer in numbers. */
 export function ProgressionsTab(props: {
   tonic: string
+  /** The minor key chosen, when `tonic` is its relative major. */
+  minor?: string
   level: number
   header: ReactNode
   /** Settings folded under the drill; `summary` names them. */
   options?: ReactNode
   summary?: string
 }) {
-  const { tonic, level, header, options, summary } = props
+  const { tonic, minor, level, header, options, summary } = props
   const [prog, setProg] = useState(() => earProgression(level))
   return (
     <Page title="Ear">
       {header}
       <ProgressionAnswer
         tonic={tonic}
+        minor={minor}
         level={level}
         prog={prog}
         next={{ label: 'Next', run: () => setProg(earProgression(level)) }}
@@ -49,13 +52,14 @@ export function ProgressionsTab(props: {
  */
 export function ProgressionAnswer(props: {
   tonic: string
+  minor?: string
   level: number
   prog: NumberChord[]
   next: { label: string; run: () => void }
   /** Play it on mount (Today). */
   auto?: boolean
 }) {
-  const { tonic, level, prog, next } = props
+  const { tonic, minor, level, prog, next } = props
   const [answer, setAnswer] = useState<NumberChord[]>([])
   const [shown, setShown] = useState(false)
   const [playing, setPlaying] = useState(!!props.auto)
@@ -122,7 +126,8 @@ export function ProgressionAnswer(props: {
         )}
       </div>
       <p className="text-lg text-muted">
-        Four bars in {music(tonic)}, starting on 1. Pick the chords in order.
+        Four bars in {music(tonic)}
+        {minor && `, the relative major of ${music(minor)} minor`}, starting on 1. Pick the chords in order.
       </p>
       <ol aria-label="Your answer" className="grid grid-cols-4 border-y border-ink">
         {prog.map((c, i) => {

@@ -103,6 +103,7 @@ export function Ear() {
           key={`${e.key}:${e.progLevel}`}
           // Progression levels are in a major key; a minor key uses its relative major.
           tonic={numberedFrom(key, 'relative').tonic}
+          minor={key.mode === 'minor' ? key.tonic : undefined}
           level={e.progLevel}
           header={header}
           summary={`${keyName} · level ${e.progLevel}`}
