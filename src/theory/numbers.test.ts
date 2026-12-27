@@ -260,6 +260,26 @@ describe('chart bars', () => {
     expect(() => parseBars('1 () 4')).toThrow('bar 2')
   })
 
+  it('reads the common spellings of a chord, and the app’s own signs pasted back', () => {
+    const bars = parseBars('6min 2min7 4sus 1M7 1Δ 1Δ7 1maj 6⁻ 6− ♭7 ♯4° 4maj7')
+    expect(formatBars(bars)).toBe('6- 2-7 4sus4 1maj7 1maj7 1maj7 1 6- 6- b7 #4° 4maj7')
+  })
+
+  // [typed, what the message says to write instead]
+  it.each([
+    ['1 57sus4', 'write 5sus4'],
+    ['1 4 57sus 1', 'write 5sus4'],
+    ['1-5-6-4', 'write 1 5 6 4'],
+    ['1 4 x2', 'write the bars out'],
+    ['1 %', 'write the bars out'],
+    ['1 N.C.', 'silent bar'],
+    ['1 NC', 'silent bar'],
+    ['C G Am F', 'use numbers'],
+    ['1 5 F#m 4', 'use numbers'],
+  ])('%s: the message says "%s"', (text, says) => {
+    expect(() => parseBars(text)).toThrow(says)
+  })
+
   it('writes bars back the way they were typed', () => {
     for (const text of ['1 5 6- 4', '17 47 (17 57)', '1/3 4maj7 2-7 57', 'b6 b7 1'])
       expect(formatBars(parseBars(text))).toBe(text)

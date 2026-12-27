@@ -27,8 +27,26 @@ export interface RealizedChord {
 
 const tokens = (text: string) => text.split(/[\s|,]+/).filter(Boolean)
 
+/** The app's own raised minus and real accidentals, pasted back into a chart, as the engine writes them. */
+const ascii = (text: string) => text.replace(/[⁻−–]/g, '-').replace(/♭/g, 'b').replace(/♯/g, '#')
+
+/** Common spellings the charts don't take, each with what to write instead. */
+const INSTEAD: [RegExp, string | ((token: string) => string)][] = [
+  [/^[b#]?[1-7](7|9|13)sus/, (t) => `write ${/^[b#]?\d/.exec(t)![0]}sus4`],
+  [/^[b#]?[1-7](-[b#]?[1-7]){2,}$/, (t) => `write ${t.replaceAll('-', ' ')}`],
+  [/^(%|x\d+|\d+x)$/i, 'there are no repeat signs yet, so write the bars out'],
+  [/^n\.?c\.?$/i, 'there is no silent bar yet'],
+  [/^[A-G]/, 'use numbers, with 1 for the home chord of the key'],
+]
+
+const cantRead = (token: string, where: string) => {
+  const say = INSTEAD.find(([re]) => re.test(token))?.[1]
+  const instead = typeof say === 'function' ? say(token) : say
+  return new Error(`Can't read "${token}" (${where})${instead ? `: ${instead}` : ''}`)
+}
+
 const fail = (token: string, i: number): never => {
-  throw new Error(`Can't read "${token}" (chord ${i + 1})`)
+  throw cantRead(token, `chord ${i + 1}`)
 }
 
 // Suffix → quality, from both the Nashville and the letter-symbol spellings, plus common aliases.
@@ -41,6 +59,14 @@ const SUFFIXES = new Map<string, QualityId>([
   ['ø7', 'm7b5'],
   ['o', 'dim'],
   ['o7', 'dim7'],
+  ['maj', 'maj'],
+  ['min', 'min'],
+  ['min7', 'm7'],
+  ['min9', 'm9'],
+  ['M7', 'maj7'],
+  ['Δ', 'maj7'],
+  ['Δ7', 'maj7'],
+  ['sus', 'sus4'],
 ])
 
 const NASHVILLE_RE = /^([b#]?[1-7])(.*?)(?:\/([b#]?[1-7]))?$/
@@ -53,20 +79,20 @@ function nashvilleChord(token: string): NumberChord | undefined {
 }
 
 export function parseNashville(text: string): NumberChord[] {
-  return tokens(text).map((token, i) => nashvilleChord(token) ?? fail(token, i))
+  return tokens(ascii(text)).map((token, i) => nashvilleChord(token) ?? fail(token, i))
 }
 
 /** Bars of a chart: each number is one bar, and chords in parentheses share one bar: '1 (2- 5) 1'. */
 export function parseBars(text: string): NumberChord[][] {
-  const groups = text.match(/\([^()]*\)|[^\s|,()]+|[()]/g) ?? []
+  const groups = ascii(text).match(/\([^()]*\)|[^\s|,()]+|[()]/g) ?? []
   return groups.map((group, i) => {
-    const where = `(bar ${i + 1})`
-    if (group === '(' || group === ')') throw new Error(`Unmatched parenthesis ${where}`)
+    const where = `bar ${i + 1}`
+    if (group === '(' || group === ')') throw new Error(`Unmatched parenthesis (${where})`)
     const bar = group.startsWith('(') ? tokens(group.slice(1, -1)) : [group]
-    if (!bar.length) throw new Error(`Empty parentheses ${where}`)
+    if (!bar.length) throw new Error(`Empty parentheses (${where})`)
     return bar.map((token) => {
       const c = nashvilleChord(token) ?? romanChord(token)
-      if (!c) throw new Error(`Can't read "${token}" ${where}`)
+      if (!c) throw cantRead(token, where)
       return c
     })
   })
