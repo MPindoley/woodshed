@@ -6,7 +6,7 @@ import { boxClimb, climbGoal, todayRoutine, type Block, type Routine } from './r
 
 /** The re-entry check: about 12 minutes on the Session runner, one short block per area, in the week's key. */
 export function reentryRoutine(date: string): Routine {
-  const { level, key, set, decks, solo } = todayRoutine(date, 20)
+  const { day, level, key, set, decks, solo } = todayRoutine(date, 20)
   const blocks: Block[] = [
     { id: 'tune', title: 'Tune', minutes: 1, goal: 'Tune every string.' },
     { id: 'groove', title: 'Gap click', minutes: 2, goal: 'Keep the time through the silent bars.' },
@@ -22,6 +22,7 @@ export function reentryRoutine(date: string): Routine {
     { id: 'vocab', title: 'Sing-match', minutes: 1, goal: 'Hear a phrase and sing it back.' },
   ]
   return {
+    day,
     level,
     key,
     set,

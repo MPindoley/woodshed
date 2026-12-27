@@ -20,19 +20,39 @@ import {
   type Level,
   type LevelId,
 } from './curriculum'
+import { courseDay, unitOf, type CourseDay, type Unit, type UnitId } from './course'
 import type { Deck } from './decks'
 import { learnedLicks, lickCard, lickOfTheDay, type LickStep } from './vocab'
 
 export type Length = 20 | 40 | 60
-/** `notes` (Find the note) and `box` (the pentatonic box climb) run in the re-entry check. */
+/**
+ * `lesson`, `unit` (the neck unit's drill, in the climb's place) and `read` come from the course; `notes` (Find the
+ * note) and `box` (the pentatonic box climb) run in the re-entry check.
+ */
 export type BlockId =
-  'tune' | 'groove' | 'notes' | 'review' | 'climb' | 'box' | 'ear' | 'vocab' | 'solo' | 'create' | 'reflect'
+  | 'tune'
+  | 'lesson'
+  | 'groove'
+  | 'unit'
+  | 'notes'
+  | 'review'
+  | 'climb'
+  | 'box'
+  | 'ear'
+  | 'read'
+  | 'vocab'
+  | 'solo'
+  | 'create'
+  | 'reflect'
 
 export interface Block {
   id: BlockId
   title: string
   minutes: number
   goal: string
+  /** The course unit whose drill it runs, or its check. */
+  unit?: UnitId
+  check?: true
 }
 
 /** The drills the rotating blocks choose from, and the saved exercises that belong to each. */
@@ -55,6 +75,10 @@ export interface History {
 }
 
 export interface Routine {
+  /** Days since the rotations began: the units' drills take turns by it. */
+  day: number
+  /** What the course puts in the day, at a level whose units aren't all passed. */
+  course?: CourseDay
   level: LevelId
   key: MajorKey
   set: StringSet
@@ -102,24 +126,70 @@ export interface RoutineOptions {
   lastPlayed?: string
   /** The day the level began, when known: its first capstone waits at least 3 days. */
   levelSince?: string | null
+  /** The course units set aside for later. */
+  later?: readonly UnitId[]
 }
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
-/** Minutes per block at 20, 40 and 60 minutes (0 = left out). */
-const MINUTES: Record<BlockId, [number, number, number]> = {
+type Minutes = Partial<Record<BlockId, readonly [number, number, number]>>
+/** Minutes per block at 20, 40 and 60 minutes (unset or 0 = left out), at a level whose units are still to come. */
+const PLAIN: Minutes = {
   tune: [1, 1, 1],
   groove: [4, 4, 7],
-  notes: [0, 0, 0],
   review: [3, 3, 5],
   climb: [0, 4, 6],
-  box: [0, 0, 0],
   ear: [4, 7, 10],
   vocab: [0, 6, 9],
   solo: [6, 10, 15],
   create: [0, 3, 5],
   reflect: [2, 2, 2],
+}
+/** The same with course units under way. At 40 minutes Reading and Create take turns. */
+const COURSE: Minutes = {
+  tune: [1, 1, 1],
+  lesson: [2, 3, 3],
+  groove: [3, 4, 6],
+  unit: [4, 6, 9],
+  review: [2, 3, 5],
+  ear: [3, 5, 8],
+  read: [0, 4, 6],
+  vocab: [0, 4, 6],
+  solo: [4, 8, 10],
+  create: [0, 4, 4],
+  reflect: [1, 2, 2],
+}
+/** A recall question's minutes; the rest of the lesson's go to the unit's drill. */
+const RECALL = 1
+/** The reading units: their block runs from the day one of them is learned. */
+const READERS: readonly UnitId[] = ['1.5', '2.7']
+
+/** The day's minutes a block at a course level, by where the course is. */
+function courseMinutes(day: number, col: number, course: CourseDay, attempts: Attempt[]) {
+  const unitIn = (block: Unit['block']) => course.units.find((s) => s.unit.block === block)?.unit
+  const m = Object.fromEntries(Object.entries(COURSE).map(([id, by]) => [id, by[col]!])) as Record<
+    BlockId,
+    number
+  >
+  const move = (from: BlockId, to: BlockId, n = m[from]) => {
+    m[from] -= n
+    m[to] += n
+  }
+  const checkIn = course.check && unitOf(course.check).block
+  // Without a unit for the neck the level's own climb keeps its time.
+  m.climb = 0
+  const drill = unitIn('unit') ? 'unit' : 'climb'
+  if (drill === 'climb') move('unit', 'climb')
+  if (course.check) move('lesson', checkIn!)
+  else if (course.lesson?.kind !== 'new') move('lesson', drill, m.lesson - (course.lesson ? RECALL : 0))
+  const reads = !!unitIn('read') || attempts.some((a) => READERS.some((id) => a.exercise === `lesson-${id}`))
+  // Reading and Create (Ear, at 20 minutes) take turns by day; a reading check has its day whatever the turn.
+  const turn = checkIn === 'read' || mod(day, 2) === 0
+  if (col === 0 && unitIn('read') && turn) move('ear', 'read')
+  if (col === 1) m[reads && turn ? 'create' : 'read'] = 0
+  if (col === 2 && !reads) move('read', 'solo')
+  return m
 }
 
 /** The day's ear drill: yesterday's again only when it was under 80%, and never twice otherwise. */
@@ -156,7 +226,11 @@ export function withoutMic(r: Routine): Routine {
   const swap: Partial<Record<EarDrillId, EarDrillId>> = { sing: 'degrees', call: 'intervals' }
   const ear = swap[r.ear]
   if (!ear) return r
-  return { ...r, ear, blocks: r.blocks.map((b) => (b.id === 'ear' ? { ...b, ...earBlock(ear, r.key) } : b)) }
+  return {
+    ...r,
+    ear,
+    blocks: r.blocks.map((b) => (b.id === 'ear' && !b.unit ? { ...b, ...earBlock(ear, r.key) } : b)),
+  }
 }
 
 const INVERSIONS = ['root position', '1st inversion', '2nd inversion'] as const
@@ -210,11 +284,20 @@ function soloOf({ cards, charts }: Level, day: number, lick?: Lick, own?: string
   return other ? { chart: other, card, lick } : { chart, card }
 }
 
+/** The Lesson block in words: the new lesson's title, or the one asked about again. */
+function lessonGoal({ lesson }: CourseDay) {
+  if (!lesson) return ''
+  const { title } = unitOf(lesson.unit)
+  return lesson.kind === 'new'
+    ? `${title}: a few short cards, then a question.`
+    : `One question about ${title}.`
+}
+
 /**
- * The day's session at a level (level 1 by default). The key moves once a week (levelKey); the climb's string
- * set and box, the solo card, the groove drill and the ear drill rotate daily (a failing ear drill repeats; a lean
- * plays its drill every day), the climb's inversion once the sets have gone round. Blocks scale to the length; 20-minute days keep groove, review,
- * ear and application.
+ * The day's session at a level (level 1 by default). The key moves once a week (levelKey); the climb's string set and
+ * box, the solo card, the groove drill and the ear drill rotate daily (a failing ear drill repeats; a lean plays its
+ * drill every day), the climb's inversion once the sets have gone round. While the level has course units to pass, the
+ * lesson comes first and each unit's drill (or its check) takes its block; the capstone waits for them.
  */
 export function todayRoutine(
   date: string,
@@ -238,9 +321,10 @@ export function todayRoutine(
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []
   const attempts = opts.attempts ?? []
+  const course = courseDay(level.id, date, attempts, opts.later ?? [])
   const pool = levelLicks(level.id, level.id >= 7 ? [...own, ...LICKS] : LICKS)
   // 20-minute days have no Vocabulary block, and no lick anywhere.
-  const lick = MINUTES.vocab[col]! > 0 ? lickOfTheDay(pool, attempts) : undefined
+  const lick = col > 0 ? lickOfTheDay(pool, attempts) : undefined
   const named = lick && `“${lick.lick.title}”`
   const solo = soloOf(level, day, lick?.lick, opts.chart)
   const card = CARDS.find((c) => c.id === solo.card)!.title
@@ -248,6 +332,7 @@ export function todayRoutine(
   const cards = new Set(learnedLicks([...LICKS, ...own], attempts))
   const all: Omit<Block, 'minutes'>[] = [
     { id: 'tune', title: 'Tune', goal: 'Tune every string.' },
+    { id: 'lesson', title: 'Lesson', goal: lessonGoal(course) },
     groove === 'motion'
       ? {
           id: 'groove',
@@ -255,11 +340,13 @@ export function todayRoutine(
           goal: 'Keep the pick hand moving on 16ths. Clean 8-bar reps climb the tempo.',
         }
       : { id: 'groove', title: 'Gap click', goal: 'Keep the time through the silent bars.' },
+    { id: 'unit', title: '', goal: '' },
     { id: 'review', title: 'Review', goal: 'The cards due today, then up to 8 new ones.' },
     level.climb === 'triads'
       ? { id: 'climb', title: 'Climb the key', goal: climbGoal(key, set, inversion) }
       : { id: 'climb', ...boxClimb(key, box) },
     { id: 'ear', ...earBlock(ear, key) },
+    { id: 'read', title: 'Reading', goal: 'Four new bars at a time.' },
     {
       id: 'vocab',
       title: 'Lick of the day',
@@ -275,9 +362,27 @@ export function todayRoutine(
     },
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
   ]
-  const blocks = all.map((b) => ({ ...b, minutes: MINUTES[b.id][col]! })).filter((b) => b.minutes > 0)
-  const due = capstoneDue(level.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.levelSince)
+  const units = course.units.map((s) => s.unit)
+  const minutes = units.length ? courseMinutes(day, col, course, attempts) : undefined
+  const blocks = all
+    .map((b) => ({ ...b, minutes: minutes ? minutes[b.id] : (PLAIN[b.id]?.[col] ?? 0) }))
+    .filter((b) => b.minutes > 0)
+    .map((b) => {
+      const unit = units.find((u) => u.block === b.id)
+      if (!unit) return b
+      const words =
+        unit.id === course.check
+          ? { title: `Check: ${unit.title}`, goal: unit.check.task, check: true as const }
+          : { title: unit.title, goal: unit.drill }
+      return { ...b, ...words, unit: unit.id }
+    })
+  const mine = blocks.find((b) => b.check)
+  const due =
+    course.ready && capstoneDue(level.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.levelSince)
+  const earned = score !== false && !blocks.some((b) => b.id === 'ear' && b.unit)
   return {
+    day,
+    ...(units.length && { course }),
     level: level.id,
     key,
     set,
@@ -286,11 +391,15 @@ export function todayRoutine(
     box,
     earSet: level.earSet,
     decks: [...level.decks],
-    goal,
+    goal: mine
+      ? `${mine.title}. ${mine.goal}`
+      : course.lesson?.kind === 'new'
+        ? `New lesson: ${unitOf(course.lesson.unit).title}.`
+        : goal,
     solo,
     groove,
     ear,
-    ...(score !== false && { again: `${earBlock(ear, key).title} again: ${score}% yesterday.` }),
+    ...(earned && { again: `${earBlock(ear, key).title} again: ${score}% yesterday.` }),
     blocks,
     ...(due && { capstone: level.capstone }),
     ...(lick && { lick }),

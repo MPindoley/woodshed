@@ -61,6 +61,22 @@ describe('courseDay', () => {
   const day = (date: string, attempts: Attempt[], later: UnitId[] = [], level: 1 | 2 = 1) =>
     courseDay(level, date, attempts, later)
 
+  it('teaches a new lesson before a check that is up, and asks nothing on a check day', () => {
+    // 1.1's check is up on the 4th; 1.4 is still to be taught.
+    const one = [lesson('1.1', '2026-12-01')]
+    expect(day('2026-12-04', one)).toMatchObject({ lesson: { unit: '1.4', kind: 'new' } })
+    expect(day('2026-12-04', one).check).toBeUndefined()
+    const both = [...one, lesson('1.4', '2026-12-02')]
+    expect(day('2026-12-04', both).check).toBe('1.1')
+    expect(day('2026-12-04', both).lesson).toBeUndefined()
+  })
+  it('is ready for the capstone once every unit is passed or set aside', () => {
+    const rest = LEVEL_UNITS(1)
+      .filter((u) => u.id !== '1.6')
+      .flatMap((u) => passed(u.id, '2026-12-01'))
+    expect(day('2026-12-30', rest)).toMatchObject({ ready: false, done: false })
+    expect(day('2026-12-30', rest, ['1.6'])).toMatchObject({ ready: true, done: false })
+  })
   it('starts with the first neck unit and the first ear unit, one lesson at a time', () => {
     const first = day('2026-12-01', [])
     expect(first.units.map((s) => s.unit.id)).toEqual(['1.1', '1.4'])
@@ -72,12 +88,12 @@ describe('courseDay', () => {
   })
   it('asks about a lesson again once both are learned, taking turns', () => {
     const both = [lesson('1.1', '2026-12-01'), lesson('1.4', '2026-12-02')]
-    const days = ['2026-12-03', '2026-12-04'].map((d) => day(d, both).lesson)
+    const days = ['2026-12-02', '2026-12-03'].map((d) => day(d, both).lesson)
     expect(days.map((l) => l!.kind)).toEqual(['recall', 'recall'])
     expect(new Set(days.map((l) => l!.unit))).toEqual(new Set(['1.1', '1.4']))
   })
   it('has the check up from the 4th day, once a day, until it passes', () => {
-    const learned = [lesson('1.1', '2026-12-01')]
+    const learned = [lesson('1.1', '2026-12-01'), lesson('1.4', '2026-12-03')]
     expect(day('2026-12-03', learned).check).toBeUndefined()
     expect(day('2026-12-04', learned).check).toBe('1.1')
     const missed = [...learned, tried('check-1.1', '2026-12-04', 'miss')]

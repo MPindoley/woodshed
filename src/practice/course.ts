@@ -76,7 +76,7 @@ export const UNITS: readonly Unit[] = [
   unit('1.4', 'Time', 'ear', 'groove', [], {
     can: 'read a rhythm and strum it with a click',
     drill: 'Strum one-bar rhythms on muted strings, a new line every time.',
-    check: { task: 'Strum 8 new bars at 80 bpm.', mark: '80% of the hits on time, none in the rests' },
+    check: { task: 'Strum 8 new bars at 80 bpm.', mark: '80% of the hits on time, and the rests kept clear' },
   }),
   unit('1.5', 'Reading in first position', 'ear', 'read', ['1.1', '1.4'], {
     can: 'read an easy melody in C, G, F or D',
@@ -195,14 +195,16 @@ export function unitStates(level: LevelId, attempts: Attempt[], later: readonly 
 export interface CourseDay {
   /** The units under way: at most one for the neck, then one for the ear. */
   units: UnitState[]
-  /** A new lesson, or one question about a lesson learned. */
+  /** A new lesson, or one question about a lesson learned; none on a check day. */
   lesson?: { unit: UnitId; kind: 'new' | 'recall' }
-  /** The unit whose check is up today. */
+  /** The unit whose check is up today (a new lesson goes first, and the check waits a day). */
   check?: UnitId
   /** Under way for three weeks: offer to set it aside. */
   stuck?: UnitId
   /** Every unit of the level is passed. */
   done: boolean
+  /** Nothing left but units set aside: the level's capstone may come up. */
+  ready: boolean
 }
 
 /** What the course puts in a day's session at a level. */
@@ -230,15 +232,19 @@ export function courseDay(
   const fresh = taught ? undefined : units.find((s) => !s.learned)
   const learned = units.filter((s) => s.learned)
   const recall = learned[dayNumber(date) % Math.max(1, learned.length)]
+  const check = fresh ? undefined : due[0]
   const lesson = fresh
     ? { unit: fresh.unit.id, kind: 'new' as const }
-    : recall && { unit: recall.unit.id, kind: 'recall' as const }
+    : check
+      ? undefined
+      : recall && { unit: recall.unit.id, kind: 'recall' as const }
   const stuck = units.find((s) => s.status === 'open' && s.learned && date >= addDays(s.learned, STUCK))
   return {
     units,
     ...(lesson && { lesson }),
-    ...(due[0] && { check: due[0].unit.id }),
+    ...(check && { check: check.unit.id }),
     ...(stuck && { stuck: stuck.unit.id }),
     done: states.length > 0 && states.every((s) => s.status === 'passed'),
+    ready: states.every((s) => s.status === 'passed' || s.status === 'later'),
   }
 }

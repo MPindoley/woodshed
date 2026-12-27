@@ -4,7 +4,7 @@ import { todayRoutine } from '../../practice/routine'
 import { pickUp, unfinished } from './sessions'
 
 const TODAY = '2026-12-22'
-const { blocks } = todayRoutine(TODAY, 20)
+const { blocks } = todayRoutine(TODAY, 20, {}, { level: 3 })
 const row = (started: number, extra: Partial<PracticeSession> = {}): PracticeSession => ({
   id: started,
   date: TODAY,
