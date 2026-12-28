@@ -176,8 +176,8 @@ const readerOf = (attempts: Attempt[]) => READERS.findLast((id) => learnedUnit(a
 const TAUGHT: Partial<Record<CardId, UnitId>> = { mix: '2.3', aab: '2.5' }
 
 /** The day's minutes a block at a course level, by where the course is. */
-function courseMinutes(day: number, col: number, course: CourseDay, attempts: Attempt[]) {
-  const unitIn = (block: Unit['block']) => course.units.find((s) => s.unit.block === block)?.unit
+function courseMinutes(day: number, col: number, course: CourseDay, units: Unit[], attempts: Attempt[]) {
+  const unitIn = (block: Unit['block']) => units.find((u) => u.block === block)
   const m = Object.fromEntries(Object.entries(COURSE).map(([id, by]) => [id, by[col]!])) as Record<
     BlockId,
     number
@@ -314,7 +314,7 @@ function lessonGoal({ lesson }: CourseDay) {
 /**
  * The day's session at a level (level 1 by default). The key moves once a week (levelKey); the climb's string set and
  * box, the solo card, the groove drill and the ear drill rotate by the days played (a failing ear drill repeats; a lean plays its
- * drill every day), the climb's inversion once the sets have gone round. While the level has course units to pass, the
+ * drill every day). While the level has course units to pass, the
  * lesson comes first and each unit's drill (or its check) takes its block; the capstone waits for them.
  */
 export function todayRoutine(
@@ -327,7 +327,7 @@ export function todayRoutine(
   const day = opts.turn ?? dayNumber(date) - ANCHOR
   const key = levelKey(level.id, date)
   const set = SETS[mod(day, SETS.length)]!
-  const inversion = mod(Math.floor(day / SETS.length), 3) as Inversion
+  const inversion = mod(day, 3) as Inversion
   const box = (mod(day, 5) + 1) as Routine['box']
   const grooves = Object.keys(ROTATIONS.groove) as GrooveDrill[]
   const ears = Object.keys(ROTATIONS.ear) as EarDrillId[]
@@ -381,8 +381,9 @@ export function todayRoutine(
     },
     { id: 'reflect', title: 'Reflect', goal: 'One line on how it went, and a rating.' },
   ]
-  const units = course.units.map((s) => s.unit)
-  const minutes = units.length ? courseMinutes(day, col, course, attempts) : undefined
+  // A unit's drill waits for its lesson: of two that open on one day, the second keeps the block's usual drill.
+  const units = course.units.filter((s) => s.learned || s.unit.id === course.lesson?.unit).map((s) => s.unit)
+  const minutes = course.units.length ? courseMinutes(day, col, course, units, attempts) : undefined
   const blocks = all
     .map((b) => ({ ...b, minutes: minutes ? minutes[b.id] : (PLAIN[b.id]?.[col] ?? 0) }))
     .filter((b) => b.minutes > 0)
@@ -402,7 +403,7 @@ export function todayRoutine(
   const earned = score !== false && blocks.some((b) => b.id === 'ear' && !b.unit)
   return {
     day,
-    ...(units.length && { course }),
+    ...(course.units.length && { course }),
     level: level.id,
     key,
     set,

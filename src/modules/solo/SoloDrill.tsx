@@ -87,6 +87,8 @@ export interface Goal {
   line: string
   /** The mic can pass a take, never fail it. `gate` is the level a pick had to clear. */
   check: (take: Take, gate: number) => CardResult
+  /** What the player answers when the mic hasn't passed it; "How did it go?" without it. */
+  question?: string
   /** A take played to its end with the mic off can be graded by hand too (a unit's check; a capstone needs its recording). */
   unrecorded?: boolean
 }
@@ -189,7 +191,7 @@ export function SoloDrill(props: {
   const name = (c: SoloCard) => goal?.title ?? titleOf(c)
   const open = (d: Done) => {
     const q = ask(d, lick?.title)
-    return q && goal ? { ...q, left: 'Not yet' } : q
+    return q && goal ? { ...q, left: 'Not yet', ...(goal.question && { question: goal.question }) } : q
   }
 
   const cfg: BackingConfig = frozen ?? {

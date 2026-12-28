@@ -93,9 +93,10 @@ describe('2.2: the check, three choruses', () => {
   /** A hit in the silent bars and one at bar 9, `off` seconds from its beat 1, in each chorus. */
   const run = (...off: number[]) => off.flatMap((o, c) => [hit(20 + 24 * c), hit(26 + 24 * c + o)])
 
-  it('passes with a hit on the one of bar 9 in every chorus', () => {
+  it('leaves it to the player whether a hit on the one of bar 9 in every chorus was the 5 chord', () => {
     expect(formCheck(take(run(0.02, -0.05, 0)), 0.1)).toEqual({
-      pass: true,
+      pass: false,
+      self: true,
       detail: 'On beat 1 of bar 9 in 3 of 3 choruses (20 ms late, 50 ms early, right on it)',
     })
   })

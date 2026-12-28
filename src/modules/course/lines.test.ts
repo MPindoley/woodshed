@@ -38,7 +38,7 @@ describe('the scale run (1.3)', () => {
     expect(new Set(lines.map((l) => l.tonic)).size).toBeGreaterThan(8)
     expect(new Set(lines.map((l) => l.detail)).size).toBeGreaterThan(8)
     for (const l of lines) {
-      expect(l.mark).toEqual({ notes: 1, time: 0.8 })
+      expect(l.mark).toEqual({ notes: 0.95, time: 0.8 })
       const midis = l.notes.map((n) => n.midi)
       expect(Math.max(...midis) - Math.min(...midis)).toBeGreaterThanOrEqual(24)
     }
@@ -108,7 +108,7 @@ describe('the boxes (2.1)', () => {
   it('checks the joined boxes in the week’s key', () => {
     expect(checkLine('2.1', { tonic: 'A' })).toMatchObject({
       notes: drillLine('2.1', { ...day, tonic: 'A' }).notes,
-      mark: { notes: 1, time: 0.8 },
+      mark: { notes: 0.95, time: 0.8 },
     })
   })
 })

@@ -36,9 +36,9 @@ export const RHYTHMS: readonly (readonly string[])[] = [
     'x-xxx-xxx-xxx---',
     'xxx-xxx-x---x---',
     'x-x-xxxxx-x-x---',
-    'x--xx---x--xx---',
+    'x-xxx-x-x-xxx-x-',
     'x-x-x-xxx-x-x---',
-    'x---x--xx---x--x',
+    'x---xxx-x---xxx-',
   ],
   [
     '..x-..x-..x-..x-',

@@ -18,6 +18,8 @@ export interface Step {
   symbol: string
   number: string
   notes: FretNote[]
+  /** Where to play it, in words, for a run that doesn't show it on the neck (a check). */
+  say?: string
 }
 
 const signed = (m: number) => (m > 0 ? `+${m}` : `−${-m}`)

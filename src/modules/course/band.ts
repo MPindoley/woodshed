@@ -9,6 +9,7 @@ import { STRING_SETS, triads, type Inversion, type StringSet, type TriadQuality 
 import type { FretNote } from '../../theory/types'
 import { voicings } from '../../theory/voicings'
 import { BY_EAR } from '../capstone/capstones'
+import { INVERSION_NAMES } from '../../ui/options'
 import type { Step } from '../triads/StepDrill'
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
@@ -17,7 +18,7 @@ const mod = (a: number, n: number) => ((a % n) + n) % n
 /** 1.2's drill: the climb Today runs that day (todayRoutine's `set` and `inversion`). */
 export const climbShape = (day: number) => ({
   set: SETS[mod(day, SETS.length)]!,
-  inversion: mod(Math.floor(day / SETS.length), 3) as Inversion,
+  inversion: mod(day, 3) as Inversion,
 })
 
 /** Frets the hand may travel from one drawn triad to the next. */
@@ -26,18 +27,21 @@ const low = (notes: FretNote[]) => Math.min(...notes.map((n) => n.fret))
 
 /**
  * 1.2's check: the key's seven triads in order, each on a string set and in an inversion picked by its roll (0 to 1),
- * at the shape's lowest place on the neck, as in the climb.
+ * at the shape's lowest place on the neck, as in the climb. They are asked for in words (`say`): finding them is the check.
  */
 export function drawTriads(tonic: string, rolls: readonly number[], opts: NeckOptions = {}): Step[] {
   let last: FretNote[] | undefined
   return chordsInScale(tonic, 'major').map((c, i) => {
     const pool = SETS.flatMap((set) =>
       ([0, 1, 2] as Inversion[]).flatMap((inv) =>
-        triads(c.root, c.quality as TriadQuality, inv, set, opts).slice(0, 1),
+        triads(c.root, c.quality as TriadQuality, inv, set, opts)
+          .slice(0, 1)
+          .map((notes) => ({ notes, say: `strings ${set}, ${INVERSION_NAMES[inv].toLowerCase()}` })),
       ),
-    ).filter((v) => !last || Math.abs(low(v) - low(last)) <= REACH)
-    last = pool[Math.floor(rolls[i]! * pool.length)]!
-    return { symbol: c.symbol, number: c.number, notes: last }
+    ).filter((v) => !last || Math.abs(low(v.notes) - low(last)) <= REACH)
+    const { notes, say } = pool[Math.floor(rolls[i]! * pool.length)]!
+    last = notes
+    return { symbol: c.symbol, number: c.number, notes, say }
   })
 }
 
@@ -87,7 +91,8 @@ export function comeBackWords({ ms, played }: ComeBack) {
 }
 
 /**
- * 2.2's check: three choruses, each with a hit on beat 1 of bar 9 and something played in the silent bars. Before
+ * 2.2's check: three choruses, each with a hit on beat 1 of bar 9 and something played in the silent bars. The mic can't
+ * tell bar 9 from bar 8 (a player who strums every beat hits both), so the player says whether they knew it. Before
  * latency is calibrated the mic can't time them, so the player grades it by ear.
  * shortcut: through a speaker the mic also hears the band come back and takes it for the hit; the page asks for
  * headphones until onsets are gated on the band's own echo.
@@ -103,7 +108,8 @@ export function formCheck(take: Take, gate: number): CardResult {
   })
   const good = choruses.filter((c) => c.on && c.played).length
   return {
-    pass: choruses.length >= 3 && good === choruses.length,
+    pass: false,
+    ...(choruses.length >= 3 && good === choruses.length && { self: true }),
     detail: `On beat 1 of bar 9 in ${good} of ${choruses.length} choruses${choruses.length ? ` (${choruses.map(comeBackWords).join(', ')})` : ''}`,
   }
 }

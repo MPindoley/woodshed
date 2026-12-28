@@ -71,7 +71,7 @@ export const UNITS: readonly Unit[] = [
     drill: 'Run the scale up and down in 8ths. Clean runs climb the tempo.',
     check: {
       task: 'Two octaves up and down in 8ths at 70 bpm, in a key and position drawn for you.',
-      mark: 'every note right, 80% of them on time',
+      mark: '95% of the notes right, 80% on time',
     },
   }),
   unit('1.4', 'Time', 'ear', 'groove', [], {
@@ -86,7 +86,7 @@ export const UNITS: readonly Unit[] = [
   }),
   unit('1.6', 'Ear: degrees, triads and 1 4 5', 'ear', 'ear', ['1.4'], {
     can: 'name a degree over a drone, a triad’s quality, and 1 4 5 progressions',
-    drill: 'Degrees, triad qualities, intervals and 1 4 5 progressions take turns.',
+    drill: 'Degrees, triad qualities and 1 4 5 progressions take turns.',
     check: {
       task: 'Name 20 degrees, 10 triads and three 1 4 5 progressions.',
       mark: '18 of 20, 9 of 10 and all three',
@@ -102,7 +102,7 @@ export const UNITS: readonly Unit[] = [
     drill: 'Run through the boxes in 8ths: straight, in threes, in fours.',
     check: {
       task: 'Boxes 1 to 5 and back in 8ths at 90 bpm, in the week’s key.',
-      mark: 'every note right, 80% on time',
+      mark: '95% of the notes right, 80% on time',
     },
   }),
   unit('2.2', 'The 12-bar form', 'ear', 'groove', [], {
@@ -110,7 +110,7 @@ export const UNITS: readonly Unit[] = [
     drill: 'Play the blues while the band drops out for bars 5 to 8.',
     check: {
       task: 'Three choruses with the band silent in bars 5 to 8.',
-      mark: 'a hit on beat 1 of bar 9, every chorus',
+      mark: 'back on beat 1 of bar 9 every chorus, on the 5 chord. The mic hears the beat; you say if it was the 5',
     },
   }),
   unit('2.3', 'Minor and major together', 'neck', 'unit', ['2.1', '2.2'], {
@@ -139,10 +139,10 @@ export const UNITS: readonly Unit[] = [
   }),
   unit('2.6', 'Blues rhythm guitar', 'ear', 'groove', ['2.2'], {
     can: 'comp a 12-bar blues with three-note chords',
-    drill: 'Comp the 12 bars with shell chords, one a bar, then a shuffle.',
+    drill: 'Comp the 12 bars with shell chords, one strum a bar.',
     check: { task: 'Comp one 12-bar chorus at 90 bpm.', mark: 'every chord heard' },
   }),
-  unit('2.7', 'Ear and reading 2', 'ear', 'read', ['2.2'], {
+  unit('2.7', 'Reading in fifth position', 'ear', 'read', ['2.2'], {
     can: 'read shuffle 8ths in fifth position',
     drill: 'Read four new bars of shuffle in fifth position.',
     check: { task: 'Read 8 new bars of shuffle at 70 bpm.', mark: '90% of the notes right' },
@@ -156,11 +156,24 @@ export const checkExercise = (id: UnitId) => `check-${id}`
 /** A unit's own daily drill, where no other drill's exercise fits (a scale run, a rhythm line, a study). */
 export const unitExercise = (id: UnitId) => `unit-${id}`
 
+/** What a unit's daily drill saves as, where it is a drill the app had before the course. */
+const DRILLS: Partial<Record<UnitId, RegExp>> = {
+  '1.1': /^notes-find$/,
+  '1.2': /^triads-climb$/,
+  '1.6': /^ear-(degree|quality|progression)/,
+  '2.3': /^solo-mix$/,
+  '2.4': /^tech-(bend|vibrato)$/,
+  '2.5': /^solo-aab$/,
+}
+const isDrill = (id: UnitId, exercise: string) => DRILLS[id]?.test(exercise) ?? exercise === unitExercise(id)
+
 /**
- * A check comes up this many days after its unit got under way, and again this many after a try that didn't pass (so
- * the other unit's check has its turn, and the drill its days); a unit open for `STUCK` days may be set aside.
+ * A check comes up once its drill has been played on this many days, or a week after the unit got under way (some
+ * drills save nothing with the mic off), and again this many days after a try that didn't pass, so the other unit's
+ * check has its turn and the drill its days. A unit open for `STUCK` days may be set aside.
  */
-const CHECK_AFTER = 3
+const DRILL_DAYS = 3
+const CHECK_BY = 7
 const RETRY_AFTER = 2
 const STUCK = 21
 
@@ -241,11 +254,15 @@ export function courseDay(
     return next ? [next] : []
   })
   const last = (s: UnitState) => s.tries.at(-1)?.time ?? 0
+  const drilled = (s: UnitState) => {
+    const days = attempts.filter((a) => isDrill(s.unit.id, a.exercise)).map((a) => localDate(a.time))
+    return new Set(days.filter((d) => d >= s.since! && d < date)).size
+  }
   const due = units
     .filter(
       (s) =>
         s.learned &&
-        date >= addDays(s.since!, CHECK_AFTER) &&
+        (drilled(s) >= DRILL_DAYS || date >= addDays(s.since!, CHECK_BY)) &&
         (!s.tries.length || date >= addDays(localDate(last(s)), RETRY_AFTER)),
     )
     .sort((a, b) => last(a) - last(b))

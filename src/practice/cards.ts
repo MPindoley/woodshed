@@ -313,13 +313,23 @@ const HELD = 0.9
 /** The bar (counted from 1) where the key's 3 was held over the 4 chord, if it was. */
 function heldOverFour(take: Take, placed: PlacedNote[]): number | null {
   const three = pcOf(take.key, '3')
-  const thirds = placed.filter((p) => mod(p.midi, 12) === three)
+  const beat = take.bars[0] ? take.bars[0].length / take.feel.beats : 0
+  // Picked again and again it is held too: one note, until another comes or half a beat of rest.
+  const thirds = placed
+    .reduce<{ midi: number; start: number; end: number }[]>((out, p) => {
+      const last = out.at(-1)
+      if (last?.midi === p.midi && p.start - last.end < beat / 2) last.end = Math.max(last.end, p.end)
+      else out.push({ midi: p.midi, start: p.start, end: p.end })
+      return out
+    }, [])
+    .filter((p) => mod(p.midi, 12) === three)
   const i = take.bars.findIndex((bar) => {
     const chords = take.chart[bar.index % take.chart.length]!
     const length = bar.length / chords.length
     return chords.some((c, k) => {
       const from = bar.time + k * length
-      const over = (p: PlacedNote) => Math.min(p.end, from + length) - Math.max(p.start, from)
+      const over = (p: { start: number; end: number }) =>
+        Math.min(p.end, from + length) - Math.max(p.start, from)
       return (
         isDominant(c, take.key, '4') && thirds.some((p) => over(p) >= HELD * (bar.length / take.feel.beats))
       )
@@ -349,10 +359,12 @@ function edits(a: number[], b: number[]) {
   return Math.min(...a.flatMap((x) => b.map((y) => from(y - x))))
 }
 
+/** From this many notes on, the same ups and downs are the same idea; under it, unrelated phrases share them too. */
+const CONTOUR = 6
 /** Said again: the same shape, from the same note or moved, or with a note or two changed for the new chord. */
 const sameIdea = (a: number[], b: number[]) =>
   Math.min(a.length, b.length) >= 3 &&
-  ((a.length === b.length && contour(a) === contour(b)) ||
+  ((a.length === b.length && a.length >= CONTOUR && contour(a) === contour(b)) ||
     edits(a, b) <= Math.min(2, Math.floor(Math.max(a.length, b.length) / 3)))
 
 /**
@@ -372,7 +384,8 @@ function aabForm(take: Take, placed: PlacedNote[], i: number) {
     answer: answer!,
     clear,
     same: sameIdea(idea!, again!),
-    third: sameIdea(idea!, answer!),
+    // An answer may lean on the idea: only the very same shape is the idea a third time.
+    third: !!answer!.length && edits(idea!, answer!) === 0,
   }
 }
 

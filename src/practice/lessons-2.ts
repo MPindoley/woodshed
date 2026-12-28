@@ -244,8 +244,8 @@ export const LEVEL_2 = {
           'C slides to C# over A7, then C over D7',
           [
             ...over(A7, [
-              [C, 2],
-              [CS, 14],
+              [C, 1],
+              [CS, 15],
             ]),
             ...over(D7, [[C, 16]], 16),
           ],
@@ -292,8 +292,8 @@ export const LEVEL_2 = {
         line: line(
           'G slides to G# over E7',
           over(E7, [
-            [spot(2, 8, 'E', 'minor-pentatonic'), 2],
-            [spot(2, 9, 'E'), 14],
+            [spot(2, 8, 'E', 'minor-pentatonic'), 1],
+            [spot(2, 9, 'E'), 15],
           ]),
           { tonic: 'E', changes: true, bpm: 80 },
         ),
@@ -511,7 +511,7 @@ export const LEVEL_2 = {
       },
       {
         title: 'Think one chord ahead',
-        text: 'Today: one shell a bar through the 12 bars, then the shuffle. While one chord rings, look at the next. If a shape gets lost, keep strumming in time on muted strings: the beat matters most.',
+        text: 'Today: one shell a bar through the 12 bars, left to ring. While one chord rings, look at the next. If a shape gets lost, strum the muted strings on time: the beat matters most. Try the shuffle once the changes are easy.',
         line: form('The 12 bars in shells', FORM.text),
       },
     ],
@@ -575,14 +575,17 @@ export const LEVEL_2 = {
         title: 'Reading in fifth position',
         text: 'First finger at fret 5, a finger for each fret up to 8. Here the top space, E, is string 2, fret 5: the same pitch as open string 1. For B, the middle line, reach back to string 3, fret 4.',
         line: line(
-          'B to G in fifth position',
+          'B up to high C in fifth position',
           tune('C', 'major', [
             [3, 4, 2],
             [3, 5, 1],
             [3, 7, 2],
             [2, 5, 1],
-            [2, 6, 3],
-            [2, 8, 3],
+            [2, 6, 2],
+            [2, 8, 1],
+            [1, 5, 2],
+            [1, 7, 1],
+            [1, 8, 12],
           ]),
           { perBeat: 3, show: 'staff', names: true, bpm: 60 },
         ),

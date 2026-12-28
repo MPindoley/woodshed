@@ -97,7 +97,7 @@ function OverBlues(
     bpm: number
     silent?: readonly number[]
     /** The unit's check: the line to play by, and its rule. */
-    goal?: Pick<Goal, 'line' | 'check'>
+    goal?: Pick<Goal, 'line' | 'check' | 'question'>
     controls?: ReactNode
   },
 ) {
@@ -126,7 +126,7 @@ function OverBlues(
       onTake={props.onTake}
       // A check waits for →, once its task is read.
       auto={!goal}
-      goal={goal && { exercise: checkExercise(unit), title, line: goal.line, check, unrecorded: true }}
+      goal={goal && { ...goal, exercise: checkExercise(unit), title, check, unrecorded: true }}
       choruses={choruses}
     />
   )
@@ -142,7 +142,7 @@ const FormCheck = (props: UnitProps) => (
     choruses={3}
     bpm={FORM}
     silent={SILENT}
-    goal={{ line: FORM_LINE, check: formCheck }}
+    goal={{ line: FORM_LINE, check: formCheck, question: 'Were you on the 5 chord every time?' }}
   />
 )
 
@@ -181,7 +181,7 @@ function CompDrill({ unit, tonic, onTake }: UnitProps) {
       header={
         <p className="max-w-3xl text-lg">
           {music('Shell chords: 1, 3 and b7. ')}
-          One strum a bar; when the changes come easily, play them as a shuffle.
+          One strum a bar, left to ring: the mic listens for each chord.
         </p>
       }
       setup={<Tempo bpm={bpm} onChange={setBpm} />}

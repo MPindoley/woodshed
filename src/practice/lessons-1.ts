@@ -141,7 +141,7 @@ export const LEVEL_1 = {
         line: line(
           'G, Ab and A on string 6',
           run(
-            [3, 4, 5].map((f) => spot(6, f, 'Ab')),
+            [3, 4, 5].map((f) => spot(6, f, 'Eb')),
             4,
           ),
           { names: true },
@@ -283,8 +283,8 @@ export const LEVEL_1 = {
     cards: [
       {
         title: 'Count what you play',
-        text: 'Four beats to the bar: count 1 2 3 4. A quarter note lasts one beat. 8th notes go two to a beat: “1 and 2 and”. Tap your foot on the numbers; it comes up on every “and”.',
-        line: line('Two quarters, then four 8ths', rhythm('x---x---x-x-x-x-'), {
+        text: 'Four beats to the bar: count 1 2 3 4. A half note lasts two beats, a quarter one. 8th notes go two to a beat: “1 and 2 and”. Tap your foot on the numbers; it comes up on every “and”.',
+        line: line('A half note, a quarter, then two 8ths', rhythm('x-------x---x-x-'), {
           show: 'staff',
           click: true,
           bpm: 60,
@@ -301,8 +301,8 @@ export const LEVEL_1 = {
       },
       {
         title: 'Rests count too',
-        text: 'A rest is counted like a note; you just don’t strike. Here beat 1 starts with a rest, so your first hit is on the “and”. The hand still swings down on the 1, past the strings. That keeps a late hit on time.',
-        line: line('A bar that starts with an 8th rest', rhythm('..x-x---x---x---'), {
+        text: 'A rest is counted like a note; you just don’t strike. Here an 8th rest starts the bar, so your first hit is on the “and”, and beat 3 is a quarter rest. The hand still swings down on both, past the strings.',
+        line: line('An 8th rest on beat 1, a quarter rest on beat 3', rhythm('..x-x---....x---'), {
           show: 'staff',
           click: true,
           bpm: 60,
@@ -363,7 +363,7 @@ export const LEVEL_1 = {
       },
       {
         title: 'Written high, sounding low',
-        text: 'A guitar sounds an octave lower than written. The bottom line, E, is string 4 at fret 2. Open strings 6 and 5 hang below it.',
+        text: 'A guitar sounds an octave lower than written. The bottom line, E, is string 4 at fret 2. Lower notes sit on short extra lines, called ledger lines: open string 5, A, is on the second, and open string 6 hangs under the third.',
         line: line(
           'Open strings 6, 5 and 4, then the bottom line',
           run([spot(6, 0), spot(5, 0), spot(4, 0), spot(4, 2)], 4, 4),

@@ -273,6 +273,7 @@ export function TimedSteps(props: {
   const next = (!live || live.bar >= 1) && at + 1 < n ? steps[at + 1] : undefined
   // In the last beat of a bar the next chord shows faded, so the hand can move in time.
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
+  const place = (s: Step) => s.say ?? stringFrets([s.notes], capo)
   const count = heard.filter(Boolean).length
   // A small screen has no room for the task beside a graded run or its question.
   const brief = props.onGrade && (running || waiting) ? 'contents phone:hidden short:hidden' : 'contents'
@@ -294,11 +295,12 @@ export function TimedSteps(props: {
       title={props.title}
       board={
         <CaptionedNeck
-          notes={cur?.notes ?? []}
-          ghosts={coming?.notes}
+          // Asked for in words, a chord isn't shown: finding it is the check.
+          notes={cur && !cur.say ? cur.notes : []}
+          ghosts={coming?.say ? undefined : coming?.notes}
           label={
             cur
-              ? `${cur.symbol} · ${stringFrets([cur.notes], capo)}${coming ? ` · next, ${coming.symbol}, faded` : ''}`
+              ? `${cur.symbol} · ${place(cur)}${coming ? ` · next, ${coming.symbol}, faded` : ''}`
               : 'No chords'
           }
         />
@@ -351,11 +353,12 @@ export function TimedSteps(props: {
                     <NumberLabel label={cur.number} />
                   </span>
                 </p>
-                <p className="mt-1 text-xl">{stringFrets([cur.notes], capo)}</p>
+                <p className="mt-1 text-xl">{place(cur)}</p>
               </div>
               <div className="min-w-20">
                 <p className="text-sm font-semibold text-muted">Next</p>
                 <p className="text-3xl font-extrabold text-muted">{next ? music(next.symbol) : '–'}</p>
+                {next?.say && <p className="mt-1 text-base text-muted">{next.say}</p>}
               </div>
               <BeatLights beats={beats} click={live} accent silent={() => false} />
             </div>

@@ -11,11 +11,14 @@ const line = (date: string, attempts: Attempt[], length: Length = 40, level: Lev
 
 describe('courseLine', () => {
   it('names what the session does for each unit under way', () => {
-    expect(line('2026-12-28', [])).toBe('1.1 Every note: new lesson and drill · 1.4 Time: drill')
+    expect(line('2026-12-28', [])).toBe('1.1 Every note: new lesson and drill') // 1.4 waits for its lesson
+    const first = [did('lesson-1.1', '2026-12-28')]
+    expect(line('2026-12-29', first)).toBe('1.1 Every note: drill · 1.4 Time: new lesson and drill')
   })
   it('names the check on its day, and one question on a day without a new lesson', () => {
-    const learned = [did('lesson-1.1', '2026-12-28'), did('lesson-1.4', '2026-12-29')]
-    // The 30th asks about one of the two; the 31st is 1.1's fourth day.
+    const drills = ['2026-12-28', '2026-12-29', '2026-12-30'].map((d) => did('notes-find', d))
+    const learned = [did('lesson-1.1', '2026-12-28'), did('lesson-1.4', '2026-12-29'), ...drills]
+    // The 30th asks about one of the two; by the 31st 1.1's drill has had its three days.
     expect(line('2026-12-30', learned)).toMatch(/one question/)
     expect(line('2026-12-31', learned)).toBe('1.1 Every note: check · 1.4 Time: drill')
   })

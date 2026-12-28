@@ -16,6 +16,8 @@ describe('the one-bar rhythms', () => {
     expect(steps(0).every((s) => s % 4 === 0)).toBe(true)
     expect(steps(1).every((s) => s % 2 === 0)).toBe(true)
     expect(RHYTHMS[2]!.every((r) => barHits(r).some((h) => h.at % 2 === 1))).toBe(true)
+    // A dotted 8th is not taught yet: no hit lasts three 16ths.
+    for (const r of RHYTHMS.flat()) for (const h of barHits(r)) expect([1, 2, 4, 8, 16], r).toContain(h.dur)
     expect(RHYTHMS[3]!.every((r) => /\.\.x|x-\.\./.test(r))).toBe(true)
   })
 })

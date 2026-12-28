@@ -59,12 +59,13 @@ describe('todayRoutine', () => {
     expect(todayRoutine(addDays('2026-12-07', 7 * 6), 20).key).toBe('F#')
   })
 
-  it('changes the climb’s string set every day, and its inversion once the four sets have gone round', () => {
+  it('changes the climb’s string set and its inversion every day: all twelve in twelve days', () => {
     const days = Array.from({ length: 13 }, (_, d) =>
       todayRoutine(addDays('2026-12-07', d), 40, {}, { level: 3 }),
     )
     expect(days.slice(0, 5).map((r) => r.set)).toEqual(['3-2-1', '4-3-2', '5-4-3', '6-5-4', '3-2-1'])
-    expect(days.map((r) => r.inversion)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 0])
+    expect(days.slice(0, 5).map((r) => r.inversion)).toEqual([0, 1, 2, 0, 1])
+    expect(new Set(days.slice(0, 12).map((r) => `${r.set} ${r.inversion}`)).size).toBe(12)
     const goal = (d: number) => days[d]!.blocks.find((b) => b.id === 'climb')!.goal
     expect(goal(3)).toBe('Climb C major triads on strings 6-5-4, root position')
     expect(goal(4)).toBe('Climb C major triads on strings 3-2-1, 1st inversion')
@@ -217,7 +218,7 @@ describe('todayRoutine with a course under way', () => {
     expect(r.blocks.map((b) => [b.id, b.minutes, b.unit])).toEqual([
       ['tune', 1, undefined],
       ['lesson', 2, undefined],
-      ['groove', 3, '1.4'],
+      ['groove', 3, undefined], // 1.4's drill waits for its lesson
       ['unit', 4, '1.1'],
       ['review', 2, undefined],
       ['ear', 3, undefined],
@@ -257,7 +258,7 @@ describe('todayRoutine with a course under way', () => {
   })
 
   it('reads on alternate days with Create once a reading unit is under way, and in place of Ear at 20', () => {
-    const reading = passed('1.1', '1.2', '1.3', '1.4')
+    const reading = [...passed('1.1', '1.2', '1.3', '1.4'), learned('1.5', '2026-12-08')]
     const even = '2026-12-09'
     const odd = '2026-12-10'
     expect(table(plan(even, 40, reading))).toMatchObject({ read: 4 })
@@ -267,8 +268,8 @@ describe('todayRoutine with a course under way', () => {
     expect(table(plan(even, 20, reading))).not.toHaveProperty('ear')
     expect(table(plan(odd, 20, reading))).toMatchObject({ ear: 3 })
     // Its check has its day whatever the turn.
-    const due = [...reading, learned('1.5', '2026-12-06')]
-    expect(plan(odd, 40, due).blocks.find((b) => b.check)).toMatchObject({ id: 'read', unit: '1.5' })
+    const due = [...passed('1.1', '1.2', '1.3', '1.4'), learned('1.5', '2026-12-01')]
+    expect(plan('2026-12-12', 40, due).blocks.find((b) => b.check)).toMatchObject({ id: 'read', unit: '1.5' })
     // Learned, it stays: the block goes on with new lines while other units run.
     const after = [...reading, ...passed('1.5')]
     expect(plan(even, 60, after).blocks.find((b) => b.id === 'read')).toMatchObject({
@@ -297,19 +298,19 @@ describe('todayRoutine with a course under way', () => {
   })
 
   it('gives the ear check, the longest, Review’s minutes too at 20', () => {
-    const r = plan('2026-12-10', 20, [...passed('1.1', '1.4'), learned('1.2', '2026-12-09'), learned('1.6')])
+    const r = plan('2026-12-15', 20, [...passed('1.1', '1.4'), learned('1.2', '2026-12-14'), learned('1.6')])
     expect(r.blocks.find((b) => b.check)).toMatchObject({ id: 'ear', unit: '1.6', minutes: 7 })
     expect(table(r)).not.toHaveProperty('review')
     expect(total(r)).toBe(20)
   })
 
   it('steps its rotations by the days played, so a player who skips days misses no drill', () => {
-    const reading = passed('1.1', '1.2', '1.3', '1.4')
-    const every2nd = Array.from({ length: 6 }, (_, turn) =>
+    const reading = [...passed('1.1', '1.2', '1.3', '1.4'), learned('1.5', '2026-12-10')]
+    const every2nd = Array.from({ length: 4 }, (_, turn) =>
       todayRoutine(addDays('2026-12-10', 2 * turn), 20, {}, { attempts: reading, turn }),
     )
     expect(every2nd.map((r) => r.blocks.some((b) => b.id === 'read'))).toEqual([
-      ...[true, false, true, false, true, false],
+      ...[true, false, true, false],
     ])
     expect(new Set(every2nd.map((r) => r.set)).size).toBe(4)
     expect(new Set(every2nd.map((r) => r.groove)).size).toBe(2)
@@ -347,7 +348,7 @@ describe('todayRoutine with a course under way', () => {
   })
 
   it('swaps no drill of a unit when the mic is off', () => {
-    const r = plan('2026-12-09', 20, passed('1.1', '1.2', '1.4', '1.5')) // 1.6 is the ear unit; the rotation says Sing to fret
+    const r = plan('2026-12-09', 20, [...passed('1.1', '1.2', '1.4', '1.5'), learned('1.6', '2026-12-08')]) // 1.6 is the ear unit; the rotation says Sing to fret
     expect(r.ear).toBe('sing')
     expect(withoutMic(r).blocks.find((b) => b.id === 'ear')).toMatchObject({ unit: '1.6' })
   })

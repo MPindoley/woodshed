@@ -26,6 +26,28 @@ describe('melody', () => {
       expect(steps.length).toBeGreaterThan(line.length / 2)
     }
   })
+  it('comes home by a 4th at most', () => {
+    for (const level of ['first', 'fifth'] as const)
+      for (const tonic of READING[level].keys)
+        for (const easy of [true, false])
+          for (let s = 1; s <= 40; s++) {
+            const line = melody(level, tonic, 4, seeded(s), easy)
+            expect(line.at(-1)!.degree).toBe('1')
+            expect(Math.abs(line.at(-1)!.midi - line.at(-2)!.midi)).toBeLessThanOrEqual(6)
+          }
+  })
+  it('keeps the first lines to the notes the lessons show: string 4 up, and string 3 up in fifth position', () => {
+    const lowest = (level: 'first' | 'fifth') =>
+      Math.max(
+        ...READING[level].keys.flatMap((t) =>
+          Array.from({ length: 40 }, (_, s) => melody(level, t, 4, seeded(s + 1), true)).flatMap((l) =>
+            l.map((n) => n.string),
+          ),
+        ),
+      )
+    expect(lowest('first')).toBe(4)
+    expect(lowest('fifth')).toBe(3)
+  })
   it('never plays one pitch twice in a row, so the mic can tell the notes apart', () => {
     for (const line of [...lines('first', 'D'), ...lines('fifth', 'A')])
       line.slice(1).forEach((n, i) => expect(n.midi).not.toBe(line[i]!.midi))

@@ -373,6 +373,26 @@ describe('3 over 1, b3 over 4', () => {
     // An octave up is the same note.
     expect(check('mix', o(), blues([...line(), n(73, bar(6), bar(6) + 1)])).pass).toBe(false)
   })
+  it('counts a 3 picked again and again over the 4 as held', () => {
+    const repeated = Array.from({ length: 4 }, (_, i) =>
+      n(61, bar(5) + 1 + i * 0.25, bar(5) + 1.2 + i * 0.25),
+    )
+    expect(check('mix', o(), blues([...line(), ...repeated])).detail).toContain('held over the 4 in bar 5')
+    // Two apart, with something else between them, only pass by.
+    const passing = [n(61, bar(5) + 1, bar(5) + 1.2), n(62, bar(5) + 1.25), n(61, bar(5) + 1.5, bar(5) + 1.7)]
+    expect(check('mix', o(), blues([...line(), ...passing])).pass).toBe(true)
+  })
+  it('lands the slide from the b3 into the 3 on the downbeat of the 1', () => {
+    const slide = line().flatMap((x) =>
+      x.midi === 61 ? [n(60, x.start, x.start + 0.12), { ...x, start: x.start + 0.13 }] : [x],
+    )
+    expect(check('mix', o(), blues(slide))).toMatchObject({ pass: true })
+    // Sitting on the b3 for a beat first is not a slide.
+    const late = line().flatMap((x) =>
+      x.midi === 61 ? [n(60, x.start, x.start + 0.5), { ...x, start: x.start + 0.5, end: x.end + 0.5 }] : [x],
+    )
+    expect(check('mix', o(), blues(late)).pass).toBe(false)
+  })
   it('needs one whole chorus', () => {
     expect(check('mix', o(), blues(line(), 11)).pass).toBe(false)
   })
@@ -405,6 +425,13 @@ describe('A A B over 12 bars', () => {
       detail: 'Bars 5–6 were not the idea of 1–2, a new answer in 9–10, 3 of 3 rests kept',
     })
     expect(pass(form([]))).toBe(false)
+  })
+  it('knows short ideas by their notes, not by their ups and downs', () => {
+    const short = [57, 60, 62]
+    expect(pass(form(say(5, [60, 64, 69]), undefined, say(1, short)))).toBe(false) // up, up, but another tune
+    expect(pass(form(say(5, [57, 61, 62]), undefined, say(1, short)))).toBe(true) // its b3 made a 3
+    // An answer with the same ups and downs is still an answer.
+    expect(pass(form(say(5, short), say(9, [55, 57, 64]), say(1, short)))).toBe(true)
   })
   it('wants an answer, and not the idea a third time', () => {
     expect(check('aab', o(), form(say(5, IDEA), []))).toEqual({

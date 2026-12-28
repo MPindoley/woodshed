@@ -64,8 +64,12 @@ export const line = (label: string, notes: LickNote[], rest: Partial<Line> = {})
   ...rest,
 })
 
-/** The line's length in grid steps. */
-export const stepsOf = (l: Line) => Math.max(0, ...l.notes.map((n) => n.at + n.dur))
+/** The line's length in grid steps; a counted rhythm runs to the end of its bar, rests included. */
+export const stepsOf = (l: Line) => {
+  const end = Math.max(0, ...l.notes.map((n) => n.at + n.dur))
+  const bar = 4 * l.perBeat
+  return l.show === 'rhythm' ? Math.ceil(end / bar) * bar : end
+}
 
 /** A place on the neck, spelled from a tonic. */
 export function spot(string: number, fret: number, tonic = 'C', scale: ScaleId = 'major'): FretNote {

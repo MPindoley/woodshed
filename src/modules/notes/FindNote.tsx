@@ -79,12 +79,14 @@ export function FindNoteDrill({
   where = 'string',
   card,
   header,
+  targetMs = TARGET_MS,
   setup,
 }: {
   where?: Where
   card?: Prompt & { onNext: (ok: boolean) => void }
   /** Above the drill, in place of its own tally (a check keeps count). */
   header?: ReactNode
+  targetMs?: number
   /** The page's settings, folded below the drill. */
   setup?: ReactNode
 }) {
@@ -153,22 +155,22 @@ export function FindNoteDrill({
         <div>
           <div
             role="progressbar"
-            aria-label={`Time, aiming for under ${TARGET_MS / 1000} seconds`}
+            aria-label={`Time, aiming for under ${targetMs / 1000} seconds`}
             aria-valuemin={0}
-            aria-valuemax={TARGET_MS / 1000}
-            aria-valuenow={Math.min(TARGET_MS, Math.max(0, ms)) / 1000}
+            aria-valuemax={targetMs / 1000}
+            aria-valuenow={Math.min(targetMs, Math.max(0, ms)) / 1000}
             className="relative h-3 border-b border-line"
           >
             <span
               className="absolute bottom-0 left-0 h-[3px] bg-ink"
-              style={{ width: `${Math.min(1, Math.max(0, ms) / TARGET_MS) * 100}%` }}
+              style={{ width: `${Math.min(1, Math.max(0, ms) / targetMs) * 100}%` }}
             />
             <span className="absolute right-0 bottom-0 h-3 w-px bg-ink" />
           </div>
           {/* The time has a line of its own: beside the prompt, a sharp or a tenth second would wrap it. */}
           <div className="mt-2 flex items-baseline justify-between">
             <Readout value={seconds(ms)} unit="s" size="md" />
-            <span className="text-sm text-muted">target {TARGET_MS / 1000} s</span>
+            <span className="text-sm text-muted">target {targetMs / 1000} s</span>
           </div>
         </div>
         {/* The buttons stay put; the answer and what the mic hears appear under them. */}
@@ -198,7 +200,7 @@ export function FindNoteDrill({
               <Verdict
                 kind="info"
                 title="Listening…"
-                detail={`play it as soon as you find it, under ${TARGET_MS / 1000} seconds`}
+                detail={`play it as soon as you find it, under ${targetMs / 1000} seconds`}
               />
             )
           ) : (

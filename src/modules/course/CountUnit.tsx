@@ -3,7 +3,6 @@ import { useMic } from '../../audio/mic'
 import { onAttempt, saveAttempt, type Attempt } from '../../data/db'
 import { checkExercise } from '../../practice/course'
 import { DegreesDrill } from '../ear/DegreesTab'
-import { IntervalsTab } from '../ear/IntervalsTab'
 import { ProgressionsTab } from '../ear/ProgressionsTab'
 import { QualityDrill } from '../ear/QualityDrill'
 import { FindNoteDrill } from '../notes/FindNote'
@@ -19,14 +18,12 @@ export function CountUnit(props: UnitProps) {
 function Daily({ unit, tonic, day }: UnitProps) {
   if (unit === '1.1') return <FindNoteDrill />
   if (unit === '2.4') return <TechniqueDrill id={day % 2 ? 'vibrato' : 'bend'} />
-  switch (day % 4) {
+  // The check's three parts, so three days meet them all.
+  switch (day % 3) {
     case 0:
-      // The chord tones one time round, all seven the next.
-      return <DegreesDrill tonic={tonic} set={Math.floor(day / 4) % 2 ? 'major' : 'chordTones'} />
+      return <DegreesDrill tonic={tonic} set="major" />
     case 1:
       return <QualityDrill />
-    case 2:
-      return <IntervalsTab header={null} />
     default:
       return <ProgressionsTab tonic={tonic} level={1} header={null} auto />
   }
@@ -59,7 +56,7 @@ function Counted({ unit, tonic }: UnitProps) {
     [parts, id],
   )
   const c = count(parts, tries)
-  if (id === '1.1') return <FindNoteDrill header={<Tally c={c} at={0} />} />
+  if (id === '1.1') return <FindNoteDrill header={<Tally c={c} at={0} />} targetMs={parts[0]!.withinMs} />
   if (id === '2.4') {
     const now = c.parts[0]!.state === 'met' ? 1 : 0
     return <TechniqueDrill id={now ? 'vibrato' : 'bend'} nav={<Tally c={c} at={now} />} brief />

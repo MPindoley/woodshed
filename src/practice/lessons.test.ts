@@ -236,24 +236,42 @@ const CLAIMS: Record<UnitId, [string, () => boolean][]> = {
     ['the 7 of G is F#', () => signatureOf('G').join() === 'F#' && scale('G', 'major')[6]!.note === 'F#'],
   ],
   '1.4': [
-    [
-      'two to a beat',
-      () => lessonOf('1.4').cards[0]!.line!.notes.filter((n) => n.at >= 8 && n.at < 12).length === 2,
-    ],
+    ['two to a beat', () => lessonOf('1.4').cards[0]!.line!.notes.filter((n) => n.at >= 12).length === 2],
     [
       '16th notes go four to a beat',
       // Down on the number and the “and”: the even 16ths.
       () => lessonOf('1.4').recall[2].line!.notes.filter((n) => n.at >= 4 && n.at < 8).length === 4,
     ],
     [
-      'Here beat 1 starts with a rest',
+      'A half note lasts two beats, a quarter one',
       () => {
-        const l = lessonOf('1.4').cards[2]!.line!
-        return l.notes[0]!.at === 2
+        const [half, quarter] = lessonOf('1.4').cards[0]!.line!.notes
+        return half!.dur === 8 && quarter!.dur === 4
       },
+    ],
+    [
+      'an 8th rest starts the bar, so your first hit is on the “and”, and beat 3 is a quarter rest',
+      () => {
+        const { notes } = lessonOf('1.4').cards[2]!.line!
+        return notes[0]!.at === 2 && !notes.some((n) => n.at < 12 && n.at + n.dur > 8)
+      },
+    ],
+    [
+      'strumming hand',
+      // Its last beat is a rest, and still counted.
+      () => stepsOf(lessonOf('1.4').recall[1].line!) === 16,
     ],
   ],
   '1.5': [
+    [
+      'open string 5, A, is on the second, and open string 6 hangs under the third',
+      // Steps under the bottom line, written: E4 is 0, the first ledger line (C4) 2, the second (A3) 4, the third (F3) 6.
+      () => {
+        const under = (letter: string) => 'EDCBAGF'.indexOf(letter)
+        const [six, five] = lessonOf('1.5').cards[1]!.line!.notes
+        return five!.note === 'A' && under('A') === 4 && six!.note === 'E' && six!.midi < five!.midi
+      },
+    ],
     [
       'The lines are E G B D F, bottom to top',
       () => {

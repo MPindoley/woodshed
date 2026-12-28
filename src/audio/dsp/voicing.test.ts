@@ -47,6 +47,23 @@ describe('strum check against an expected voicing', () => {
     for (const w of wrong) expect(Math.max(...score(w, expected))).toBeLessThan(STRUM_PASS)
   })
 
+  it.each([
+    ['A7 shell on 6-4-3', [45, 55, 61]],
+    ['D7 shell on 5-4-3', [50, 54, 60]],
+    ['E7 shell on 5-4-3', [52, 56, 62]],
+    ['G7 shell on 6-4-3', [43, 53, 59]],
+  ])('%s: its root’s own octave is not a wrong note', (_, expected) => {
+    const [a, b, c] = expected as [number, number, number]
+    expect(score(expected, expected).filter((x) => x >= STRUM_PASS).length).toBeGreaterThanOrEqual(8) // of 12
+    const wrong = [
+      [a, b - 1, c], // one note a fret flat
+      [a, b, c - 1],
+      [a + 1, b + 1, c + 1], // a fret up
+      [a + 5, b + 5, c + 5], // the 4 chord for the 1
+    ]
+    for (const w of wrong) expect(Math.max(...score(w, expected))).toBeLessThan(STRUM_PASS)
+  })
+
   it('silence scores zero', () => {
     expect(voicingMatch(spectrum(new Float32Array(SPECTRUM_SIZE)), [48, 52, 55])).toBe(0)
   })

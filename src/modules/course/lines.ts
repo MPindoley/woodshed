@@ -33,11 +33,11 @@ export interface Line {
 type Parts = Omit<Line, 'bars' | 'perBeat' | 'mark' | 'scale'> & Partial<Pick<Line, 'perBeat' | 'scale'>>
 
 const MARK: Record<LineUnitId, LineMark> = {
-  '1.3': { notes: 1, time: 0.8 },
+  '1.3': { notes: 0.95, time: 0.8 },
   '1.4': { notes: 0.8, time: 0.8, rests: true },
   '1.5': { notes: 0.9 },
   '1.7': { notes: 0.9 },
-  '2.1': { notes: 1, time: 0.8 },
+  '2.1': { notes: 0.95, time: 0.8 },
   '2.7': { notes: 0.9 },
 }
 
@@ -64,8 +64,10 @@ const SHAPES: readonly [RunShape, string][] = [
   ['fours', ' in fours'],
 ]
 const RHYTHM_GRADES = ['Quarters and halves', '8ths', '16ths', 'Hits behind a rest']
-/** The rhythm line's grade, 1 to 4: one up for every 4 clean lines saved. */
-export const rhythmGrade = (clean: number) => Math.min(RHYTHM_GRADES.length, 1 + Math.floor(clean / 4))
+/** Clean lines saved before a drill asks for more. */
+const STEP_UP = 4
+/** The rhythm line's grade, 1 to 4. */
+export const rhythmGrade = (clean: number) => Math.min(RHYTHM_GRADES.length, 1 + Math.floor(clean / STEP_UP))
 
 function scaleRun(tonic: string, position: number, shape: number, neck: NeckOptions) {
   const positions = runPositions(tonic, 'major', neck)
@@ -104,12 +106,12 @@ function oneBox(weekKey: string, box: number, shape: 'threes' | 'fours', neck: N
 }
 
 const PLACE = { first: 'First position, frets 0–4', fifth: 'Fifth position, in shuffle 8ths' }
-function reading(unit: '1.5' | '2.7', key: number, bars: number, random: () => number) {
+function reading(unit: '1.5' | '2.7', key: number, bars: number, random: () => number, easy: boolean) {
   const level: ReadingLevel = unit === '1.5' ? 'first' : 'fifth'
   const { keys, perBeat } = READING[level]
   const tonic = turn(keys, key)
   const title = `${bars === 4 ? 'Four' : 'Eight'} new bars in ${tonic} major`
-  const notes = melody(level, tonic, bars, random)
+  const notes = melody(level, tonic, bars, random, easy)
   return line(unit, { title, detail: PLACE[level], notes, perBeat, tonic, view: 'melody' })
 }
 
@@ -133,7 +135,7 @@ export interface LineDay {
   day: number
   /** Lines done before this one, this time round. */
   n: number
-  /** The unit's clean lines saved so far (the rhythm line's grade). */
+  /** The unit's clean lines saved so far: what the rhythm and reading lines ask for grows with them. */
   clean: number
   /** The neck's frets and capo, for the runs (the rest is written for the open neck). */
   neck?: NeckOptions
@@ -154,7 +156,8 @@ export function drillLine(unit: LineUnitId, d: LineDay): Line {
     }
     case '1.5':
     case '2.7':
-      return reading(unit, day + n, 4, random)
+      // The lesson's notes first, then the whole position.
+      return reading(unit, day + n, 4, random, d.clean < STEP_UP)
     case '1.7':
       return study(turn([[0], [1], [2], [3], WHOLE], n))
     case '2.1': {
@@ -182,7 +185,7 @@ export function checkLine(unit: LineUnitId, d: Pick<LineDay, 'tonic' | 'neck' | 
       })
     case '1.5':
     case '2.7':
-      return reading(unit, Math.floor(random() * 4), 8, random)
+      return reading(unit, Math.floor(random() * 4), 8, random, true)
     case '1.7':
       return study(WHOLE)
     case '2.1':
