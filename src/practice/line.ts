@@ -82,10 +82,11 @@ export const judgeHits = (line: readonly LickNote[], run: LineRun, attacks: read
     () => true,
   )
 
-/** The shares a line must reach; without `time` it is judged on its notes alone. */
+/** The shares a line must reach; without `time` it is judged on its notes alone. `rests`: they must be kept clear too. */
 export interface LineMark {
   notes: number
   time?: number
+  rests?: boolean
 }
 
 export interface LineResult {
@@ -97,7 +98,7 @@ export interface LineResult {
   work?: 'notes' | 'time' | 'rests' | 'calibrate'
 }
 
-/** Attacks in the rests that a timed line may still have, as a share of its hits. */
+/** Attacks in the rests that a line with a `rests` mark may still have, as a share of its hits. */
 const STRAYS = 0.1
 
 /** Whether the mic can pass the line. Timing needs calibration: without it, a line with a `time` mark is the player's to grade. */
@@ -114,7 +115,7 @@ export function lineResult(heard: LineHeard, mark: LineMark, calibrated: boolean
           ? ('calibrate' as const)
           : onTime < mark.time * of
             ? ('time' as const)
-            : heard.strays > STRAYS * of
+            : mark.rests && heard.strays > STRAYS * of
               ? ('rests' as const)
               : undefined
   return { pass: work === undefined, right, of, onTime, ...(work && { work }) }

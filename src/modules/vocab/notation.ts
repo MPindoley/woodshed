@@ -16,6 +16,8 @@ export interface Piece {
   dur: string
   dots: number
   tied: boolean
+  /** Where it starts, in grid steps from the lick's. */
+  at: number
 }
 
 /**
@@ -94,18 +96,23 @@ function split(start: number, len: number, perBeat: number): [number, number][] 
 /**
  * The lick as written notes, bar by bar (4/4, or 12/8 for triplets): rests before the first note and to the end of
  * the last bar, each note held to the next onset and tied over beats and bar lines where one value can't say it.
+ * `rests`: a note lasts as long as it says, with a rest from there to the next onset (a line to read).
  */
-export function pieces(notes: readonly Written[], perBeat: number): Piece[][] {
+export function pieces(notes: readonly Written[], perBeat: number, rests = false): Piece[][] {
   const bar = 4 * perBeat
   const onsets = [...new Set(notes.map((n) => n.at))].sort((a, b) => a - b)
   const end = Math.max(...notes.map((n) => n.at + n.dur))
   const spans = [
     { start: 0, len: onsets[0]!, notes: [] as Written[] },
-    ...onsets.map((at, i) => ({
-      start: at,
-      len: (onsets[i + 1] ?? end) - at,
-      notes: notes.filter((n) => n.at === at),
-    })),
+    ...onsets.flatMap((at, i) => {
+      const here = notes.filter((n) => n.at === at)
+      const gap = (onsets[i + 1] ?? end) - at
+      const len = rests ? Math.min(gap, Math.max(...here.map((n) => n.dur))) : gap
+      return [
+        { start: at, len, notes: here },
+        { start: at + len, len: gap - len, notes: [] },
+      ]
+    }),
     { start: end, len: Math.ceil(end / bar) * bar - end, notes: [] },
   ]
   const bars: Piece[][] = []
@@ -117,6 +124,7 @@ export function pieces(notes: readonly Written[], perBeat: number): Piece[][] {
         dur,
         dots,
         tied: i > 0 && s.notes.length > 0,
+        at: start,
       })
     })
   return bars

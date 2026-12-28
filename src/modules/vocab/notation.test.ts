@@ -24,6 +24,32 @@ describe('pieces', () => {
     expect(words(pieces(notes, 4))).toEqual(['rh rq r8 8', '~8 r8 rq rh'])
   })
 
+  it('writes a rest where a note ends before the next, only when asked', () => {
+    // A quarter on 1, an 8th behind an 8th rest on 2, a quarter on 4 after a rest on 3.
+    const [q, e] = parseTab(tab(16, '5-----------------5'), 'A')
+    const line = [
+      { ...q!, dur: 4 },
+      { ...e!, dur: 2 },
+      { ...e!, at: 12, dur: 4 },
+    ]
+    expect(words(pieces(line, 4, true))).toEqual(['q r8 8 rq q'])
+    expect(words(pieces(line, 4))).toEqual(['q ~8 8 ~q q'])
+    expect(pieces(line, 4, true)[0]!.map((p) => p.at)).toEqual([0, 4, 6, 8, 12])
+    // Shuffle: a rest for the first two thirds of a beat.
+    expect(
+      words(
+        pieces(
+          [
+            { ...q!, dur: 3 },
+            { ...e!, at: 5, dur: 7 },
+          ],
+          3,
+          true,
+        ),
+      ),
+    ).toEqual(['qd rq 8 ~hd'])
+  })
+
   it('keeps a double stop together', () => {
     const [bar] = pieces(parseTab(tab(16, '5', '5'), 'A'), 4)
     expect(bar!.map((p) => p.notes.map((n) => n.note))).toEqual([['E', 'A']])
