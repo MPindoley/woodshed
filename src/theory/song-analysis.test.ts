@@ -164,6 +164,11 @@ describe('detectKeys: notes', () => {
     expect(name(best!.key)).toBe(expected)
   })
 
+  it('is unsure of a single bar', () => {
+    const [best] = detectKeys(file([line(['A4 C#5 E5 F#5'])]))
+    expect(best!.sure).toBeLessThan(0.6)
+  })
+
   it('hears the chords the tracks play', () => {
     const song = file([line(['D3+F#3+A3:4', 'G3+B3+D4:4', 'A3+C#4+G4:4', 'D3+F#3+A3:4'])])
     const [best] = detectKeys(song)
@@ -197,6 +202,12 @@ describe('detectChords', () => {
   it('names arpeggios', () => {
     const song = file([line(['C3 G3 E4 G3', 'A2 E3 C4 E3', 'F2 C3 A3 C3', 'B2 G3 D4 F4'])])
     expect(symbols(song)).toEqual(['C', 'Am', 'F', 'G7/B'])
+  })
+
+  it('names a lone line only where it spells the chord out', () => {
+    // A tune in G: its second bar has the notes of an Em7 but the 5th, its third those of an F#m7b5.
+    const song = file([line(['G3 D4 B3 D4', 'E4 D4 C4 G4', 'F#4 E4 C4 A3', 'E3 B3 G4 B3'])], major('G'))
+    expect(symbols(song)).toEqual(['G', '', '', 'Em'])
   })
 
   it('names what a bass line and a melody make together', () => {
@@ -247,7 +258,7 @@ describe('outsideChords', () => {
   }
 
   it.each<[string, Key]>([
-    ['1 5 6- 4 2-7 3- 57 7ø 1maj7 4add9 5sus4 46', major('G')],
+    ['1 5 6- 4 2-7 3- 57 7ø 1maj7 4add9 5sus4 46 5+ 57b9 1', major('G')],
     ['17 47 17 17 47 47 17 17 57 47 17 57', major('A')],
     ['17 49 57#9 513', major('E')],
     ['1- b6 b3 b7 4- 5- 57 7°7 2ø 57b9', minor('A')],
@@ -303,7 +314,8 @@ describe('sectionScales', () => {
   })
 
   it.each<[string, Key, string, string]>([
-    ['17 47 17 57', major('A'), 'blues', 'dominant 7ths on 1, 4 and 5: a blues'],
+    ['17 47 17 57', major('A'), 'blues', 'dominant 7ths on the 1, 4 and 5: a blues'],
+    ['17 47', major('E'), 'blues', 'dominant 7ths on the 1 and 4: a blues'],
     ['1 b7 4 1', major('D'), 'mixolydian', 'C brings in the b7'],
     ['1 2 1 2', major('C'), 'lydian', 'D brings in the #4'],
     ['1-7 47 1-7 47', minor('A'), 'dorian', 'D7 brings in the 6'],
@@ -371,6 +383,14 @@ describe('sectionScales', () => {
 
     const openG = over('1 1', major('G'), tab(['5/5 4/5 3/5 2/5', '5/7 4/7 3/7 1/5'], TUNINGS['open-g']))
     expect(sectionScales(openG)[0]).toMatchObject({ window: [5, 7], place: 'frets 5 to 7' })
+  })
+
+  it('knows the boxes on a 7-string and a half step down', () => {
+    const riff = ['6/5 6/8 5/5 5/7']
+    const seven = { ...TUNINGS.standard, strings: ['B1', ...TUNINGS.standard.strings] }
+    expect(sectionScales(over('1-', minor('A'), tab(riff, seven)))[0]).toMatchObject({ place: 'box 1' })
+    const down = over('1-', minor('G#'), tab(riff, TUNINGS['half-step-down']))
+    expect(sectionScales(down)[0]).toMatchObject({ window: [5, 8], place: 'box 1' })
   })
 
   it('counts plain frets from the capo', () => {

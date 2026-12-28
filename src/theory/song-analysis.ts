@@ -174,15 +174,18 @@ function likeness(a: readonly number[], b: readonly number[]): number {
  */
 export function detectKeys(song: Song): { key: Key; sure: number }[] {
   const order = playOrder(song.bars)
-  const typed = song.bars.some((b) => b.chords.length)
-  const read = typed ? song : detectChords(song)
-  const chords = heardChords(read, order, typed)
-  const named = typed ? 1 : order.filter((i) => read.bars[i]!.chords.length).length / order.length || 0
+  const charted = song.bars.some((b) => b.chords.length)
+  const read = charted ? song : detectChords(song)
+  const chords = heardChords(read, order, charted)
+  /** How much of the song has a chord to go by; the notes speak for the rest. */
+  const named = charted ? 1 : order.filter((i) => read.bars[i]!.chords.length).length / order.length || 0
 
   const weights = Array<number>(12).fill(0)
   const bars = order.map((i) => pitches(song.tracks, i)).filter((b) => b.length)
   for (const n of bars.flat()) weights[mod(n.midi)]! += n.dur
   if (!chords.length && !bars.length) return [{ key: song.key, sure: 0 }]
+  // Under four bars of notes say little, however well they fit.
+  const enough = charted ? 1 : Math.min(1, bars.length / 4)
   /** The lowest of the notes that start first in the tune, and of those that end it. */
   const edge = (bar: Sounding[] | undefined, far: (n: Sounding) => number) => {
     const at = Math.min(...(bar ?? []).map(far))
@@ -199,9 +202,10 @@ export function detectKeys(song: Song): { key: Key; sure: number }[] {
       // His own spelling of a key stays: Gb is not renamed F#.
       key: tonic === chroma(song.key.tonic) && key.mode === song.key.mode ? song.key : key,
       score:
-        (chords.length ? named * chordCase(chords, key) : 0) +
-        (10 - 7 * named) * likeness(weights, profile) +
-        (1 - named) * notes,
+        enough *
+        ((chords.length ? named * chordCase(chords, key) : 0) +
+          (10 - 7 * named) * likeness(weights, profile) +
+          (1 - named) * notes),
     }
   }).sort((a, b) => b.score - a.score)
   const share = scored.map((s) => Math.exp(s.score - scored[0]!.score))
@@ -265,12 +269,16 @@ function nameChord(notes: readonly Sounding[], from: number, to: number): Named 
   const start = Math.min(...inside.map((n) => n.start))
   const bass = mod(Math.min(...inside.filter((n) => n.start < start + QUARTER).map((n) => n.midi)))
 
+  // A lone line names a chord only by spelling all of it out, and never a diminished one: it is more often a tune.
+  const line = [...inside].sort((x, y) => x.start - y.start)
+  const alone = line.every((n, i) => !i || line[i - 1]!.start + line[i - 1]!.length <= n.start)
+
   let best: Named | undefined
   for (let root = 0; root < 12; root++)
     for (const { quality, low, tones } of NAMED) {
-      if (low && bass !== root) continue
+      if ((low && bass !== root) || (alone && has(quality, 'b5'))) continue
       const share = tones.map((t) => weight[mod(root + t.up)]! / total)
-      if (tones.some((t, i) => t.needed && share[i]! < 0.08)) continue
+      if (tones.some((t, i) => (t.needed || alone) && share[i]! < 0.08)) continue
       const cover = share.reduce((a, b) => a + b, 0)
       if (cover < 0.8 - 1e-9) continue
       const score = cover + (bass === root ? 0.15 : 0) - 0.03 * (tones.length - 3)
@@ -392,7 +400,9 @@ export function outsideChords(song: Song, from = song.key.tonic): ChordNote[] {
   ): Omit<ChordNote, 'bar' | 'chord'> | null => {
     const up = mod(chroma(c.root) - chroma(key.tonic))
     const dom = isDominant(c.quality)
-    if (inKey(c, key.mode, up) || (dom && (up === 7 || (blues && (up === 0 || up === 5))))) return null
+    // The key's own 5 may be colored (b9, #9, +), and a blues has a b7 on its 1 and 4.
+    const colored = up === 7 ? dom || c.quality === 'aug' : dom && blues && (up === 0 || up === 5)
+    if (inKey(c, key.mode, up) || colored) return null
     const target = Note.transpose(c.root, '4P')
     // A 1 or a 4 with a b7 may just be colored that way: it is another chord's 5 only when it goes there.
     if (
@@ -494,7 +504,11 @@ function placesOf(tonic: string, id: ScaleId, opts: NeckOptions): Place[] {
     .sort((a, b) => a.window[0] - b.window[0])
 }
 
-const steps = (t: Tuning) => t.strings.map((s) => Note.midi(s)! - Note.midi(t.strings[0]!)!).join()
+/** The intervals between the top six strings, which the boxes are drawn on. */
+const steps = (t: Tuning) => {
+  const [low, ...rest] = t.strings.slice(-6).map((s) => Note.midi(s)!)
+  return rest.map((m) => m - low!).join()
+}
 const isStandard = (t: Tuning) => steps(t) === steps(TUNINGS.standard)
 
 /** Where a guitar part lies between two bars: the place that holds most of it, or plain frets when none does. */
@@ -537,8 +551,8 @@ function scaleFor(song: Song, section: Section, outside: readonly ChordNote[], b
   const carried = bars[0]?.chords[0]?.at === 0 ? undefined : chordAt(song.bars, section.from)
   const chords = [...(carried ? [carried] : []), ...bars.flatMap((b) => [...b.chords])]
   const strange = outside.filter((n) => n.bar >= section.from && n.bar < section.to)
-  const isBluesHere =
-    blues && new Set(chords.filter((c) => isDominant(c.quality)).map((c) => c.degree)).size > 1
+  const sevenths = ['1', '4', '5'].filter((d) => chords.some((c) => c.degree === d && isDominant(c.quality)))
+  const isBluesHere = blues && sevenths.length > 1
 
   // A dominant on its way somewhere says nothing about the scale of the section.
   const passing = new Set(
@@ -577,7 +591,7 @@ function scaleFor(song: Song, section: Section, outside: readonly ChordNote[], b
     })
     return { id, why: used.length ? `the melody uses the ${listed(used)}` : 'most of the melody is on it' }
   }
-  if (isBluesHere) return { id: byChords, why: 'dominant 7ths on 1, 4 and 5: a blues' }
+  if (isBluesHere) return { id: byChords, why: `dominant 7ths on the ${listed(sevenths)}: a blues` }
   if (mode) {
     const [sign] = modeChanges(plainScale(key), mode)
     const pc = chroma(Note.transpose(key.tonic, degreeToInterval(sign!)))
