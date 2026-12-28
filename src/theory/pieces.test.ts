@@ -33,17 +33,23 @@ const strums = (t: SongTrack) => struck(t).some((b) => b.stroke)
 const beatOf = (song: Song) => (song.bars[0]!.time[1] === 8 ? 1.5 * QUARTER : QUARTER)
 
 /** Notes from outside the key and the chord of the moment that a piece means, by degree, and what they are. */
-const MEANT: Record<string, Record<string, string>> = {}
+const MEANT: Record<string, Record<string, string>> = {
+  'piece-slow-kettle-blues': { b3: 'blue note', b7: 'blue note' },
+}
 
 /** Bars as played, once through with the repeats. */
 const LENGTHS: Record<string, number> = {
   'piece-kitchen-window': 16,
   'piece-two-streets-over': 16 + 16 + 3,
   'piece-loose-gravel': 8 + 8 + 4 + 4,
+  'piece-upstairs-shuffle': 12 + 12 + 1,
+  'piece-slow-kettle-blues': 12 + 12,
+  'piece-two-kinds-of-third': 12 + 12,
+  'piece-rain-on-the-shed': 4 + 12 + 12 + 2,
 }
 
-it('has three pieces for level 1', () => {
-  expect(PIECES.map((p) => p.level)).toEqual([1, 1, 1])
+it('has three pieces for level 1 and four for level 2', () => {
+  expect(PIECES.map((p) => p.level)).toEqual([1, 1, 1, 2, 2, 2, 2])
   expect(new Set(PIECES.map((p) => p.id)).size).toBe(PIECES.length)
 })
 

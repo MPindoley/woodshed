@@ -6,21 +6,21 @@ import { barTicks, type Song, type SongBar, type SongBeat, type SongNote, type S
 
 /**
  * A span of steps cut into writable values: whole beats from a beat (a half from beats 1 and 3), else to the beat.
- * `dots`: from beats 1 and 3 a dotted quarter stays whole, and from beat 1 a dotted half.
+ * `dots`: also a dotted quarter from beats 1 and 3, and a dotted half from beat 1.
  */
 export function split(start: number, len: number, perBeat: number, dots = false): [number, number][] {
   const bar = 4 * perBeat
   const out: [number, number][] = []
   while (len > 0) {
     const pos = start % bar
-    let l = Math.min(len, bar - pos)
-    const strong = pos % (2 * perBeat) === 0
-    if (dots && strong && perBeat % 2 === 0 && l === 1.5 * perBeat) {
-      // A dotted quarter: whole as it is.
-    } else if (dots && pos === 0 && l >= 3 * perBeat && l < bar) l = 3 * perBeat
-    else if (pos % perBeat === 0 && l >= perBeat)
-      l = pos === 0 && l >= bar ? bar : strong && l >= 2 * perBeat ? 2 * perBeat : perBeat
-    else l = Math.min(l, perBeat - (pos % perBeat))
+    const fits = [
+      ...(pos === 0 ? [bar] : []),
+      ...(dots && pos === 0 ? [3 * perBeat] : []),
+      ...(pos % (2 * perBeat) === 0 ? [2 * perBeat] : []),
+      ...(dots && pos % (2 * perBeat) === 0 && perBeat % 2 === 0 ? [1.5 * perBeat] : []),
+      ...(pos % perBeat === 0 ? [perBeat] : []),
+    ]
+    const l = fits.find((x) => x <= len) ?? Math.min(len, perBeat - (pos % perBeat))
     out.push([start, l])
     start += l
     len -= l
@@ -51,15 +51,18 @@ interface Grid {
   step: number
 }
 
-/** A stretch of a track: six tab lines, and under them the signs. A track without tab rests. */
+/** The names of a tab's lines, high E first; the last one, without a name, holds the signs. */
+const LINES = 'eBGDAE '
+
+/** A stretch of a track: its tab, only the lines with something on them. A track without tab rests. */
 interface Part {
   bars: number
   tab?: readonly string[]
 }
 
 /**
- * A guitar track from its tab, stretch by stretch. A seventh line holds the signs, on the same steps: `D` and `U` are
- * strokes, `r` a rest from there to the next note (without one a note lasts until the next).
+ * A guitar track from its tab, stretch by stretch. The line without a name holds the signs, on the same
+ * steps: `D` and `U` are strokes, `r` a rest from there to the next note (without one a note lasts until the next).
  */
 export function trackFromTab(name: string, parts: readonly Part[], grid: Grid): SongTrack {
   const { key, time = [4, 4], step } = grid
@@ -83,12 +86,14 @@ export function trackFromTab(name: string, parts: readonly Part[], grid: Grid): 
       write(0, end, [])
       return out
     }
-    const notes = parseTab(tab.slice(0, 6).join('\n'), key.tonic, scale)
-    const bare = (line = '') => line.replace(/^[e ]?\|/, '').replaceAll('|', '')
-    const signs = bare(tab[6])
-    const steps = bare(tab[0]).length / 3
-    if (steps !== end)
-      throw new Error(`${name}, stretch ${i + 1}: ${steps} steps of tab for ${bars} bars of ${bar}`)
+    const lines = new Map(tab.map((l) => [l[0]!, l.slice(1).replaceAll('|', '')]))
+    if (lines.size < tab.length || [...lines.keys()].some((n) => !LINES.includes(n)))
+      throw new Error(`${name}, stretch ${i + 1}: name each line once, with one of "${LINES}"`)
+    if ([...lines.values()].some((l) => l.length !== 3 * end))
+      throw new Error(`${name}, stretch ${i + 1}: ${bars} bars take ${end} steps on every line`)
+    const line = (n: string) => lines.get(n) ?? '-'.repeat(3 * end)
+    const signs = line(' ')
+    const notes = parseTab([...LINES].slice(0, 6).map(line).join('\n'), key.tonic, scale)
     let at = 0
     while (at < end) {
       const next = notes.find((n) => n.at > at)?.at ?? end
@@ -140,7 +145,7 @@ export function strummed(...strums: readonly (readonly [shape: string, signs: st
       lines[6] += (sign === '.' ? '-' : sign).padEnd(3, '-')
     }
   }
-  return lines
+  return lines.map((l, i) => `${LINES[i]}|${l}|`)
 }
 
 interface Stretch {

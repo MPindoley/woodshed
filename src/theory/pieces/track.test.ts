@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { SongBeat } from '../song'
 import { piece, split, strummed, trackFromTab } from './track'
 
-/** Six tab lines (the rest empty) and the signs under them, padded to `steps`. */
+/** Tab lines from high E down and the signs under them, named and padded to `steps`. */
 const tab = (steps: number, lines: string[], signs = '') =>
-  [...lines, ...Array<string>(6 - lines.length).fill(''), signs].map((l) => l.padEnd(steps * 3, '-'))
+  [...lines.map((l, i) => ['eBGDAE'[i], l]), [' ', signs]].map(
+    ([n, l]) => `${n}|${l!.padEnd(steps * 3, '-')}|`,
+  )
 /** `4. ` a dotted quarter, `r` a rest, `~` tied, `t` in a triplet; the fret, or a chord's from the low string. */
 const say = (bars: readonly (readonly SongBeat[])[]) =>
   bars.map((beats) =>
@@ -56,8 +58,7 @@ describe('trackFromTab', () => {
   })
   it('spells notes in the key and gives bends, slurs and strokes to the right beat', () => {
     // A bend held over the beat: struck once, its slur leaves from the last part.
-    const lines = tab(8, ['', '---3b5------------1'], 'D--U--------------D')
-    lines[2] = '0'.padEnd(24, '-')
+    const lines = tab(8, ['', '---3b5------------1', '0'], 'D--U--------------D')
     const [bar] = trackFromTab('Guitar', [{ bars: 1, tab: lines }], eighths).bars
     expect(bar!.map((b) => [b.at, b.dur, b.stroke])).toEqual([
       [0, 480, 'down'],
@@ -71,8 +72,7 @@ describe('trackFromTab', () => {
     expect(bar![2]!.notes[0]!.bend).toBeUndefined()
     expect(bar![4]!.notes[0]).toMatchObject({ note: 'C', degree: '4' })
 
-    const slide = tab(8, ['', '---3-------/---5'], '')
-    slide[2] = '0'.padEnd(24, '-')
+    const slide = tab(8, ['', '---3-------/---5', '0'])
     const beats = trackFromTab('Guitar', [{ bars: 1, tab: slide }], eighths).bars[0]!
     expect(beats.map((b) => b.notes[0]!.tech)).toEqual([[], [], [], ['slide-up'], [], []])
   })
@@ -90,20 +90,10 @@ describe('trackFromTab', () => {
     const t = trackFromTab('Two', [{ bars: 2 }, { bars: 1, tab: tab(8, ['3']) }], eighths)
     expect(say(t.bars)).toEqual(['1:r', '1:r', '1:3'])
   })
-  it('reads named lines with bar lines, the signs under them too', () => {
-    const lines = ['e', 'B', 'G', 'D', 'A', 'E', ' '].map((n) => {
-      const row =
-        n === 'G' ? '0-----------0-----------' : n === ' ' ? 'D-----r-----U-----------' : '-'.repeat(24)
-      return `${n}|${row}|${row}|`
-    })
-    const { bars } = trackFromTab('Guitar', [{ bars: 2, tab: lines }], eighths)
-    expect(say(bars)).toEqual(Array(2).fill('4:0 4:r 2:0'))
-    expect(bars[1]!.map((b) => b.stroke)).toEqual(['down', undefined, 'up'])
-  })
-  it('says which stretch does not fit its bars', () => {
-    expect(() => trackFromTab('Guitar', [{ bars: 2, tab: tab(8, ['3']) }], eighths)).toThrow(
-      'Guitar, stretch 1: 8 steps of tab for 2 bars of 8',
-    )
+  it('says what is wrong with a line', () => {
+    const read = (lines: string[]) => () => trackFromTab('Guitar', [{ bars: 2, tab: lines }], eighths)
+    expect(read(tab(8, ['3']))).toThrow('Guitar, stretch 1: 2 bars take 16 steps on every line')
+    expect(read(['E|3--', 'E|3--'])).toThrow('Guitar, stretch 1: name each line once')
   })
 })
 
@@ -111,7 +101,7 @@ describe('strummed', () => {
   it('writes strums as tab: a downstroke takes the whole shape, an upstroke its top three strings', () => {
     const lines = strummed(['320003', 'D. DU r. .U'])
     expect(lines).toHaveLength(7)
-    expect(lines[6]).toBe('D-----D--U--r--------U--')
+    expect(lines[6]).toBe(' |D-----D--U--r--------U--|')
     const [bar] = trackFromTab('Guitar', [{ bars: 1, tab: lines }], { key: G, step: 480 }).bars
     expect(bar!.map((b) => [b.value, b.stroke, b.notes.map((n) => n.fret).join('')])).toEqual([
       [4, 'down', '320003'],
