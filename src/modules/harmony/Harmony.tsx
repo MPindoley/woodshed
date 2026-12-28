@@ -74,7 +74,7 @@ export function Harmony() {
     const name = PROGRESSIONS.find((p) => chartFor(p, key, h.numbering) === h.text.trim())?.name
     try {
       const song = typedSong({
-        title: `${name ?? h.text.trim()} in ${h.key}`.slice(0, 120),
+        title: (name ?? h.text.trim()).slice(0, 120),
         key,
         bpm: h.bpm,
         style: h.style,

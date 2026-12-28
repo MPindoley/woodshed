@@ -13,7 +13,7 @@ import { music } from '../../ui/music'
 import { asKey, KEY_OPTIONS } from '../harmony/store'
 import { CapoLine } from '../harmony/CapoLine'
 import { AskFirst } from './AskFirst'
-import { hasChords, keyId, keyName, sureWords } from './chart'
+import { hasChords, keyId, keyName, keyWords, sureWords } from './chart'
 
 const same = (k: Key) => k
 
@@ -77,8 +77,8 @@ function KeyFold(props: { song: Song; guess?: KeyGuess; onChange?: (next: Song) 
   const tonics = song.key.mode === 'major' ? MAJOR_KEYS : MAJOR_KEYS.map(relativeMinor)
   const typed = !song.tracks.length
   return (
-    <Disclosure label="Key" summary={`${keyName(song.key)}${agrees ? ` · ${sureWords(guess.sure)}` : ''}`}>
-      {guess && !agrees && (
+    <Disclosure label="Key" summary={keyWords(song, guess)}>
+      {guess && !agrees && guess.sure >= 0.6 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-base">
             It sounds more like {keyName(guess.key)} ({sureWords(guess.sure)}).

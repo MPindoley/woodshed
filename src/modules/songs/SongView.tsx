@@ -14,7 +14,7 @@ import { usePhone } from '../../ui/usePhone'
 import { StandardTuning } from '../../ui/StandardTuning'
 import { Status } from '../../ui/Verdict'
 import { numberedFrom, useHarmony } from '../harmony/store'
-import { hasChords, keyId, keyName, sureWords, tempoWords } from './chart'
+import { hasChords, keyWords, tempoWords } from './chart'
 import { loopOrder, pickLoop, type Loop } from './loop'
 import { LoopChips } from './LoopChips'
 import { SongChart } from './SongChart'
@@ -151,6 +151,7 @@ export function SongView(props: {
           at={scales.find((s) => inBar >= s.section.from && inBar < s.section.to)}
           track={onNeck ? part : tracks[firstView(song).track]}
           sounding={onNeck ? sounding : null}
+          named={scales.length > 1}
         />
       }
     >
@@ -209,15 +210,7 @@ export function SongView(props: {
       <section aria-label="The song" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <p className="min-w-0 text-base text-muted">
-            {keyName(song.key)}
-            {guess && keyId(guess.key) === keyId(song.key) && ` (${sureWords(guess.sure)})`} ·{' '}
-            {tempoWords(song)} · {bars[0]!.time.join('/')}
-            {song.about && (
-              <>
-                {' · '}
-                <ChartText text={song.about} />
-              </>
-            )}
+            {keyWords(song, guess)} · {tempoWords(song)} · {bars[0]!.time.join('/')}
           </p>
           {hasChords(song) && (
             <Button className="shrink-0 phone:whitespace-nowrap" onClick={props.onComp}>
@@ -225,6 +218,11 @@ export function SongView(props: {
             </Button>
           )}
         </div>
+        {song.about && (
+          <p className="max-w-2xl text-base">
+            <ChartText text={song.about} />
+          </p>
+        )}
         <LoopChips bars={bars} loop={loop} onPick={pick} />
         {!phone && <TransportSettings {...drive} />}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

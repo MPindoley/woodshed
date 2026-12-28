@@ -68,6 +68,11 @@ export const holds = (song: Song) =>
 const SURE = 0.8
 export const sureWords = (sure: number) => (sure >= SURE ? 'sure' : sure >= 0.6 ? 'fairly sure' : 'a guess')
 
+/** Its key, and for a file, where the app had to find it, how sure that is: "G major (fairly sure)". */
+export const keyWords = ({ key, source }: Song, guess?: { key: Key; sure: number }) =>
+  keyName(key) +
+  (source === 'file' && guess && keyId(guess.key) === keyId(key) ? ` (${sureWords(guess.sure)})` : '')
+
 /**
  * A song as its file gave it, with what the file left open worked out: many carry no key (they say C major) and no chord
  * names. What the app decided is said with what it left out.

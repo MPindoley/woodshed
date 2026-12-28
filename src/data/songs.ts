@@ -20,7 +20,7 @@ export async function saveSong(song: Song) {
     await db.songs.put(song)
   } catch (e) {
     console.warn('Could not save the song', e)
-    const mb = (JSON.stringify(song).length / 1e6).toFixed(1)
+    const mb = Math.max(0.1, JSON.stringify(song).length / 1e6).toFixed(1)
     throw new Error(
       causeOf(e) === 'QuotaExceededError'
         ? `There is no room on this device for a song of ${mb} MB. Free some space, then try again.`

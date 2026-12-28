@@ -37,6 +37,9 @@ export const LoopChips = memo(function LoopChips(props: {
           </Chip>
         )
       })}
+      {!own && (
+        <span className="self-center pl-1 text-base text-muted">or tap its first and last bar below</span>
+      )}
     </div>
   )
 })

@@ -19,8 +19,10 @@ export const SongNeck = memo(function SongNeck(props: {
   track?: SongTrack
   /** What that track plays now; null while it doesn't. */
   sounding: readonly SongNote[] | null
+  /** The song has more than one section: say which. */
+  named: boolean
 }) {
-  const { at, track, sounding } = props
+  const { at, track, sounding, named } = props
   const { frets, capo } = useNeck()
   const tuning = track?.tuning ?? TUNINGS.standard
   const inPlace = at
@@ -35,7 +37,9 @@ export const SongNeck = memo(function SongNeck(props: {
   })
   const taken = new Set(playing.map((n) => `${n.string}:${n.fret}`))
   const [name] = at ? SCALES[at.scale].name.toLowerCase().split(' (') : ['']
-  const label = at ? `${at.section.name}: ${at.tonic} ${name}, ${at.place}` : 'The song on the neck'
+  const label = at
+    ? `${named ? `${at.section.name}: ` : ''}${at.tonic} ${name}, ${at.place}`
+    : 'The song on the neck'
   return (
     // Lower than on other pages where it is a strip: the sheet needs the room.
     <div className="strip:[&_svg[role=application]]:h-[150px]">

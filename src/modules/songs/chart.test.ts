@@ -8,6 +8,7 @@ import {
   hasChords,
   holds,
   keyName,
+  keyWords,
   readChart,
   sureWords,
   tempoWords,
@@ -74,7 +75,11 @@ describe('a song in words', () => {
     const keys = { ...SONG.tracks[0]!, kind: 'other' as const }
     expect(holds({ ...SONG, tracks: [keys], bars: [bar()] })).toBe('notation')
   })
-  it('says how sure a key is', () => {
+  it('says how sure a key is, of a file only', () => {
+    const guess = { key: SONG.key, sure: 0.7 }
+    expect(keyWords(SONG, guess)).toBe('G major (fairly sure)')
+    expect(keyWords(SONG, { key: { tonic: 'E', mode: 'minor' }, sure: 0.9 })).toBe('G major')
+    expect(keyWords({ ...SONG, source: 'typed' }, guess)).toBe('G major')
     expect([0.9, 0.6, 0.5].map(sureWords)).toEqual(['sure', 'fairly sure', 'a guess'])
   })
 })
