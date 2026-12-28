@@ -163,7 +163,7 @@ export const LEVEL_1 = {
       },
       {
         title: 'Three ways to stack it',
-        text: 'With the 1 at the bottom it is in root position. Move the 1 to the top: 1st inversion, 3 5 1. Now put the 3 over it: 2nd inversion, 5 1 3, low to high. Same chord, same strings, further up the neck.',
+        text: 'With the 1 at the bottom: root position. Move the 1 to the top: 1st inversion, 3 5 1. Now put the 3 over it: 2nd inversion, 5 1 3, low to high. Same chord, same strings, further up the neck.',
         line: line(
           'C major on strings 3-2-1: root position, 1st, 2nd inversion',
           strums(([0, 1, 2] as const).map((i) => triad('C', 'maj', i, '3-2-1'))),
@@ -226,7 +226,7 @@ export const LEVEL_1 = {
       },
       {
         title: 'Why keys have sharps or flats',
-        text: 'Start the same pattern on D and two notes must go up a fret, to F# and C#. Two sharps: D major. One flat, Bb: F major. C major needs none. Written once at the start of a staff, they count for every line.',
+        text: 'Start that pattern on D and two notes go up a fret: F# and C#. Two sharps: D major. One flat, Bb: F major. The signs stand at the start of the staff and hold throughout.',
         line: line('D major, one octave', run(climbing('D', 4, 7, [5, 5], 8), 2, 2), {
           tonic: 'D',
           show: 'staff',
@@ -284,14 +284,11 @@ export const LEVEL_1 = {
       {
         title: 'Count what you play',
         text: 'Four beats to the bar: count 1 2 3 4. A quarter note lasts one beat. 8th notes go two to a beat: “1 and 2 and”. Tap your foot on the numbers; it comes up on every “and”.',
-        line: line(
-          'A bar of quarters, then a bar of 8ths',
-          [
-            ...rhythm('x---x---x---x---'),
-            ...rhythm('x-x-x-x-x-x-x-x-').map((n) => ({ ...n, at: n.at + 16 })),
-          ],
-          { show: 'staff', click: true, bpm: 80 },
-        ),
+        line: line('Two quarters, then four 8ths', rhythm('x---x---x-x-x-x-'), {
+          show: 'staff',
+          click: true,
+          bpm: 60,
+        }),
       },
       {
         title: 'Four to a beat',
@@ -358,15 +355,15 @@ export const LEVEL_1 = {
       {
         title: 'Lines and spaces',
         text: 'Each step on the staff, from a line to the next space and on, is the next letter. The lines are E G B D F, bottom to top; the spaces spell F A C E. From a note you know, count up or down.',
-        line: line('From the bottom line to the top line', run(climbing('C', 0, 4, [4, 2], 9), 2, 8), {
+        line: line('From the bottom line to the top line', run(climbing('C', 0, 4, [4, 2], 9), 1, 8), {
           show: 'staff',
           names: true,
-          bpm: 60,
+          bpm: 40,
         }),
       },
       {
         title: 'Written high, sounding low',
-        text: 'Guitar music is written an octave higher than it sounds, so that it fits one staff. The bottom line, E, is string 4 at fret 2. Open strings 6 and 5 hang below the staff, on short extra lines.',
+        text: 'A guitar sounds an octave lower than written. The bottom line, E, is string 4 at fret 2. Open strings 6 and 5 hang below it.',
         line: line(
           'Open strings 6, 5 and 4, then the bottom line',
           run([spot(6, 0), spot(5, 0), spot(4, 0), spot(4, 2)], 4, 4),
@@ -389,20 +386,16 @@ export const LEVEL_1 = {
       },
       {
         title: 'How long, not only which',
-        text: 'A half note lasts two beats, a quarter one, an 8th half a beat. Today you read four new bars. Look for the key, the lowest note and the highest. Then keep going, even past a mistake: the beat comes first.',
+        text: 'A half note lasts two beats, a quarter one, an 8th half a beat. Today: four new bars. Check the key and the lowest and highest notes, then play on, even past a mistake.',
         line: line(
-          'Two bars: a half, quarters and 8ths',
+          'A half note, a quarter, two 8ths',
           tune('C', 'major', [
-            [2, 1, 8],
+            [1, 0, 8],
             [2, 3, 4],
-            [1, 0, 4],
-            [2, 3, 2],
-            [2, 1, 2],
             [2, 0, 2],
-            [2, 3, 2],
-            [2, 1, 8],
+            [2, 1, 2],
           ]),
-          { show: 'staff', names: true, bpm: 80, click: true },
+          { show: 'staff', names: true, bpm: 60, click: true },
         ),
       },
     ],
@@ -441,7 +434,7 @@ export const LEVEL_1 = {
     cards: [
       {
         title: 'Home, and the way back',
-        text: 'The low C is home: the 1. Every other note has its own pull. The 5 is steady, the 3 sweet. The 7 leans up a half step into 1, and the 4 leans down a half step into 3.',
+        text: 'The low C is home: the 1. Each of the others has its own pull. The 5 is steady, the 3 sweet. The 7 leans up a half step into 1, and the 4 leans down a half step into 3.',
         line: line(
           'Over C: 5, 3, then 7 to 1, then 4 to 3',
           overC([
@@ -490,7 +483,7 @@ export const LEVEL_1 = {
       },
     ],
     question: {
-      question: 'Over home, a note leans down a half step and settles. Which two degrees did you hear?',
+      question: 'Over the 1, a note leans down a half step and settles. Which two degrees are they?',
       answer: 'The 4 falling to the 3. The other half step, 7 to 1, goes up.',
       line: line(
         'Over C: 4 to 3, then 7 to 1',

@@ -145,7 +145,7 @@ export const LEVEL_2 = {
     cards: [
       {
         title: 'Twelve bars, three lines',
-        text: 'Three lines of four bars. Line 1 stays home on the 1. Line 2 goes to the 4 and comes back. Line 3 starts on the 5, the tension, and steps down through the 4 to home. Follow it: one strum is one bar.',
+        text: 'Three lines of four bars. Line 1 stays home on the 1. Line 2 goes to the 4 and comes back. Line 3 starts on the 5, the tension, then the 4, then home. One strum is one bar.',
         line: form('The 12 bars in A', PLAIN),
       },
       {
@@ -319,13 +319,13 @@ export const LEVEL_2 = {
         title: 'Three sizes',
         text: 'A half-step bend aims one fret up, a whole step two, a step and a half three. Same finger, same fret, more push. Before each bend, hear the target in your head or play it. The meter shows how close you land.',
         line: blues(
-          'Fret 7 bent a half step, a whole step, a step and a half',
+          'Fret 7 bent one, two and three frets up',
           inA([
-            [3, 7, 8, ['bend'], 1],
-            [3, 7, 8, ['bend'], 2],
+            [3, 7, 4, ['bend'], 1],
+            [3, 7, 4, ['bend'], 2],
             [3, 7, 8, ['bend'], 3],
           ]),
-          { show: 'tab', bpm: 80 },
+          { show: 'tab', bpm: 45 },
         ),
       },
       {
@@ -511,7 +511,7 @@ export const LEVEL_2 = {
       },
       {
         title: 'Think one chord ahead',
-        text: 'Today: one shell a bar through the 12 bars, then the shuffle. While one chord rings, look at the next. If a shape gets lost, keep strumming in time on muted strings. The band needs your beat more than your chord.',
+        text: 'Today: one shell a bar through the 12 bars, then the shuffle. While one chord rings, look at the next. If a shape gets lost, keep strumming in time on muted strings: the beat matters most.',
         line: form('The 12 bars in shells', FORM.text),
       },
     ],
@@ -547,7 +547,7 @@ export const LEVEL_2 = {
     cards: [
       {
         title: 'A shuffle on paper',
-        text: 'Each beat splits into three equal parts. In a shuffle the long note takes two parts, the short one takes one. In 12/8 that is written as a quarter and an 8th. A dotted quarter fills the whole beat.',
+        text: 'Split each beat into three parts. In a shuffle the long note takes two parts, the short one takes one: in 12/8, a quarter and an 8th. A dotted quarter fills the beat.',
         line: line(
           'One bar of shuffle in 12/8',
           tune('C', 'major', [
@@ -589,7 +589,7 @@ export const LEVEL_2 = {
       },
       {
         title: 'Rhythm first, then notes',
-        text: 'Today you read four new bars. Find the beats first: each long and short is one tap of the foot. Say the rhythm once, long, short, then add the notes. If you slip, meet the line again on the next beat.',
+        text: 'Today: four new bars. Find the beats first: each long and short is one tap of the foot. Say the rhythm, then add the notes. If you slip, join in again on the next beat.',
         line: line(
           'Tap, say it, then play it',
           tune('C', 'major', [

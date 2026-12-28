@@ -238,7 +238,7 @@ const CLAIMS: Record<UnitId, [string, () => boolean][]> = {
   '1.4': [
     [
       'two to a beat',
-      () => lessonOf('1.4').cards[0]!.line!.notes.filter((n) => n.at >= 16 && n.at < 20).length === 2,
+      () => lessonOf('1.4').cards[0]!.line!.notes.filter((n) => n.at >= 8 && n.at < 12).length === 2,
     ],
     [
       '16th notes go four to a beat',
