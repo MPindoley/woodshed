@@ -2,7 +2,7 @@ import { Fretboard } from '../../fretboard/Fretboard'
 import { TabStaff, type TabCol, type TabNote } from '../../fretboard/TabStaff'
 import { TUNINGS } from '../../theory/fretboard'
 import type { LickNote, NoteTech } from '../../theory/licks'
-import { useNeck } from '../../ui/settings'
+import { useNeck, type LabelMode } from '../../ui/settings'
 
 const SLUR: Partial<Record<NoteTech, NonNullable<TabNote['slur']>['mark']>> = {
   hammer: 'h',
@@ -79,11 +79,13 @@ export function LickNeck({
   notes,
   step,
   label,
+  labels,
   window,
 }: {
   notes: LickNote[]
   step: number | null
   label: string
+  labels?: LabelMode
   window?: number
 }) {
   const frets = notes.map((n) => n.fret)
@@ -93,6 +95,7 @@ export function LickNeck({
       {...lit(notes, step)}
       window={notes.length && hi - lo <= 4 ? [lo, lo + 4] : undefined}
       tuning={TUNINGS.standard}
+      labels={labels}
       label={label}
       caption={label}
     />

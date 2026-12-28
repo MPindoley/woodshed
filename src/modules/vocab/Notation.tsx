@@ -123,7 +123,7 @@ function draw(VF: VexFlow, el: HTMLDivElement, { notes, lick, tonic }: NotationP
 
 interface NotationProps {
   notes: readonly LickNote[]
-  lick: Lick
+  lick: Pick<Lick, 'perBeat' | 'scale'>
   /** The key the notes are in. */
   tonic: string
 }
