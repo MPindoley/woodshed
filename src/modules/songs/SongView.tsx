@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_VIEW, setView, useSongs, type SongView as View } from '../../data/songs'
 import { playOrder, sectionsOf, type Song } from '../../theory/song'
-import { outsideChords, sectionScales } from '../../theory/song-analysis'
+import { detectKeys, outsideChords, sectionScales } from '../../theory/song-analysis'
 import { Button, Chip } from '../../ui/Button'
 import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { ChartText } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
+import { Sheet } from '../../ui/Sheet'
+import { usePhone } from '../../ui/usePhone'
 import { Status } from '../../ui/Verdict'
 import { numberedFrom, useHarmony } from '../harmony/store'
-import { hasChords, keyName, tempoWords } from './chart'
+import { hasChords, keyId, keyName, sureWords, tempoWords } from './chart'
 import { barWords, loopOrder, pickLoop, type Loop } from './loop'
 import { SongChart } from './SongChart'
 import { SongFolds } from './SongFolds'
@@ -73,6 +75,7 @@ export function SongView(props: {
     tab: tracks.some((t) => t.kind === 'strings'),
     notation: tracks.length > 0,
   }
+  const views = (Object.keys(VIEWS) as View['view'][]).filter((v) => shows[v])
   const sheet = shows[view.view] ? view.view : firstView(song).view
   const picks = tracks.flatMap((t, i) =>
     sheet === 'tab' && t.kind !== 'strings' ? [] : [[i, t.name || `Track ${i + 1}`] as const],
@@ -84,12 +87,12 @@ export function SongView(props: {
   const { frets, capo } = useNeck()
   const numbering = useHarmony((h) => h.numbering)
   const scales = useMemo(() => sectionScales(song, { frets, capo }), [song, frets, capo])
+  const guess = useMemo(() => detectKeys(song)[0], [song])
   const outside = useMemo(
     () => outsideChords(song, numberedFrom(song.key, numbering).tonic),
     [song, numbering],
   )
   const inBar = here?.bar ?? from
-  const section = sections.findIndex((s) => inBar >= s.from && inBar < s.to)
 
   const beats = here && part?.bars[here.bar]?.filter((b) => b.at <= here.tick && b.at + b.dur > here.tick)
   const now = beats?.map((b) => `${b.voice}:${b.at}`).join()
@@ -125,6 +128,9 @@ export function SongView(props: {
     if (playing) onPlay()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it starts
   }, [playing])
+  const phone = usePhone()
+  const [settings, setSettings] = useState(false)
+  const percent = `${Math.round(view.speed * 100)}%`
   const drive = { play, player, range: loop ?? undefined, onChange }
   const drawn = { song, track, range: [from, to] as const, spot, onBar }
 
@@ -148,18 +154,44 @@ export function SongView(props: {
             icon={<Icon name="arrow-left" />}
             onClick={props.onBack}
           >
-            Songs
+            <span className="phone:sr-only">Songs</span>
           </Button>
-          <p ref={title} tabIndex={-1} className="min-w-0 truncate text-xl font-extrabold outline-none!">
+          <p
+            ref={title}
+            tabIndex={-1}
+            className="min-w-0 flex-1 truncate text-xl font-extrabold outline-none!"
+          >
             {song.title}
           </p>
+          {/* On a phone the settings would push the sheet off the screen, and scroll away with it. */}
+          {phone && (
+            <Button
+              aria-haspopup="dialog"
+              aria-expanded={settings}
+              aria-label={`Speed, loop and sound: ${percent}`}
+              icon={<Icon name="sliders" />}
+              className="shrink-0"
+              onClick={() => setSettings(true)}
+            >
+              {percent}
+            </Button>
+          )}
         </div>
         <Transport {...drive} />
       </div>
+      {phone && settings && (
+        <Sheet label="Speed, loop and sound" onClose={() => setSettings(false)}>
+          <div className="p-4">
+            <TransportSettings {...drive} />
+          </div>
+        </Sheet>
+      )}
       <section aria-label="The song" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <p className="min-w-0 text-base text-muted">
-            {keyName(song.key)} · {tempoWords(song)} · {bars[0]!.time.join('/')}
+            {keyName(song.key)}
+            {guess && keyId(guess.key) === keyId(song.key) && ` (${sureWords(guess.sure)})`} ·{' '}
+            {tempoWords(song)} · {bars[0]!.time.join('/')}
             {song.about && (
               <>
                 {' · '}
@@ -183,7 +215,7 @@ export function SongView(props: {
               return (
                 <Chip
                   key={i}
-                  state={here && i === section ? 'current' : on ? 'selected' : 'idle'}
+                  state={on ? 'selected' : 'idle'}
                   aria-pressed={on}
                   onClick={() => pick([s.from, s.to])}
                 >
@@ -197,17 +229,17 @@ export function SongView(props: {
             </Chip>
           )}
         </div>
-        <TransportSettings {...drive} />
+        {!phone && <TransportSettings {...drive} />}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Segmented
-            label="Sheet"
-            variant="tabs"
-            value={sheet}
-            options={(Object.keys(VIEWS) as View['view'][])
-              .filter((v) => shows[v])
-              .map((v) => [v, VIEWS[v]] as const)}
-            onChange={(v) => set({ view: v })}
-          />
+          {views.length > 1 && (
+            <Segmented
+              label="Sheet"
+              variant="tabs"
+              value={sheet}
+              options={views.map((v) => [v, VIEWS[v]] as const)}
+              onChange={(v) => set({ view: v })}
+            />
+          )}
           {part && picks.length > 1 && (
             <Select label="Track" inline value={track} options={picks} onChange={(t) => set({ track: t })} />
           )}
@@ -247,6 +279,7 @@ export function SongView(props: {
       </section>
       <SongFolds
         song={song}
+        guess={guess}
         outside={outside}
         onEdit={props.onEdit}
         onChange={props.onChange}

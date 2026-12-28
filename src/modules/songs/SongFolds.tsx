@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { realize } from '../../theory/numbers'
 import type { Song } from '../../theory/song'
-import { detectKeys, type ChordNote } from '../../theory/song-analysis'
+import type { ChordNote, detectKeys } from '../../theory/song-analysis'
 import { recount, transpose } from '../../theory/song-chart'
 import { MAJOR_KEYS, relativeMinor } from '../../theory/scales'
 import type { Key } from '../../theory/types'
@@ -20,6 +20,8 @@ const same = (k: Key) => k
 /** What the song page folds away: its key, its band, the chords from outside it, its name and what the file left out. */
 export function SongFolds(props: {
   song: Song
+  /** The key it sounds in most, and how sure that is. */
+  guess?: KeyGuess
   outside: readonly ChordNote[]
   onEdit: () => void
   onChange: (next: Song) => Promise<void>
@@ -38,7 +40,7 @@ export function SongFolds(props: {
       <p role="alert" className="pb-3 text-base empty:hidden">
         {error && `✗ ${error}`}
       </p>
-      <KeyFold song={song} onChange={own ? change : undefined} />
+      <KeyFold song={song} guess={props.guess} onChange={own ? change : undefined} />
       {own && hasChords(song) && <BandFold song={song} onChange={change} />}
       {outside.length > 0 && <OutsideFold song={song} outside={outside} />}
       {!!song.left?.length && (
@@ -63,8 +65,10 @@ export function SongFolds(props: {
   )
 }
 
-function KeyFold({ song, onChange }: { song: Song; onChange?: (next: Song) => void }) {
-  const [guess] = detectKeys(song)
+type KeyGuess = ReturnType<typeof detectKeys>[number]
+
+function KeyFold(props: { song: Song; guess?: KeyGuess; onChange?: (next: Song) => void }) {
+  const { song, guess, onChange } = props
   const id = keyId(song.key)
   const agrees = !!guess && keyId(guess.key) === id
   const options = KEY_OPTIONS.map(([k, name]) => [k as string, music(name)] as const)

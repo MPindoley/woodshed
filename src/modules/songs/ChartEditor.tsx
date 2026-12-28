@@ -116,7 +116,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
         <Button variant="ghost" className="-ml-4" icon={<Icon name="arrow-left" />} onClick={props.onBack}>
           {song ? 'Back' : 'Songs'}
         </Button>
-        {!untouched && <p className="text-base text-muted">Your changes are kept until you save them.</p>}
+        {!untouched && <p className="text-base text-muted">Kept here until you save it.</p>}
       </div>
       <section aria-label="The chart" className="flex flex-col gap-4">
         <TextInput label="Title" value={draft.title} onChange={(e) => set({ title: e.target.value })} />

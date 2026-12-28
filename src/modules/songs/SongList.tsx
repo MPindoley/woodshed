@@ -48,7 +48,7 @@ export function SongList(props: { onOpen: (song: Song) => void; onType: () => vo
             className="max-w-full self-start phone:self-stretch"
             onClick={() => props.onOpen(last)}
           >
-            <span className="min-w-0 truncate">{last.title}</span>
+            <span className="min-w-0 truncate">Back to {last.title}</span>
           </Button>
         )}
         <div className="flex flex-wrap items-start gap-3 phone:grid phone:grid-cols-2">
