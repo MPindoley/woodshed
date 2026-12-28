@@ -52,6 +52,8 @@ export function TimedSteps(props: {
   onDone?: (run: TimedRun) => void
   /** A parent that saves each recorded run's grade (a capstone). */
   onGrade?: (ok: boolean, source: 'mic' | 'self') => void
+  /** A run played with the mic off can be graded by hand too (a course unit; a capstone needs its recording). */
+  unrecorded?: boolean
   /** A new run starts: a run still waiting for its grade is dropped, ungraded. */
   onStart?: () => void
   /** Start on mount (Today). */
@@ -163,7 +165,7 @@ export function TimedSteps(props: {
       (prompt.current ?? playBox.current?.querySelector('button'))?.focus()
   })
 
-  const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
+  const waiting = !running && !!props.onGrade && !!done && !done.graded && !!(done.take || props.unrecorded)
   // A run that asks for its grade brings the buttons out from under the fold (or the neck). In a Today session the pedal
   // bar holds them already, and a page scrolled for them would hide the top of its time-up card.
   const asking = useRef<HTMLDivElement>(null)
@@ -361,7 +363,13 @@ export function TimedSteps(props: {
           {!waiting && play}
           <Status>
             {done &&
-              (!done.take && props.onGrade ? (
+              (!done.take && props.unrecorded ? (
+                <Verdict
+                  kind={done.graded ?? 'info'}
+                  title={done.graded ? yourGrade(done.graded, 'not yet') : 'Run over'}
+                  detail={`${n} bars at ${done.bpm} bpm${done.graded ? ' · saved' : ', the mic was off'}`}
+                />
+              ) : !done.take && props.onGrade ? (
                 <Verdict
                   kind="info"
                   title="Not recorded"

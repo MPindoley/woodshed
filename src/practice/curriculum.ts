@@ -201,7 +201,8 @@ export const LEVELS: readonly Level[] = [
 ]
 
 /** The level a stage of Phase 6.6 (2 to 7) became, for what was saved under it. */
-export const levelOfStage = (stage: number) => (stage >= 7 ? 7 : Math.max(1, stage - 1)) as LevelId
+export const levelOfStage = (stage: number) =>
+  (stage >= 7 ? 8 : stage === 6 ? 6 : Math.max(1, stage - 1)) as LevelId
 
 export const levelOf = (id: LevelId) => LEVELS.find((s) => s.id === id)!
 

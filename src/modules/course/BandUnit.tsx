@@ -51,7 +51,7 @@ export function BandUnit(props: UnitProps) {
 
 function CheckBrief({ unit }: { unit: UnitId }) {
   const { title, check } = unitOf(unit)
-  return <Brief label="Check" title={title} task={check.task} mic={`${check.mark}.`} />
+  return <Brief label="Check" title={title} task={check.task} mic={`${check.mark}.`} unrecorded />
 }
 
 /** Climb the key with its hint fade, as Today's own Climb block runs it. */
@@ -83,6 +83,7 @@ function TriadCheck({ unit, tonic, onTake }: UnitProps) {
       exercise={checkExercise(unit)}
       item={`The seven triads of ${tonic}, shapes drawn at random`}
       star
+      unrecorded
       onTake={onTake}
     />
   )
@@ -125,7 +126,7 @@ function OverBlues(
       onTake={props.onTake}
       // A check waits for →, once its task is read.
       auto={!goal}
-      goal={goal && { exercise: checkExercise(unit), title, line: goal.line, check }}
+      goal={goal && { exercise: checkExercise(unit), title, line: goal.line, check, unrecorded: true }}
       choruses={choruses}
     />
   )
@@ -187,6 +188,7 @@ function CompDrill({ unit, tonic, onTake }: UnitProps) {
       auto
       exercise={unitExercise(unit)}
       item={`12-bar blues in ${tonic}, ${SHELLS}`}
+      unrecorded
       onTake={onTake}
     />
   )
@@ -204,6 +206,7 @@ function CompCheck({ unit, tonic, onTake }: UnitProps) {
       exercise={checkExercise(unit)}
       item={`12-bar blues in ${tonic}, ${SHELLS}`}
       star
+      unrecorded
       onTake={onTake}
     />
   )

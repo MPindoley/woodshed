@@ -271,7 +271,48 @@ describe('todayRoutine with a course under way', () => {
     expect(plan(odd, 40, due).blocks.find((b) => b.check)).toMatchObject({ id: 'read', unit: '1.5' })
     // Learned, it stays: the block goes on with new lines while other units run.
     const after = [...reading, ...passed('1.5')]
-    expect(plan(even, 60, after).blocks.find((b) => b.id === 'read')).toMatchObject({ title: 'Reading' })
+    expect(plan(even, 60, after).blocks.find((b) => b.id === 'read')).toMatchObject({
+      title: 'Reading',
+      unit: '1.5',
+    })
+  })
+
+  it('reads what the latest reading lesson taught, at level 2 too', () => {
+    const read = (attempts: Attempt[]) =>
+      plan('2026-12-10', 60, attempts, 2).blocks.find((b) => b.id === 'read')?.unit
+    expect(read([])).toBeUndefined()
+    expect(read([learned('1.5')])).toBe('1.5')
+    expect(read([learned('1.5'), on(lessonExercise('2.7'), '2026-12-09', 'unsure')])).toBe('1.5')
+    expect(read([learned('1.5'), learned('2.7')])).toBe('2.7')
+  })
+
+  it('leaves out a solo card until the unit that teaches it', () => {
+    const cards = (attempts: Attempt[]) =>
+      Array.from(
+        { length: 12 },
+        (_, d) => todayRoutine(addDays('2026-12-07', d), 20, {}, { level: 2, attempts }).solo.card,
+      )
+    expect(new Set(cards([]))).toEqual(new Set(['bends', 'space', 'string', 'three']))
+    expect(new Set(cards([learned('2.3')]))).toEqual(new Set(['bends', 'space', 'string', 'three', 'mix']))
+  })
+
+  it('gives the ear check, the longest, Review’s minutes too at 20', () => {
+    const r = plan('2026-12-10', 20, [...passed('1.1', '1.4'), learned('1.2', '2026-12-09'), learned('1.6')])
+    expect(r.blocks.find((b) => b.check)).toMatchObject({ id: 'ear', unit: '1.6', minutes: 7 })
+    expect(table(r)).not.toHaveProperty('review')
+    expect(total(r)).toBe(20)
+  })
+
+  it('steps its rotations by the days played, so a player who skips days misses no drill', () => {
+    const reading = passed('1.1', '1.2', '1.3', '1.4')
+    const every2nd = Array.from({ length: 6 }, (_, turn) =>
+      todayRoutine(addDays('2026-12-10', 2 * turn), 20, {}, { attempts: reading, turn }),
+    )
+    expect(every2nd.map((r) => r.blocks.some((b) => b.id === 'read'))).toEqual([
+      ...[true, false, true, false, true, false],
+    ])
+    expect(new Set(every2nd.map((r) => r.set)).size).toBe(4)
+    expect(new Set(every2nd.map((r) => r.groove)).size).toBe(2)
   })
 
   it('keeps the level’s own climb when no neck unit is open', () => {
@@ -369,7 +410,8 @@ describe('the lick of the day', () => {
 
   it('meets every card with every chart, and works a lick in regularly from level 2 on', () => {
     for (const { id: level } of LEVELS) {
-      const attempts: Attempt[] = []
+      // With the units learned that teach two of level 2's cards.
+      const attempts: Attempt[] = finished(level)
       const met = new Set<string>()
       let used = 0
       for (let d = 0; d < 84; d++) {

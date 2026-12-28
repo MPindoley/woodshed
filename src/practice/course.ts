@@ -150,16 +150,18 @@ export const UNITS: readonly Unit[] = [
 ]
 
 export const LEVEL_UNITS = (level: LevelId) => UNITS.filter((u) => u.id.startsWith(`${level}.`))
-/** The reading unit a level reads from: the latest at or under it. */
-export const readerOf = (level: LevelId): UnitId => (level === 1 ? '1.5' : '2.7')
 export const unitOf = (id: UnitId) => UNITS.find((u) => u.id === id)!
 export const lessonExercise = (id: UnitId) => `lesson-${id}`
 export const checkExercise = (id: UnitId) => `check-${id}`
 /** A unit's own daily drill, where no other drill's exercise fits (a scale run, a rhythm line, a study). */
 export const unitExercise = (id: UnitId) => `unit-${id}`
 
-/** A check comes up this many days after its lesson; a unit still open after `STUCK` days may be set aside. */
+/**
+ * A check comes up this many days after its unit got under way, and again this many after a try that didn't pass (so
+ * the other unit's check has its turn, and the drill its days); a unit open for `STUCK` days may be set aside.
+ */
 const CHECK_AFTER = 3
+const RETRY_AFTER = 2
 const STUCK = 21
 
 export interface UnitState {
@@ -168,7 +170,9 @@ export interface UnitState {
   status: 'passed' | 'open' | 'locked' | 'later'
   /** The local day its lesson was first finished. */
   learned?: string
-  /** Its check tries, oldest first. */
+  /** The local day it got under way: its lesson's, or the day the units it needs were passed when that came later. */
+  since?: string
+  /** Its check tries, oldest first (`unsure`: one that ended without a grade). */
   tries: Attempt[]
 }
 
@@ -179,7 +183,10 @@ export function unitStates(level: LevelId, attempts: Attempt[], later: readonly 
     const of = (exercise: string) =>
       attempts.filter((a) => a.exercise === exercise).sort((a, b) => a.time - b.time)
     const tries = of(checkExercise(unit.id))
-    const first = of(lessonExercise(unit.id))[0]
+    // An unsure one is a lesson skipped.
+    const first = of(lessonExercise(unit.id)).find((a) => a.result !== 'unsure')
+    const learned = first && localDate(first.time)
+    const opened = unit.needs.flatMap((n) => states.get(n)!.tries.find((t) => t.result === 'pass') ?? [])
     const open = unit.needs.every((n) => ['passed', 'later'].includes(states.get(n)!.status))
     states.set(unit.id, {
       unit,
@@ -190,7 +197,8 @@ export function unitStates(level: LevelId, attempts: Attempt[], later: readonly 
           : open
             ? 'open'
             : 'locked',
-      learned: first && localDate(first.time),
+      learned,
+      since: learned && [learned, ...opened.map((t) => localDate(t.time))].sort().at(-1),
       tries,
     })
   }
@@ -202,7 +210,7 @@ export interface CourseDay {
   units: UnitState[]
   /** A new lesson, or one question about a lesson learned; none on a check day. */
   lesson?: { unit: UnitId; kind: 'new' | 'recall' }
-  /** The unit whose check is up today (a new lesson goes first, and the check waits a day). */
+  /** The unit whose check is up today (a new lesson goes first, and the check waits a day, unless it was just skipped). */
   check?: UnitId
   /** Under way for three weeks: offer to set it aside. */
   stuck?: UnitId
@@ -212,12 +220,13 @@ export interface CourseDay {
   ready: boolean
 }
 
-/** What the course puts in a day's session at a level. */
+/** What the course puts in a day's session at a level. The two units' questions take turns by `turn`. */
 export function courseDay(
   level: LevelId,
   date: string,
   attempts: Attempt[],
   later: readonly UnitId[],
+  turn = dayNumber(date),
 ): CourseDay {
   const states = unitStates(level, attempts, later)
   const left = (s: UnitState) => s.status === 'open' || s.status === 'later'
@@ -225,25 +234,38 @@ export function courseDay(
     const mine = states.filter((s) => s.unit.strand === strand && left(s))
     // A set-aside unit comes back once nothing else of the level is open or still to open.
     const next =
+      // One whose lesson is learned keeps its place when an earlier one opens.
+      mine.find((s) => s.status === 'open' && s.learned) ??
       mine.find((s) => s.status === 'open') ??
       (states.some((s) => s.status === 'open' || s.status === 'locked') ? undefined : mine[0])
     return next ? [next] : []
   })
-  const on = (a: Attempt) => localDate(a.time) === date
+  const last = (s: UnitState) => s.tries.at(-1)?.time ?? 0
   const due = units
-    .filter((s) => s.learned && date >= addDays(s.learned, CHECK_AFTER) && !s.tries.some(on))
-    .sort((a, b) => (a.tries.at(-1)?.time ?? 0) - (b.tries.at(-1)?.time ?? 0))
+    .filter(
+      (s) =>
+        s.learned &&
+        date >= addDays(s.since!, CHECK_AFTER) &&
+        (!s.tries.length || date >= addDays(localDate(last(s)), RETRY_AFTER)),
+    )
+    .sort((a, b) => last(a) - last(b))
   const taught = states.some((s) => s.learned === date)
-  const fresh = taught ? undefined : units.find((s) => !s.learned)
+  const untaught = taught ? undefined : units.find((s) => !s.learned)
+  // A lesson skipped since the last check lets a check that is up go first.
+  const skipped = attempts.some(
+    (a) =>
+      untaught && a.exercise === lessonExercise(untaught.unit.id) && states.every((s) => last(s) < a.time),
+  )
+  const fresh = skipped && due.length ? undefined : untaught
   const learned = units.filter((s) => s.learned)
-  const recall = learned[dayNumber(date) % Math.max(1, learned.length)]
+  const recall = learned[turn % Math.max(1, learned.length)]
   const check = fresh ? undefined : due[0]
   const lesson = fresh
     ? { unit: fresh.unit.id, kind: 'new' as const }
     : check
       ? undefined
       : recall && { unit: recall.unit.id, kind: 'recall' as const }
-  const stuck = units.find((s) => s.status === 'open' && s.learned && date >= addDays(s.learned, STUCK))
+  const stuck = units.find((s) => s.status === 'open' && s.learned && date >= addDays(s.since!, STUCK))
   return {
     units,
     ...(lesson && { lesson }),

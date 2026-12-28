@@ -71,6 +71,8 @@ interface Saved {
   own: OwnLick[]
   /** Sessions from last week's Monday on: the weekly review, and whether this week has started. */
   sessions: PracticeSession[]
+  /** Every day with a session, oldest first: the rotations step by them. */
+  played: string[]
 }
 
 interface Run {
@@ -147,6 +149,7 @@ export function Today() {
             own: saved?.own,
             chart,
             later,
+            turn: saved?.played.filter((d) => d < date).length,
           },
         ),
       )
@@ -158,10 +161,9 @@ export function Today() {
   const cut = useMemo(() => {
     const from = saved && unfinished(saved.sessions, today)
     if (!from) return null
-    return {
-      from,
-      routine: from.kind ? reentryRoutine(today) : plan(today, from.length as Length, from.started),
-    }
+    const routine = from.kind ? reentryRoutine(today) : plan(today, from.length as Length, from.started)
+    // The plan has changed under it (another level, an update): there is no such block to go back to.
+    return routine.blocks.some((b) => b.id === from.at) ? { from, routine } : null
   }, [saved, today, plan])
   useEffect(() => {
     let live = true
@@ -175,15 +177,16 @@ export function Today() {
       before('lesson-', since),
       before('check-', since),
       db.sessions.where('date').aboveOrEqual(addDays(monday, -7)).toArray(),
+      db.sessions.orderBy('date').uniqueKeys(),
       db.licks.toArray(),
     ]).then(
-      ([practiced, week, recent, capstones, licks, lessons, checks, sessions, own]) => {
+      ([practiced, week, recent, capstones, licks, lessons, checks, sessions, played, own]) => {
         const attempts = [...capstones, ...licks, ...lessons, ...checks, ...recent]
-        if (live) setSaved({ practiced, week, attempts, sessions, own })
+        if (live) setSaved({ practiced, week, attempts, sessions, played: played as string[], own })
       },
       (e: unknown) => {
         console.warn('Could not read the practice data', e)
-        if (live) setSaved({ practiced: new Set(), attempts: [], sessions: [], own: [] })
+        if (live) setSaved({ practiced: new Set(), attempts: [], sessions: [], played: [], own: [] })
       },
     )
     void pruneTakes().catch(() => {}) // old unstarred takes; nothing to do without IndexedDB
@@ -393,7 +396,7 @@ export function Today() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <p className="max-w-2xl text-base text-muted">
                 {stuck.unit.id} has been open for{' '}
-                {Math.floor((dayNumber(today) - dayNumber(stuck.learned!)) / 7)} weeks. Set aside, it lets the
+                {Math.floor((dayNumber(today) - dayNumber(stuck.since!)) / 7)} weeks. Set aside, it lets the
                 next units open, and it comes back at the end of the level.
               </p>
               <Button onClick={() => setAside(stuck.unit.id)}>Set it aside</Button>

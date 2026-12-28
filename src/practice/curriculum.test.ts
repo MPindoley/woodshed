@@ -23,8 +23,9 @@ describe('LEVELS', () => {
     for (const { capstone: c } of LEVELS) if (c) expect(c.exercise).toBe(`capstone-${c.id}`)
   })
 
-  it('turns each old stage into the level that took its material', () => {
-    expect([2, 3, 4, 5, 6, 7].map(levelOfStage)).toEqual([1, 2, 3, 4, 5, 7])
+  it('turns each old stage into the level that took its capstone', () => {
+    expect([2, 3, 4, 5, 6, 7].map(levelOfStage)).toEqual([1, 2, 3, 4, 6, 8])
+    for (const stage of [2, 3, 4, 5, 6, 7]) expect(levelOf(levelOfStage(stage)).capstone?.id).toBe(stage)
   })
 
   it('names only charts, cards, keys and ear sets that exist', () => {

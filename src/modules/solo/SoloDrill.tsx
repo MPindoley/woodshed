@@ -87,6 +87,8 @@ export interface Goal {
   line: string
   /** The mic can pass a take, never fail it. `gate` is the level a pick had to clear. */
   check: (take: Take, gate: number) => CardResult
+  /** A take played to its end with the mic off can be graded by hand too (a unit's check; a capstone needs its recording). */
+  unrecorded?: boolean
 }
 
 const MOTIF_CUES = ['State the idea', 'Repeat it', 'Transpose it', 'Displace it', 'Invert it', 'Extend it']
@@ -375,7 +377,7 @@ export function SoloDrill(props: {
       rec,
       result,
       cut,
-      scored: goal ? !!rec && !result?.short : card !== 'free',
+      scored: goal ? (rec ? !result?.short : !!goal.unrecorded && bs.length >= limit) : card !== 'free',
       recorded: !!rec,
       graded: null,
       lick: !lick ? null : lickHeard ? 'heard' : 'ask',

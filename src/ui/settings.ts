@@ -94,7 +94,12 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
         if (version < 4) {
           const level = (n?: number | null) => (n ? levelOfStage(n) : null)
           Object.assign(s, { level: level(stage), levelSince: stageSince ?? null })
-          Object.assign(s, { placed: level(s.placed), declined: level(s.declined) })
+          // A stage once offered came after the capstone before it: now that is the next level.
+          const { declined } = s
+          Object.assign(s, {
+            placed: level(s.placed),
+            declined: declined ? Math.min(7, declined - (declined < 7 ? 1 : 0)) : null,
+          })
         }
         return s as Settings & { set: (patch: Partial<Settings>) => void }
       },

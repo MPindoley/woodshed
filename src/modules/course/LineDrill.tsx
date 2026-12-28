@@ -298,12 +298,19 @@ export function LineDrill({
     to.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
   }, [spot])
 
+  // A line up the whole neck starts the neck on its first note: a phone shows a few frets at a time.
+  const frets = line.notes.map((x) => x.fret)
+  const long = Math.max(...frets) - Math.min(...frets) > 5
   const showNeck = view === 'tab' || view === 'study' || (view === 'melody' && phase !== 'run' && ended)
   const { title } = unitOf(unit)
   return (
     <Page
       title={check ? `Check: ${title}` : title}
-      board={showNeck ? <LickNeck notes={line.notes} step={at} label={line.detail} /> : undefined}
+      board={
+        showNeck ? (
+          <LickNeck notes={line.notes} step={at ?? (long ? 0 : null)} label={line.detail} />
+        ) : undefined
+      }
     >
       <section ref={top} aria-label="The line" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">

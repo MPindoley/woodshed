@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
-import { onAttempt, type Attempt } from '../../data/db'
+import { useEffect, useRef, useState } from 'react'
+import { onAttempt } from '../../data/db'
 import { checkExercise, unitOf, type UnitId } from '../../practice/course'
 import { Actions, Button } from '../../ui/Button'
+import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
 import { Status, Verdict } from '../../ui/Verdict'
@@ -41,24 +42,56 @@ const VIEW: Record<UnitId, (p: UnitProps) => React.ReactNode> = {
   '2.7': LineUnit,
 }
 
-/** A unit's daily drill, or its check: once the check is graded, by the mic or by hand, its result and → goes on. */
-export function UnitBlock({ onDone, ...props }: UnitProps & { onDone: () => void }) {
-  const [graded, setGraded] = useState<Attempt | null>(null)
-  const { unit, check } = props
-  useEffect(
-    () => (check ? onAttempt((a) => a.exercise === checkExercise(unit) && setGraded(a)) : undefined),
-    [unit, check],
-  )
-  if (check && graded) return <CheckDone unit={unit} graded={graded} onDone={onDone} />
-  const View = VIEW[unit]
-  return <View {...props} />
+/** How a check ended: what was heard or counted, in words. */
+interface Result {
+  passed: boolean
+  words: string
 }
 
-function CheckDone({ unit, graded, onDone }: { unit: UnitId; graded: Attempt; onDone: () => void }) {
+/**
+ * A unit's daily drill, or its check: once the check is graded, by the mic or by hand, its result. From there → goes on
+ * (`onDone`) after a pass; after a "not yet" it goes to the unit's drill, for the rest of the block.
+ */
+export function UnitBlock({ onDone, onTake, ...props }: UnitProps & { onDone: () => void }) {
+  const [result, setResult] = useState<Result | null>(null)
+  const [drill, setDrill] = useState(false)
+  const { unit } = props
+  const check = props.check && !drill
+  /** The last take in words; a check that counts items has none, and says them in its attempt. */
+  const summary = useRef('')
+  useEffect(
+    () =>
+      check
+        ? onAttempt(
+            (a) =>
+              a.exercise === checkExercise(unit) &&
+              a.result !== 'unsure' &&
+              setResult({ passed: a.result === 'pass', words: summary.current || a.item }),
+          )
+        : undefined,
+    [unit, check],
+  )
+  if (check && result)
+    return <CheckDone unit={unit} {...result} onDone={result.passed ? onDone : () => setDrill(true)} />
+  const View = VIEW[unit]
+  return (
+    <View
+      key={String(check)}
+      {...props}
+      check={check}
+      onTake={(t) => {
+        summary.current = t.summary
+        onTake?.(t)
+      }}
+    />
+  )
+}
+
+function CheckDone({ unit, passed, words, onDone }: Result & { unit: UnitId; onDone: () => void }) {
   const { title } = unitOf(unit)
-  const passed = graded.result === 'pass'
   useKeys({ ' ': onDone, ArrowRight: onDone })
-  usePedal(undefined, 'Go on')
+  const next = passed ? 'Go on' : 'To its drill'
+  usePedal(undefined, next)
   return (
     <Page title={`Check: ${title}`}>
       <section aria-label="Result" className="flex flex-col gap-5">
@@ -67,17 +100,17 @@ function CheckDone({ unit, graded, onDone }: { unit: UnitId; graded: Attempt; on
             size="lg"
             kind={passed ? 'pass' : 'info'}
             title={passed ? `Passed: ${title}` : 'Not yet'}
-            detail={graded.item}
+            detail={music(words)}
           />
         </Status>
         {!passed && (
           <p className="max-w-2xl text-lg">
-            Its drill goes on, and the check comes up again at the next session.
+            The check comes back in a couple of days. Until then, its drill.
           </p>
         )}
         <Actions>
           <Button variant="primary" size="lg" kbd="ArrowRight" className="phone:col-start-2" onClick={onDone}>
-            Go on
+            {next}
           </Button>
         </Actions>
       </section>

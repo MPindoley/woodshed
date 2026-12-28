@@ -96,19 +96,53 @@ describe('courseDay', () => {
     expect(days.map((l) => l!.kind)).toEqual(['recall', 'recall'])
     expect(new Set(days.map((l) => l!.unit))).toEqual(new Set(['1.1', '1.4']))
   })
-  it('has the check up from the 4th day, once a day, until it passes', () => {
+  it('has the check up from the 4th day, then two days after each try, until it passes', () => {
     const learned = [lesson('1.1', '2026-12-01'), lesson('1.4', '2026-12-03')]
     expect(day('2026-12-03', learned).check).toBeUndefined()
     expect(day('2026-12-04', learned).check).toBe('1.1')
     const missed = [...learned, tried('check-1.1', '2026-12-04', 'miss')]
     expect(day('2026-12-04', missed).check).toBeUndefined()
-    expect(day('2026-12-05', missed).check).toBe('1.1')
-    expect(day('2026-12-05', [...missed, tried('check-1.1', '2026-12-05')]).check).toBeUndefined()
+    expect(day('2026-12-05', missed).check).toBeUndefined()
+    // 1.4's own first check is up on the 6th too, and has waited longer.
+    expect(day('2026-12-06', missed).check).toBe('1.4')
+    const ear = [...passed('1.4', '2026-12-04'), lesson('1.6', '2026-12-05')]
+    expect(day('2026-12-06', [...missed, ...ear]).check).toBe('1.1')
+    expect(day('2026-12-09', [...missed, tried('check-1.1', '2026-12-06')]).check).not.toBe('1.1')
   })
   it('runs one check a day when two are up: the one waiting longest since its last try', () => {
     const both = [lesson('1.1', '2026-12-01'), lesson('1.4', '2026-12-01')]
     expect(day('2026-12-06', both).check).toBe('1.1')
     expect(day('2026-12-07', [...both, tried('check-1.1', '2026-12-06', 'miss')]).check).toBe('1.4')
+  })
+  it('gives a check that ended without a grade its turn, not every day', () => {
+    const both = [lesson('1.1', '2026-12-01'), lesson('1.4', '2026-12-01')]
+    const unsure = [...both, tried('check-1.1', '2026-12-04', 'unsure')]
+    expect(day('2026-12-05', unsure).check).toBe('1.4')
+  })
+  it('counts from the day a unit opened when its lesson was read before that', () => {
+    const early = [lesson('1.2', '2026-11-01'), ...passed('1.1', '2026-12-10'), lesson('1.4', '2026-12-10')]
+    const next = day('2026-12-11', early)
+    expect(next.units[0]).toMatchObject({ learned: '2026-11-01', since: '2026-12-10' })
+    expect(next.stuck).toBeUndefined()
+    expect(day('2026-12-12', early).check).toBeUndefined()
+    expect(day('2026-12-13', early).check).toBe('1.2')
+    expect(day('2026-12-31', early).stuck).toBe('1.2')
+  })
+  it('keeps a unit under way when an earlier one opens', () => {
+    const start = [...passed('2.1', '2026-12-01'), lesson('2.2', '2026-12-01'), lesson('2.4', '2026-12-02')]
+    const neck = (a: Attempt[]) => day('2026-12-04', a, [], 2).units[0]!.unit.id
+    expect(neck(start)).toBe('2.4')
+    expect(neck([...start, tried('check-2.2', '2026-12-03')])).toBe('2.4') // 2.3 has just opened
+  })
+  it('asks again for a lesson skipped, after a check that is up has had its turn', () => {
+    const one = [lesson('1.1', '2026-12-01')]
+    const skip = (date: string) => tried('lesson-1.4', date, 'unsure')
+    expect(day('2026-12-04', one).lesson).toEqual({ unit: '1.4', kind: 'new' })
+    expect(day('2026-12-05', [...one, skip('2026-12-04')]).check).toBe('1.1')
+    // No check is up yet: the lesson comes back the next day.
+    expect(day('2026-12-03', [...one, skip('2026-12-02')]).lesson).toEqual({ unit: '1.4', kind: 'new' })
+    const tryIt = [...one, skip('2026-12-04'), tried('check-1.1', '2026-12-05', 'miss')]
+    expect(day('2026-12-07', tryIt).lesson).toEqual({ unit: '1.4', kind: 'new' })
   })
   it('keeps to one unit a strand, and to one when the other strand is finished or locked', () => {
     const neck = [

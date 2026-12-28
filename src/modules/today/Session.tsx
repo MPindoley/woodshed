@@ -2,9 +2,9 @@ import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode }
 import { useBlocker } from 'react-router'
 import { useMic } from '../../audio/mic'
 import { playNotes } from '../../audio/pluck'
-import { attemptContext, saveSession, type PracticeSession } from '../../data/db'
+import { attemptContext, onAttempt, saveAttempt, saveSession, type PracticeSession } from '../../data/db'
 import { localDate } from '../../practice/calendar'
-import { readerOf } from '../../practice/course'
+import { checkExercise, lessonExercise } from '../../practice/course'
 import { withoutMic, type Block, type BlockId, type Routine } from '../../practice/routine'
 import { techniqueFor, type TechniqueId } from '../../practice/vocab'
 import { CapstoneRunner } from '../capstone/CapstoneRunner'
@@ -129,6 +129,8 @@ export function Session(props: {
   const paused = since === null
   const next = routine.blocks[i + 1]
   const total = block.minutes * secondsPerMinute
+  // A lesson is a minute or two of reading: it is finished, never cut off.
+  const untimed = block.id === 'lesson'
   // Hint fade: the neck strips its labels as the climb and the solo lane go right. It holds through the
   // time-up card, where a take may still be graded.
   const hint = useHint(
@@ -177,8 +179,27 @@ export function Session(props: {
     save(at)
   }
 
+  /** The check or the new lesson this block holds: what it is saved as once answered, and whether it has been. */
+  const lesson = block.id === 'lesson' ? routine.course?.lesson : undefined
+  const asked = block.check
+    ? checkExercise(block.unit!)
+    : lesson?.kind === 'new'
+      ? lessonExercise(lesson.unit)
+      : null
+  const [answered, setAnswered] = useState<string | null>(null)
+  useEffect(() => (asked ? onAttempt((a) => a.exercise === asked && setAnswered(asked)) : undefined), [asked])
+  const unanswered = asked !== null && answered !== asked
+  /** Leaving a check or a lesson unanswered: saved as unsure, so the other unit has its turn before it comes back. */
+  const passBy = () => {
+    if (unanswered)
+      saveAttempt({ exercise: asked, item: block.title, result: 'unsure', source: 'self' }).catch(
+        (e: unknown) => console.warn('Could not save the attempt', e),
+      )
+  }
+
   const advance = () => {
     if (!next || tooSoon()) return
+    passBy()
     if (!up) finishBlock(next.id)
     if (next.id === 'ear') setEarMicOff(mic !== 'on')
     useRunning.setState({ paused: false })
@@ -212,6 +233,7 @@ export function Session(props: {
     ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
   )
   const end = async () => {
+    passBy()
     if (up) save()
     else finishBlock()
     // Save first (it starts at once), then leave if the Leave dialog is holding a way out: Leave was chosen,
@@ -234,7 +256,7 @@ export function Session(props: {
     const tick = setInterval(() => {
       const t = performance.now()
       const late = slept(wall)
-      const over = banked + (t - since) / 1000 >= total
+      const over = !untimed && banked + (t - since) / 1000 >= total
       if (late || over) clearInterval(tick)
       if (late) return asleep(last)
       if (over) return timeUp()
@@ -243,10 +265,14 @@ export function Session(props: {
       setNow(t)
     }, 250)
     return () => clearInterval(tick)
-  }, [since, up, total, banked])
+  }, [since, up, total, banked, untimed])
 
   // The countdown waits while a take still needs its grade.
   const grading = up && !!take?.grade
+  const ended =
+    unanswered && !grading
+      ? 'The check isn’t finished. It comes back another day.'
+      : `${block.title} is done.`
   const startNext = useEffectEvent(() => advance())
   useEffect(() => {
     if (count === null || grading) return
@@ -421,14 +447,21 @@ export function Session(props: {
       <Status className="sr-only">
         {up &&
           next &&
-          `Time. ${block.title} is done. ${take ? `Last take: ${music(take.summary)} ` : ''}` +
+          `Time. ${ended} ${take ? `Last take: ${music(take.summary)} ` : ''}` +
             (grading
               ? (take.ask?.question ?? 'Waiting for your grade.')
               : `${count === null ? 'Held.' : `In ${COUNTDOWN} seconds:`} ${next.title}, ${next.minutes} minutes.`)}
       </Status>
       <div className="min-h-0 flex-1">
         {up && next ? (
-          <UpNext done={block} next={next} letter={LETTERS[i + 1]!} take={take} count={count} />
+          <UpNext
+            ended={ended}
+            title={block.title}
+            next={next}
+            letter={LETTERS[i + 1]!}
+            take={take}
+            count={count}
+          />
         ) : (
           <>
             {paused && (
@@ -586,17 +619,6 @@ function BlockView(props: {
       return <Tuner />
     case 'lesson':
       return <LessonPlayer {...routine.course!.lesson!} onDone={props.onDone} />
-    case 'read':
-      // A reading day with its unit passed: the reading goes on.
-      return (
-        <UnitBlock
-          unit={readerOf(routine.level)}
-          check={false}
-          tonic={routine.key}
-          day={routine.day}
-          onDone={props.onDone}
-        />
-      )
     case 'groove':
       return <GrooveBlock drill={routine.groove} />
     case 'notes':
@@ -687,17 +709,21 @@ function ListenBack({ saved }: { saved: Promise<number | undefined> }) {
 
 /** The time-up card: a take still to grade, then the countdown to the next block. The pedal bar acts. */
 function UpNext(props: {
-  done: Block
+  /** How the block that ran ended, in words. */
+  ended: string
+  title: string
   next: Block
   letter: string
   take: TakeNote | null
   count: number | null
 }) {
-  const { done, next, letter, take, count } = props
+  const { next, letter, take, count } = props
   return (
-    <Page title={`${done.title}: time`}>
+    <Page title={`${props.title}: time`}>
       <section className="flex flex-col items-start gap-5">
-        <p className="text-xl font-extrabold">Time. {done.title} is done.</p>
+        <p className="text-xl font-extrabold">
+          Time. <ChartText text={props.ended} />
+        </p>
         {take && <p className="text-lg">Last take: {music(take.summary)}</p>}
         {take?.grade && take.saved && <ListenBack saved={take.saved} />}
         {take?.grade ? (

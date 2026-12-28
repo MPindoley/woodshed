@@ -10,7 +10,14 @@ const warn = (e: unknown) => console.warn('Could not save', e)
 const ASK = { about: 'card', question: 'How did it go?', left: 'Not yet', right: 'Got it' } as const
 
 /** A capstone's or a check's task in one sentence, and what a mic pass needs, above its run. */
-export function Brief(props: { label: string; title: string; task: string; mic: string }) {
+export function Brief(props: {
+  label: string
+  title: string
+  task: string
+  mic: string
+  /** With the mic off it can be graded by hand. */
+  unrecorded?: boolean
+}) {
   const micOn = useMic((m) => m.status === 'on')
   return (
     <section aria-label={props.label} className="flex flex-col gap-1">
@@ -21,7 +28,9 @@ export function Brief(props: { label: string; title: string; task: string; mic: 
       <p className="text-base text-muted">Mic: {music(props.mic)}</p>
       {!micOn && (
         <p className="text-base font-semibold">
-          Turn the mic on before you start: a pass or your own grade needs the recording.
+          {props.unrecorded
+            ? 'The mic is off: you grade it yourself, with nothing to listen back to.'
+            : 'Turn the mic on before you start: a pass or your own grade needs the recording.'}
         </p>
       )}
     </section>
@@ -62,7 +71,8 @@ export function GradedSteps({
           ? `Heard ${n} of ${heard.length} bars at ${run.bpm} bpm.`
           : 'Not recorded: the mic was off.'
         last.current = { summary, bpm: run.bpm }
-        if (!take) return onTake?.({ summary })
+        if (!take)
+          return onTake?.({ summary, ...(run.unrecorded && { ask: ASK, grade: (ok) => save(ok, 'self') }) })
         // No band to save: the journal plays it as the audio alone.
         const saved = saveTake({
           exercise,

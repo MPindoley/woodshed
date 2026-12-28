@@ -20,7 +20,7 @@ import {
   type Level,
   type LevelId,
 } from './curriculum'
-import { courseDay, unitOf, type CourseDay, type Unit, type UnitId } from './course'
+import { courseDay, lessonExercise, unitOf, type CourseDay, type Unit, type UnitId } from './course'
 import type { Deck } from './decks'
 import { learnedLicks, lickCard, lickOfTheDay, type LickStep } from './vocab'
 
@@ -75,7 +75,7 @@ export interface History {
 }
 
 export interface Routine {
-  /** Days since the rotations began: the units' drills take turns by it. */
+  /** Days played before this one (`RoutineOptions.turn`): the units' drills take turns by it. */
   day: number
   /** What the course puts in the day, at a level whose units aren't all passed. */
   course?: CourseDay
@@ -128,6 +128,11 @@ export interface RoutineOptions {
   levelSince?: string | null
   /** The course units set aside for later. */
   later?: readonly UnitId[]
+  /**
+   * How many days have had a session before this one: every rotation steps by it, so a player who comes every other
+   * day still meets every drill. The calendar's day without it.
+   */
+  turn?: number
 }
 
 const SETS = Object.keys(STRING_SETS) as StringSet[]
@@ -162,8 +167,13 @@ const COURSE: Minutes = {
 }
 /** A recall question's minutes; the rest of the lesson's go to the unit's drill. */
 const RECALL = 1
-/** The reading units: their block runs from the day one of them is learned. */
+const learnedUnit = (attempts: Attempt[], id: UnitId) =>
+  attempts.some((a) => a.exercise === lessonExercise(id) && a.result !== 'unsure')
+/** The reading units: their block runs from the day one of them is learned, and reads what the latest one taught. */
 const READERS: readonly UnitId[] = ['1.5', '2.7']
+const readerOf = (attempts: Attempt[]) => READERS.findLast((id) => learnedUnit(attempts, id))
+/** The units that teach a solo card: it joins the Solo block's turns after its lesson. */
+const TAUGHT: Partial<Record<CardId, UnitId>> = { mix: '2.3', aab: '2.5' }
 
 /** The day's minutes a block at a course level, by where the course is. */
 function courseMinutes(day: number, col: number, course: CourseDay, attempts: Attempt[]) {
@@ -183,7 +193,9 @@ function courseMinutes(day: number, col: number, course: CourseDay, attempts: At
   if (drill === 'climb') move('unit', 'climb')
   if (course.check) move('lesson', checkIn!)
   else if (course.lesson?.kind !== 'new') move('lesson', drill, m.lesson - (course.lesson ? RECALL : 0))
-  const reads = !!unitIn('read') || attempts.some((a) => READERS.some((id) => a.exercise === `lesson-${id}`))
+  // The ear check asks 33 things: a short day gives it Review's minutes too.
+  if (col === 0 && course.check === '1.6') move('review', 'ear')
+  const reads = !!unitIn('read') || !!readerOf(attempts)
   // Reading and Create (Ear, at 20 minutes) take turns by day; a reading check has its day whatever the turn.
   const turn = checkIn === 'read' || mod(day, 2) === 0
   if (col === 0 && unitIn('read') && turn) move('ear', 'read')
@@ -273,7 +285,13 @@ function takes(chart: string, lick: Lick, own = '') {
  * the chord it fits. Every other time through the charts, those cards take their chart by the lick: the level's own,
  * else one from the library.
  */
-function soloOf({ cards, charts }: Level, day: number, lick?: Lick, own?: string): Routine['solo'] {
+function soloOf(
+  { charts }: Level,
+  cards: readonly CardId[],
+  day: number,
+  lick?: Lick,
+  own?: string,
+): Routine['solo'] {
   const card = cards[mod(day, cards.length)]!
   const round = Math.floor(day / cards.length)
   const chart = charts[mod(round, charts.length)]!
@@ -295,7 +313,7 @@ function lessonGoal({ lesson }: CourseDay) {
 
 /**
  * The day's session at a level (level 1 by default). The key moves once a week (levelKey); the climb's string set and
- * box, the solo card, the groove drill and the ear drill rotate daily (a failing ear drill repeats; a lean plays its
+ * box, the solo card, the groove drill and the ear drill rotate by the days played (a failing ear drill repeats; a lean plays its
  * drill every day), the climb's inversion once the sets have gone round. While the level has course units to pass, the
  * lesson comes first and each unit's drill (or its check) takes its block; the capstone waits for them.
  */
@@ -306,7 +324,7 @@ export function todayRoutine(
   opts: RoutineOptions = {},
 ): Routine {
   const level = levelOf(opts.level ?? 1)
-  const day = dayNumber(date) - ANCHOR
+  const day = opts.turn ?? dayNumber(date) - ANCHOR
   const key = levelKey(level.id, date)
   const set = SETS[mod(day, SETS.length)]!
   const inversion = mod(Math.floor(day / SETS.length), 3) as Inversion
@@ -321,12 +339,13 @@ export function todayRoutine(
   const col = [20, 40, 60].indexOf(length)
   const own = opts.own ?? []
   const attempts = opts.attempts ?? []
-  const course = courseDay(level.id, date, attempts, opts.later ?? [])
+  const course = courseDay(level.id, date, attempts, opts.later ?? [], opts.turn)
   const pool = levelLicks(level.id, level.id >= 7 ? [...own, ...LICKS] : LICKS)
   // 20-minute days have no Vocabulary block, and no lick anywhere.
   const lick = col > 0 ? lickOfTheDay(pool, attempts) : undefined
   const named = lick && `“${lick.lick.title}”`
-  const solo = soloOf(level, day, lick?.lick, opts.chart)
+  const known = level.cards.filter((c) => !TAUGHT[c] || learnedUnit(attempts, TAUGHT[c]))
+  const solo = soloOf(level, known, day, lick?.lick, opts.chart)
   const card = CARDS.find((c) => c.id === solo.card)!.title
   const goal = `${card}, over ${chartWords(solo.chart)} in ${key}${solo.lick ? `, and work in ${named}` : ''}.`
   const cards = new Set(learnedLicks([...LICKS, ...own], attempts))
@@ -369,7 +388,8 @@ export function todayRoutine(
     .filter((b) => b.minutes > 0)
     .map((b) => {
       const unit = units.find((u) => u.block === b.id)
-      if (!unit) return b
+      // With its unit passed, the reading goes on.
+      if (!unit) return b.id === 'read' ? { ...b, unit: readerOf(attempts) } : b
       const words =
         unit.id === course.check
           ? { title: `Check: ${unit.title}`, goal: unit.check.task, check: true as const }
@@ -379,7 +399,7 @@ export function todayRoutine(
   const mine = blocks.find((b) => b.check)
   const due =
     course.ready && capstoneDue(level.id, date, attempts, opts.capstoneDay, opts.lastPlayed, opts.levelSince)
-  const earned = score !== false && !blocks.some((b) => b.id === 'ear' && b.unit)
+  const earned = score !== false && blocks.some((b) => b.id === 'ear' && !b.unit)
   return {
     day,
     ...(units.length && { course }),
