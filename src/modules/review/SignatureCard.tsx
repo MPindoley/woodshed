@@ -44,7 +44,7 @@ export function SignatureCard({ tonic, onNext }: { tonic: string; onNext: (ok: b
         answer={
           signs.length
             ? `${signs.length} ${kind}${signs.length > 1 ? 's' : ''}: ${music(signs.join(' '))}`
-            : 'none, no sharps or flats'
+            : 'none'
         }
       />
       {drill.revealed && <Staff tonic={tonic} />}
