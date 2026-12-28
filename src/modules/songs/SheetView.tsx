@@ -257,6 +257,8 @@ export function SheetView(
     here === null ? -1 : lines.findIndex((l) => l.bars.some((b) => b.bar === (here < 0 ? from : here)))
   const mine = here === null ? undefined : lines[at]?.bars.find((b) => b.bar === here)
   const col = mine ? mine.cols.findLastIndex((c) => c.at <= spot!.tick) : -1
+  // shortcut: reads ahead in written order, so a jump back (a repeat, a loop) scrolls as it happens; pass the play
+  // order in if that comes too late to read.
   const ahead =
     !!mine && lines[at]!.bars.at(-1)! === mine && spot!.tick >= barTicks(song.bars[mine.bar]!) - QUARTER
   useEffect(() => {
