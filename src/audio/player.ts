@@ -1,6 +1,6 @@
 import type { RealizedChord } from '../theory/numbers'
 import { arrangeBar, type Part } from './backing'
-import { bandBus, playEvent } from './band'
+import { bandBus, cutBus, playEvent } from './band'
 import { startClock } from './clock'
 import { audio } from './pluck'
 import type { Style } from './styles'
@@ -37,7 +37,8 @@ export interface RunningBacking {
   stop: () => void
 }
 
-const mixOf = (part: Part): Mix => (part === 'bass' || part === 'keys' ? part : 'drums')
+/** The band part a sound belongs to, as it is muted. */
+export const mixOf = (part: Part): Mix => (part === 'bass' || part === 'keys' ? part : 'drums')
 
 /**
  * Loop a chart over a style, one bar at a time on the lookahead clock. `get()` is read at every bar, so a new key,
@@ -82,9 +83,7 @@ export function startBacking(
     bars,
     stop: () => {
       stopClock()
-      // Bars already handed to the audio clock would still sound: fade the bus and let it go.
-      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
-      setTimeout(() => bus.disconnect(), 300) // cleanup after the fade, not sound timing
+      cutBus(bus) // bars already handed to the audio clock would still sound
     },
   }
 }

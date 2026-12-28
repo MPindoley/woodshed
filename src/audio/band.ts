@@ -173,3 +173,9 @@ export function bandBus() {
   g.connect(out)
   return g
 }
+
+/** Fades a bus out and lets it go, with everything already scheduled on it. */
+export function cutBus(bus: GainNode) {
+  bus.gain.setTargetAtTime(0, audio().ctx.currentTime, 0.02)
+  setTimeout(() => bus.disconnect(), 300) // cleanup after the fade, not sound timing
+}

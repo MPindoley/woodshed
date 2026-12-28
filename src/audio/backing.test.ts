@@ -1,7 +1,7 @@
 import { Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
 import { PROGRESSIONS } from '../theory/progressions'
-import { arrangeBar, bassNote, cells, keysVoicing, tokens } from './backing'
+import { arrangeBar, bassNote, cells, fitStyle, keysVoicing, tokens } from './backing'
 import { STYLES, type StyleId } from './styles'
 
 const pc = (midi: number) => Note.pitchClass(Note.fromMidiSharps(midi))
@@ -22,6 +22,30 @@ describe('styles', () => {
 
   it('suggests only styles that exist', () => {
     for (const p of PROGRESSIONS) expect(STYLES[p.style as StyleId], p.name).toBeDefined()
+  })
+})
+
+describe('fitStyle', () => {
+  it('leaves a style in its own meter alone', () => {
+    expect(fitStyle(STYLES.funk, 4)).toBe(STYLES.funk)
+    expect(fitStyle(STYLES.pop68, 2, true)).toBe(STYLES.pop68)
+  })
+
+  it('cuts or repeats whole beats, and moves a straight pattern to triplets for a beat in three', () => {
+    expect(fitStyle(STYLES.funk, 3).bass).toBe('R _ _ 8 _ _ R _ _ R 5 _')
+    expect(fitStyle(STYLES.funk, 5).drums.snare).toBe('....X..g.g..X..g....')
+    expect(fitStyle(STYLES.funk, 2, true)).toMatchObject({ beats: 2, steps: 3, bass: 'R _ 8 _ _ R' })
+    expect(fitStyle(STYLES.ballad, 3, true)).toMatchObject({ steps: 3, bass: 'R . . . . . 5 . .' })
+  })
+
+  it('keeps every pattern of every style whole', () => {
+    for (const s of Object.values(STYLES))
+      for (const [beats, three] of [[3], [5], [2, true], [4, true]] as [number, boolean?][]) {
+        const f = fitStyle(s, beats, three)
+        for (const p of Object.values(f.drums)) expect(cells(p)).toHaveLength(beats * f.steps)
+        expect(tokens(f.bass)).toHaveLength(beats * f.steps)
+        expect(cells(f.keys.pattern)).toHaveLength(beats * f.steps)
+      }
   })
 })
 
