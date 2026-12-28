@@ -314,7 +314,7 @@ export function TimedSteps(props: {
           </div>
           {/* Four bars a line on a phone, like a chart; wider, a 12-bar form takes one line. */}
           <ol
-            className={`grid max-w-3xl grid-cols-4 gap-1.5 ${n === 12 ? 'md:grid-cols-12' : 'md:grid-cols-8'}`}
+            className={`grid max-w-3xl grid-cols-4 gap-1.5 ${live || waiting ? '' : 'phone:order-last'} ${n === 12 ? 'md:grid-cols-12' : 'md:grid-cols-8'}`}
             aria-label="Bars"
           >
             {steps.map((s, k) => {
@@ -340,7 +340,7 @@ export function TimedSteps(props: {
           {!waiting && (
             // Before a run a phone puts Start first: the first chord is on the neck too.
             <div
-              className={`flex flex-wrap items-end gap-x-8 gap-y-3 ${live ? '' : 'phone:order-last'}`}
+              className={`flex flex-wrap items-end gap-x-8 gap-y-3 ${live ? 'phone:order-first' : 'phone:order-last'}`}
               aria-live="polite"
             >
               <div className="min-w-24">

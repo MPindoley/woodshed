@@ -5,7 +5,7 @@ import { Actions, Button } from '../../ui/Button'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { useKeys } from '../../ui/useKeys'
-import { Status, Verdict } from '../../ui/Verdict'
+import { Verdict } from '../../ui/Verdict'
 import type { TakeNote } from '../solo/SoloDrill'
 import { usePedal } from '../today/running'
 import { BandUnit } from './BandUnit'
@@ -91,18 +91,24 @@ function CheckDone({ unit, passed, words, onDone }: Result & { unit: UnitId; onD
   const { title } = unitOf(unit)
   useKeys({ ' ': onDone, ArrowRight: onDone })
   const next = passed ? 'Go on' : 'To its drill'
+  // It takes the drill's place: read out, and from its top.
+  const verdict = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    verdict.current?.focus({ preventScroll: true })
+  }, [])
   usePedal(undefined, next)
   return (
     <Page title={`Check: ${title}`}>
       <section aria-label="Result" className="flex flex-col gap-5">
-        <Status>
+        <div ref={verdict} tabIndex={-1} className="outline-none!">
           <Verdict
             size="lg"
             kind={passed ? 'pass' : 'info'}
             title={passed ? `Passed: ${title}` : 'Not yet'}
             detail={music(words)}
           />
-        </Status>
+        </div>
         {!passed && (
           <p className="max-w-2xl text-lg">
             The check comes back in a couple of days. Until then, its drill.

@@ -115,7 +115,7 @@ export const LEVELS: readonly Level[] = [
     capstone: capstone(
       4,
       'Name it, then solo over it',
-      'Name a level-2 progression by ear, then solo over it with the chord tones card.',
+      'Name a four-bar progression by ear, then solo over it with the chord tones card.',
       'The chord tones card’s check passes.',
     ),
   },

@@ -136,7 +136,7 @@ export const CARDS: Card[] = [
     lick: false,
     title: '3 over 1, ♭3 over 4', // the glyph itself: some places show a title without music()
     line: () =>
-      'Over the 1 chord play the key’s 3, over the 4 chord its b3. The 3 may pass by over the 4, not stay.',
+      'Over the 1 chord play the key’s 3, over the 4 chord the key’s b3. The 3 may pass by over the 4, not stay.',
   },
   {
     id: 'aab',

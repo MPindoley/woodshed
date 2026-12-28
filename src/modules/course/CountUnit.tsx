@@ -17,7 +17,7 @@ export function CountUnit(props: UnitProps) {
 
 function Daily({ unit, tonic, day }: UnitProps) {
   if (unit === '1.1') return <FindNoteDrill />
-  if (unit === '2.4') return <TechniqueDrill id={day % 2 ? 'vibrato' : 'bend'} />
+  if (unit === '2.4') return <TechniqueDrill id={day % 2 ? 'vibrato' : 'bend'} brief />
   // The check's three parts, so three days meet them all.
   switch (day % 3) {
     case 0:
@@ -48,8 +48,10 @@ function Counted({ unit, tonic }: UnitProps) {
         all.current = [...all.current, a]
         setTries(all.current)
         const { result, source, text } = count(parts, all.current)
+        // The result takes the drill's place at once, so it names the answer that decided it.
+        const item = result === 'miss' ? `${text}. The last one was ${a.item}: too many missed to pass` : text
         if (result)
-          saveAttempt({ exercise: checkExercise(id), item: text, result, source }).catch((e) =>
+          saveAttempt({ exercise: checkExercise(id), item, result, source }).catch((e) =>
             console.warn('Could not save the check', e),
           )
       }),
@@ -82,11 +84,12 @@ function Tally({ c, at }: { c: ReturnType<typeof count>; at: number }): ReactNod
   return (
     <p className="text-base tabular-nums" role="status">
       <span className="font-extrabold">
-        {p.what[0]!.toUpperCase() + p.what.slice(1)}: {p.n} of {p.atMost && 'at most '}
-        {p.of} · {p.right} right
+        {p.what[0]!.toUpperCase() + p.what.slice(1)}:{' '}
+        {p.atMost ? `${p.right} of ${p.need} right` : `${p.n} of ${p.of} · ${p.right} right`}
       </span>{' '}
       <span className="text-muted">
-        {p.need} to pass{p.withinMs !== undefined && speed}
+        {p.atMost ? `${p.of - p.n} tries left` : `${p.need} to pass`}
+        {p.withinMs !== undefined && speed}
       </span>
     </p>
   )

@@ -11,6 +11,7 @@ export function LessonPicture({ line, step }: { line: Line; step: number | null 
   const { show, notes, label, perBeat } = line
   // The pedal can't scroll: a long tab brings the bar that sounds into view.
   const tab = useRef<HTMLDivElement>(null)
+  const muted = notes.every((n) => n.tech.includes('mute'))
   const bar = step === null ? null : Math.floor(step / (4 * perBeat))
   useEffect(() => {
     if (bar) tab.current?.querySelectorAll('svg')[bar]?.scrollIntoView({ block: 'nearest' })
@@ -18,7 +19,8 @@ export function LessonPicture({ line, step }: { line: Line; step: number | null 
   return (
     <>
       {line.chart && <Chart line={line} step={step} />}
-      {show === 'staff' && (
+      {show === 'staff' && muted && <Notation notes={notes} lick={line} tonic={line.tonic} page="rhythm" />}
+      {show === 'staff' && !muted && (
         // Notation leaves room over the staff for bends and slurs, which no lesson draws: the neck needs it.
         <div className="-mt-7">
           <Notation notes={notes} lick={line} tonic={line.tonic} />
@@ -39,8 +41,13 @@ export function LessonPicture({ line, step }: { line: Line; step: number | null 
 function Chart({ line, step }: { line: Line; step: number | null }) {
   const bars = line.chart!.split(' ')
   const now = step === null ? null : Math.floor((step / stepsOf(line)) * bars.length)
+  // Under the fold on a phone held sideways, it follows the bar that sounds.
+  const list = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    if (now !== null) list.current?.children[now]?.scrollIntoView({ block: 'nearest' })
+  }, [now])
   return (
-    <ol aria-label="Chart" className="grid max-w-xl grid-cols-4 gap-1.5">
+    <ol ref={list} aria-label="Chart" className="grid max-w-xl grid-cols-4 gap-1.5">
       {bars.map((bar, i) => (
         <li
           key={i}
@@ -74,10 +81,14 @@ function Count({ line, step }: { line: Line; step: number | null }) {
 export function LessonNeck({ line, step }: { line: Line; step: number | null }) {
   const now = step ?? 0
   const moment = line.changes && line.notes.filter((n) => n.at <= now && now < n.at + n.dur)
+  // The neck stays put while the notes move, when they all fit one place.
+  const frets = line.notes.map((n) => n.fret)
+  const lowest = Math.min(...frets)
   return (
     <LickNeck
       notes={moment || line.notes}
       step={moment ? null : step}
+      window={Math.max(...frets) - lowest <= 4 ? lowest : undefined}
       label={music(line.label)}
       labels={line.names ? 'notes' : 'degrees'}
     />

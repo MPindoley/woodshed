@@ -132,6 +132,8 @@ export function FindNoteDrill({
     .filter(Boolean)
     .join(' · ')
 
+  // A check without the mic isn't timed: a clock would say it is.
+  const untimed = !!header && !listen.listening
   return (
     <Page
       title="Find the note"
@@ -152,7 +154,7 @@ export function FindNoteDrill({
         <p className="text-display font-extrabold" aria-live="polite">
           {music(p.note)} · {p.string === null ? 'anywhere' : `string ${p.string}`}
         </p>
-        <div>
+        <div className={untimed ? 'hidden' : undefined}>
           <div
             role="progressbar"
             aria-label={`Time, aiming for under ${targetMs / 1000} seconds`}

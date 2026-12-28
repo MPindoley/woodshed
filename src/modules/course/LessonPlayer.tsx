@@ -110,6 +110,7 @@ export function LessonPlayer(props: { unit: UnitId; kind: 'new' | 'recall'; onDo
       <Page
         title={kind === 'new' ? `Lesson: ${title}` : `From the lesson: ${title}`}
         board={onNeck && <LessonNeck line={shown} step={player.step} />}
+        beside
       >
         <section
           aria-label={kind === 'new' ? 'Lesson' : 'Question'}

@@ -64,7 +64,7 @@ export function Outline(props: {
                 <ChartText text={course.units.map(({ unit }) => `${unit.id} ${unit.title}`).join(' and ')} />.
               </>
             ) : !states.length ? (
-              'Its units come with a later step. Until then, Today plays its drills.'
+              'Its units aren’t written yet. Until then, Today plays its drills.'
             ) : capstonePassed(level, attempts) ? (
               `Its capstone is passed too, so level ${level.id + 1} is open: move up on Today.`
             ) : (
@@ -111,7 +111,7 @@ export function Outline(props: {
       </Panel>
       <Panel title="How a level ends">
         <p className="max-w-2xl text-lg">
-          With its capstone, and a pass opens the next level. The longer, scored test isn&rsquo;t built yet.
+          With its capstone, and a pass opens the next level. A longer, scored test is still to come.
         </p>
       </Panel>
       <Panel title="What the app can’t teach">
@@ -170,12 +170,12 @@ function LevelFold(props: {
           ))}
         </ul>
       ) : (
-        <p className="text-lg">Its units come with a later step.</p>
+        <p className="text-lg">Its units aren&rsquo;t written yet.</p>
       )}
       {level.capstone ? (
         <CapstoneBrief capstone={level.capstone} attempts={attempts} />
       ) : (
-        <p className="text-lg">Its capstone isn&rsquo;t built yet.</p>
+        <p className="text-lg">Its capstone is still to come.</p>
       )}
       {course && !course.ready && level.capstone && (
         <p className="max-w-2xl text-base text-muted">

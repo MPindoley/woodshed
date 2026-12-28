@@ -272,7 +272,7 @@ export function Session(props: {
   const ended =
     unanswered && !grading
       ? 'The check isn’t finished. It comes back another day.'
-      : `${block.title} is done.`
+      : `That was ${block.title}.`
   const startNext = useEffectEvent(() => advance())
   useEffect(() => {
     if (count === null || grading) return
@@ -311,7 +311,9 @@ export function Session(props: {
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => title.current?.focus({ preventScroll: true }), [i])
   // On a phone the page scrolls as a whole: a new block, and the time-up card, start at their top.
-  useEffect(() => window.scrollTo(0, 0), [i, up])
+  useEffect(() => {
+    window.scrollTo(0, 0) // in braces: Chrome returns a promise, which React would call as the cleanup
+  }, [i, up])
   // The routine's hint level, shown locked in the Neck sheet (outside this session's HintContext).
   useEffect(() => {
     useRunning.setState({ hint })

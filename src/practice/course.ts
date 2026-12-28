@@ -134,7 +134,7 @@ export const UNITS: readonly Unit[] = [
     drill: 'One idea over 12 bars: say it, repeat it, answer it.',
     check: {
       task: 'One chorus: an idea in bars 1–2, again in 5–6, an answer in 9–10.',
-      mark: 'the idea comes back, and the bars between it rest',
+      mark: 'the idea comes back, and the bars in between are silent',
     },
   }),
   unit('2.6', 'Blues rhythm guitar', 'ear', 'groove', ['2.2'], {

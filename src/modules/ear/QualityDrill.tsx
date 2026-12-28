@@ -25,7 +25,7 @@ function qualityItem(neck: ReturnType<typeof useNeck>): EarItem {
     answers: TRIAD_QUALITIES.map((q) => ({ id: q, label: LABELS[q] })),
     answer: quality,
     target: root,
-    asks: 'the root, its lowest note',
+    asks: 'the root (the triad’s lowest note)',
     play: () => {
       const now = audio().ctx.currentTime + 0.05
       if (broken) notes.forEach((n, i) => pluck(n.midi, now + i * 0.45, 0.45))

@@ -10,6 +10,7 @@ import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
 import { StandardTuning } from '../../ui/StandardTuning'
 import { Status } from '../../ui/Verdict'
+import { useRunning } from '../today/running'
 import { TECH } from './drills'
 import type { Grade, Take } from './useGrade'
 
@@ -45,6 +46,8 @@ export function Frame(props: {
 }) {
   const { drill, grade, take } = props
   const d = TECH[drill.id]
+  // In a session the pedal bar has the buttons already, and on a phone the meter needs their room.
+  const inSession = useRunning((s) => s.running)
   return (
     <Page title={`Technique: ${d.title}`} board={<Fretboard {...props.board} tuning={TUNINGS.standard} />}>
       {drill.nav}
@@ -62,7 +65,7 @@ export function Frame(props: {
         <div className="phone:order-1">{props.check}</div>
         <Status className="min-h-7">{props.status}</Status>
         <Actions>
-          {take?.running ? (
+          {inSession ? null : take?.running ? (
             <Button
               variant="primary"
               size="lg"

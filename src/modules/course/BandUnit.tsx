@@ -138,7 +138,7 @@ const FORM_LINE =
 const FormCheck = (props: UnitProps) => (
   <OverBlues
     {...props}
-    card="thirds"
+    card="space" // the chord's tones, nothing ringed
     choruses={3}
     bpm={FORM}
     silent={SILENT}

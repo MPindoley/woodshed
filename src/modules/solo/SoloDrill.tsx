@@ -495,7 +495,7 @@ export function SoloDrill(props: {
               ? 'No chart yet'
               : card === 'free'
                 ? music(props.vary?.scale ?? `${keyOf.tonic} ${keyOf.mode} pentatonic`)
-                : `${music(now.symbol)} · ${titleOf(card)}` +
+                : `${music(now.symbol)} · ${music(name(card))}` +
                   (coming ? ` · next ${music(coming.symbol)}, faded` : ''))
           }
         />
@@ -506,7 +506,10 @@ export function SoloDrill(props: {
         {props.header}
       </div>
       <section aria-label="Now playing" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+        {/* Before a goal's take a phone has its task to show, and Start: the first chord is on the neck too. */}
+        <div
+          className={`flex flex-wrap items-end gap-x-8 gap-y-3 ${goal && !playing ? 'phone:hidden short:hidden' : ''}`}
+        >
           <div className="min-w-24">
             <p className="text-sm font-semibold text-muted">{heard?.index === -1 ? 'Count-in' : 'Now'}</p>
             <p className="text-display font-extrabold">{now && !hush ? music(now.symbol) : '–'}</p>
