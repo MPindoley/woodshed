@@ -8,6 +8,7 @@ import { useKeys } from '../../ui/useKeys'
 import { BandParts } from '../harmony/BandControls'
 import { PlayButton } from '../rhythm/parts'
 import { usePedal } from '../today/running'
+import { beatOf } from './loop'
 import type { SongPlay, SongPlayer } from './useSong'
 
 export interface TransportProps {
@@ -106,11 +107,12 @@ export function TransportSettings({ play, player, onChange, range }: TransportPr
   const { song, order, speed, loop, tracks, mute, click, countIn } = play
   const { spot } = player
   const now = timeline(song, order, speed)[spot && spot.step >= 0 ? spot.step % order.length : 0]
+  const beat = now ? QUARTER * beatOf(song.bars[now.bar]!.time) : QUARTER
   return (
     <div className="flex flex-col gap-3">
       <Controls>
         <Segmented
-          label={now ? `Speed (%): ${Math.round(60 / now.tick / QUARTER)} bpm` : 'Speed (%)'}
+          label={now ? `Speed (%): ${Math.round(60 / now.tick / beat)} bpm` : 'Speed (%)'}
           value={speed}
           options={SPEEDS}
           onChange={(s) => onChange({ speed: s })}

@@ -37,7 +37,7 @@ export function drillLine(exercise: string, tries: Attempt[]) {
   const unsure = tries.length - counted.length
   const word = /^(rhythm|unit)-/.test(exercise)
     ? 'clean'
-    : /^(solo|capstone)-/.test(exercise)
+    : /^(solo|capstone|comp)-/.test(exercise)
       ? 'passed'
       : 'right'
   const parts = [

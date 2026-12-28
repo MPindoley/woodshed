@@ -1,6 +1,6 @@
 // Runs on the audio thread. Every hop it posts the pitch, level and any onset, timed on the audio clock; after
-// an onset, when asked, it also posts the strum's semitone spectrum. While recording it posts the summed input
-// in chunks, each with the audio-clock time of its first sample.
+// an onset, when asked, it also posts the strum's semitone spectrum (of a quick run the last strum's, or every one's).
+// While recording it posts the summed input in chunks, each with the audio-clock time of its first sample.
 import { level } from './dsp/level'
 import { onsetDetector } from './dsp/onset'
 import { pitchDetector, windowSize } from './dsp/pitch'
@@ -31,7 +31,9 @@ class Analyser extends AudioWorkletProcessor {
   private rawPeak = 0
   private lastOnset: number | null = null
   private wantSpectrum = false
-  private strumAt: number | null = null
+  private everyStrum = false
+  /** Where the strums still to analyse have their windows start. */
+  private strums: number[] = []
   private spectrum: ((f: Float32Array) => number[]) | null = null
   private rec: Float32Array | null = null
   private recAt = 0
@@ -39,9 +41,10 @@ class Analyser extends AudioWorkletProcessor {
 
   constructor() {
     super()
-    this.port.onmessage = (e: MessageEvent<{ spectrum?: boolean; record?: boolean }>) => {
+    this.port.onmessage = (e: MessageEvent<{ spectrum?: boolean; every?: boolean; record?: boolean }>) => {
       if (e.data.spectrum !== undefined) {
         this.wantSpectrum = e.data.spectrum
+        this.everyStrum = !!e.data.every
         if (this.wantSpectrum) this.spectrum ??= semitoneSpectrum(SPECTRUM_SIZE, sampleRate)
       }
       if (e.data.record !== undefined) {
@@ -93,15 +96,16 @@ class Analyser extends AudioWorkletProcessor {
     const hit = this.onset(this.block, currentTime)
     if (hit !== null) {
       this.lastOnset = hit
-      if (this.wantSpectrum) this.strumAt = hit + STRUM_DELAY
+      if (this.wantSpectrum) this.strums = [...(this.everyStrum ? this.strums : []), hit + STRUM_DELAY]
     }
 
     const end = currentTime + n / sampleRate
-    if (this.spectrum && this.strumAt !== null && end >= this.strumAt + SPECTRUM_SIZE / sampleRate) {
-      const ago = Math.round((end - this.strumAt - SPECTRUM_SIZE / sampleRate) * sampleRate)
+    const [strumAt] = this.strums
+    if (this.spectrum && strumAt !== undefined && end >= strumAt + SPECTRUM_SIZE / sampleRate) {
+      const ago = Math.round((end - strumAt - SPECTRUM_SIZE / sampleRate) * sampleRate)
       const semis = this.spectrum(this.recent(new Float32Array(SPECTRUM_SIZE), ago))
-      this.port.postMessage({ type: 'spectrum', t: this.strumAt - STRUM_DELAY, semis })
-      this.strumAt = null
+      this.port.postMessage({ type: 'spectrum', t: strumAt - STRUM_DELAY, semis })
+      this.strums = this.strums.slice(1)
     }
 
     this.sinceHop += n
