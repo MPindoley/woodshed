@@ -1,5 +1,6 @@
-import { Note } from 'tonal'
+import { Interval, Note } from 'tonal'
 import { QUALITIES, chordSymbol, numberLabel, type QualityId } from './chords'
+import { CHROMATIC } from './ear'
 import { degreeBetween, degreeToInterval } from './intervals'
 import { chordsInScale } from './scales'
 import type { Degree, Key } from './types'
@@ -28,20 +29,25 @@ export interface RealizedChord {
 const tokens = (text: string) => text.split(/[\s|,]+/).filter(Boolean)
 
 /** The app's own raised minus and real accidentals, pasted back into a chart, as the engine writes them. */
-const ascii = (text: string) => text.replace(/[⁻−–]/g, '-').replace(/♭/g, 'b').replace(/♯/g, '#')
+export const ascii = (text: string) => text.replace(/[⁻−–]/g, '-').replace(/♭/g, 'b').replace(/♯/g, '#')
 
 /** Common spellings the charts don't take, each with what to write instead. */
 const INSTEAD: [RegExp, string | ((token: string) => string)][] = [
   [/^[b#]?[1-7](7|9|13)sus/, (t) => `write ${/^[b#]?\d/.exec(t)![0]}sus4`],
   [/^[b#]?[1-7](-[b#]?[1-7]){2,}$/, (t) => `write ${t.replaceAll('-', ' ')}`],
-  [/^(%|x\d+|\d+x)$/i, 'there are no repeat signs yet, so write the bars out'],
-  [/^n\.?c\.?$/i, 'there is no silent bar yet'],
-  [/^[A-G]/, 'use numbers, with 1 for the home chord of the key'],
+  [/^(%|:|x\d+|\d+x)$/i, 'write the bars out here (the Songs page has repeats)'],
+  [/^n\.?c\.?$/i, 'every bar has a chord here (the Songs page has the silent bar)'],
+  [/^[A-G]/, 'use numbers, with 1 for the home chord of the key (the Songs page reads chord letters)'],
 ]
 
-const cantRead = (token: string, where: string) => {
+/** What to write instead of a token no chart reads, when it is a common one. */
+export const insteadOf = (token: string) => {
   const say = INSTEAD.find(([re]) => re.test(token))?.[1]
-  const instead = typeof say === 'function' ? say(token) : say
+  return typeof say === 'function' ? say(token) : say
+}
+
+const cantRead = (token: string, where: string) => {
+  const instead = insteadOf(token)
   return new Error(`Can't read "${token}" (${where})${instead ? `: ${instead}` : ''}`)
 }
 
@@ -82,6 +88,24 @@ export function parseNashville(text: string): NumberChord[] {
   return tokens(ascii(text)).map((token, i) => nashvilleChord(token) ?? fail(token, i))
 }
 
+/** A chord written as a Nashville number or a Roman numeral. */
+export const numberChord = (token: string) => nashvilleChord(token) ?? romanChord(token)
+
+/** A degree as charts write it: one sharp or flat at most, and b1 #3 b4 #7 as the note they sound. */
+const chartDegree = (d: Degree) =>
+  /^([1-7]|b[235-7]|#[124-6])$/.test(d) ? d : CHROMATIC[(Interval.semitones(degreeToInterval(d))! + 12) % 12]!
+
+const LETTER_RE = /^([A-G](?:##|bb|#|b)?)(.*?)(?:\/([A-G](?:##|bb|#|b)?))?$/
+
+/** A chord written with letters (D/F#, C#m7b5), numbered from a tonic. */
+export function letterChord(token: string, tonic: string): NumberChord | undefined {
+  const m = LETTER_RE.exec(token)
+  const quality = m && SUFFIXES.get(m[2]!)
+  if (!m || !quality) return undefined
+  const degree = (note: string) => chartDegree(degreeBetween(tonic, note))
+  return { degree: degree(m[1]!), quality, ...(m[3] && { bass: degree(m[3]) }) }
+}
+
 /** Bars of a chart: each number is one bar, and chords in parentheses share one bar: '1 (2- 5) 1'. */
 export function parseBars(text: string): NumberChord[][] {
   const groups = ascii(text).match(/\([^()]*\)|[^\s|,()]+|[()]/g) ?? []
@@ -91,7 +115,7 @@ export function parseBars(text: string): NumberChord[][] {
     const bar = group.startsWith('(') ? tokens(group.slice(1, -1)) : [group]
     if (!bar.length) throw new Error(`Empty parentheses (${where})`)
     return bar.map((token) => {
-      const c = nashvilleChord(token) ?? romanChord(token)
+      const c = numberChord(token)
       if (!c) throw cantRead(token, where)
       return c
     })
@@ -109,13 +133,20 @@ export function formatBars(bars: NumberChord[][]): string {
 }
 
 /** The same chords numbered from another tonic: 6- 4 1 5 from C is 1- b6 b3 b7 from A. */
-export function renumber(bars: NumberChord[][], fromTonic: string, toTonic: string): NumberChord[][] {
-  const move = (d: Degree) => degreeBetween(toTonic, up(fromTonic, d))
+export function renumber<C extends NumberChord>(
+  bars: readonly (readonly C[])[],
+  fromTonic: string,
+  toTonic: string,
+): C[][] {
+  // The old tonic as the new key spells it: F# counted from Eb is Gb, its b3.
+  const from = up(toTonic, CHROMATIC[(Note.chroma(fromTonic)! - Note.chroma(toTonic)! + 12) % 12]!)
+  const move = (d: Degree) => chartDegree(degreeBetween(toTonic, up(from, d)))
   return bars.map((bar) =>
-    bar.map(({ degree, quality, bass }) => ({
-      degree: move(degree),
-      quality,
-      ...(bass && { bass: move(bass) }),
+    bar.map((c) => ({
+      ...c,
+      degree: move(c.degree),
+      ...(c.bass && { bass: move(c.bass) }),
+      ...(c.of && { of: move(c.of) }),
     })),
   )
 }
