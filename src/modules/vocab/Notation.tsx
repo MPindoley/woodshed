@@ -33,7 +33,7 @@ function draw(
   width: number,
 ): Box[] {
   const { Accidental, Beam, Curve, Dot, Formatter, Fraction, GraceNote, GraceNoteGroup, Renderer, Stave } = VF
-  const { StaveNote, StaveTie, TabStave, Vibrato, Voice } = VF
+  const { StaveNote, StaveTie, Stem, TabStave, Vibrato, Voice } = VF
   const perBeat = lick.perBeat ?? 4
   const key = keySignature(tonic, isMinor(lick))
   const bars = pieces(writtenNotes(notes, tonic, lick.scale), perBeat, !!page)
@@ -67,7 +67,8 @@ function draw(
         duration: p.dur,
         dots: p.dots,
         type: p.notes.length ? 'n' : 'r',
-        autoStem: !!page && page !== 'rhythm',
+        // A rhythm's stems all go up, off the count.
+        ...(page === 'rhythm' ? { stemDirection: Stem.UP } : page && { autoStem: true }),
       })
       note.setStemStyle({ strokeStyle: 'currentColor' })
       if (p.dots) Dot.buildAndAttach([note], { all: true })
@@ -129,7 +130,10 @@ function draw(
     const voice = new Voice({ numBeats: perBeat === 3 ? 12 : 4, beatValue: perBeat === 3 ? 8 : 4 })
     voice.addTickables(staveNotes)
     Accidental.applyAccidentals([voice], key)
-    const beams = Beam.generateBeams(staveNotes, { groups: [new Fraction(perBeat === 3 ? 3 : 2, 8)] })
+    const beams = Beam.generateBeams(staveNotes, {
+      groups: [new Fraction(perBeat === 3 ? 3 : 2, 8)],
+      ...(page === 'rhythm' && { stemDirection: Stem.UP }),
+    })
     new Formatter().joinVoices([voice]).format([voice], stave.getNoteEndX() - stave.getNoteStartX() - 8)
     voice.draw(ctx, stave)
     beams.forEach((b) => b.setContext(ctx).draw())
@@ -152,7 +156,7 @@ function draw(
           // A rest is counted too, quietly.
           label(text, middle(p.note), under[l]! + 12, 14, p.notes.length ? undefined : 'var(--color-muted)')
         }
-    const left = at ? x : stave.getNoteStartX() - 8
+    const left = at ? x : stave.getNoteStartX() + 1
     const top = Math.max(0, l ? ends[l - 1]! + 2 : 0)
     return { left, top, width: x + w - left, height: ends[l]! - top }
   })
