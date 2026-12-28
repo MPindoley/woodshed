@@ -178,12 +178,14 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           </dl>
         </Disclosure>
       </section>
-      <Select
-        label="Band"
-        value={draft.style}
-        options={STYLE_OPTIONS}
-        onChange={(style) => set({ style, bpm: STYLES[style].bpm })}
-      />
+      <div className="max-w-sm">
+        <Select
+          label="Band"
+          value={draft.style}
+          options={STYLE_OPTIONS}
+          onChange={(style) => set({ style, bpm: STYLES[style].bpm })}
+        />
+      </div>
       <BpmControl bpm={draft.bpm} onChange={(bpm) => set({ bpm })} />
       <p role="alert" className="text-base empty:hidden">
         {error && `✗ ${error}`}

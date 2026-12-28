@@ -1,11 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { barTicks, QUARTER, type Song } from '../../theory/song'
+import { barTicks, QUARTER, type Song, type SongBar } from '../../theory/song'
 import { music } from '../../ui/music'
 import { usePhone } from '../../ui/usePhone'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
 import { follow, scrollerOf } from './follow'
 import { barWords, shownChords, xAt, type LaidBar, type ShownChord } from './sheet'
+import { beatOf } from './loop'
 import type { SheetProps } from './SongTab'
 
 /** A line of the sheet: its bars, and the height its staff takes. */
@@ -45,13 +46,15 @@ function changes(song: Song, shown: ShownChord[][], [from, to]: readonly [number
   })
 }
 
-const Tempo = ({ bpm }: { bpm: number }) => (
+/** The tempo in the meter's own beat: a dotted quarter in 6/8. */
+const Tempo = ({ bpm, time }: { bpm: number; time: SongBar['time'] }) => (
   <span className="inline-flex items-center gap-1 text-sm font-semibold">
-    <svg aria-hidden viewBox="0 0 8 16" className="h-4 w-2" fill="currentColor">
+    <svg aria-hidden viewBox="0 0 11 16" className="h-4 w-[11px]" fill="currentColor">
       <ellipse cx={3.2} cy={13} rx={3.2} ry={2.3} transform="rotate(-20 3.2 13)" />
       <path d="M5.4 0h1.2v12.6H5.4Z" />
+      {beatOf(time) > 1 && <circle cx={9.4} cy={12.6} r={1.2} />}
     </svg>
-    = {Math.round(bpm)}
+    = {Math.round(bpm / beatOf(time))}
   </span>
 )
 
@@ -73,7 +76,7 @@ function Over({ song, bars, chords }: { song: Song; bars: LaidBar[]; chords: Sho
                 {bar.section}
               </span>
             )}
-            {bpm && <Tempo bpm={bpm} />}
+            {bpm && <Tempo bpm={bpm} time={bar.time} />}
           </span>
         )}
         {bar.endings && (

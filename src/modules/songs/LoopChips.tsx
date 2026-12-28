@@ -19,7 +19,7 @@ export const LoopChips = memo(function LoopChips(props: {
   const choices: { name: string; loop: Loop | null }[] = [
     { name: 'Whole song', loop: null },
     ...(sections.length > 1 ? sections.map((s) => ({ name: s.name, loop: [s.from, s.to] as const })) : []),
-    ...(own ? [{ name: barWords(loop), loop }] : []),
+    ...(own ? [{ name: barWords(loop).replace('b', 'B'), loop }] : []),
   ]
   return (
     <div role="group" aria-label="What to loop" className={ROW}>

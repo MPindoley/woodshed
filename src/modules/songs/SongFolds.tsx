@@ -121,12 +121,14 @@ function BandFold({ song, onChange }: { song: Song; onChange: (next: Song) => vo
   const { style, ...bare } = song
   return (
     <Disclosure label="Band" summary={style ? STYLES[style].name : 'none'}>
-      <Select<StyleId | ''>
-        label="It plays the song’s chords"
-        value={style ?? ''}
-        options={[...(song.tracks.length ? ([['', 'No band']] as const) : []), ...STYLE_OPTIONS]}
-        onChange={(s) => onChange(s ? { ...song, style: s } : bare)}
-      />
+      <div className="max-w-sm">
+        <Select<StyleId | ''>
+          label="It plays the song’s chords"
+          value={style ?? ''}
+          options={[...(song.tracks.length ? ([['', 'No band']] as const) : []), ...STYLE_OPTIONS]}
+          onChange={(s) => onChange(s ? { ...song, style: s } : bare)}
+        />
+      </div>
     </Disclosure>
   )
 }
