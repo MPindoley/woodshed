@@ -6,6 +6,7 @@ import type { UnitId } from '../practice/course'
 import { levelOfStage, type LevelId } from '../practice/curriculum'
 import type { Schedule } from '../practice/review'
 import type { Lick } from '../theory/licks'
+import type { Song } from '../theory/song'
 import type { HintLevel } from '../ui/settings'
 
 /** One graded try at one drill item. */
@@ -85,6 +86,8 @@ export const db = new Dexie('woodshed') as Dexie & {
   recordings: EntityTable<TakeRecording, 'id'>
   takeAudio: EntityTable<TakeData, 'id'>
   licks: EntityTable<OwnLick, 'id'>
+  /** Matt's own songs: files he imported and charts he typed (the pieces live in code). */
+  songs: EntityTable<Song, 'id'>
 }
 db.version(1).stores({ attempts: '++id, [exercise+time]' })
 db.version(2).stores({ attempts: '++id, [exercise+time], time', sessions: '++id, date' })
@@ -112,6 +115,8 @@ db.version(5).upgrade(async (tx) => {
       delete l.stage
     })
 })
+
+db.version(6).stores({ songs: 'id, time' })
 
 /** Stamped on every attempt saved: the running Today session and, in a hint-fade block, the neck's hint level. */
 export const attemptContext: Pick<Attempt, 'session' | 'hint'> = {}
@@ -169,27 +174,29 @@ export async function weekNumbers(now = Date.now()) {
 }
 
 /**
- * Every attempt, session, review card and own lick, the saved takes' details (not their audio) and the settings given, as
+ * Every attempt, session, review card, own lick and own song, the saved takes' details (not their audio) and the settings given, as
  * JSON: a backup the player keeps (import comes in Phase 9).
  */
 export async function exportJson(settings?: object) {
-  const [attempts, sessions, cards, takes, licks] = await Promise.all([
+  const [attempts, sessions, cards, takes, licks, songs] = await Promise.all([
     db.attempts.orderBy('id').toArray(),
     db.sessions.orderBy('id').toArray(),
     db.cards.toArray(),
     db.recordings.orderBy('id').toArray(),
     db.licks.orderBy('time').toArray(),
+    db.songs.orderBy('time').toArray(),
   ])
   return JSON.stringify(
     {
       app: 'woodshed',
-      version: 5,
+      version: 6,
       exported: new Date().toISOString(),
       attempts,
       sessions,
       cards,
       takes,
       licks,
+      songs,
       settings,
     },
     null,

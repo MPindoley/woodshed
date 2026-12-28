@@ -34,7 +34,7 @@ src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes,
-               vocab, technique, course, review, capstone, journal, progress
+               songs, vocab, technique, course, review, capstone, journal, progress
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -147,7 +147,7 @@ always come with it.
 - An upright screen under 1024 px (an iPad in portrait) uses the phone's scrolling neck strip (`strip:` in
   `src/index.css`).
 - Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
-- Routes: `/today`, `/course`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
+- Routes: `/today`, `/course`, `/songs`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
   `/notes`, `/vocab`, `/technique`, `/journal`, `/progress`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
@@ -667,6 +667,19 @@ always come with it.
     engine, so a changed sentence needs its claim changed too. Level 2's lessons are all in A.
   - The scored level test (100 points over three days) isn't built: a level ends with its capstone.
   - `reports/Course outline.md` holds the outline of all eight levels, for steps 8.4 to 8.6.
+
+- **2026-12-28** PR 14 (step 8.1) merged at Matt's ask, before the guitar test.
+- **2026-12-28** Step 8.2 plan, Song Workshop (`/songs`, `src/theory/song.ts`, `src/modules/songs/`).
+  - One song format for everything: files Matt imports, charts he types and the app's own pieces. Written bars with
+    repeats and endings (`playOrder` plays them out), chords numbered from the song's own tonic, tracks as beats in ticks
+    (960 a quarter). Shown numbers follow the Harmony Lab's minor-key setting.
+  - `@coderline/alphatab` (1.9.0, approved by Matt) only reads the file and loads only on import; our own clock, pluck,
+    band and tab play and draw it. A file never leaves the device: the song is saved in Dexie v6 (`songs`) and joins the
+    export. Test files are tunes written for the tests, never someone's song.
+  - Typed charts: `[Verse]` names a section, `|: :|` repeats (`x3` for more than two), `1:` `2:` endings, `%` the bar
+    before again, `N.C.` the band rests, `>4` a push (an 8th early), `<4>` a diamond (struck once, held), `(2- 5)` two in
+    a bar; numbers, Roman numerals or chord letters. The Harmony Lab keeps its one-line charts.
+  - "Comp this chart" passes by the mic when the chords are heard and the strums are on time; otherwise Matt grades it.
 
 - **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
   minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove
