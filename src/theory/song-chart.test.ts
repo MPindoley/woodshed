@@ -100,6 +100,10 @@ describe('parseSongChart: bars and chords', () => {
     expect(short(parse(text, key)).join(' ')).toBe(expected)
   })
 
+  it('takes a bracketed alteration as part of its chord', () => {
+    expect(short(parse('Bm7(b5) E7(♯9) 1(4 5)')).join(' ')).toBe('7ø 37#9 1 4 5@2')
+  })
+
   it('spells letter chords back as they were typed', () => {
     const typed = 'G D/F# Em7 C#m7b5 Bb Cm/Eb A7'
     expect(symbols(typed, G).join(' ')).toBe(typed)
@@ -202,7 +206,11 @@ describe('parseSongChart: errors', () => {
     ['1-4-5', 1, /write 1 4 5/],
     ['1 am', 1, /"am": write Am/],
     ['G5', 1, /"G5": write G/],
-    ['1 hello', 1, /Can't read "hello"/],
+    ['1 9z', 1, /Can't read "9z".*number.*letter/],
+    ['Chorus: 1 4', 1, /"Chorus:".*\[Chorus\]/],
+    ['1 : 4', 1, /":".*\|: 1 4 :\|/],
+    ['1(b7)', 1, /Can't read "1b7"/],
+    ['<(4 5)>', 1, /"<".*<4>/],
     ['% 1', 1, /"%".*no bar before/],
     ['1 (4 %)', 1, /"%".*own bar/],
     ['1 (4 N.C.)', 1, /"N.C.".*own bar/],

@@ -26,7 +26,8 @@ const SIGNS = new RegExp(
     /(?<close>:\|+)(?:(?<again>:)|\s*(?:[x×]\s?(?<times>\d+)|(?<times2>\d+)\s?[x×]))?/,
     // 1:| is a 1 and the end of its repeat.
     /(?<ending>[1-9]\d*(?:,[1-9]\d*)*):(?!\|)/,
-    /(?<bar>\([^()]*\)?|(?:(?!:\|)[^\s|,()[\]])+|[)\]])/,
+    // Am7(b5) is one chord, not a split bar after it.
+    /(?<bar>\([^()]*\)?|(?:(?!:\|)[^\s|,()[\]])+(?:\([b#♭♯]\d+\))?|[)\]])/,
   ]
     .map((r) => r.source)
     .join('|'),
@@ -62,6 +63,9 @@ function cantRead(token: string, key: Key): string {
   const capital = token[0]!.toUpperCase() + token.slice(1)
   if (/^[x×]\d+$|^\d+[x×]$/i.test(token)) return say('put it after the :| of its repeat, |: 1 4 :| x3')
   if (capital !== token && letterChord(capital, key.tonic)) return say(`write ${capital}`)
+  if (/^[a-z]{4,}:?$/i.test(token))
+    return say(`a section's name goes in brackets, [${token.replace(':', '')}]`)
+  if (token.endsWith(':')) return say('a repeat is |: 1 4 :| and its endings start with 1: and 2:')
   const root = /^[A-G][b#]?/.exec(token)?.[0]
   if (!root) return say(insteadOf(token) ?? 'write a number (1, 6-, 57) or a chord letter (G, Em, D7)')
   if (/^(7|9|13)sus/.test(token.slice(root.length))) return say(`write ${root}sus4`)
@@ -75,6 +79,7 @@ function readChord(token: string, key: Key, line: number): Omit<SongChord, 'at'>
     fail('Can\'t read "%" in a split bar: it stands for a whole bar, so give it its own bar', line)
   if (isSilent(token)) fail(`Can't read "${token}" in a split bar: a silent bar is its own bar`, line)
   if (token === '>') fail('Can\'t read ">": write it right before its chord, like >4', line)
+  if (token === '<') fail('Can\'t read "<": write it around one chord, like <4>', line)
   const diamond = /^<([^<>]+)>$/.exec(token)
   const push = /^>([^<>]+)$/.exec(token)
   const name = diamond?.[1] ?? push?.[1] ?? token
@@ -118,7 +123,7 @@ function readBar(
         .slice(1, -1)
         .split(/[\s|,]+/)
         .filter(Boolean)
-    : [text]
+    : [text.replace(/[()]/g, '')]
   if (!tokens.length) fail('Empty brackets: write the chords that share the bar, like (2- 5)', line)
   if (tokens.length > MOST)
     fail(`A bar holds at most ${MOST} chords: give some of these a bar of their own`, line)
