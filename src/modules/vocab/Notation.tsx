@@ -10,8 +10,8 @@ const RULE = 'var(--color-rule)'
 /** Pixels: a line's clef, key and time signatures, and the least and most a bar takes. */
 const HEAD = 110
 const BAR = [250, 330] as const
-/** A page to read has two bars a line on a phone and four where they get this much; never less than the second. */
-const PAGE_BAR = [160, 110] as const
+/** A page to read has four bars a line or two (a phone), whichever leaves each bar this much; else one. */
+const PAGE_BAR = 125
 const COUNT = ['', 'e', '&', 'a']
 
 /** Where a bar was drawn, from the top left of the notation. */
@@ -51,11 +51,13 @@ function draw(
   const head = (line: number) => heads[line ? 1 : 0]!
   const perLine = Math.min(
     bars.length,
-    page ? ((width - HEAD) / 4 >= PAGE_BAR[0] ? 4 : 2) : Math.max(1, Math.floor((width - HEAD) / BAR[0])),
+    page
+      ? ([4, 2].find((k) => (width - head(0) - 2) / k >= PAGE_BAR) ?? 1)
+      : Math.max(1, Math.floor((width - HEAD) / BAR[0])),
   )
   const barWidth = (line: number) => {
     const w = (width - head(line) - 2) / perLine
-    return page ? Math.max(PAGE_BAR[1], w) : Math.min(BAR[1], Math.max(BAR[0], w))
+    return page ? w : Math.min(BAR[1], Math.max(BAR[0], w))
   }
   const lineOf = (bar: number) => Math.floor(bar / perLine)
   const flat = bars.flatMap((bar, i) =>

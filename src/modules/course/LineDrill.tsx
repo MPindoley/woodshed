@@ -402,7 +402,7 @@ export function LineDrill({
         </div>
       )}
       {!check && bpm !== null && (
-        <Disclosure label="Tempo" summary={`${bpm} bpm, on the way to ${LINE_BPM[unit]}`}>
+        <Disclosure label="Tempo" summary={`${bpm} bpm; the check runs at ${LINE_BPM[unit]}`}>
           <BpmControl bpm={bpm} onChange={setLadder} />
         </Disclosure>
       )}
