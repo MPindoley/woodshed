@@ -2,6 +2,7 @@
 import { Note } from 'tonal'
 import { spelledWithOctave } from '../../audio/check'
 import { isSlide, isSlur, spellFrom, type LickNote } from '../../theory/licks'
+import { split } from '../../theory/pieces/track'
 import type { ScaleId } from '../../theory/scales'
 
 /** A lick's note as the staff shows it: a bent one at the pitch it reaches, `grace` the fretted one before it. */
@@ -74,23 +75,6 @@ export function links(flat: readonly Piece[]): Link[] {
 const VALUE: Record<number, Record<number, [string, number]>> = {
   4: { 1: ['16', 0], 2: ['8', 0], 3: ['8', 1], 4: ['q', 0], 8: ['h', 0], 16: ['w', 0] },
   3: { 1: ['8', 0], 2: ['q', 0], 3: ['q', 1], 6: ['h', 1], 12: ['w', 1] },
-}
-
-/** A span of steps cut into writable values: whole beats from a beat (a half from beats 1 and 3), else to the beat. */
-function split(start: number, len: number, perBeat: number): [number, number][] {
-  const bar = 4 * perBeat
-  const out: [number, number][] = []
-  while (len > 0) {
-    const pos = start % bar
-    let l = Math.min(len, bar - pos)
-    if (pos % perBeat === 0 && l >= perBeat)
-      l = pos === 0 && l >= bar ? bar : pos % (2 * perBeat) === 0 && l >= 2 * perBeat ? 2 * perBeat : perBeat
-    else l = Math.min(l, perBeat - (pos % perBeat))
-    out.push([start, l])
-    start += l
-    len -= l
-  }
-  return out
 }
 
 /**

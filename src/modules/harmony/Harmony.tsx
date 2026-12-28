@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { bassNote, keysVoicing } from '../../audio/backing'
 import { playNotes } from '../../audio/pluck'
 import { STYLES } from '../../audio/styles'
+import { saveSong } from '../../data/songs'
 import { chord } from '../../theory/chords'
 import { positions } from '../../theory/fretboard'
 import { diatonicChords, formatBars, parseBars, renumber, type RealizedChord } from '../../theory/numbers'
+import { chartFor, PROGRESSIONS } from '../../theory/progressions'
 import type { Key } from '../../theory/types'
-import { Cross } from '../../ui/Button'
+import { Button, Cross } from '../../ui/Button'
 import { Panel, Segmented, TextInput, Toggle } from '../../ui/Field'
 import { music } from '../../ui/music'
 import { Controls, Page } from '../../ui/Page'
@@ -14,6 +17,7 @@ import { useNeck } from '../../ui/settings'
 import { useKeys } from '../../ui/useKeys'
 import { CaptionedNeck } from '../chord-lab/parts'
 import { PlayButton } from '../rhythm/parts'
+import { readChart, timeOf, typedSong } from '../songs/chart'
 import { BandButton } from './BandControls'
 import { CapoLine } from './CapoLine'
 import { DiatonicRow } from './DiatonicRow'
@@ -62,6 +66,26 @@ export function Harmony() {
     if (numbering === h.numbering) return
     const [a, b] = numbering === 'tonic' ? [relative(key), key] : [key, relative(key)]
     h.set({ numbering, text: formatBars(renumber(read, a.tonic, b.tonic)) })
+  }
+
+  const navigate = useNavigate()
+  const [unsaved, setUnsaved] = useState('')
+  const saveAsSong = async () => {
+    const name = PROGRESSIONS.find((p) => chartFor(p, key, h.numbering) === h.text.trim())?.name
+    try {
+      const song = typedSong({
+        title: `${name ?? h.text.trim()} in ${h.key}`.slice(0, 120),
+        key,
+        bpm: h.bpm,
+        style: h.style,
+        text: h.text.trim(),
+        bars: readChart(h.text, key, h.numbering, timeOf(h.style)),
+      })
+      await saveSong(song)
+      void navigate(`/songs?song=${song.id}`)
+    } catch (e) {
+      setUnsaved((e as Error).message)
+    }
   }
 
   return (
@@ -140,6 +164,15 @@ export function Harmony() {
           if (!playing) hear(bars[s.bar]![s.chord]!)
         }}
       />
+
+      <div className="flex flex-wrap items-center gap-x-4">
+        <Button variant="ghost" className="-ml-4" disabled={!!problem} onClick={() => void saveAsSong()}>
+          Save as a song
+        </Button>
+        <p role="alert" className="text-base">
+          {unsaved && `✗ ${unsaved}`}
+        </p>
+      </div>
 
       <Panel title="Chords in the key">
         <DiatonicRow
