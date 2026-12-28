@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Attempt } from '../../data/db'
 import { courseDay, unitStates, type CourseDay, type UnitId, type UnitState } from '../../practice/course'
 import { LEVELS, levelOf, type Level } from '../../practice/curriculum'
+import { PIECES } from '../../theory/pieces'
 import { Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Panel } from '../../ui/Field'
@@ -142,6 +143,7 @@ function LevelFold(props: {
   )
   const [open, setOpen] = useState(!!course || !!last?.startsWith(`${level.id}.`))
   const words = states.length ? passedOf(states) : 'Units to come'
+  const pieces = course ? PIECES.filter((p) => p.level === level.id) : []
   return (
     <Disclosure
       open={open}
@@ -171,6 +173,18 @@ function LevelFold(props: {
         </ul>
       ) : (
         <p className="text-lg">Its units aren&rsquo;t written yet.</p>
+      )}
+      {pieces.length > 0 && (
+        <div>
+          <p className="text-lg">Pieces to play at this level, on the Songs page:</p>
+          <ul className="flex flex-wrap gap-x-6">
+            {pieces.map((p) => (
+              <li key={p.id}>
+                <PageLink to={`/songs?song=${p.id}`}>{p.title}</PageLink>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {level.capstone ? (
         <CapstoneBrief capstone={level.capstone} attempts={attempts} />
