@@ -334,7 +334,6 @@ export function LineDrill({
             <Verdict kind="info" title="Stopped early." detail="Nothing was saved." />
           ) : null}
         </Status>
-        {phase === 'grade' && ended?.work === 'calibrate' && !inSession && <CalibrateLink />}
         <Actions>
           <Button size="lg" kbd="ArrowLeft" disabled={!left} onClick={() => act('left')}>
             {left ?? 'Hear it'}
@@ -365,6 +364,7 @@ export function LineDrill({
             </Button>
           )}
         </Actions>
+        {phase === 'grade' && ended?.work === 'calibrate' && !inSession && <CalibrateLink />}
         {active && (
           <div ref={head} className="flex items-center gap-4">
             <p className="min-w-32 text-xl font-extrabold">
