@@ -89,7 +89,7 @@ function plan(song: Song, track: SongTrack, bars: LaidBar[], gap: number, two: b
       ),
   )
   const degrees = bottom + rhythm + 14
-  return { strings, staff, bottom, strokes, degrees, height: bottom + rhythm + rows * DEGREE_ROW + 6 }
+  return { strings, staff, bottom, strokes, degrees, height: bottom + rhythm + rows * DEGREE_ROW }
 }
 
 /** Bar lines, repeat signs and the meter. */

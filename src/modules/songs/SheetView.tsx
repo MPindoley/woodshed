@@ -18,6 +18,8 @@ export interface SheetLine {
 const MARKS = 30
 const ENDS = 20
 const CHORDS = 30
+/** Under the staff, for the heavy foot of the beat that sounds. */
+const FOOT = 8
 /** Rough widths of a letter of a chord's number and of its name, to see whether the name fits too. */
 const NUMBER = 10
 const LETTER = 7.5
@@ -196,7 +198,7 @@ const Line = memo(function Line(
     <div
       ref={ref}
       className={`relative ${width > room + 1 ? 'overflow-x-auto overflow-y-hidden' : ''}`}
-      style={{ height: rows.staff + line.body }}
+      style={{ height: rows.staff + line.body + FOOT }}
     >
       {near && <Still song={song} line={line} {...rest} />}
       {bar && (
@@ -207,7 +209,7 @@ const Line = memo(function Line(
         >
           {thick && (
             <div
-              className="absolute bottom-0 border-t-[6px] border-ink bg-ink/10"
+              className="absolute bottom-0 border-b-[6px] border-ink bg-ink/10"
               style={{ left: on.x - bar.x - thick / 2 - 2.5, width: thick, top: rows.staff - rows.chords }}
             />
           )}
