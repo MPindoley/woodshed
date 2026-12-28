@@ -36,5 +36,5 @@ it('counts a compound meter in dotted quarters', () => {
   expect(beatOf([3, 4])).toBe(1)
   expect(beatOf([6, 8])).toBe(1.5)
   expect(beatOf([12, 8])).toBe(1.5)
-  expect(beatOf([3, 8])).toBe(1)
+  expect(beatOf([7, 8])).toBe(1)
 })

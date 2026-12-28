@@ -90,6 +90,17 @@ export interface SongView {
   countIn: boolean
 }
 
+/** A song as it opens the first time (its view and track follow what it has). */
+export const DEFAULT_VIEW: Omit<SongView, 'view' | 'track'> = {
+  speed: 1,
+  loop: null,
+  again: false,
+  silent: [],
+  mute: { drums: false, bass: false, keys: false },
+  click: false,
+  countIn: true,
+}
+
 /** A chart being typed, kept until it is saved. */
 export interface Draft {
   title: string
@@ -114,7 +125,7 @@ export const useSongs = create<{
   }),
 )
 
-export const openedSong = (id: string) => useSongs.setState({ last: id })
+export const playedSong = (id: string) => useSongs.setState({ last: id })
 
 export const setView = (id: string, patch: Partial<SongView>) =>
   useSongs.setState(({ views }) => ({ views: { ...views, [id]: { ...views[id], ...patch } } }))

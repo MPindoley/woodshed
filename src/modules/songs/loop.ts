@@ -18,6 +18,5 @@ export const pickLoop = (a: number, b: number): Loop => [Math.min(a, b), Math.ma
 
 export const barWords = ([from, to]: Loop) => (to - from === 1 ? `bar ${to}` : `bars ${from + 1}–${to}`)
 
-/** Quarter notes in the beat a meter is counted in: a dotted quarter in 6/8, 9/8 and 12/8. */
-export const beatOf = ([beats, unit]: SongBar['time']) =>
-  unit === 8 && beats > 3 && beats % 3 === 0 ? 1.5 : 1
+/** Quarter notes in the beat a meter is counted in: a dotted quarter in 3/8, 6/8, 9/8 and 12/8. */
+export const beatOf = ([beats, unit]: SongBar['time']) => (unit === 8 && beats % 3 === 0 ? 1.5 : 1)

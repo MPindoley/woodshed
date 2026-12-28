@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { SONG } from '../theory/song.fixture'
 import { db, NOT_SAVING } from './db'
-import { deleteSong, findSong, listSongs, openedSong, sameSong, saveSong, setView, useSongs } from './songs'
+import { deleteSong, findSong, listSongs, playedSong, sameSong, saveSong, setView, useSongs } from './songs'
 
 // The store writes to localStorage, which Node has none of.
 vi.hoisted(() => {
@@ -28,7 +28,7 @@ describe('his songs', () => {
 
   it('takes everything it kept of a deleted song with it', async () => {
     await saveSong({ ...SONG, id: 'a' })
-    openedSong('a')
+    playedSong('a')
     setView('a', { speed: 0.5 })
     setView('b', { speed: 0.7 })
     await deleteSong('a')
