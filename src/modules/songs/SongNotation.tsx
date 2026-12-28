@@ -8,7 +8,7 @@ import { clefOf, headsOf, signatureFor, writeBends } from './staff'
 /** Room for a clef, each sharp or flat after it, a meter, a repeat's sign. */
 const CLEF = 42
 const SIGN = 10
-const METER = 28
+const meterRoom = (time: readonly number[]) => (Math.max(...time) > 9 ? 42 : 28)
 const REPEAT = 24
 /** Half a head, and what an accidental, a grace note, a dot or a flag adds beside it. */
 const HEAD = 6
@@ -23,7 +23,7 @@ function needs(part: Part, [from, to]: readonly [number, number]): BarNeed[] {
     )
     return {
       bar,
-      lead: 10 + (b.open ? REPEAT : 0) + (part.meter(bar) ? METER : 0),
+      lead: 10 + (b.open ? REPEAT : 0) + (part.meter(bar) ? meterRoom(b.time) : 0),
       trail: 4 + (b.close ? REPEAT : 0),
       starts: i > 0 && !!b.section,
       cols: onsets(beats, b.time).map(({ at, dur, beats }) => {
@@ -58,7 +58,7 @@ function heights(part: Part, bars: LaidBar[]) {
         )
         if (!lines.length) return
         // A stem is 3½ spaces; a beam that leans and a tuplet's number go further.
-        const stem = b.value === 1 ? 0 : 3.5 + (b.value > 4 ? 1 : 0) + (b.tuplet ? 1.5 : 0)
+        const stem = b.value === 1 ? 0 : 3.5 + (b.value > 4 ? 1 : 0) + (b.tuplet ? 3 : 0)
         const top = Math.max(...lines)
         const bottom = Math.min(...lines)
         const up = one ? top + bottom <= 6 : !v

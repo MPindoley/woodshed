@@ -93,8 +93,17 @@ function plan(song: Song, track: SongTrack, bars: LaidBar[], gap: number, two: b
 }
 
 /** Bar lines, repeat signs and the meter. */
-function Frame(props: { song: Song; b: LaidBar; from: number; top: number; bottom: number; last: boolean }) {
-  const { song, b, from, top, bottom, last } = props
+function Frame(props: {
+  song: Song
+  b: LaidBar
+  from: number
+  top: number
+  bottom: number
+  /** Whether it opens its line, and whether it ends it. */
+  first: boolean
+  last: boolean
+}) {
+  const { song, b, from, top, bottom, first, last } = props
   const bar = song.bars[b.bar]!
   const meter = showsMeter(song, b.bar, from)
   const mid = (top + bottom) / 2
@@ -113,7 +122,7 @@ function Frame(props: { song: Song; b: LaidBar; from: number; top: number; botto
   const size = Math.min(26, (bottom - top) * 0.42)
   return (
     <g>
-      {!(b.bar > from && song.bars[b.bar - 1]!.close) && line(b.x + 0.75, 1.5)}
+      {(first || !song.bars[b.bar - 1]!.close) && line(b.x + 0.75, 1.5)}
       {meter &&
         bar.time.map((n, i) => (
           <text
@@ -182,6 +191,7 @@ const TabLine = memo(function TabLine(props: {
           from={from}
           top={p.staff}
           bottom={p.bottom}
+          first={!i}
           last={i === line.bars.length - 1}
         />
       ))}
@@ -201,11 +211,12 @@ const TabLine = memo(function TabLine(props: {
                   // Tied inside the bar: no fret again, a curve from the one that rings on.
                   const before = b.cols[b.cols.indexOf(c) - 1]
                   const under = y(n.string) + 6
+                  const digits = textWidth(String(n.fret - (track.capo ?? 0)), font)
                   return (
                     before && (
                       <path
                         key={`${beat.voice}-${beat.at}-${n.string}`}
-                        d={`M${before.x + 5} ${under}Q${(before.x + c.x) / 2} ${under + 7} ${c.x} ${under}`}
+                        d={`M${before.x + digits / 2 + 1} ${under}Q${(before.x + c.x) / 2} ${under + 7} ${c.x} ${under}`}
                         fill="none"
                         stroke="currentColor"
                         strokeWidth={1.4}

@@ -92,6 +92,10 @@ describe('beams', () => {
       [3, 4],
     ])
   })
+  it('keeps a triplet together over a beat', () => {
+    const late = line([8, 8, 8], { tuplet: [3, 2] }).map((b) => ({ ...b, at: b.at + 480 }))
+    expect(beams([...line([8]), ...late, { ...line([8])[0]!, at: 1440 }], [4, 4])).toEqual([[1, 2, 3]])
+  })
   it('follows 6/8 and 7/8', () => {
     expect(beams(line([8, 8, 8, 8, 8, 8]), [6, 8])).toEqual([
       [0, 1, 2],
@@ -252,6 +256,8 @@ describe('words', () => {
     expect(beatName(QUARTER + 320, [4, 4])).toBe('Beat 2, second triplet')
     expect(beatName(5 * 480, [7, 8])).toBe('Beat 6')
     expect(beatName(QUARTER + 120, [4, 4])).toBe('After beat 2')
+    expect(beatName(320, [7, 8])).toBe('After beat 1')
+    expect(beatName(3 * QUARTER, [2, 2])).toBe('Beat 4')
   })
   it('reads a bar of tab', () => {
     expect(barWords(SONG, 0, 0)).toEqual([
