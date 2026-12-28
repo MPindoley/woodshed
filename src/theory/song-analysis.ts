@@ -236,9 +236,10 @@ const NAMED = (
 ).map(([quality, low]) => ({
   quality,
   low,
-  tones: chord('C', quality).notes.map((n) => ({
+  tones: chord('C', quality).notes.map((n, i) => ({
     up: chroma(n.note),
-    needed: !(QUALITIES[quality].optional as Degree[]).includes(n.degree),
+    fifth: n.degree === '5',
+    extra: i > 2,
   })),
 }))
 
@@ -277,11 +278,21 @@ function nameChord(notes: readonly Sounding[], from: number, to: number): Named 
   for (let root = 0; root < 12; root++)
     for (const { quality, low, tones } of NAMED) {
       if ((low && bass !== root) || (alone && has(quality, 'b5'))) continue
-      const share = tones.map((t) => weight[mod(root + t.up)]! / total)
-      if (tones.some((t, i) => (t.needed || alone) && share[i]! < 0.08)) continue
-      const cover = share.reduce((a, b) => a + b, 0)
+      // In a bar of 4/4 a third of a beat is enough for a triad's tones; a 7th needs most of a beat and a 6th more than
+      // one, or they only pass. Over its root a 5th may be missing, but not a minor
+      // triad's: B and D alone are a Bm or a G/B.
+      const least = (extra: boolean) => (to - from) * (extra ? (low ? 0.3 : 0.2) : 0.08)
+      const missing = tones.filter((t) => weight[mod(root + t.up)]! < least(t.extra))
+      if (
+        missing.length &&
+        (alone || low || quality === 'min' || bass !== root || missing.some((t) => !t.fifth))
+      )
+        continue
+      const cover = tones.reduce((sum, t) => sum + weight[mod(root + t.up)]!, 0) / total
       if (cover < 0.8 - 1e-9) continue
-      const score = cover + (bass === root ? 0.15 : 0) - 0.03 * (tones.length - 3)
+      // A chord with a 3rd that holds as many of the notes goes before a suspended one.
+      const suspended = quality.startsWith('sus') ? 0.2 : 0
+      const score = cover + (bass === root ? 0.15 : 0) - 0.03 * (tones.length - 3) - suspended
       if (!best || score > best.score) best = { root, quality, bass, score }
     }
   return best
@@ -289,7 +300,8 @@ function nameChord(notes: readonly Sounding[], from: number, to: number): Named 
 
 /**
  * A song whose file names no chords, with the ones its tracks play: one a bar, two when the halves clearly differ,
- * none where it isn't clear (the chord before goes on). A song that names its chords stays as it is.
+ * none where it isn't clear: the chord before goes on if the notes fit it, else the bar is N.C. A song that names its
+ * chords stays as it is.
  * shortcut: bare 5ths and riffs get no chord, as nothing in them says major or minor; add a 5 chord to the qualities
  * when his songs need it.
  */
@@ -303,6 +315,8 @@ export function detectChords(song: Song): Song {
     ...(c.bass !== c.root && { bass: degree(c.bass) }),
     at,
   })
+  /** The notes of the last chord named. */
+  let ringing: number[] = []
   return {
     ...song,
     bars: song.bars.map((bar, i) => {
@@ -318,12 +332,16 @@ export function detectChords(song: Song): Song {
         has3rd(a) &&
         has3rd(b) &&
         (a.score + b.score) / 2 >= (whole?.score ?? 0)
-      const chords = apart
-        ? [write(a, 0), write(b, half)]
-        : whole
-          ? [write(whole, 0)]
-          : [...(a ? [write(a, 0)] : []), ...(b && b.root !== a?.root ? [write(b, half)] : [])]
-      return { ...bar, chords }
+      const named = apart ? [a, b] : [whole ?? a].filter((c) => c !== undefined)
+      const last = named.at(-1)
+      if (last) ringing = chord('C', last.quality).notes.map((n) => mod(chroma(n.note) + last.root))
+      const time = (list: Sounding[]) => list.reduce((sum, n) => sum + n.dur, 0)
+      const fits = time(notes.filter((n) => ringing.includes(mod(n.midi)))) >= 0.8 * time(notes)
+      return {
+        ...bar,
+        chords: named.map((c, k) => write(c, k * half)),
+        ...(!last && !fits && { silent: true }),
+      }
     }),
   }
 }
