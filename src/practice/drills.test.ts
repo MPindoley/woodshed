@@ -32,6 +32,17 @@ describe('drillName', () => {
     expect(drillName('tech-travis')).toBe('Technique: Travis picking')
   })
 
+  it('names lessons, checks and unit drills by their unit, and the course’s own drills', () => {
+    expect(drillName('lesson-1.1')).toBe('Lesson: Every note')
+    expect(drillName('check-1.1')).toBe('Check: Every note')
+    expect(drillName('unit-1.3')).toBe('The major scale and its keys')
+    expect(drillName('unit-9.9')).toBe('unit-9.9')
+    expect(drillName('ear-quality')).toBe('Triad qualities')
+    expect(drillName('ear-quality-name')).toBe('Triad qualities, named')
+    expect(drillName('ear-quality-play')).toBe('Triad qualities, played')
+    expect(drillName('review-signature')).toBe('Key signatures')
+  })
+
   it('names every step of a degree card', () => {
     expect(['name', 'sing', 'play'].map((s) => drillName(`review-degree-${s}`))).toEqual([
       'Degree cards, named',

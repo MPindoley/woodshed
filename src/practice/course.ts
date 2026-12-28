@@ -233,7 +233,7 @@ export function courseDay(
   const due = units
     .filter((s) => s.learned && date >= addDays(s.learned, CHECK_AFTER) && !s.tries.some(on))
     .sort((a, b) => (a.tries.at(-1)?.time ?? 0) - (b.tries.at(-1)?.time ?? 0))
-  const taught = attempts.some((a) => a.exercise.startsWith('lesson-') && on(a))
+  const taught = states.some((s) => s.learned === date)
   const fresh = taught ? undefined : units.find((s) => !s.learned)
   const learned = units.filter((s) => s.learned)
   const recall = learned[dayNumber(date) % Math.max(1, learned.length)]

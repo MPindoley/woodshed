@@ -4,6 +4,7 @@ import { LICKS } from '../theory/lick-catalog'
 import { accuracy } from './adaptive'
 import { addDays, localDate } from './calendar'
 import { CARDS } from './cards'
+import { checkExercise, unitExercise, UNITS } from './course'
 import { drillName } from './drills'
 import { TEMPO_TARGETS, graded } from './progress'
 import type { Lean } from './routine'
@@ -35,6 +36,7 @@ const DRILLS: Drill[] = [
     label: (i) => i.split(' ')[0]!,
     focus: (w) => `Intervals ${w} by ear`,
   },
+  { prefix: 'ear-quality' },
   { prefix: 'ear-sing-play', lean: 'sing' },
   { prefix: 'ear-call', lean: 'call' },
   { prefix: 'ear-progression' },
@@ -45,6 +47,9 @@ const DRILLS: Drill[] = [
   { prefix: 'scales-box' },
   { prefix: 'review-formula' },
   { prefix: 'review-progression' },
+  { prefix: 'review-signature' },
+  // The units' own drills. A lesson's question and a check are no drill: neither is ever stuck.
+  ...UNITS.map((u) => ({ prefix: unitExercise(u.id) })),
   ...CARDS.map((c) => ({ prefix: `solo-${c.id}` })),
   ...Object.keys(TECH).map((id) => ({ prefix: `tech-${id}` })),
   // Every step of a lick together (its tempo ladder is `lick-<id>-` too).
@@ -71,8 +76,8 @@ function weakest(d: Drill, xs: Attempt[]) {
 
 /**
  * The Monday–Sunday week from `monday`: days played, minutes, what improved on the week before (accuracy up 10
- * points or more over 5+ tries each week, or a better clean tempo) and what is stuck (under 80% over 10+ tries,
- * or the same clean tempo as last week, under the target), at most 3 each. The suggested focus comes from the
+ * points or more over 5+ tries each week, or a better clean tempo; the course units passed come first) and what is
+ * stuck (under 80% over 10+ tries, or the same clean tempo as last week, under the target), at most 3 each. The suggested focus comes from the
  * most stuck drill, with the rotating drill Today can lean toward when there is one.
  */
 export function weekReview(
@@ -119,13 +124,16 @@ export function weekReview(
       stuck.push({ ...line(`${name}: holding at ${bpm} bpm for 2 weeks`), by: 1, focus, lean: d.lean })
     }
   }
+  const units = UNITS.map((u) => ({ exercise: checkExercise(u.id), text: `Passed: ${u.title}` })).filter(
+    (l) => week.some((a) => a.exercise === l.exercise && a.result === 'pass'),
+  )
   improved.sort((a, b) => b.by - a.by)
   stuck.sort((a, b) => a.by - b.by)
   const top = stuck[0]
   return {
     days,
     minutes,
-    improved: improved.slice(0, 3).map(({ exercise, text }) => ({ exercise, text })),
+    improved: [...units, ...improved].slice(0, 3).map(({ exercise, text }) => ({ exercise, text })),
     stuck: stuck.slice(0, 3).map(({ exercise, text }) => ({ exercise, text })),
     suggested: top ? { text: top.focus, ...(top.lean && { lean: top.lean }) } : null,
   }

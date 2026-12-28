@@ -134,6 +134,32 @@ describe('weekReview', () => {
     ])
   })
 
+  it('names the units passed first, reviews the course’s drills, and leaves lesson questions and checks out', () => {
+    const r = weekReview(
+      [
+        ...attempts('unit-1.3', LAST, 5, 1),
+        ...attempts('unit-1.3', MONDAY, 5, 4),
+        attempt('check-1.1', { time: at(MONDAY), result: 'miss' }),
+        attempt('check-1.1', { time: at('2026-12-15') }),
+        attempt('check-1.4', { time: at('2026-12-08') }), // passed the week before
+        ...attempts('ear-quality-name', MONDAY, 10, 6),
+        ...attempts('review-signature', MONDAY, 10, 5),
+        ...attempts('lesson-1.4', MONDAY, 12, 0),
+        ...attempts('check-1.5', MONDAY, 12, 0),
+      ],
+      [],
+      MONDAY,
+    )
+    expect(r.improved).toEqual([
+      { exercise: 'check-1.1', text: 'Passed: Every note' },
+      { exercise: 'unit-1.3', text: 'The major scale and its keys: 20% → 80%' },
+    ])
+    expect(r.stuck).toEqual([
+      { exercise: 'review-signature', text: 'Key signatures: 50% over 10 tries' },
+      { exercise: 'ear-quality', text: 'Triad qualities: 60% over 10 tries' },
+    ])
+  })
+
   it('reads plainly for every week of a realistic history', () => {
     const { attempts, sessions } = seededPractice('2026-12-20', 6)
     for (let w = 0; w < 6; w++) {

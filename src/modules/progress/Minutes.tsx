@@ -1,10 +1,15 @@
 import type { PracticeSession } from '../../data/db'
-import { AREAS, minutesByArea, type Area } from '../../practice/progress'
+import { AREAS, minutesByArea, type MinuteRow } from '../../practice/progress'
 import type { Behind } from './BehindSheet'
 import { shortDay } from './format'
 import { Num, Reading } from './parts'
 
-const ROWS: { id: Area | 'other'; name: string }[] = [...AREAS, { id: 'other', name: 'Other' }]
+/** The course's own kinds of work, which no area scores: each has a row once it has minutes. */
+const COURSE: { id: MinuteRow; name: string }[] = [
+  { id: 'scales', name: 'Scales' },
+  { id: 'reading', name: 'Reading' },
+  { id: 'lessons', name: 'Lessons' },
+]
 
 /** Minutes played per area, from Today's sessions: a hatched bar each, longest to scale; each figure opens its sessions. */
 export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open: (b: Behind) => void }) {
@@ -12,8 +17,9 @@ export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open:
   const m = minutesByArea(played)
   const total = Object.values(m).reduce((s, x) => s + x, 0)
   if (!total) return <Reading>Minutes add up here as you play Today's sessions.</Reading>
+  const rows = [...AREAS, ...COURSE.filter((r) => m[r.id] > 0), { id: 'other' as const, name: 'Other' }]
   const top = Math.max(...Object.values(m))
-  const most = ROWS.filter((r) => r.id !== 'other').sort((a, b) => m[b.id] - m[a.id])[0]!
+  const most = rows.filter((r) => r.id !== 'other').sort((a, b) => m[b.id] - m[a.id])[0]!
   const since = played.map((s) => s.date).sort()[0]!
   return (
     <>
@@ -22,7 +28,7 @@ export function Minutes({ sessions, open }: { sessions: PracticeSession[]; open:
         {shortDay(since)}, the most on {most.name.toLowerCase()}.
       </Reading>
       <ul className="flex flex-col">
-        {ROWS.map((r) => (
+        {rows.map((r) => (
           <li
             key={r.id}
             className="grid grid-cols-[minmax(6.5rem,10rem)_minmax(0,1fr)_6rem] items-center gap-3"

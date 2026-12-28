@@ -191,11 +191,10 @@ function TempoChart(props: {
 
 /** Tempo history of each laddered drill against its target, as small multiples. */
 export function TempoCharts({ attempts, open }: { attempts: Attempt[]; open: (b: Behind) => void }) {
-  const drills = Object.entries(TEMPO_TARGETS).map(([e, target]) => ({
-    exercise: e,
-    target,
-    line: tempoLine(attempts, e),
-  }))
+  // A unit's drill has a chart from its first clean rep: most of them are still to come.
+  const drills = Object.entries(TEMPO_TARGETS)
+    .map(([e, target]) => ({ exercise: e, target, line: tempoLine(attempts, e) }))
+    .filter((d) => d.line.points.length || !d.exercise.startsWith('unit-'))
   const latest = drills.flatMap(({ exercise, target, line }) => {
     const last = line.points.at(-1)
     return last ? [`${drillName(exercise)} ${last.bpm} of ${target}`] : []

@@ -3,6 +3,7 @@ import type { BackingConfig } from '../../audio/player'
 import { median } from '../../audio/timing'
 import type { Attempt, PracticeSession, TakeRecording } from '../../data/db'
 import { localDate, mondayOf } from '../../practice/calendar'
+import { checkExercise, unitExercise, UNITS, unitOf, type UnitId } from '../../practice/course'
 import { drillName } from '../../practice/drills'
 import { graded } from '../../practice/progress'
 import { reentryRoutine } from '../../practice/reentry'
@@ -23,13 +24,18 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 
 /**
  * One drill's saved tries in a line: 'Gap click: 3 of 4 clean · 64 bpm'. An unsure try the mic couldn't time is
- * "not sure", never a miss.
+ * "not sure", never a miss. A lesson's question and a unit's check say how they went, with no count.
  */
 export function drillLine(exercise: string, tries: Attempt[]) {
+  const once = /^(lesson|check)-/.exec(exercise)?.[1]
+  if (once) {
+    const yes = once === 'lesson' ? 'knew it' : 'passed'
+    return `${drillName(exercise)}: ${tries.some((a) => a.result === 'pass') ? yes : 'not yet'}`
+  }
   const counted = tries.filter(graded)
   const right = counted.filter((a) => a.result === 'pass').length
   const unsure = tries.length - counted.length
-  const word = exercise.startsWith('rhythm-')
+  const word = /^(rhythm|unit)-/.test(exercise)
     ? 'clean'
     : /^(solo|capstone)-/.test(exercise)
       ? 'passed'
@@ -63,15 +69,26 @@ const SAVED_IN: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^(lick|tech)-/, ['vocab']],
   [/^(solo|capstone)-/, ['solo']],
   [/^create/, ['create']],
+  [/^lesson-/, ['lesson']],
+]
+/** The units whose drill is one of the app's own, by the exercises it saves: they go to that unit's block first. */
+const UNIT_DRILLS: readonly (readonly [RegExp, UnitId])[] = [
+  [/^notes-find/, '1.1'],
+  [/^triads-/, '1.2'],
+  [/^solo-mix/, '2.3'],
+  [/^tech-/, '2.4'],
+  [/^solo-aab/, '2.5'],
 ]
 const TITLES: Record<string, string> = {
   tune: 'Tune',
+  lesson: 'Lesson',
   groove: 'Groove',
   notes: 'Find the note',
   review: 'Review',
   climb: 'Fretboard map',
   box: 'Pentatonic box',
   ear: 'Ear and voice',
+  read: 'Reading',
   vocab: 'Vocabulary',
   solo: 'Application',
   create: 'Create',
@@ -82,21 +99,27 @@ const TITLES: Record<string, string> = {
 export interface BlockRow {
   id: string
   title: string
+  /** The course unit it worked on. */
+  unit?: UnitId
   /** How long it ran; undefined for a block stopped before it ended. */
   seconds?: number
   lines: string[]
 }
 
 /**
- * A session's blocks as played, each with a line per drill it saved (from the session's attempts). A block
- * stopped before it ended still shows what it saved; drills no block saves come last.
+ * A session's blocks as played, each with a line per drill it saved (from the session's attempts), a course block
+ * under its unit's title. A block stopped before it ended still shows what it saved; drills no block saves come last.
  */
 export function sessionBlocks(s: PracticeSession, attempts: Attempt[]): BlockRow[] {
   const titles =
     s.kind === 'check'
       ? { ...TITLES, ...Object.fromEntries(reentryRoutine(s.date).blocks.map((b) => [b.id, b.title])) }
       : TITLES
-  const rows: BlockRow[] = s.blocks.map((b) => ({ ...b, title: titles[b.id] ?? b.id, lines: [] }))
+  const rows: BlockRow[] = s.blocks.map((b) => ({
+    ...b,
+    title: b.unit ? unitOf(b.unit).title : (titles[b.id] ?? b.id),
+    lines: [],
+  }))
   const byExercise = groupBy(
     [...attempts].sort((a, b) => a.time - b.time),
     (a) => a.exercise,
@@ -104,13 +127,18 @@ export function sessionBlocks(s: PracticeSession, attempts: Attempt[]): BlockRow
   // Call and response was the Vocabulary block until Phase 7 (2026-12-23), and the check's Sing-match still is.
   const calls = s.kind === 'check' || s.date < '2026-12-23'
   for (const [exercise, tries] of byExercise) {
+    // What a unit's drill or check saved is its block's.
+    const own = UNITS.find((u) => [unitExercise(u.id), checkExercise(u.id)].includes(exercise))
+    const unit = own?.id ?? UNIT_DRILLS.find(([p]) => p.test(exercise))?.[1]
     const wants =
       calls && exercise.startsWith('ear-call')
         ? ['vocab']
-        : (SAVED_IN.find(([p]) => p.test(exercise))?.[1] ?? ['other'])
+        : own
+          ? [own.block]
+          : (SAVED_IN.find(([p]) => p.test(exercise))?.[1] ?? ['other'])
     const id = wants.find((w) => rows.some((r) => r.id === w)) ?? wants[0]!
-    let row = rows.find((r) => r.id === id)
-    if (!row) rows.push((row = { id, title: titles[id]!, lines: [] }))
+    let row = (unit && rows.find((r) => r.unit === unit)) || rows.find((r) => r.id === id)
+    if (!row) rows.push((row = { id, title: own?.title ?? titles[id]!, lines: [] }))
     row.lines.push(drillLine(exercise, tries))
   }
   return rows.sort((a, b) => Number(a.id === 'other') - Number(b.id === 'other'))

@@ -3,6 +3,7 @@ import { TECH } from '../modules/technique/drills'
 import { LICKS } from '../theory/lick-catalog'
 import { CARDS } from './cards'
 import { COMPING } from './comping'
+import { UNITS } from './course'
 import { LEVELS } from './curriculum'
 import { parseLickExercise, type LickStep, type TechniqueId } from './vocab'
 
@@ -19,8 +20,10 @@ const NAMES: readonly (readonly [string, string])[] = [
   ['review-formula', 'Chord formulas'],
   ['review-progression', 'Progression cards'],
   ['review-degree', 'Degree cards'],
+  ['review-signature', 'Key signatures'],
   ['ear-degree', 'Drone degrees'],
   ['ear-interval', 'Intervals'],
+  ['ear-quality', 'Triad qualities'],
   ['ear-call', 'Call and response'],
   ['ear-progression', 'Progressions by ear'],
   ['review-lick', 'Lick cards'],
@@ -40,7 +43,8 @@ const lickTitle = (id: string) =>
 
 /**
  * A saved exercise in words: 'ear-degree-sing' → 'Drone degrees, sung', 'solo-space' → 'Solo: Space',
- * 'lick-<id>-keys' → 'Lick: <title>, three keys', 'tech-bend' → 'Technique: Bends'.
+ * 'lick-<id>-keys' → 'Lick: <title>, three keys', 'tech-bend' → 'Technique: Bends', 'check-1.1' → 'Check: Every note'
+ * and 'unit-1.3' (a unit's own drill) → the unit's title.
  */
 export function drillName(exercise: string) {
   const card = CARDS.find((c) => `solo-${c.id}` === exercise)
@@ -54,6 +58,9 @@ export function drillName(exercise: string) {
   if (id) return `Lick: ${lickTitle(id)}${burst ? ', burst' : ''}`
   const tech = /^tech-(.+)$/.exec(exercise)?.[1]
   if (tech && Object.hasOwn(TECH, tech)) return `Technique: ${TECH[tech as TechniqueId].title}`
+  const [, kind, unit] = /^(lesson|check|unit)-(.+)$/.exec(exercise) ?? []
+  const title = UNITS.find((u) => u.id === unit)?.title
+  if (title) return { lesson: `Lesson: ${title}`, check: `Check: ${title}` }[kind!] ?? title
   const capstone = LEVELS.find((l) => l.capstone?.exercise === exercise)?.capstone
   if (capstone) return `Capstone: ${capstone.title}`
   const [prefix, name] = NAMES.find(([p]) => exercise.startsWith(p)) ?? [exercise, exercise]

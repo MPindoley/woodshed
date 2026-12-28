@@ -10,6 +10,7 @@ import {
   useRouteError,
 } from 'react-router'
 import { ChordLab } from './modules/chord-lab/ChordLab'
+import { Course } from './modules/course/Course'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
 import { Journal } from './modules/journal/Journal'
@@ -35,6 +36,7 @@ import { useWakeLock } from './ui/useWakeLock'
 
 const MODULES = [
   { path: '/today', name: 'Today', group: 'Practice', element: <Today /> },
+  { path: '/course', name: 'Course', group: 'Practice', element: <Course /> },
   { path: '/solo', name: 'Soloing Gym', tab: 'Solo', group: 'Practice', element: <Solo /> },
   { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
   { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },

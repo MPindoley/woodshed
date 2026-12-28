@@ -17,6 +17,7 @@ import {
   timingByWeek,
 } from './progress'
 import type { Attempt } from '../data/db'
+import type { UnitId } from './course'
 import { at, attempt, attempts, seededPractice, session } from './progress.fixture'
 
 const NOW = at('2026-12-20', 600)
@@ -146,6 +147,21 @@ describe('mastery', () => {
     expect(mastery(reps('rhythm-motion', 60, 'unsure', false), NOW).groove.tries).toBe(0)
   })
 
+  it('counts the course’s drills in their area: rhythm lines and comping, the blues form, triad qualities', () => {
+    const lines = attempts('unit-1.4', on, 20, 20, { bpm: 80 })
+    expect(scores(lines).groove).toBe(100)
+    expect(scores(attempts('unit-1.4', on, 20, 10, { bpm: 40 })).groove).toBe(25)
+    // No tempo to aim for in the form drill: a chorus kept is full marks.
+    expect(scores(attempts('unit-2.2', on, 20, 10)).groove).toBe(50)
+    expect(scores(attempts('unit-2.6', on, 20, 20, { bpm: 45 })).groove).toBe(50)
+    expect(scores(attempts('ear-quality-name', on, 20, 9)).ear).toBe(50)
+  })
+
+  it('counts no lesson question and no check, whose tries are already counted one by one', () => {
+    const xs = [...attempts('lesson-1.1', on, 20, 0), ...attempts('check-1.4', on, 20, 0, { bpm: 80 })]
+    expect(Object.values(mastery(xs, NOW)).every((v) => v.tries === 0)).toBe(true)
+  })
+
   it('gives every area a score from a realistic history', () => {
     const { attempts } = seededPractice()
     const m = scores(attempts)
@@ -227,11 +243,12 @@ describe('timingByWeek', () => {
       attempt('rhythm-gap', { time: at('2026-11-29'), ms: 40 }), // before the weeks asked for
       attempt('notes-find', { time: at('2026-12-14'), ms: 1800 }), // a reaction time, not timing
       attempt('ear-call-play', { time: at('2026-12-14'), ms: 20 }), // unsigned: says nothing of rush or drag
+      attempt('unit-1.4', { time: at('2026-12-07'), ms: -6 }),
       attempt('rhythm-gap', { time: at('2026-12-15') }), // uncalibrated: no offset
     ]
     expect(timingByWeek(timed, 3, '2026-12-20')).toEqual([
       { week: '2026-11-30', ms: [] },
-      { week: '2026-12-07', ms: [-12] },
+      { week: '2026-12-07', ms: [-12, -6] },
       { week: '2026-12-14', ms: [3, 8] },
     ])
   })
@@ -253,7 +270,34 @@ describe('minutesByArea', () => {
       soloing: 12,
       numbers: 0,
       groove: 6.5,
+      scales: 0,
+      reading: 0,
+      lessons: 0,
       other: 6,
+    })
+  })
+
+  it('files the course’s blocks by what their unit works on', () => {
+    const s = session('2026-12-14', { lesson: 3, read: 4 })
+    const unit = (id: string, unit: UnitId, minutes: number) => ({ id, unit, seconds: 60 * minutes })
+    const m = minutesByArea([
+      { ...s, blocks: [...s.blocks, unit('unit', '1.1', 6), unit('groove', '1.4', 4)] },
+      { ...s, blocks: [unit('unit', '1.2', 5), unit('ear', '1.6', 5)] },
+      { ...s, blocks: [unit('unit', '1.3', 6), unit('read', '1.5', 4)] },
+      { ...s, blocks: [unit('unit', '1.7', 2), unit('unit', '2.1', 1), unit('unit', '2.5', 7)] },
+    ])
+    expect(m).toEqual({
+      notes: 6,
+      triads: 5,
+      ear: 5,
+      audiation: 0,
+      soloing: 7,
+      numbers: 0,
+      groove: 4,
+      scales: 7,
+      reading: 10,
+      lessons: 3,
+      other: 0,
     })
   })
 })

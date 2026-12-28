@@ -48,7 +48,8 @@ export function Staff({
       role="img"
       aria-label={label}
       className="grid pt-7 pl-2.5"
-      style={{ gridTemplateColumns: blocks.map((b) => `${b.minutes}fr`).join(' ') }}
+      // Never narrower than its mark: a 1-minute tune and a 1-minute question come side by side.
+      style={{ gridTemplateColumns: blocks.map((b) => `minmax(1.25rem, ${b.minutes}fr)`).join(' ') }}
     >
       {blocks.map((_, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'todo'
@@ -84,10 +85,20 @@ export function Staff({
   )
 }
 
+/** The box of a step or a unit: hatched when done (a check, or `children`), filled where you are, thin until then. */
+export function StepBox({ state, children }: { state: 'done' | 'current' | 'todo'; children?: ReactNode }) {
+  const look = { done: 'hatch border-rule', current: 'border-ink bg-ink text-bg', todo: 'border-line' }[state]
+  return (
+    <span className={`inline-grid size-6 shrink-0 place-items-center border text-xs font-extrabold ${look}`}>
+      {children ?? (state === 'done' && <Check className="size-3 text-ink" />)}
+    </span>
+  )
+}
+
 /**
  * Steps of one exercise (Name → Sing → Play): done steps hatched with a check (a cross for a missed one), the current
- * one filled. On a phone
- * only the current step is named. A rule follows each step but the last, so a wrapped line never starts with one.
+ * one filled. On a phone only the current step is named. A rule follows each step but the last, so a wrapped line
+ * never starts with one.
  */
 export function Stepper({
   steps,
@@ -109,17 +120,9 @@ export function Stepper({
           aria-current={i === current ? 'step' : undefined}
           className={`flex items-center gap-2 ${i < current ? 'text-muted' : i > current ? 'text-muted' : 'text-ink'}`}
         >
-          <span
-            className={`inline-grid size-6 place-items-center border text-xs font-extrabold ${i === current ? 'border-ink bg-ink text-bg' : i < current ? 'hatch border-rule' : 'border-line'}`}
-          >
-            {i >= current ? (
-              i + 1
-            ) : missed?.includes(i) ? (
-              <Cross className="size-3 text-ink" />
-            ) : (
-              <Check className="size-3 text-ink" />
-            )}
-          </span>
+          <StepBox state={i === current ? 'current' : i < current ? 'done' : 'todo'}>
+            {i >= current ? i + 1 : missed?.includes(i) ? <Cross className="size-3 text-ink" /> : undefined}
+          </StepBox>
           <span className={i === current ? 'font-extrabold' : 'max-md:sr-only'}>{s}</span>
           {i < steps.length - 1 && <span aria-hidden className="h-px w-4 bg-line" />}
         </li>
