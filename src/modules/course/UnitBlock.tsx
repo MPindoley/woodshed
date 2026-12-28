@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { onAttempt } from '../../data/db'
+import { onAttempt, type Attempt } from '../../data/db'
 import { checkExercise, unitOf, type UnitId } from '../../practice/course'
 import { Actions, Button } from '../../ui/Button'
 import { Page } from '../../ui/Page'
@@ -43,22 +43,20 @@ const VIEW: Record<UnitId, (p: UnitProps) => React.ReactNode> = {
 
 /** A unit's daily drill, or its check: once the check is graded, by the mic or by hand, its result and → goes on. */
 export function UnitBlock({ onDone, ...props }: UnitProps & { onDone: () => void }) {
-  const [passed, setPassed] = useState<boolean | null>(null)
+  const [graded, setGraded] = useState<Attempt | null>(null)
   const { unit, check } = props
   useEffect(
-    () =>
-      check
-        ? onAttempt((a) => a.exercise === checkExercise(unit) && setPassed(a.result === 'pass'))
-        : undefined,
+    () => (check ? onAttempt((a) => a.exercise === checkExercise(unit) && setGraded(a)) : undefined),
     [unit, check],
   )
-  if (check && passed !== null) return <CheckDone unit={unit} passed={passed} onDone={onDone} />
+  if (check && graded) return <CheckDone unit={unit} graded={graded} onDone={onDone} />
   const View = VIEW[unit]
   return <View {...props} />
 }
 
-function CheckDone({ unit, passed, onDone }: { unit: UnitId; passed: boolean; onDone: () => void }) {
-  const { title, can } = unitOf(unit)
+function CheckDone({ unit, graded, onDone }: { unit: UnitId; graded: Attempt; onDone: () => void }) {
+  const { title } = unitOf(unit)
+  const passed = graded.result === 'pass'
   useKeys({ ' ': onDone, ArrowRight: onDone })
   usePedal(undefined, 'Go on')
   return (
@@ -69,13 +67,14 @@ function CheckDone({ unit, passed, onDone }: { unit: UnitId; passed: boolean; on
             size="lg"
             kind={passed ? 'pass' : 'info'}
             title={passed ? `Passed: ${title}` : 'Not yet'}
-            detail={
-              passed
-                ? `You can ${can}.`
-                : 'Its drill goes on, and the check comes up again at the next session.'
-            }
+            detail={graded.item}
           />
         </Status>
+        {!passed && (
+          <p className="max-w-2xl text-lg">
+            Its drill goes on, and the check comes up again at the next session.
+          </p>
+        )}
         <Actions>
           <Button variant="primary" size="lg" kbd="ArrowRight" className="phone:col-start-2" onClick={onDone}>
             Go on
