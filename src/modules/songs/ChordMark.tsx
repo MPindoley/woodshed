@@ -16,7 +16,7 @@ export function ChordMark({ chord: { number, hit } }: { chord: Pick<ShownChord, 
     )
   if (hit === 'hold')
     return (
-      <span className="relative inline-grid place-items-center px-[0.75em] py-[0.4em] leading-none">
+      <span className="relative inline-grid place-items-center -mt-[0.4em] px-[0.65em] py-[0.4em] leading-none">
         <svg
           aria-hidden
           viewBox="0 0 100 100"
