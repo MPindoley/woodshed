@@ -20,8 +20,8 @@ export function startClock(schedule: (from: number, to: number) => void, lookahe
   return () => clearInterval(id)
 }
 
-/** A short synthesized click: high on the accent, low on subdivisions. */
-export function click(when: number, kind: 'accent' | 'beat' | 'sub', gain = 0.5) {
+/** A short synthesized click: high on the accent, low on subdivisions. `to`: a bus of its own, to be cut with it. */
+export function click(when: number, kind: 'accent' | 'beat' | 'sub', gain = 0.5, to?: AudioNode) {
   const { ctx, out } = audio()
   const osc = ctx.createOscillator()
   const env = ctx.createGain()
@@ -30,7 +30,7 @@ export function click(when: number, kind: 'accent' | 'beat' | 'sub', gain = 0.5)
   env.gain.setValueAtTime(0, when)
   env.gain.linearRampToValueAtTime(peak, when + 0.001)
   env.gain.exponentialRampToValueAtTime(0.001, when + 0.035)
-  osc.connect(env).connect(out)
+  osc.connect(env).connect(to ?? out)
   osc.start(when)
   osc.stop(when + 0.04)
 }
