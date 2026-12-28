@@ -33,10 +33,11 @@ const KINDS: [RegExp, Kind][] = [
 const latin = (bytes: Uint8Array) => new TextDecoder('latin1').decode(bytes)
 
 /**
- * MusicXML as the reader takes it. alphaTab skips a harmony's bass, so it is written into the chord's name: D7/F#.
+ * MusicXML with what alphaTab skips written where it looks: a harmony's bass into the chord's name (D7/F#), and a tempo
+ * set straight in the measure into a direction.
  * shortcut: not inside a compressed .mxl (`left` says so); unzip it here if his files come that way.
  */
-function withBasses(bytes: Uint8Array): Uint8Array {
+function mended(bytes: Uint8Array): Uint8Array {
   const wide = bytes[0] === 0xff ? 'utf-16le' : bytes[0] === 0xfe ? 'utf-16be' : 'utf-8'
   const xml = new TextDecoder(wide).decode(bytes)
   if (!/<score-(?:partwise|timewise)\b/.test(xml)) throw new Error(SAY.unknown)
@@ -47,7 +48,11 @@ function withBasses(bytes: Uint8Array): Uint8Array {
     const sign = (alter < 0 ? 'b' : '#').repeat(Math.min(2, Math.abs(alter)))
     return harmony.replace('</harmony>', `<degree><degree-type text="/${step}${sign}"/></degree></harmony>`)
   })
-  return new TextEncoder().encode(named)
+  const timed = named.replace(
+    /<direction[\s>][^]*?<\/direction>|<sound\b[^>]*\btempo=[^>]*(?:\/>|>[^]*?<\/sound>)/g,
+    (part) => (part.startsWith('<sound') ? `<direction>${part}</direction>` : part),
+  )
+  return new TextEncoder().encode(timed)
 }
 
 /** Reads a Guitar Pro or MusicXML file into the app's own song. Throws an error in plain words when it can't. */
@@ -66,7 +71,7 @@ export async function readSongFile(file: File): Promise<Song> {
   if (file.size > LARGEST) throw new Error(SAY.big)
 
   const whole = await open(file)
-  const bytes = kind === 'text' ? withBasses(whole) : whole
+  const bytes = kind === 'text' ? mended(whole) : whole
   const reader = await Promise.all([import('@coderline/alphatab/core'), import('./import/from-score')]).catch(
     () => {
       throw new Error(SAY.reader)

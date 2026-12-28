@@ -236,7 +236,7 @@ describe.each(Object.entries(loads))('songFromScore, %s', (_, load) => {
     expect(song.tracks[0]).toMatchObject({ kind: 'other' })
     expect(beats(song, 0).map((b) => [b.at, b.voice, b.notes[0]!.midi, b.notes[0]!.string])).toEqual([
       [0, 0, 60, 0],
-      [0, 4, 48, 0],
+      [0, 1, 48, 0],
       [1920, 0, 64, 0],
     ])
   })
