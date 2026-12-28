@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openInput, type OpenInput } from './input'
-import { startMic, stopMic, useMic } from './mic'
+import { onStrum, startMic, stopMic, useMic } from './mic'
 
 vi.mock('./input', () => ({ openInput: vi.fn(), audioInputs: () => Promise.resolve([]) }))
 const open = vi.mocked(openInput)
@@ -42,5 +42,21 @@ describe('a mic that stops by itself (a phone call, an unplugged interface)', ()
     expect(state()).toMatchObject({ status: 'on', message: '' })
     stopMic()
     expect(state()).toMatchObject({ status: 'off', message: '' })
+  })
+})
+
+describe('strums asked for', () => {
+  it('has every strum analysed only while someone wants every one', async () => {
+    const mic = input()
+    open.mockResolvedValue(mic)
+    const trainer = onStrum(() => {})
+    await startMic()
+    expect(mic.spectrum).toHaveBeenLastCalledWith(true, false)
+    const comping = onStrum(() => {}, true)
+    expect(mic.spectrum).toHaveBeenLastCalledWith(true, true)
+    comping()
+    expect(mic.spectrum).toHaveBeenLastCalledWith(true, false)
+    trainer()
+    expect(mic.spectrum).toHaveBeenLastCalledWith(false, false)
   })
 })
