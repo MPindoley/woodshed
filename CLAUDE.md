@@ -622,9 +622,11 @@ always come with it.
   - A unit is a lesson (3–5 cards and a question), a daily drill and a check. All it remembers is saved attempts:
     `lesson-<id>`, `check-<id>`, and `unit-<id>` where no other drill's name fits. "Not yet" on a lesson's question is never a
     miss; the question comes back on recall days.
-  - Two units run at once, one for the neck and one for the ear and time. A check comes up 3 days after its lesson, one a
-    day, until it passes; a new lesson goes first. A unit open for 21 days may be set aside (`later`); the units that need it
-    open, and it comes back when nothing else is left. The capstone waits until every unit is passed or set aside.
+  - Two units run at once, one for the neck and one for the ear and time, each until it passes. A drill waits for its
+    lesson. A check comes up after 3 days of its drill (or a week after the unit opened), one check a day, and again 2
+    days after a try that didn't pass; a new lesson goes first. A unit open for 21 days may be set aside (`later`); the
+    units that need it open, and it comes back when nothing else is left. The capstone waits until every unit is passed
+    or set aside.
   - Minutes while a level has units under way (levels without units yet keep the Phase 6 table):
 
     | Block         | 20  | 40  | 60  |
@@ -643,8 +645,33 @@ always come with it.
 
     A recall question takes 1 minute and the rest goes to the unit's drill; a check day has no lesson and gives its
     minutes to the check. At 40 minutes Reading and Create take turns; at 20, Reading takes Ear's block every other day.
+    The ear check (33 questions) also takes Review's minutes at 20.
+
+- **2026-12-28** Step 8.1 build notes (five builders, three reviewers).
+  - `UnitBlock` runs any unit's drill or check (`UnitProps`) in Today and on `/course?unit=1.3&do=lesson|drill|check`:
+    `LineUnit` (a written line over the click), `BandUnit` (chords and solos over the band), `CountUnit` (single graded
+    items counted). A check saves one `check-<id>` attempt: `pass`, `miss`, or `unsure` when its block ended before a
+    grade. After "Not yet" → leads to the unit's drill for the rest of the block. A lesson is never cut off by the clock;
+    one skipped saves `unsure`, and a check that is up then goes first.
+  - A unit's drill or check played with the mic off can be graded by hand; only capstones need the recording.
+  - Today's rotations step by the days played (`turn`, days with a session), not the calendar's, so a player who comes
+    every other day still meets every drill. The triad climb changes its string set and its inversion every day.
+  - The mic can't tell bar 9 from bar 8, so 2.2's check always asks "Were you on the 5 chord every time?". 1.2's check
+    names each chord's strings and inversion and hides the neck: finding the shape is the check.
+  - A strum check leaves out the overtones of the notes it expects (shell chords scored under the mark without this). A
+    slide from a half step into a chord tone lands the change. A note picked again and again counts as held. A short idea
+    (under 6 notes) is "the same" by its notes, not by its ups and downs.
+  - Reading lines keep to the notes the lesson shows until 4 clean lines are saved (checks always do); rhythm lines go up
+    a grade every 4 clean lines. No dotted 8ths: no lesson teaches them yet.
+  - Lessons are data (`src/practice/lessons-1.ts`, `lessons-2.ts`); a test checks what the cards claim against the theory
+    engine, so a changed sentence needs its claim changed too. Level 2's lessons are all in A.
+  - The scored level test (100 points over three days) isn't built: a level ends with its capstone.
+  - `reports/Course outline.md` holds the outline of all eight levels, for steps 8.4 to 8.6.
 
 - **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
-  minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove under
-  triplet licks; stage 2 solos that never use the lick; three licks with a single position in most keys, which pass
-  "Three positions" on one try; ear progression keys (b6 = 8, 4- = 9); the vibrato targets.
+  minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove
+  under triplet licks; stage 2 solos that never use the lick; three licks with a single position in most keys, which
+  pass "Three positions" on one try; ear progression keys (b6 = 8, 4- = 9); the vibrato targets. From 8.1: ±30 ms for
+  a returning player (±40?); 2.2 wants all 3 choruses within ±120 ms; a rest over a change counts as a miss in 2.3;
+  2.1 in A runs up to fret 17; no timing mark on reading and the study (1.5, 1.7, 2.7); the check tempos (2.2 and 2.6
+  at 90, 2.3 and 2.5 at 80).

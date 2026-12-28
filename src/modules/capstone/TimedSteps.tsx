@@ -270,7 +270,7 @@ export function TimedSteps(props: {
   const counting = live?.bar === 0
   const at = live ? Math.min(Math.max(live.bar - 1, 0), n - 1) : 0
   const cur = steps[at]
-  const next = (!live || live.bar >= 1) && at + 1 < n ? steps[at + 1] : undefined
+  const next = at + 1 < n ? steps[at + 1] : undefined
   // In the last beat of a bar the next chord shows faded, so the hand can move in time.
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
   const place = (s: Step) => s.say ?? stringFrets([s.notes], capo)

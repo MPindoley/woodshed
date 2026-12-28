@@ -310,6 +310,8 @@ export function Session(props: {
   // Start and each new block put the focus on the block's title, so a screen reader reads it out.
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => title.current?.focus({ preventScroll: true }), [i])
+  // On a phone the page scrolls as a whole: a new block, and the time-up card, start at their top.
+  useEffect(() => window.scrollTo(0, 0), [i, up])
   // The routine's hint level, shown locked in the Neck sheet (outside this session's HintContext).
   useEffect(() => {
     useRunning.setState({ hint })
@@ -450,7 +452,7 @@ export function Session(props: {
           `Time. ${ended} ${take ? `Last take: ${music(take.summary)} ` : ''}` +
             (grading
               ? (take.ask?.question ?? 'Waiting for your grade.')
-              : `${count === null ? 'Held.' : `In ${COUNTDOWN} seconds:`} ${next.title}, ${next.minutes} minutes.`)}
+              : `${count === null ? 'Held.' : `In ${COUNTDOWN} seconds:`} ${next.title}, ${next.minutes} ${next.minutes === 1 ? 'minute' : 'minutes'}.`)}
       </Status>
       <div className="min-h-0 flex-1">
         {up && next ? (
