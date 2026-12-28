@@ -29,6 +29,10 @@ describe('the chords of a run, as long as each sounds', () => {
       ['G/B', 7.5, 10],
     ])
   })
+  it('strikes a pushed first chord in the count-in, as the band does', () => {
+    const bars: SongBar[] = [{ time: [4, 4], chords: [{ degree: '1', quality: 'maj', at: 0, hit: 'push' }] }]
+    expect(at(runOf({ ...SONG, bars }, [0]))).toEqual([['G', -0.313, 2.5]])
+  })
   it('plays repeats and endings as written: 1 4 5, 1 4 5 1 …', () => {
     const spans = compSpans(runOf(SONG, playOrder(SONG.bars)))
     expect(spans.map((s) => s.number)).toEqual(['1', '4', '57', '1', '4', '57', '1', '6-', '4', '1/3'])
@@ -252,10 +256,11 @@ describe('the grid a strum is timed on', () => {
     // Neo-soul: the second 16th comes 30% of a 16th late (72 ticks).
     expect(hitsAt(runOf(one([4, 4], 60), [0], 10, STYLES.neoSoul), [0, 312, 480, 240])).toBe(3)
   })
-  it('is 8ths in 6/8 and 12/8, and fits an odd meter', () => {
+  it('is 8ths in 6/8 and 12/8, whatever the style, and is cut to an odd meter', () => {
     expect(hitsAt(runOf(one([6, 8], 90), [0], 10, STYLES.pop68), [0, 480, 960, 1440, 1680])).toBe(4)
     expect(hitsAt(runOf(one([12, 8], 84), [0], 10, STYLES.slowBlues), [0, 960, 1440, 3360])).toBe(4)
-    expect(hitsAt(runOf(one([7, 8], 60), [0], 10, STYLES.shuffle), [0, 480, 2880, 320])).toBe(3)
+    expect(hitsAt(runOf(one([6, 8], 60), [0], 10, STYLES.funk), [0, 480, 240, 2400])).toBe(3)
+    expect(hitsAt(runOf(one([7, 8], 60), [0], 10, STYLES.pop), [0, 480, 2880, 320])).toBe(3)
   })
   it('has the chord’s own place in it: a push on an 8th over triplets', () => {
     const song = one([4, 4], 60)

@@ -38,6 +38,7 @@ const strums = new Set<(s: StrumSpectrum) => void>()
 const pcms = new Set<(p: Pcm) => void>()
 let input: OpenInput | undefined
 let spectrumWanted = 0
+let everyWanted = 0
 let recordWanted = 0
 
 const listen =
@@ -52,13 +53,21 @@ export const onFrame = listen(frames)
 export const onNote = listen(notes)
 /** A pick attack, on the audio clock. */
 export const onOnset = listen(onsets)
-/** The spectrum of each strum, while some component wants strum checks. */
-export function onStrum(cb: (s: StrumSpectrum) => void) {
+const askSpectrum = () => input?.spectrum(spectrumWanted > 0, everyWanted > 0)
+/**
+ * The spectrum of each strum, while some component wants strum checks. A strum within half a second of the last one calls
+ * that one's off, unless `every` strum is wanted (comping in 8ths).
+ */
+export function onStrum(cb: (s: StrumSpectrum) => void, every = false) {
   strums.add(cb)
-  if (spectrumWanted++ === 0) input?.spectrum(true)
+  spectrumWanted++
+  everyWanted += Number(every)
+  askSpectrum()
   return () => {
     strums.delete(cb)
-    if (--spectrumWanted === 0) input?.spectrum(false)
+    spectrumWanted--
+    everyWanted -= Number(every)
+    askSpectrum()
   }
 }
 
@@ -95,7 +104,7 @@ export async function startMic(deviceId?: string) {
     input = await openInput(deviceId, onMessage, () =>
       stopMic('The mic stopped, maybe for a phone call or a loose cable. Turn it on again to go on.'),
     )
-    if (spectrumWanted > 0) input.spectrum(true)
+    askSpectrum()
     if (recordWanted > 0) input.record(true)
     useMic.setState({ status: 'on', label: input.label, devices: await audioInputs() })
   } catch (e) {

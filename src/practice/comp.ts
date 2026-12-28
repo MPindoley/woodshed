@@ -3,7 +3,7 @@ import { chordHeard } from '../audio/dsp/chords'
 import type { Style } from '../audio/styles'
 import { median, ON_TIME_MS } from '../audio/timing'
 import { realize, renumber, type RealizedChord } from '../theory/numbers'
-import { barTicks, chordAt, QUARTER, type Song, type SongChord } from '../theory/song'
+import { barTicks, chordAt, QUARTER, type Song, type SongBar, type SongChord } from '../theory/song'
 import type { Key } from '../theory/types'
 import type { Bar } from './take'
 
@@ -37,6 +37,8 @@ export interface CompSpan extends RealizedChord {
 }
 
 const EIGHTH = QUARTER / 2
+/** 6/8 and its kin: the band counts them in dotted quarters of three 8ths, whatever its style. */
+const inThrees = ({ time: [beats, unit] }: SongBar) => unit === 8 && beats % 3 === 0
 
 /** The run's bars that were played, each with its written bar and the seconds a tick takes. */
 const played = ({ song, order, bars }: CompRun) =>
@@ -61,7 +63,7 @@ export function compSpans(run: CompRun): CompSpan[] {
     }
     const bar = order[index]!
     const strike = (c: SongChord, chord: number) => {
-      const start = Math.max(bars[0]!.time, time + (c.at - (c.hit === 'push' ? EIGHTH : 0)) * tick)
+      const start = time + (c.at - (c.hit === 'push' ? EIGHTH : 0)) * tick
       if (sounding) sounding.end = start
       const [named] = realize(renumber([[c]], song.key.tonic, tonic)[0]!, tonic)
       const place = { step: index, bar, chord, start, end, lead: EIGHTH * tick }
@@ -130,18 +132,15 @@ const ONE_STRUM = 0.07
 /** How far from a change a strum still belongs to it. */
 const REACH = 0.25
 
-/** Every moment a strum can be on time: the style's steps in each bar's own meter, and where the chords are struck. */
+/** Every moment a strum can be on time: the band's own steps, and where the chords are struck. */
 function gridOf(run: CompRun, spans: readonly CompSpan[]): number[] {
   const { steps, swing } = run.style
   const bars = played(run)
   const steady = bars.flatMap(({ time, tick, written }) => {
-    const [beats, unit] = written.time
-    const threes = unit === 8 && beats > 3 && beats % 3 === 0
-    const straight = !threes && barTicks(written) % (QUARTER / steps) === 0
-    const step = straight ? QUARTER / steps : steps === 4 ? EIGHTH / 2 : EIGHTH
+    const [step, late] = inThrees(written) ? [EIGHTH, 0] : [QUARTER / steps, swing]
     return Array.from(
-      { length: barTicks(written) / step },
-      (_, k) => time + (k + (straight && k % 2 ? swing : 0)) * step * tick,
+      { length: Math.ceil(barTicks(written) / step) },
+      (_, k) => time + (k + (k % 2 ? late : 0)) * step * tick,
     )
   })
   return [...steady, ...spans.map((s) => s.start), ...bars.slice(-1).map((b) => b.end)]
@@ -157,9 +156,11 @@ const nearest = (times: readonly number[], t: number) =>
  */
 function bandBleeds({ bars, song, order }: CompRun, hits: readonly number[]): boolean {
   const count = bars.find((b) => b.index < 0)
-  if (!count) return false
-  const [beats, unit] = song.bars[order[0]!]!.time
-  const clicks = unit === 8 && beats > 3 && beats % 3 === 0 ? beats / 3 : beats
+  const first = song.bars[order[0]!]
+  if (!count || !first) return false
+  // The clicks between dotted quarters are softer: the mic may miss them.
+  const [beats] = first.time
+  const clicks = inThrees(first) && beats > 3 ? beats / 3 : beats
   const off = Array.from(
     { length: clicks },
     (_, b) => -nearest(hits, count.time + (b * count.length) / clicks),
