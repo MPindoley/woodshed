@@ -206,6 +206,14 @@ describe.each(Object.entries(loads))('songFromScore, %s', (_, load) => {
     ])
   })
 
+  it('still swings after a tuplet that doesn’t divide', () => {
+    const song = read(`. \\tf triplet8th :16 ${'0.1{tu 7} '.repeat(21)} :8 0.1 0.1`)
+    expect(times(beats(song, 0)).slice(-2)).toEqual([
+      [2880, 640, 8],
+      [3520, 320, 8],
+    ])
+  })
+
   it('reads drums as General MIDI numbers', () => {
     const song = read('. \\track "Kit" \\instrument percussion :4 36 (42 38) 46 49')
     expect(song.tracks[0]).toMatchObject({ name: 'Kit', kind: 'drums' })
@@ -228,7 +236,7 @@ describe.each(Object.entries(loads))('songFromScore, %s', (_, load) => {
     expect(song.tracks[0]).toMatchObject({ kind: 'other' })
     expect(beats(song, 0).map((b) => [b.at, b.voice, b.notes[0]!.midi, b.notes[0]!.string])).toEqual([
       [0, 0, 60, 0],
-      [0, 4, 48, 0],
+      [0, 1, 48, 0],
       [1920, 0, 64, 0],
     ])
   })
@@ -258,6 +266,9 @@ describe.each(Object.entries(loads))('songFromScore, %s', (_, load) => {
     expect(playOrder(three.bars)).toEqual([0, 1, 0, 2, 0, 3, 4])
     const long = read('. \\ro 0.1.1 | \\ae 1 0.1.1 | \\rc 2 0.1.1 | \\ae 2 0.1.1 | 0.1.1')
     expect(playOrder(long.bars)).toEqual([0, 1, 2, 0, 3, 4])
+    // Only the last ending has a sign, as some programs write it.
+    const last = read('. \\ro 0.1.1 | \\ae 1 0.1.1 | \\ae 2 \\rc 2 0.1.1 | 0.1.1')
+    expect(playOrder(last.bars)).toEqual([0, 1, 0, 2, 3])
     // An ending without a repeat is a slip of the pen, not a bar to skip.
     expect(playOrder(read('. 0.1.1 | \\ae 2 0.1.1 | 0.1.1').bars)).toEqual([0, 1, 2])
   })

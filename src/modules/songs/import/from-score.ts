@@ -53,12 +53,13 @@ function notesOf(beat: model.Beat, kind: SongTrack['kind'], staff: model.Staff, 
     .filter((n) => n.isVisible && n.realValue > 0 && n.realValue < 128)
     .map((n) => {
       const strings = kind === 'strings'
+      const midi = Math.round(n.realValue)
       return {
         // alphaTab counts strings from the lowest, and frets from the capo.
         string: strings ? staff.tuning.length + 1 - n.string : 0,
         fret: strings ? n.fret + staff.capo : 0,
-        midi: n.realValue,
-        ...spellFrom(key.tonic, n.realValue, scale),
+        midi,
+        ...spellFrom(key.tonic, midi, scale),
         ...(strings ? techOf(n) : { tech: [] }),
         ...(n.isTieDestination && n.tieOrigin && { tied: true as const }),
       }
@@ -105,7 +106,7 @@ function tabStaves({ staves, playbackInfo }: model.Track): model.Staff[] {
 
 function tuningOf(staff: model.Staff): Tuning {
   // Low to high, and as it sounds: a transposed track is the same frets on another tuning.
-  const midis = [...staff.tuning].reverse().map((m) => m - staff.transpositionPitch)
+  const midis = [...staff.tuning].reverse().map((m) => Math.round(m - staff.transpositionPitch))
   const known = Object.values(TUNINGS).find(
     (t) => t.strings.length === midis.length && t.strings.every((s, i) => Note.midi(s) === midis[i]),
   )
@@ -154,15 +155,18 @@ export function songFromScore(score: model.Score, fileName: string): Song {
     const tab = drums ? [] : tabStaves(track)
     const kind = drums ? 'drums' : tab.length ? 'strings' : 'other'
     const staves = tab.length ? tab : track.staves
+    const played = score.masterBars.map((_, i) =>
+      staves
+        .flatMap((s) => placed[t]![s.index]![i]!.map((p) => beatOf(p, kind, s, key)))
+        .sort((a, b) => a.at - b.at || a.voice - b.voice),
+    )
+    const voices = [...new Set(played.flat().map((b) => b.voice))].sort((a, b) => a - b)
     return {
       name: text(track.name) || `Track ${t + 1}`,
       kind,
       ...(tab[0] && { tuning: tuningOf(tab[0]), capo: tab[0].capo }),
-      bars: score.masterBars.map((_, i) =>
-        staves
-          .flatMap((s) => placed[t]![s.index]![i]!.map((p) => beatOf(p, kind, s, key)))
-          .sort((a, b) => a.at - b.at || a.voice - b.voice),
-      ),
+      // Counted from 0, whichever staff or voice the file keeps them in.
+      bars: played.map((bar) => bar.map((b) => ({ ...b, voice: voices.indexOf(b.voice) }))),
     }
   })
 

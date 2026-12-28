@@ -127,7 +127,7 @@ export function placeBeats(
   const [pair, late] = SWING[feel] ?? [0, 0]
   out.forEach((a, i) => {
     const b = out[i + 1]
-    if (!pair || !b || a.at % pair || a.dur !== pair / 2 || b.dur !== pair / 2) return
+    if (!pair || !b || Math.round(a.at) % pair || a.dur !== pair / 2 || b.dur !== pair / 2) return
     a.dur += late
     b.at += late
     b.dur -= late

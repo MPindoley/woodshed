@@ -104,11 +104,19 @@ describe('readSongFile', () => {
         dur: 2880,
         value: 2,
         dots: 1,
-        voice: 4,
+        voice: 0,
         notes: [{ string: 3, fret: 0, midi: 55, note: 'G', degree: '1', tech: [] }],
       },
     ])
     expect(song.left).toBeUndefined()
+  })
+
+  it('finds the tempo and the notes however they are written', async () => {
+    const bare = XML.replace(/<direction>.*?<\/direction>/, '<sound tempo="66"/>')
+    expect((await readSongFile(file(bare))).bpm).toBe(66)
+    // A quarter tone is heard as the nearest note.
+    const bent = await readSongFile(file(XML.replace('<step>D</step>', '<step>D</step><alter>0.4</alter>')))
+    expect(bent.tracks[0]!.bars[0]!.at(-1)!.notes[0]!.midi).toBe(62)
   })
 
   it('reads UTF-16, and a compressed .mxl, which has no slash basses', async () => {

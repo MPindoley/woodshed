@@ -18,22 +18,12 @@ export function repeatsOf(score: model.Score): Pick<SongBar, 'open' | 'close' | 
     close: m.repeatCount > 1 ? m.repeatCount : 0,
     endings: [0, 1, 2, 3, 4, 5, 6, 7].filter((b) => m.alternateEndings & (1 << b)).map((b) => b + 1),
   }))
-  /** Does an unmarked stretch from here run to a repeat sign, before anything else starts? */
-  const toSign = (i: number) => {
-    const next = bars.slice(i).find((b) => b.open || b.endings.length || b.close)
-    return !!next?.close && !next.open && !next.endings.length
-  }
+  // An ending may be marked on its first bar only: it runs to its sign, or to the next ending.
   bars.forEach((bar, i) => {
     const before = bars[i - 1]
-    // An ending is marked on its first bar only, in old files: it runs to its sign.
-    if (before?.endings.length && !before.close && toSign(i)) bar.endings = before.endings
-  })
-  bars.forEach((bar, i) => {
-    if (!bar.endings.length) return
-    // Enough times round for the last ending, whatever the sign says.
-    if (bar.close)
-      for (let j = i; bars[j]?.endings.length && (j === i || !bars[j]!.open); j++)
-        bar.close = Math.max(bar.close, ...bars[j]!.endings)
+    const next = bars.slice(i).find((b) => b.open || b.endings.length || b.close)
+    if (before?.endings.length && !before.close && next && !next.open && !bar.endings.length)
+      bar.endings = before.endings
   })
   // Endings with no repeat around them would never be played.
   let from = 0
@@ -43,6 +33,15 @@ export function repeatsOf(score: model.Score): Pick<SongBar, 'open' | 'close' | 
     if (!part.some((b) => b.close)) part.forEach((b) => (b.endings = []))
     from = i
   }
+  bars.forEach((bar, i) => {
+    const next = bars[i + 1]
+    const turns = !next?.open && !!next?.endings.length && next.endings.join() !== bar.endings.join()
+    if (!bar.endings.length || !(bar.close || turns)) return
+    // An ending before the last goes back even without a sign, and as often as the last ending needs.
+    const after = bars.findIndex((b, j) => j > i && (b.open || !b.endings.length))
+    const ahead = bars.slice(i, after < 0 ? undefined : after).flatMap((b) => b.endings)
+    bar.close = Math.max(bar.close, ...ahead)
+  })
   return bars.map(({ open, close, endings }) => ({
     ...(open && { open: true as const }),
     ...(close && { close }),
