@@ -8,7 +8,7 @@ describe('drillName', () => {
     expect(drillName('ear-call-sing')).toBe('Call and response, sung')
     expect(drillName('ear-sing-play')).toBe('Sing to fret')
     expect(drillName('solo-thirds')).toBe('Solo: Chord tones, 3rd on beat 1')
-    expect(drillName('capstone-3')).toMatch(/^Capstone 3: /)
+    expect(drillName('capstone-3')).toBe('Capstone: Slow blues in A, 3 choruses')
     expect(drillName('create')).toBe('Create')
     expect(drillName('rhythm-comp-ninth')).toBe('Comping: Ninth-chord funk')
     expect(drillName('something-new')).toBe('something-new')
@@ -30,6 +30,17 @@ describe('drillName', () => {
     expect(drillName('review-lick')).toBe('Lick cards')
     expect(drillName('tech-bend')).toBe('Technique: Bends')
     expect(drillName('tech-travis')).toBe('Technique: Travis picking')
+  })
+
+  it('names lessons, checks and unit drills by their unit, and the course’s own drills', () => {
+    expect(drillName('lesson-1.1')).toBe('Lesson: Every note')
+    expect(drillName('check-1.1')).toBe('Check: Every note')
+    expect(drillName('unit-1.3')).toBe('The major scale and its keys')
+    expect(drillName('unit-9.9')).toBe('unit-9.9')
+    expect(drillName('ear-quality')).toBe('Triad qualities')
+    expect(drillName('ear-quality-name')).toBe('Triad qualities, named')
+    expect(drillName('ear-quality-play')).toBe('Triad qualities, played')
+    expect(drillName('review-signature')).toBe('Key signatures')
   })
 
   it('names every step of a degree card', () => {

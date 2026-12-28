@@ -1,5 +1,6 @@
 import { earPool, earProgression, sameChord } from '../theory/ear-progressions'
 import type { QualityId } from '../theory/chords'
+import { KEY_SIGNATURES } from '../theory/keys'
 import { formatBars } from '../theory/numbers'
 import { seeded } from '../theory/phrases'
 import type { Degree } from '../theory/types'
@@ -8,7 +9,7 @@ import type { Degree } from '../theory/types'
  * `triad` and `seventh` (7ths, then extensions) split the chord formulas; both keep `formula:<quality>` ids. `lick`
  * cards (`lick:<id>`) are made as licks are learned, due the day they are.
  */
-export type Deck = 'fret' | 'triad' | 'seventh' | 'degree' | 'progression' | 'lick'
+export type Deck = 'fret' | 'triad' | 'signature' | 'seventh' | 'degree' | 'progression' | 'lick'
 
 const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const SHARPS = ['C#', 'D#', 'F#', 'G#', 'A#']
@@ -49,6 +50,10 @@ export const DECKS: Record<Deck, string[]> = {
     ...frets(SHARPS, [4, 3, 2, 1]),
   ],
   triad: formulas(TRIADS),
+  // From no accidentals to seven, each sharp key before the flat one of its size.
+  signature: KEY_SIGNATURES.toReversed()
+    .sort((a, b) => a.accidentals.length - b.accidentals.length)
+    .map((k) => `signature:${k.tonic}`),
   seventh: formulas(SEVENTHS),
   degree: [...FIRST_DEGREES, ...LATER_DEGREES].map((d) => `degree:${d}`),
   progression: progressions(),
@@ -58,6 +63,7 @@ export const DECKS: Record<Deck, string[]> = {
 export type CardPrompt =
   | { deck: 'fret'; string: number; note: string }
   | { deck: 'formula'; quality: QualityId }
+  | { deck: 'signature'; tonic: string }
   | { deck: 'degree'; degree: Degree }
   | { deck: 'progression'; level: number; text: string }
   | { deck: 'lick'; id: string }
@@ -67,6 +73,7 @@ export function cardPrompt(id: string): CardPrompt {
   const [deck, a, b] = id.split(':') as [string, string, string]
   if (deck === 'fret') return { deck, string: Number(a), note: b }
   if (deck === 'formula') return { deck, quality: a as QualityId }
+  if (deck === 'signature') return { deck, tonic: a }
   if (deck === 'degree') return { deck, degree: a }
   if (deck === 'lick') return { deck, id: a }
   return { deck: 'progression', level: Number(a), text: b }

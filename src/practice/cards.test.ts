@@ -8,11 +8,11 @@ import {
   cardOptions,
   check,
   findBends,
-  needsChanges,
+  needs,
   type CardOptions,
 } from './cards'
 import type { Take, TakeFrame } from './take'
-import { chartOf, n, popTake } from './take.fixture'
+import { barsOf, chartOf, n, popTake } from './take.fixture'
 const o = (patch: Partial<CardOptions> = {}): CardOptions => ({ ...DEFAULT_OPTIONS, ...patch })
 /** G D Em C: 3rds B F# G E, 7ths-or-5ths D A B G. Bars start at 10, 12, 14, 16, … */
 const THIRDS = [59, 66, 67, 64]
@@ -30,6 +30,8 @@ describe('CARDS', () => {
       enclose: true,
       bends: true,
       dynamics: true,
+      mix: false, // it says which 3rd goes over which chord
+      aab: true,
     })
   })
 })
@@ -70,12 +72,23 @@ describe('a take the mic can’t judge', () => {
   it('never passes a card about changes on a chart that has none, and says what the card needs', () => {
     const one = { ...popTake([n(59, 10), n(62, 12), n(59, 18)]), chart: chartOf('1 1', 'G') }
     for (const id of ['thirds', 'guide', 'enclose'] as const) {
-      expect(needsChanges(id, one.chart.flat())).toBe(true)
+      expect(needs(id, one.key, one.chart.flat())).toBe('a chart with changes')
       expect(check(id, o(), one)).toEqual({ pass: false, detail: 'This card needs a chart with changes' })
     }
-    expect(needsChanges('space', one.chart.flat())).toBe(false)
-    expect(needsChanges('thirds', popTake([]).chart.flat())).toBe(false)
-    expect(needsChanges('thirds', [])).toBe(false) // the chart doesn't read: the page says so
+    expect(needs('space', one.key, one.chart.flat())).toBeNull()
+    expect(needs('thirds', one.key, popTake([]).chart.flat())).toBeNull()
+    expect(needs('thirds', one.key, [])).toBeNull() // the chart doesn't read: the page says so
+  })
+  it('never passes 3 over 1, b3 over 4 on a chart without a dominant 1 and 4', () => {
+    const on = (text: string) => needs('mix', { tonic: 'A', mode: 'major' }, chartOf(text, 'A').flat())
+    expect(on('17 47 17 57')).toBeNull()
+    expect(on('19 413')).toBeNull()
+    for (const text of ['1 4 5', '17 57', '1-7 47', '17 4maj7'])
+      expect(on(text), text).toBe('a blues, with dominant 7ths on 1 and 4')
+    expect(check('mix', o(), popTake([n(59, 10)]))).toEqual({
+      pass: false,
+      detail: 'This card needs a blues, with dominant 7ths on 1 and 4',
+    })
   })
 })
 
@@ -288,5 +301,170 @@ describe('dynamics', () => {
   it('does not pass a flat level or a peak at bar 8', () => {
     expect(check('dynamics', o(), take(arc.map(() => 0.05))).pass).toBe(false)
     expect(check('dynamics', o(), take([...arc.slice(0, 7), 0.2])).pass).toBe(false)
+  })
+})
+
+/** The 12-bar blues in A, triplets, 120 bpm: bars of 2 s from 10 s, a beat 0.5 s, a grid step 1/6 s. */
+const blues = (notes: Take['notes'], bars = 12): Take => ({
+  key: { tonic: 'A', mode: 'major' },
+  chart: chartOf('17 47 17 17 47 47 17 17 57 47 17 57', 'A'),
+  feel: { beats: 4, steps: 3, swing: 0 },
+  bars: barsOf(bars),
+  notes,
+  frames: [],
+  timed: true,
+})
+/** Beat 1 of chart bar `b`, counted from 1 as on the page. */
+const bar = (b: number) => 10 + 2 * (b - 1)
+
+describe('3 over 1, b3 over 4', () => {
+  // The nine changes of the chorus, each on C# over A7, C over D7 and G# over E7.
+  const line = (hold = 0.2) =>
+    (
+      [
+        [1, 61],
+        [2, 60],
+        [3, 61],
+        [5, 60],
+        [7, 61],
+        [9, 56],
+        [10, 60],
+        [11, 61],
+        [12, 56],
+      ] as const
+    ).map(([b, midi]) => n(midi, bar(b), bar(b) + hold))
+  const without = (...bars: number[]) => line().filter((x) => !bars.some((b) => x.start === bar(b)))
+
+  it('passes with the changes landed, the 3 over the 1 and the b3 over the 4', () => {
+    expect(check('mix', o(), blues(line()))).toEqual({
+      pass: true,
+      detail: '9 of 9 changes landed, 3 heard over the 1, b3 heard over the 4',
+    })
+  })
+  it('takes 80% of the changes, not less', () => {
+    expect(check('mix', o(), blues(without(12))).pass).toBe(true) // 8 of 9
+    expect(check('mix', o(), blues(without(11, 12)))).toMatchObject({
+      pass: false,
+      detail: '7 of 9 changes landed, 3 heard over the 1, b3 heard over the 4',
+    })
+  })
+  it('does not pass without the 3 over the 1, or without the b3 over the 4', () => {
+    const swap = (from: number, to: number) => line().map((x) => (x.midi === from ? { ...x, midi: to } : x))
+    expect(check('mix', o(), blues(swap(61, 57)))).toEqual({
+      pass: false,
+      detail: '9 of 9 changes landed, no 3 over the 1, b3 heard over the 4',
+    })
+    expect(check('mix', o(), blues(swap(60, 62)))).toEqual({
+      pass: false,
+      detail: '9 of 9 changes landed, 3 heard over the 1, no b3 over the 4',
+    })
+  })
+  it('lets the 3 pass by over the 4, but not sit there for a beat', () => {
+    const at = (from: number, to: number) => blues([...line(), n(61, from, to)])
+    expect(check('mix', o(), at(bar(5) + 1, bar(5) + 1.3)).pass).toBe(true)
+    expect(check('mix', o(), at(bar(5) + 1, bar(5) + 1.5))).toEqual({
+      pass: false,
+      detail:
+        '9 of 9 changes landed, 3 heard over the 1, b3 heard over the 4, but the 3 held over the 4 in bar 5',
+    })
+    // Held from the 1 chord into bar 2: only its time over the 4 counts.
+    expect(check('mix', o(), at(bar(1) + 1.2, bar(2) + 0.2)).pass).toBe(true)
+    expect(check('mix', o(), at(bar(1) + 1.2, bar(2) + 0.6)).pass).toBe(false)
+    // An octave up is the same note.
+    expect(check('mix', o(), blues([...line(), n(73, bar(6), bar(6) + 1)])).pass).toBe(false)
+  })
+  it('counts a 3 picked again and again over the 4 as held', () => {
+    const repeated = Array.from({ length: 4 }, (_, i) =>
+      n(61, bar(5) + 1 + i * 0.25, bar(5) + 1.2 + i * 0.25),
+    )
+    expect(check('mix', o(), blues([...line(), ...repeated])).detail).toContain('held over the 4 in bar 5')
+    // Two apart, with something else between them, only pass by.
+    const passing = [n(61, bar(5) + 1, bar(5) + 1.2), n(62, bar(5) + 1.25), n(61, bar(5) + 1.5, bar(5) + 1.7)]
+    expect(check('mix', o(), blues([...line(), ...passing])).pass).toBe(true)
+  })
+  it('lands the slide from the b3 into the 3 on the downbeat of the 1', () => {
+    const slide = line().flatMap((x) =>
+      x.midi === 61 ? [n(60, x.start, x.start + 0.12), { ...x, start: x.start + 0.13 }] : [x],
+    )
+    expect(check('mix', o(), blues(slide))).toMatchObject({ pass: true })
+    // Sitting on the b3 for a beat first is not a slide.
+    const late = line().flatMap((x) =>
+      x.midi === 61 ? [n(60, x.start, x.start + 0.5), { ...x, start: x.start + 0.5, end: x.end + 0.5 }] : [x],
+    )
+    expect(check('mix', o(), blues(late)).pass).toBe(false)
+  })
+  it('needs one whole chorus', () => {
+    expect(check('mix', o(), blues(line(), 11)).pass).toBe(false)
+  })
+})
+
+describe('A A B over 12 bars', () => {
+  /** A phrase of 8ths from beat 1 of chart bar `b`, moved by `shift` seconds. */
+  const say = (b: number, midis: number[], shift = 0) => midis.map((m, i) => n(m, bar(b) + shift + i * 0.25))
+  const IDEA = [57, 60, 62, 64, 62] // A C D E D
+  const ANSWER = [67, 64, 62, 60, 57, 55]
+  const form = (again: Take['notes'], answer = say(9, ANSWER), idea = say(1, IDEA)) =>
+    blues([...idea, ...again, ...answer])
+  const pass = (t: Take) => check('aab', o(), t).pass
+
+  it('passes with an idea, the same idea and an answer, and the rests kept', () => {
+    expect(check('aab', o(), form(say(5, IDEA)))).toEqual({
+      pass: true,
+      detail: 'The idea came back in bars 5–6, a new answer in 9–10, 3 of 3 rests kept',
+    })
+  })
+  it('knows the idea moved, bent to the new chord, or with a note more or less', () => {
+    expect(pass(form(say(5, [62, 65, 67, 69, 67])))).toBe(true) // up a 4th
+    expect(pass(form(say(5, [57, 60, 62, 66, 62])))).toBe(true) // E to F#, the 4's 3rd
+    expect(pass(form(say(5, [57, 60, 62, 64, 62, 60])))).toBe(true) // a note on the end
+    expect(pass(form(say(5, [60, 62, 64, 62])))).toBe(true) // the first note missed
+  })
+  it('does not take another phrase for it', () => {
+    expect(check('aab', o(), form(say(5, [64, 62, 60, 57, 60])))).toEqual({
+      pass: false,
+      detail: 'Bars 5–6 were not the idea of 1–2, a new answer in 9–10, 3 of 3 rests kept',
+    })
+    expect(pass(form([]))).toBe(false)
+  })
+  it('knows short ideas by their notes, not by their ups and downs', () => {
+    const short = [57, 60, 62]
+    expect(pass(form(say(5, [60, 64, 69]), undefined, say(1, short)))).toBe(false) // up, up, but another tune
+    expect(pass(form(say(5, [57, 61, 62]), undefined, say(1, short)))).toBe(true) // its b3 made a 3
+    // An answer with the same ups and downs is still an answer.
+    expect(pass(form(say(5, short), say(9, [55, 57, 64]), say(1, short)))).toBe(true)
+  })
+  it('wants an answer, and not the idea a third time', () => {
+    expect(check('aab', o(), form(say(5, IDEA), []))).toEqual({
+      pass: false,
+      detail: 'The idea came back in bars 5–6, no answer in 9–10, 3 of 3 rests kept',
+    })
+    expect(check('aab', o(), form(say(5, IDEA), say(9, IDEA)))).toEqual({
+      pass: false,
+      detail: 'The idea came back in bars 5–6, the idea again in 9–10, 3 of 3 rests kept',
+    })
+  })
+  it('keeps the rests: beat 1 may end a phrase, the last beat may pick up the next one', () => {
+    const tail = [...say(1, IDEA), n(57, bar(3))]
+    expect(pass(form([...say(5, IDEA), n(57, bar(7))], undefined, tail))).toBe(true)
+    // Two pickup notes in the last beat of bar 4 start the idea again.
+    expect(pass(form([n(57, bar(5) - 0.5), n(60, bar(5) - 0.25), ...say(5, [62, 64, 62])]))).toBe(true)
+    expect(check('aab', o(), form([...say(5, IDEA), n(57, bar(3) + 1)]))).toEqual({
+      pass: false,
+      detail: 'The idea came back in bars 5–6, a new answer in 9–10, 2 of 3 rests kept',
+    })
+  })
+  it('asks for an idea of three notes, and for all 12 bars', () => {
+    expect(check('aab', o(), form(say(5, [57, 60]), undefined, say(1, [57, 60])))).toEqual({
+      pass: false,
+      detail: 'Say an idea of 3 notes or more in bars 1–2',
+    })
+    expect(check('aab', o(), { ...form(say(5, IDEA)), bars: barsOf(11) })).toEqual({
+      pass: false,
+      detail: 'Play all 12 bars',
+    })
+  })
+  it('passes on any 12 bars of a longer take', () => {
+    const second = form(say(5, IDEA)).notes.map((x) => ({ ...x, start: x.start + 24, end: x.end + 24 }))
+    expect(pass(blues([n(57, 10), ...second], 24))).toBe(true)
   })
 })

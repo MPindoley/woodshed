@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Attempt } from '../data/db'
-import { reentryRoutine, suggestStage } from './reentry'
+import { reentryRoutine, suggestLevel } from './reentry'
 
 const at = (exercise: string, result: Attempt['result'], ms?: number): Attempt => ({
   exercise,
@@ -30,42 +30,42 @@ describe('reentryRoutine', () => {
       ['ear', 2],
       ['vocab', 1],
     ])
-    expect(r).toMatchObject({ stage: 2, groove: 'gap', ear: 'degrees', climb: 'triads', box: 1, key: 'C' })
+    expect(r).toMatchObject({ level: 1, groove: 'gap', ear: 'degrees', climb: 'triads', box: 1, key: 'C' })
     expect(r.capstone).toBeUndefined()
     expect(r.blocks.find((b) => b.id === 'box')!.goal).toBe('Climb C minor pentatonic, box 1')
   })
 })
 
-describe('suggestStage', () => {
-  it('suggests stage 2 with nothing to go on', () => {
-    expect(suggestStage([])).toBe(2)
+describe('suggestLevel', () => {
+  it('suggests level 1 with nothing to go on', () => {
+    expect(suggestLevel([])).toBe(1)
   })
 
-  it('suggests stage 3 when notes are fast and right and triads are right', () => {
-    expect(suggestStage([...notes(), ...triads])).toBe(3)
-    expect(suggestStage([...notes(3200), ...triads])).toBe(2)
-    expect(suggestStage([...notes(), at('notes-find', 'miss'), ...triads])).toBe(2)
-    expect(suggestStage(notes())).toBe(2)
+  it('suggests level 2 when notes are fast and right and triads are right', () => {
+    expect(suggestLevel([...notes(), ...triads])).toBe(2)
+    expect(suggestLevel([...notes(3200), ...triads])).toBe(1)
+    expect(suggestLevel([...notes(), at('notes-find', 'miss'), ...triads])).toBe(1)
+    expect(suggestLevel(notes())).toBe(1)
     // Self-graded finds have no time to go on.
-    expect(suggestStage([...many(10, 'notes-find', 'pass'), ...triads])).toBe(2)
+    expect(suggestLevel([...many(10, 'notes-find', 'pass'), ...triads])).toBe(1)
   })
 
   it('never counts an unsure try as a miss', () => {
-    expect(suggestStage([...notes(), ...many(5, 'notes-find', 'unsure', 40), ...triads])).toBe(3)
+    expect(suggestLevel([...notes(), ...many(5, 'notes-find', 'unsure', 40), ...triads])).toBe(2)
   })
 
-  it('suggests stage 4 when the box and the degrees are right too, and never more', () => {
-    expect(suggestStage([...notes(), ...triads, ...box, ...degrees])).toBe(4)
+  it('suggests level 3 when the box and the degrees are right too, and never more', () => {
+    expect(suggestLevel([...notes(), ...triads, ...box, ...degrees])).toBe(3)
     expect(
-      suggestStage([
+      suggestLevel([
         ...notes(),
         ...triads,
         ...box,
         ...degrees,
         ...degrees.map((a) => ({ ...a, result: 'miss' as const })),
       ]),
-    ).toBe(3)
-    expect(suggestStage([...notes(), ...triads, ...degrees])).toBe(3)
-    expect(suggestStage([...notes(3500), ...triads, ...box, ...degrees])).toBe(2)
+    ).toBe(2)
+    expect(suggestLevel([...notes(), ...triads, ...degrees])).toBe(2)
+    expect(suggestLevel([...notes(3500), ...triads, ...box, ...degrees])).toBe(1)
   })
 })

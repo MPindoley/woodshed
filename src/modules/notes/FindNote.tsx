@@ -13,8 +13,9 @@ import { useListen } from '../../ui/useListen'
 import { Readout, Verdict } from '../../ui/Verdict'
 import { useDrill } from '../triads/useDrill'
 
-// With no key in play, notes are named with sharps.
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+/** The other five by both their names: with no key in play, neither is the right one. */
+const SIGNED = ['C#', 'Db', 'D#', 'Eb', 'F#', 'Gb', 'G#', 'Ab', 'A#', 'Bb']
 /** The target the research and the SPEC aim for: name to finger in under 2 seconds. */
 const TARGET_MS = 2000
 
@@ -26,8 +27,9 @@ interface Prompt {
 }
 
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!
-const randomPrompt = (where: Where, strings: number): Prompt => ({
-  note: pick(NAMES),
+/** A natural first, then a sharp or flat every other time (`last`: the note before). */
+const randomPrompt = (where: Where, strings: number, last?: string): Prompt => ({
+  note: pick(last?.length === 1 ? SIGNED : NATURALS),
   string: where === 'string' ? 1 + Math.floor(Math.random() * strings) : null,
 })
 const seconds = (ms: number) => (Math.max(0, ms) / 1000).toFixed(1)
@@ -70,16 +72,21 @@ export function FindNote() {
 
 /**
  * Timed drill: find a named note on one string (or anywhere) in the first 12 frets above the capo. Used by the
- * page, Today's re-entry check and the review's fret cards (`card`: this note only, then hand over).
+ * page, unit 1.1, Today's re-entry check and the review's fret cards (`card`: this note only, then hand over).
  * shortcut: the mic hears pitch, not strings, so the same pitch on another string also passes.
  */
 export function FindNoteDrill({
   where = 'string',
   card,
+  header,
+  targetMs = TARGET_MS,
   setup,
 }: {
   where?: Where
   card?: Prompt & { onNext: (ok: boolean) => void }
+  /** Above the drill, in place of its own tally (a check keeps count). */
+  header?: ReactNode
+  targetMs?: number
   /** The page's settings, folded below the drill. */
   setup?: ReactNode
 }) {
@@ -93,7 +100,7 @@ export function FindNoteDrill({
   const drill = useDrill(
     (ok) => {
       if (card) return card.onNext(ok)
-      setP(randomPrompt(where, neck.tuning.strings.length))
+      setP(randomPrompt(where, neck.tuning.strings.length, p.note))
       setStart(performance.now())
     },
     () => answer[0] && pluck(answer[0].midi),
@@ -106,7 +113,8 @@ export function FindNoteDrill({
     const f = requestAnimationFrame(() => setStart(performance.now()))
     return () => cancelAnimationFrame(f)
   }, [drill.revealed])
-  // Each pitch once: one sounding of it answers the prompt. No degree: with no key, a wrong note is a sharp too.
+  // Each pitch once: one sounding of it answers the prompt. No degree: with no key, a wrong note is named with
+  // sharps or flats as the one asked for is.
   const pitches = [...new Map(answer.map((n) => [n.midi, [{ note: n.note, midi: n.midi }]])).values()]
   const listen = useListen(pitches, drill.turn, (cents) =>
     drill.pass({ cents, ms: performance.now() - start }),
@@ -124,6 +132,8 @@ export function FindNoteDrill({
     .filter(Boolean)
     .join(' · ')
 
+  // A check without the mic isn't timed: a clock would say it is.
+  const untimed = !!header && !listen.listening
   return (
     <Page
       title="Find the note"
@@ -139,29 +149,30 @@ export function FindNoteDrill({
         />
       }
     >
+      {header}
       <section aria-label="Drill" className="flex flex-col gap-5">
         <p className="text-display font-extrabold" aria-live="polite">
           {music(p.note)} · {p.string === null ? 'anywhere' : `string ${p.string}`}
         </p>
-        <div>
+        <div className={untimed ? 'hidden' : undefined}>
           <div
             role="progressbar"
-            aria-label={`Time, aiming for under ${TARGET_MS / 1000} seconds`}
+            aria-label={`Time, aiming for under ${targetMs / 1000} seconds`}
             aria-valuemin={0}
-            aria-valuemax={TARGET_MS / 1000}
-            aria-valuenow={Math.min(TARGET_MS, Math.max(0, ms)) / 1000}
+            aria-valuemax={targetMs / 1000}
+            aria-valuenow={Math.min(targetMs, Math.max(0, ms)) / 1000}
             className="relative h-3 border-b border-line"
           >
             <span
               className="absolute bottom-0 left-0 h-[3px] bg-ink"
-              style={{ width: `${Math.min(1, Math.max(0, ms) / TARGET_MS) * 100}%` }}
+              style={{ width: `${Math.min(1, Math.max(0, ms) / targetMs) * 100}%` }}
             />
             <span className="absolute right-0 bottom-0 h-3 w-px bg-ink" />
           </div>
           {/* The time has a line of its own: beside the prompt, a sharp or a tenth second would wrap it. */}
           <div className="mt-2 flex items-baseline justify-between">
             <Readout value={seconds(ms)} unit="s" size="md" />
-            <span className="text-sm text-muted">target {TARGET_MS / 1000} s</span>
+            <span className="text-sm text-muted">target {targetMs / 1000} s</span>
           </div>
         </div>
         {/* The buttons stay put; the answer and what the mic hears appear under them. */}
@@ -191,14 +202,14 @@ export function FindNoteDrill({
               <Verdict
                 kind="info"
                 title="Listening…"
-                detail={`play it as soon as you find it, under ${TARGET_MS / 1000} seconds`}
+                detail={`play it as soon as you find it, under ${targetMs / 1000} seconds`}
               />
             )
           ) : (
             <p className="text-lg text-muted">Find it on your guitar, then show the answer.</p>
           )}
         </div>
-        {tally && <p className="text-base text-muted first-letter:uppercase">{tally}</p>}
+        {tally && !header && <p className="text-base text-muted first-letter:uppercase">{tally}</p>}
       </section>
       <MicOff>With the mic on, it hears the note and times you.</MicOff>
       {setup}

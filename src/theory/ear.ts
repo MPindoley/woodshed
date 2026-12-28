@@ -1,6 +1,8 @@
 import { Note } from 'tonal'
+import { chord, QUALITIES } from './chords'
 import { degreeToInterval, signs } from './intervals'
 import { MAJOR_KEYS, SCALES } from './scales'
+import type { TriadQuality } from './triads'
 import type { Degree, Key } from './types'
 
 /** The 12 degrees of a key, named the way ear training names them. */
@@ -74,15 +76,20 @@ export const INTERVALS = [
 export type IntervalId = (typeof INTERVALS)[number]['id']
 
 /**
- * Both notes of an interval from a root, the second spelled from the first: ('3m', 'up', 61) → C# E. A black-key root
- * takes the name that gives the fewest sharps and flats (Ab to G, not G# to F##); a tie keeps Db Eb F# Ab Bb.
+ * A prompt's root by the name that gives its notes the fewest sharps and flats (Ab to G, not G# to F##); a tie keeps
+ * Db Eb F# Ab Bb, or takes the sharp when the prompt is `minor`.
  */
+function rootName(midi: number, steps: string[], minor = false) {
+  const usual = MAJOR_KEYS.find((k) => chroma(k) === mod(midi, 12))!
+  const other = Note.enharmonic(usual)
+  const more = signs(other, steps) - signs(usual, steps)
+  return more < 0 || (more === 0 && minor && other.endsWith('#')) ? other : usual
+}
+
+/** Both notes of an interval from a root, the second spelled from the first: ('3m', 'up', 61) → C# E. */
 export function intervalPrompt(id: IntervalId, dir: 'up' | 'down', rootMidi: number) {
   const step = dir === 'up' ? id : `-${id}`
-  const count = (root: string) => signs(root, ['1P', step])
-  const usual = MAJOR_KEYS.find((k) => chroma(k) === mod(rootMidi, 12))!
-  const other = Note.enharmonic(usual)
-  const from = count(other) < count(usual) ? other : usual
+  const from = rootName(rootMidi, ['1P', step])
   const semis = INTERVALS.find((i) => i.id === id)!.semis
   return {
     from: { note: from, midi: rootMidi },
@@ -91,4 +98,14 @@ export function intervalPrompt(id: IntervalId, dir: 'up' | 'down', rootMidi: num
       midi: rootMidi + (dir === 'up' ? semis : -semis),
     },
   }
+}
+
+/** A triad stacked up from a root, spelled from it: ('min', 57) → A C E at 57, 60 and 64. */
+export function triadPrompt(quality: TriadQuality, rootMidi: number) {
+  const { formula } = QUALITIES[quality]
+  const root = rootName(rootMidi, formula.map(degreeToInterval), formula.includes('b3'))
+  return chord(root, quality).notes.map((n) => ({
+    ...n,
+    midi: rootMidi + mod(chroma(n.note) - rootMidi, 12),
+  }))
 }

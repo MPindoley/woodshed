@@ -9,7 +9,7 @@ import { Segmented } from '../../ui/Field'
 import { STEP_NAMES, STYLE_NAMES, TECHNIQUE_NAMES } from './plan'
 
 type StyleFilter = 'all' | LickStyle | 'own'
-const STAGES = [2, 3, 4, 5, 6, 7] as const
+const LEVELS = [2, 3, 4, 5, 6, 7] as const
 
 /** The degrees a lick plays, in order (a double stop's notes low to high); none if its tab no longer reads. */
 function degrees(lick: Lick) {
@@ -45,7 +45,7 @@ function StepMarks({ passed }: { passed: Set<string> }) {
   )
 }
 
-/** Every lick, filtered by style (or Matt's own), technique, difficulty and stage; a row picks the lick shown above. */
+/** Every lick, filtered by style (or Matt's own), technique, difficulty and level; a row picks the lick shown above. */
 export function LickList({
   licks,
   attempts,
@@ -60,19 +60,19 @@ export function LickList({
   const [style, setStyle] = useState<StyleFilter>('all')
   const [technique, setTechnique] = useState<'any' | LickTechnique>('any')
   const [difficulty, setDifficulty] = useState<'any' | 1 | 2 | 3>('any')
-  const [stage, setStage] = useState<'any' | (typeof STAGES)[number]>('any')
+  const [level, setLevel] = useState<'any' | (typeof LEVELS)[number]>('any')
   const rows = useMemo(() => licks.map((l) => ({ lick: l, degrees: degrees(l) })), [licks])
   const shown = rows.filter(
     ({ lick: l }) =>
       (style === 'all' || (style === 'own' ? l.own : l.style === style && !l.own)) &&
       (technique === 'any' || l.techniques.includes(technique)) &&
       (difficulty === 'any' || l.difficulty === difficulty) &&
-      (stage === 'any' || l.stage === stage),
+      (level === 'any' || l.level === level),
   )
   const more = [
     technique !== 'any' && TECHNIQUE_NAMES[technique].toLowerCase(),
     difficulty !== 'any' && `difficulty ${difficulty}`,
-    stage !== 'any' && `stage ${stage}`,
+    level !== 'any' && `level ${level}`,
   ].filter(Boolean)
 
   return (
@@ -89,7 +89,7 @@ export function LickList({
       />
       <Disclosure
         label="More filters"
-        summary={more.length ? more.join(' · ') : 'any technique, difficulty and stage'}
+        summary={more.length ? more.join(' · ') : 'any technique, difficulty and level'}
       >
         <Segmented
           label="Technique"
@@ -104,10 +104,10 @@ export function LickList({
           onChange={setDifficulty}
         />
         <Segmented
-          label="Stage"
-          value={stage}
-          options={[['any', 'Any'], ...STAGES.map((n) => [n, String(n)] as const)]}
-          onChange={setStage}
+          label="Level"
+          value={level}
+          options={[['any', 'Any'], ...LEVELS.map((n) => [n, String(n)] as const)]}
+          onChange={setLevel}
         />
       </Disclosure>
       {shown.length ? (
@@ -127,7 +127,7 @@ export function LickList({
                       {l.own ? 'Yours · ' : ''}
                       {STYLE_NAMES[l.style]} ·{' '}
                       <span className="whitespace-nowrap">difficulty {l.difficulty}</span> ·{' '}
-                      <span className="whitespace-nowrap">stage {l.stage}</span>
+                      <span className="whitespace-nowrap">level {l.level}</span>
                     </span>
                   </span>
                   <StepMarks passed={passedSteps(l.id, attempts)} />

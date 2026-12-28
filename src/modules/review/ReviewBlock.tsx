@@ -14,6 +14,7 @@ import { usePedal } from '../today/running'
 import { FormulaCard } from './FormulaCard'
 import { LickCard } from './LickCard'
 import { ProgressionCard } from './ProgressionCard'
+import { SignatureCard } from './SignatureCard'
 
 const NATURAL = /^[1-7]$/
 
@@ -41,7 +42,7 @@ function Done({ title, some, onDone }: { title: string; some: boolean; onDone: (
 }
 
 /**
- * Today's spaced-repetition review: the cards due, then up to 8 new ones a day from the stage's `decks`, each in its
+ * Today's spaced-repetition review: the cards due, then up to 8 new ones a day from the level's `decks`, each in its
  * own drill. A right answer (or a mic pass) rates the card Good, a miss Again; a missed card comes round again at
  * the end; with none left → goes on (`onDone`). With the `lick` deck, each learned lick without a card gets one, due
  * now; a card whose lick is gone (an own lick deleted) is skipped.
@@ -71,7 +72,7 @@ export function ReviewBlock({
       loaded.current = true
       stored.current = new Map(cards.map((c) => [c.id, c]))
       const now = Date.now()
-      // New cards come only from the stage's decks: the other decks' cards stand in as seen and never due.
+      // New cards come only from the level's decks: the other decks' cards stand in as seen and never due.
       const others = Object.entries(DECKS).flatMap(([deck, ids]) =>
         decks.includes(deck as Deck) ? [] : ids.map((id) => ({ id, due: Infinity })),
       )
@@ -112,6 +113,8 @@ export function ReviewBlock({
         return <FindNoteDrill key={key} card={{ note: p.note, string: p.string, onNext }} />
       case 'formula':
         return <FormulaCard key={key} root={tonic} quality={p.quality} onNext={onNext} />
+      case 'signature':
+        return <SignatureCard key={key} tonic={p.tonic} onNext={onNext} />
       case 'degree':
         return (
           <DegreesDrill

@@ -1,6 +1,8 @@
 import { Note } from 'tonal'
 import { ON_TIME_MS, median } from '../audio/timing'
+import { QUALITIES } from '../theory/chords'
 import { degreeToInterval } from '../theory/intervals'
+import type { RealizedChord } from '../theory/numbers'
 import {
   guideDegrees,
   isExtended,
@@ -24,7 +26,18 @@ import {
 } from './take'
 
 export type CardId =
-  'three' | 'string' | 'thirds' | 'guide' | 'rhythm' | 'space' | 'motif' | 'enclose' | 'bends' | 'dynamics'
+  | 'three'
+  | 'string'
+  | 'thirds'
+  | 'guide'
+  | 'rhythm'
+  | 'space'
+  | 'motif'
+  | 'enclose'
+  | 'bends'
+  | 'dynamics'
+  | 'mix'
+  | 'aab'
 
 export interface CardOptions {
   /** Three notes only: degrees of the key. They follow the chart (cardOptions) until the player picks them. */
@@ -117,6 +130,19 @@ export const CARDS: Card[] = [
     lick: true,
     title: 'Dynamics',
     line: () => '8 bars: start soft, build to your loudest at bar 7, ease at 8.',
+  },
+  {
+    id: 'mix',
+    lick: false,
+    title: '3 over 1, ♭3 over 4', // the glyph itself: some places show a title without music()
+    line: () =>
+      'Over the 1 chord play the key’s 3, over the 4 chord the key’s b3. The 3 may pass by over the 4, not stay.',
+  },
+  {
+    id: 'aab',
+    lick: true,
+    title: 'A A B over 12 bars',
+    line: () => 'Say an idea in bars 1–2, say it again in 5–6, answer it in 9–10. Rest in between.',
   },
 ]
 
@@ -252,19 +278,115 @@ export function barLevels(take: Take): number[] {
   })
 }
 
-/** A card about landing the changes, on a chart whose chord never changes: it has nothing to check. */
-export const needsChanges = (id: CardId, chords: readonly { symbol: string }[]) =>
-  ['thirds', 'guide', 'enclose'].includes(id) &&
-  chords.length > 0 &&
-  chords.every((c) => c.symbol === chords[0]!.symbol)
+/** The key's dominant chord on a degree: the 1 and the 4 of a blues. */
+const isDominant = (c: ChordRef, key: Key, degree: Degree) =>
+  c.root === Note.transpose(key.tonic, degreeToInterval(degree)) &&
+  ['3', 'b7'].every((d) => QUALITIES[c.quality].formula.includes(d))
 
-/** What the mic heard of a card's rule. It never passes a take with no notes, nor one with no change to land. */
+/**
+ * What a card needs of its chart and doesn't find there, after "This card needs"; null when it can be played: the
+ * changes for a card about landing them, a dominant 1 and 4 for the one that mixes the 3rds.
+ */
+export function needs(id: CardId, key: Key, chords: readonly RealizedChord[]): string | null {
+  if (!chords.length) return null
+  if (id === 'mix')
+    return ['1', '4'].every((d) => chords.some((c) => isDominant(c, key, d)))
+      ? null
+      : 'a blues, with dominant 7ths on 1 and 4'
+  return ['thirds', 'guide', 'enclose'].includes(id) && chords.every((c) => c.symbol === chords[0]!.symbol)
+    ? 'a chart with changes'
+    : null
+}
+
+/** What the mic heard of a card's rule. It never passes a take with no notes, nor one over a chart the card can't use. */
 export function check(id: CardId, o: CardOptions, take: Take): CardResult {
-  if (needsChanges(id, take.chart.flat()))
-    return { pass: false, detail: 'This card needs a chart with changes' }
+  const missing = needs(id, take.key, take.chart.flat())
+  if (missing) return { pass: false, detail: `This card needs ${missing}` }
   const placed = placeNotes(take)
   const result = judge(id, o, take, placed)
   return placed.length ? result : { ...result, pass: false }
+}
+
+/** Beats a note may last over a chord it only passes by. */
+const HELD = 0.9
+
+/** The bar (counted from 1) where the key's 3 was held over the 4 chord, if it was. */
+function heldOverFour(take: Take, placed: PlacedNote[]): number | null {
+  const three = pcOf(take.key, '3')
+  const beat = take.bars[0] ? take.bars[0].length / take.feel.beats : 0
+  // Picked again and again it is held too: one note, until another comes or half a beat of rest.
+  const thirds = placed
+    .reduce<{ midi: number; start: number; end: number }[]>((out, p) => {
+      const last = out.at(-1)
+      if (last?.midi === p.midi && p.start - last.end < beat / 2) last.end = Math.max(last.end, p.end)
+      else out.push({ midi: p.midi, start: p.start, end: p.end })
+      return out
+    }, [])
+    .filter((p) => mod(p.midi, 12) === three)
+  const i = take.bars.findIndex((bar) => {
+    const chords = take.chart[bar.index % take.chart.length]!
+    const length = bar.length / chords.length
+    return chords.some((c, k) => {
+      const from = bar.time + k * length
+      const over = (p: { start: number; end: number }) =>
+        Math.min(p.end, from + length) - Math.max(p.start, from)
+      return (
+        isDominant(c, take.key, '4') && thirds.some((p) => over(p) >= HELD * (bar.length / take.feel.beats))
+      )
+    })
+  })
+  return i < 0 ? null : i + 1
+}
+
+const contour = (m: number[]) =>
+  m
+    .slice(1)
+    .map((x, i) => Math.sign(x - m[i]!))
+    .join()
+
+/** The fewest notes to change, add or leave out to turn one phrase into the other, from any starting pitch. */
+function edits(a: number[], b: number[]) {
+  const from = (shift: number) => {
+    let row = [0, ...b.map((_, j) => j + 1)]
+    for (const [i, x] of a.entries()) {
+      const next = [i + 1]
+      for (const [j, y] of b.entries())
+        next.push(Math.min(next[j]! + 1, row[j + 1]! + 1, row[j]! + (x + shift === y ? 0 : 1)))
+      row = next
+    }
+    return row.at(-1)!
+  }
+  return Math.min(...a.flatMap((x) => b.map((y) => from(y - x))))
+}
+
+/** From this many notes on, the same ups and downs are the same idea; under it, unrelated phrases share them too. */
+const CONTOUR = 6
+/** Said again: the same shape, from the same note or moved, or with a note or two changed for the new chord. */
+const sameIdea = (a: number[], b: number[]) =>
+  Math.min(a.length, b.length) >= 3 &&
+  ((a.length === b.length && a.length >= CONTOUR && contour(a) === contour(b)) ||
+    edits(a, b) <= Math.min(2, Math.floor(Math.max(a.length, b.length) / 3)))
+
+/**
+ * A A B over take bars [i, i + 12): two bars said and two rested, three times over. A phrase may end on beat 1 of its
+ * rest, and may start in the last beat of the rest before it.
+ */
+function aabForm(take: Take, placed: PlacedNote[], i: number) {
+  const step = stepLength(take, i)
+  const pickup = take.bars[i]!.length / take.feel.beats + step / 2
+  const from = (b: number) => take.bars[i + b]?.time ?? take.bars.at(-1)!.time + take.bars.at(-1)!.length
+  const within = (a: number, b: number) =>
+    placed.filter((p) => p.start >= a && p.start < b).map((p) => p.midi)
+  const [idea, again, answer] = [0, 4, 8].map((b) => within(from(b) - pickup, from(b + 2) + step))
+  const clear = [2, 6, 10].filter((b) => !within(from(b) + step, from(b + 2) - pickup).length).length
+  return {
+    idea: idea!,
+    answer: answer!,
+    clear,
+    same: sameIdea(idea!, again!),
+    // An answer may lean on the idea: only the very same shape is the idea a third time.
+    third: !!answer!.length && edits(idea!, answer!) === 0,
+  }
 }
 
 function judge(id: CardId, o: CardOptions, take: Take, placed: PlacedNote[]): CardResult {
@@ -367,6 +489,35 @@ function judge(id: CardId, o: CardOptions, take: Take, placed: PlacedNote[]): Ca
         detail: Number.isFinite(rise)
           ? `Up ${rise} dB from the softest of bars 1–2 to the peak at bar ${peak}`
           : 'Play every bar, softly at first',
+      }
+    }
+    case 'mix': {
+      const over = (note: Degree, chord: Degree) =>
+        placed.some((p) => mod(p.midi, 12) === pcOf(take.key, note) && isDominant(p.chord, take.key, chord))
+      const landed = l.filter((x) => x.landed).length
+      const three = over('3', '1')
+      const flat = over('b3', '4')
+      const held = heldOverFour(take, placed)
+      return {
+        pass: fullChoruses(take).size > 0 && landed >= 0.8 * l.length && three && flat && held === null,
+        detail:
+          `${landed} of ${l.length} changes landed, ${three ? '3 heard' : 'no 3'} over the 1, ` +
+          `${flat ? 'b3 heard' : 'no b3'} over the 4` +
+          (held === null ? '' : `, but the 3 held over the 4 in bar ${held}`),
+      }
+    }
+    case 'aab': {
+      const forms = Array.from({ length: Math.floor(take.bars.length / 12) }, (_, c) =>
+        aabForm(take, placed, 12 * c),
+      )
+      const good = forms.find((f) => f.same && f.answer.length > 0 && !f.third && f.clear === 3)
+      const f = good ?? forms.at(-1)
+      if (!f) return { pass: false, detail: 'Play all 12 bars' }
+      if (f.idea.length < 3) return { pass: false, detail: 'Say an idea of 3 notes or more in bars 1–2' }
+      const answer = !f.answer.length ? 'no answer' : f.third ? 'the idea again' : 'a new answer'
+      return {
+        pass: !!good,
+        detail: `${f.same ? 'The idea came back in bars 5–6' : 'Bars 5–6 were not the idea of 1–2'}, ${answer} in 9–10, ${f.clear} of 3 rests kept`,
       }
     }
   }

@@ -4,6 +4,7 @@ import { CHROMATIC, INTERVALS } from '../theory/ear'
 import { positions } from '../theory/fretboard'
 import { accuracy } from './adaptive'
 import { calendarGrid, dayNumber, localDate, mondayOf } from './calendar'
+import type { UnitId } from './course'
 
 export type Area = 'notes' | 'triads' | 'ear' | 'audiation' | 'soloing' | 'numbers' | 'groove'
 
@@ -22,9 +23,13 @@ export const AREAS: readonly { id: Area; name: string; target: string; speed?: s
     id: 'triads',
     name: 'Triads',
     target: 'Every major, minor and diminished triad in all inversions on 4 string sets, at 80 bpm',
-    speed: 'Untimed tries count half until you pass the stage 2 capstone, which runs at 80 bpm.',
+    speed: 'Untimed tries count half until you pass the level 1 capstone, which runs at 80 bpm.',
   },
-  { id: 'ear', name: 'Ear', target: 'Name degrees 1 to 7 over a drone with 90% accuracy' },
+  {
+    id: 'ear',
+    name: 'Ear',
+    target: 'Name degrees 1 to 7 over a drone, and triad qualities, with 90% accuracy',
+  },
   {
     id: 'audiation',
     name: 'Audiation',
@@ -39,16 +44,23 @@ export const AREAS: readonly { id: Area; name: string; target: string; speed?: s
   {
     id: 'groove',
     name: 'Groove',
-    target: 'Clean 8-bar reps at 100 bpm constant motion and 90 bpm gap click',
-    speed: 'Timing needs the mic: only the reps it timed count.',
+    target: 'Clean reps at 100 bpm constant motion, 90 bpm gap click and 80 bpm rhythm lines',
+    speed: 'Constant motion and the gap click need the mic: only the reps it timed count.',
   },
 ]
 
-/** The tempo each laddered drill aims for (CLAUDE.md, Phase 6 plan); exercises match by prefix. */
+/** The tempo each laddered drill aims for (CLAUDE.md, Phase 6 plan; a unit's is its check's); exercises match by prefix. */
 export const TEMPO_TARGETS: Record<string, number> = {
   'rhythm-motion': 100,
   'rhythm-gap': 90,
   'ear-call': 100,
+  'unit-1.3': 70,
+  'unit-1.4': 80,
+  'unit-1.5': 60,
+  'unit-1.7': 80,
+  'unit-2.1': 90,
+  'unit-2.6': 90,
+  'unit-2.7': 70,
 }
 
 /** Tries per area that mastery looks at, and how many it needs before it says anything. */
@@ -67,15 +79,16 @@ function score(xs: Attempt[], credit: (a: Attempt) => number) {
 // A pass with no tempo or time earns half: how fast it was is unknown.
 const UNKNOWN = 0.5
 
-/** The drills each area is scored from. */
+/** The drills each area is scored from. A unit's check and a lesson's question stay out, so nothing counts twice. */
 const AREA_DRILLS: Record<Area, RegExp> = {
   notes: /^notes-find$/,
   triads: /^(triads-|capstone-2$)/,
-  ear: /^(ear|review)-degree-name$/,
+  ear: /^((ear|review)-degree|ear-quality)-name$/,
   audiation: /(-sing|^ear-sing-play)$/,
   soloing: /^(solo-|lick-.+-(slow|positions|keys|solo)$)/,
   numbers: /^(ear|review)-progression$/,
-  groove: /^rhythm-(motion|gap)$/,
+  // The rhythm lines, the 12-bar form and the blues comping are the course's groove drills.
+  groove: /^(rhythm-(motion|gap)|unit-(1\.4|2\.2|2\.6))$/,
 }
 
 /** The tries behind each area's mastery: the last 40 graded ones of its drills up to `now`, oldest first. */
@@ -102,7 +115,7 @@ export interface Mastery {
  */
 export function mastery(attempts: Attempt[], now: number): Record<Area, Mastery> {
   const recent = areaAttempts(attempts, now)
-  // No triad drill keeps a tempo: the stage 2 capstone, at 80 bpm, is what shows the speed.
+  // No triad drill keeps a tempo: the level 1 capstone, at 80 bpm, is what shows the speed.
   const upToTempo = attempts.some((a) => a.exercise === 'capstone-2' && a.result === 'pass' && a.time <= now)
   const out: Record<Area, number | null> = {
     // notes: mean over finds of pass × min(1, 2 s / time to find).
@@ -111,7 +124,7 @@ export function mastery(attempts: Attempt[], now: number): Record<Area, Mastery>
     triads: score(recent.triads, (a) =>
       a.bpm === undefined ? (upToTempo ? 1 : UNKNOWN) : Math.min(1, a.bpm / 80),
     ),
-    // ear: degrees named right (drills and review cards), over the 90% aimed for.
+    // ear: degrees (drills and review cards) and triad qualities named right, over the 90% aimed for.
     ear: ratio(accuracy(recent.ear), 0.9),
     // audiation: the chance of a sung answer right within 3 tries, 1 − (1 − accuracy)³, over 90%.
     audiation: ratio(((p) => (p === null ? null : 1 - (1 - p) ** 3))(accuracy(recent.audiation)), 0.9),
@@ -119,8 +132,11 @@ export function mastery(attempts: Attempt[], now: number): Record<Area, Mastery>
     soloing: ratio(accuracy(recent.soloing), 0.9),
     // numbers: progressions named right by ear (drill and review cards), over 90%.
     numbers: ratio(accuracy(recent.numbers), 0.9),
-    // groove: mean over reps of clean × min(1, bpm / the drill's ladder target).
-    groove: score(recent.groove, (a) => Math.min(1, (a.bpm ?? 0) / TEMPO_TARGETS[a.exercise]!)),
+    // groove: mean over reps of clean × min(1, bpm / the drill's ladder target), or full marks without one.
+    groove: score(recent.groove, (a) => {
+      const target = TEMPO_TARGETS[a.exercise]
+      return target ? Math.min(1, (a.bpm ?? 0) / target) : 1
+    }),
   }
   return Object.fromEntries(
     AREAS.map(({ id }) => {
@@ -201,10 +217,10 @@ export function earAccuracy(attempts: Attempt[]): { degrees: Tally[]; intervals:
 }
 
 /**
- * Exercises whose `ms` is a signed offset from the grid (− early, + late): groove reps and solo takes, both the
- * median of their notes. Call and response saves an unsigned mean, and Find the note a reaction time.
+ * Exercises whose `ms` is a signed offset from the grid (− early, + late): groove reps, solo takes and the units' own
+ * drills, the median of their notes. Call and response saves an unsigned mean, and Find the note a reaction time.
  */
-const TIMING = /^(rhythm|solo)-/
+export const TIMING = /^(rhythm|solo|unit)-/
 
 /** The timed tries per Monday week, the last `weeks` weeks to the one holding `today`, oldest first. */
 export function timingAttempts(
@@ -245,25 +261,41 @@ export function histogram(ms: number[], step = 10, edge = 60): number[] {
   return out
 }
 
-const BLOCK_AREA: Partial<Record<string, Area>> = {
+/** What minutes are filed under: the areas, and what the course adds that no area scores. */
+export type MinuteRow = Area | 'scales' | 'reading' | 'lessons' | 'other'
+const BLOCK_AREA: Partial<Record<string, MinuteRow>> = {
   groove: 'groove',
   climb: 'triads',
   box: 'triads',
   notes: 'notes',
   ear: 'ear',
   solo: 'soloing',
+  read: 'reading',
+  lesson: 'lessons',
+}
+/** The neck units, which take turns in one block (`unit`). */
+const UNIT_AREA: Partial<Record<UnitId, MinuteRow>> = {
+  '1.1': 'notes',
+  '1.2': 'triads',
+  '1.3': 'scales',
+  '1.7': 'reading',
+  '2.1': 'scales',
+  '2.3': 'soloing',
+  '2.4': 'soloing',
+  '2.5': 'soloing',
 }
 
 /** Minutes played per area, from the sessions' blocks; tune, review, create and reflect are `other`. */
-export function minutesByArea(sessions: PracticeSession[]): Record<Area | 'other', number> {
-  const out: Record<Area | 'other', number> = Object.fromEntries(
-    [...AREAS.map((a) => a.id), 'other'].map((k) => [k, 0]),
-  ) as Record<Area | 'other', number>
+export function minutesByArea(sessions: PracticeSession[]): Record<MinuteRow, number> {
+  const out = Object.fromEntries(
+    [...AREAS.map((a) => a.id), 'scales', 'reading', 'lessons', 'other'].map((k) => [k, 0]),
+  ) as Record<MinuteRow, number>
   for (const s of sessions)
     for (const b of s.blocks) {
       // The Vocabulary block is the lick of the day; in the re-entry check it is the Sing-match.
       const vocab = s.kind === 'check' ? 'audiation' : 'soloing'
-      out[b.id === 'vocab' ? vocab : (BLOCK_AREA[b.id] ?? 'other')] += b.seconds / 60
+      const row = b.id === 'vocab' ? vocab : ((b.unit && UNIT_AREA[b.unit]) ?? BLOCK_AREA[b.id])
+      out[row ?? 'other'] += b.seconds / 60
     }
   return out
 }

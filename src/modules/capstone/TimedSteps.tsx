@@ -20,7 +20,7 @@ import { BeatLights, PlayButton } from '../rhythm/parts'
 import { useRhythm } from '../rhythm/store'
 import { useMetronome } from '../rhythm/useMetronome'
 import { yourGrade } from '../solo/grade'
-import { usePedal } from '../today/running'
+import { usePedal, useRunning } from '../today/running'
 import type { Step } from '../triads/StepDrill'
 import { barAt, holds } from './timed'
 
@@ -52,6 +52,8 @@ export function TimedSteps(props: {
   onDone?: (run: TimedRun) => void
   /** A parent that saves each recorded run's grade (a capstone). */
   onGrade?: (ok: boolean, source: 'mic' | 'self') => void
+  /** A run played with the mic off can be graded by hand too (a course unit; a capstone needs its recording). */
+  unrecorded?: boolean
   /** A new run starts: a run still waiting for its grade is dropped, ungraded. */
   onStart?: () => void
   /** Start on mount (Today). */
@@ -64,7 +66,9 @@ export function TimedSteps(props: {
   const micOn = useMic((m) => m.status === 'on')
   const [running, setRunning] = useState(false)
   const [heard, setHeard] = useState<boolean[]>([])
-  const [done, setDone] = useState<(TimedRun & { t0: number; graded: 'pass' | 'miss' | null }) | null>(null)
+  const [done, setDone] = useState<
+    (TimedRun & { t0: number; bpm: number; graded: 'pass' | 'miss' | null }) | null
+  >(null)
   const [playing, setPlaying] = useState(false)
   const heardRef = useRef<boolean[]>([])
   const recorder = useRef<ReturnType<typeof startRecording> | null>(null)
@@ -82,14 +86,17 @@ export function TimedSteps(props: {
   )
   const { run, click: now } = useMetronome(cfg, volume)
 
-  // A new set of steps or a new tempo stops the run and clears the last one.
-  const signature = `${bpm}/${beats} ${steps.map((s) => s.symbol + s.notes.map((x) => x.midi).join()).join('|')}`
-  const [seen, setSeen] = useState(signature)
-  if (seen !== signature) {
-    setSeen(signature)
+  // A new set of steps or a new tempo stops the run and clears the last one; a tempo that moves once a run is over (the
+  // ladder, on its grade) leaves its result up.
+  const signature = `${beats} ${steps.map((s) => s.symbol + s.notes.map((x) => x.midi).join()).join('|')}`
+  const [seen, setSeen] = useState({ signature, bpm })
+  if (seen.signature !== signature || seen.bpm !== bpm) {
+    setSeen({ signature, bpm })
     setRunning(false)
-    setHeard([])
-    setDone(null)
+    if (running || seen.signature !== signature) {
+      setHeard([])
+      setDone(null)
+    }
   }
   // When the run stops, so does its recording (a finished run has taken it already).
   useEffect(() => {
@@ -158,6 +165,14 @@ export function TimedSteps(props: {
       (prompt.current ?? playBox.current?.querySelector('button'))?.focus()
   })
 
+  const waiting = !running && !!props.onGrade && !!done && !done.graded && !!(done.take || props.unrecorded)
+  // A run that asks for its grade brings the buttons out from under the fold (or the neck). In a Today session the pedal
+  // bar holds them already, and a page scrolled for them would hide the top of its time-up card.
+  const asking = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (waiting && !useRunning.getState().running) asking.current?.scrollIntoView({ block: 'nearest' })
+  }, [waiting])
+
   const stopPlayback = () => playback.current?.()
   const start = () => {
     if (!n) return
@@ -191,7 +206,7 @@ export function TimedSteps(props: {
       recorder.current = null
       const result = { heard: heardRef.current, take }
       const pass = !!take && !!props.onGrade && result.heard.every(Boolean)
-      setDone({ ...result, t0: run.current?.t0 ?? 0, graded: pass ? 'pass' : null })
+      setDone({ ...result, t0: run.current?.t0 ?? 0, bpm, graded: pass ? 'pass' : null })
       setRunning(false)
       props.onDone?.(result)
       if (pass) props.onGrade!(true, 'mic')
@@ -208,7 +223,7 @@ export function TimedSteps(props: {
     if (!done?.take) return
     const start = audio().ctx.currentTime + 0.15
     const source = playRecording(done.take, done.t0, start)
-    const beat = barLength / beats
+    const beat = 60 / done.bpm
     const total = (n + 1) * beats
     const stopClicks = startClock((from, to) => {
       for (let k = Math.max(0, Math.ceil((from - start) / beat)); k < total && start + k * beat < to; k++)
@@ -226,7 +241,6 @@ export function TimedSteps(props: {
     setPlaying(true)
   }
 
-  const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
   const grade = (ok: boolean) => {
     keepFocus()
     setDone((d) => d && { ...d, graded: ok ? 'pass' : 'miss' })
@@ -256,10 +270,13 @@ export function TimedSteps(props: {
   const counting = live?.bar === 0
   const at = live ? Math.min(Math.max(live.bar - 1, 0), n - 1) : 0
   const cur = steps[at]
-  const next = (!live || live.bar >= 1) && at + 1 < n ? steps[at + 1] : undefined
+  const next = at + 1 < n ? steps[at + 1] : undefined
   // In the last beat of a bar the next chord shows faded, so the hand can move in time.
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
+  const place = (s: Step) => s.say ?? stringFrets([s.notes], capo)
   const count = heard.filter(Boolean).length
+  // A small screen has no room for the task beside a graded run or its question.
+  const brief = props.onGrade && (running || waiting) ? 'contents phone:hidden short:hidden' : 'contents'
   const play = (
     <span ref={playBox} className="contents">
       <PlayButton
@@ -278,22 +295,28 @@ export function TimedSteps(props: {
       title={props.title}
       board={
         <CaptionedNeck
-          notes={cur?.notes ?? []}
-          ghosts={coming?.notes}
+          // Asked for in words, a chord isn't shown: finding it is the check.
+          notes={cur && !cur.say ? cur.notes : []}
+          ghosts={coming?.say ? undefined : coming?.notes}
           label={
             cur
-              ? `${cur.symbol} · ${stringFrets([cur.notes], capo)}${coming ? ` · next, ${coming.symbol}, faded` : ''}`
+              ? `${cur.symbol} · ${place(cur)}${coming ? ` · next, ${coming.symbol}, faded` : ''}`
               : 'No chords'
           }
         />
       }
     >
-      {props.header}
+      <div className={brief}>{props.header}</div>
       {cur && (
         <section aria-label="Timed run" className="flex flex-col gap-4">
-          <p className="text-base text-muted">One chord a bar at {bpm} bpm, after a bar to count in.</p>
-          {/* Four bars a line on a phone, like a chart. */}
-          <ol className="grid max-w-3xl grid-cols-4 gap-1.5 md:grid-cols-8" aria-label="Bars">
+          <div className={brief}>
+            <p className="text-base text-muted">One chord a bar at {bpm} bpm, after a bar to count in.</p>
+          </div>
+          {/* Four bars a line on a phone, like a chart; wider, a 12-bar form takes one line. */}
+          <ol
+            className={`grid max-w-3xl grid-cols-4 gap-1.5 ${live || waiting ? '' : 'phone:order-last'} ${n === 12 ? 'md:grid-cols-12' : 'md:grid-cols-8'}`}
+            aria-label="Bars"
+          >
             {steps.map((s, k) => {
               const here = !!live && !counting && k === at
               return (
@@ -315,7 +338,11 @@ export function TimedSteps(props: {
           </ol>
           {/* While a run waits for its grade, the grade comes first and the next run's start after it. */}
           {!waiting && (
-            <div className="flex flex-wrap items-end gap-x-8 gap-y-3" aria-live="polite">
+            // Before a run a phone puts Start first: the first chord is on the neck too.
+            <div
+              className={`flex flex-wrap items-end gap-x-8 gap-y-3 ${live ? 'phone:order-first' : 'phone:order-last'}`}
+              aria-live="polite"
+            >
               <div className="min-w-24">
                 <p className="text-sm font-semibold text-muted">
                   {counting ? 'Count-in' : live ? `Bar ${at + 1} of ${n}` : 'First'}
@@ -326,11 +353,12 @@ export function TimedSteps(props: {
                     <NumberLabel label={cur.number} />
                   </span>
                 </p>
-                <p className="mt-1 text-xl">{stringFrets([cur.notes], capo)}</p>
+                <p className="mt-1 text-xl">{place(cur)}</p>
               </div>
               <div className="min-w-20">
                 <p className="text-sm font-semibold text-muted">Next</p>
                 <p className="text-3xl font-extrabold text-muted">{next ? music(next.symbol) : '–'}</p>
+                {next?.say && <p className="mt-1 text-base text-muted">{next.say}</p>}
               </div>
               <BeatLights beats={beats} click={live} accent silent={() => false} />
             </div>
@@ -338,14 +366,20 @@ export function TimedSteps(props: {
           {!waiting && play}
           <Status>
             {done &&
-              (!done.take && props.onGrade ? (
+              (!done.take && props.unrecorded ? (
+                <Verdict
+                  kind={done.graded ?? 'info'}
+                  title={done.graded ? yourGrade(done.graded, 'not yet') : 'Run over'}
+                  detail={`${n} bars at ${done.bpm} bpm${done.graded ? ' · saved' : ', the mic was off'}`}
+                />
+              ) : !done.take && props.onGrade ? (
                 <Verdict
                   kind="info"
                   title="Not recorded"
                   detail="Turn the mic on and play it again to get a pass or grade it yourself."
                 />
               ) : !done.take ? (
-                <Verdict kind="info" title="Run over" detail={`${n} bars at ${bpm} bpm`} />
+                <Verdict kind="info" title="Run over" detail={`${n} bars at ${done.bpm} bpm`} />
               ) : count === n ? (
                 <Verdict
                   kind="pass"
@@ -374,7 +408,7 @@ export function TimedSteps(props: {
             </Actions>
           )}
           {waiting && (
-            <>
+            <div ref={asking} className="flex flex-col gap-4">
               <p ref={prompt} tabIndex={-1} className="text-lg">
                 How did it go?
               </p>
@@ -387,7 +421,7 @@ export function TimedSteps(props: {
                 </Button>
               </Actions>
               {play}
-            </>
+            </div>
           )}
           <MicOff>
             With the mic on, each chord it hears is checked off and the run is recorded to listen back.

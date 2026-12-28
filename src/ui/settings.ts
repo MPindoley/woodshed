@@ -2,7 +2,8 @@ import { createContext, useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { localDate } from '../practice/calendar'
-import type { StageId } from '../practice/curriculum'
+import type { UnitId } from '../practice/course'
+import { levelOfStage, type LevelId } from '../practice/curriculum'
 import type { Lean } from '../practice/routine'
 import { TUNINGS, type NeckOptions } from '../theory/fretboard'
 
@@ -32,18 +33,20 @@ export interface Settings {
   freeDay: number
   /** Hold a screen wake lock while the app is open. */
   keepAwake: boolean
-  /** The curriculum stage Today follows; null until picked (Today then follows stage 2). */
-  stage: StageId | null
-  /** The local day that stage began (its first capstone waits for it); null when it began before this was kept. */
-  stageSince: string | null
-  /** The stage the re-entry check placed, as confirmed. */
-  placed: StageId | null
+  /** The curriculum level Today follows; null until picked (Today then follows level 1). */
+  level: LevelId | null
+  /** The local day that level began (its first capstone waits for it); null when it began before this was kept. */
+  levelSince: string | null
+  /** The level the re-entry check placed, as confirmed. */
+  placed: LevelId | null
   /** The week's focus line from the weekly review; `week` is that week's Monday. The routine leans toward `lean`. */
   focus: { week: string; text: string; lean?: Lean } | null
   /** The capstone weekday: 0 = Monday … 6 = Sunday. */
   capstoneDay: number
-  /** The open stage Matt said "Not yet" to: Today doesn't offer it again (a higher one is offered). */
-  declined: StageId | null
+  /** The open level Matt said "Not yet" to: Today doesn't offer it again (a higher one is offered). */
+  declined: LevelId | null
+  /** The course units set aside for later (the Course page brings them back). */
+  later: UnitId[]
 }
 
 /** Settings shared by every module, kept in localStorage (so the input and latency stay per device). */
@@ -64,27 +67,41 @@ export const useSettings = create<Settings & { set: (patch: Partial<Settings>) =
       guitar: 'electric',
       freeDay: 5,
       keepAwake: true,
-      stage: null,
-      stageSince: null,
+      level: null,
+      levelSince: null,
       placed: null,
       focus: null,
       capstoneDay: 4,
       declined: null,
+      later: [],
       set: (patch) =>
         set((s) =>
-          patch.stage && patch.stage !== s.stage ? { ...patch, stageSince: localDate(Date.now()) } : patch,
+          patch.level && patch.level !== s.level ? { ...patch, levelSince: localDate(Date.now()) } : patch,
         ),
     }),
     {
       name: 'woodshed-settings',
-      version: 3,
+      version: 4,
       // v2 (the Engraved look): the old default rosewood neck becomes the engraved one; maple stays a choice.
       // v3 (the curriculum) only adds fields: every stored value is kept, and the new ones take their defaults.
+      // v4 (the course): the stages 2 to 7 became levels 1 to 8.
       migrate: (old, version) => {
-        const s = old as Partial<Settings>
-        return (version < 2 && s.wood === 'rosewood' ? { ...s, wood: 'engraved' } : s) as Settings & {
-          set: (patch: Partial<Settings>) => void
+        const { stage, stageSince, ...s } = old as Partial<Settings> & {
+          stage?: number | null
+          stageSince?: string | null
         }
+        if (version < 2 && s.wood === 'rosewood') s.wood = 'engraved'
+        if (version < 4) {
+          const level = (n?: number | null) => (n ? levelOfStage(n) : null)
+          Object.assign(s, { level: level(stage), levelSince: stageSince ?? null })
+          // A stage once offered came after the capstone before it: now that is the next level.
+          const { declined } = s
+          Object.assign(s, {
+            placed: level(s.placed),
+            declined: declined ? Math.min(7, declined - (declined < 7 ? 1 : 0)) : null,
+          })
+        }
+        return s as Settings & { set: (patch: Partial<Settings>) => void }
       },
     },
   ),

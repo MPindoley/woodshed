@@ -1,6 +1,6 @@
 import { Interval, Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
-import { STAGES, stageLicks } from '../practice/curriculum'
+import { LEVELS, levelLicks } from '../practice/curriculum'
 import { chord } from './chords'
 import { degreeToInterval } from './intervals'
 import { LICKS } from './lick-catalog'
@@ -100,10 +100,10 @@ describe('LICKS', () => {
     expect(new Set(all.map(shape)).size).toBe(all.length)
   })
 
-  it('names as its stage the first stage whose pool holds it, and every stage has a pool', () => {
+  it('names as its level the first level whose pool holds it, and every level has a pool', () => {
     for (const l of LICKS)
-      expect(l.stage, l.id).toBe(STAGES.find((s) => stageLicks(s.id, LICKS).includes(l))?.id)
-    for (const s of STAGES) expect(stageLicks(s.id, LICKS).length, `stage ${s.id}`).toBeGreaterThan(0)
+      expect(l.level, l.id).toBe(LEVELS.find((s) => levelLicks(s.id, LICKS).includes(l))?.id)
+    for (const s of LEVELS) expect(levelLicks(s.id, LICKS).length, `level ${s.id}`).toBeGreaterThan(0)
   })
 })
 

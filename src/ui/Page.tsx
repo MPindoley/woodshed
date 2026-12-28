@@ -6,9 +6,22 @@ import type { ReactNode } from 'react'
  * board sticks to the bottom, above the tab bar; on a short (landscape) screen it would cover the task, so there
  * it scrolls with the page.
  */
-export function Page({ title, board, children }: { title: string; board?: ReactNode; children: ReactNode }) {
+export function Page({
+  title,
+  board,
+  beside,
+  children,
+}: {
+  title: string
+  board?: ReactNode
+  /** On a short screen the board sits beside the task, not under the fold (a lesson, read with a pedal). */
+  beside?: boolean
+  children: ReactNode
+}) {
   return (
-    <div className="flex h-full flex-col phone:h-auto phone:min-h-[calc(100dvh-3.5rem-var(--nav-h))]">
+    <div
+      className={`flex h-full flex-col phone:h-auto phone:min-h-[calc(100dvh-3.5rem-var(--nav-h))] ${beside && board ? 'short:grid short:grid-cols-2 short:items-start' : ''}`}
+    >
       <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6 phone:overflow-visible phone:px-4 phone:py-4">
         <h1 className="sr-only">{title}</h1>
         <div className="flex max-w-5xl flex-col gap-6 phone:gap-5">{children}</div>

@@ -39,13 +39,15 @@ export function semitoneSpectrum(size: number, rate: number) {
  * How well a strum matches an expected voicing, 0 to 1. Between the lowest and highest expected notes (plus
  * two semitones either side) only the voicing's own fundamentals should sound; each expected note must also
  * carry its share. A string that barely rings looks the same as a missing one, so a low score means "not
- * sure", never "wrong": polyphonic checks are a soft score.
+ * sure", never "wrong": polyphonic checks are a soft score. An expected note's own overtones (its octave, 12th and
+ * double octave) are not held against it: a shell chord is wide enough to hold its root's.
  */
 export function voicingMatch(semis: number[], midis: number[]): number {
   const lo = Math.min(...midis) - 2
   const hi = Math.max(...midis) + 2
+  const overtones = new Set(midis.flatMap((m) => [m + 12, m + 19, m + 24]).filter((m) => !midis.includes(m)))
   let total = 0
-  for (let m = lo; m <= hi; m++) total += semis[m] ?? 0
+  for (let m = lo; m <= hi; m++) if (!overtones.has(m)) total += semis[m] ?? 0
   if (total < 1e-6) return 0
   const shares = midis.map((m) => (semis[m] ?? 0) / total)
   const inVoicing = shares.reduce((s, x) => s + x, 0)

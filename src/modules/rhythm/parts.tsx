@@ -142,7 +142,7 @@ export function BeatLights({
 }
 
 /** The way to the calibration, on its own line so a finger gets 44 px. */
-const CalibrateLink = () => (
+export const CalibrateLink = () => (
   <Link
     to="/rhythm?tab=calibrate"
     className="inline-flex min-h-11 items-center self-start text-base font-semibold text-ink underline"

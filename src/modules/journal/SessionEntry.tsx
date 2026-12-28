@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import type { Attempt, PracticeSession, TakeRecording } from '../../data/db'
 import { formatDay } from '../../practice/calendar'
-import { stageOf } from '../../practice/curriculum'
+import { levelOf } from '../../practice/curriculum'
 import { Disclosure } from '../../ui/Disclosure'
 import { LETTERS, Mark } from '../../ui/Engraving'
 import { sessionBlocks } from './journal'
@@ -26,7 +26,7 @@ export function SessionEntry(props: {
   const minutes = Math.round(s.blocks.reduce((t, b) => t + b.seconds, 0) / 60)
   const check =
     s.kind === 'check' &&
-    `Re-entry check${s.placed ? ` · placed at stage ${s.placed}, ${stageOf(s.placed).name}` : ''}`
+    `Re-entry check${s.placed ? ` · placed at level ${s.placed}, ${levelOf(s.placed).name}` : ''}`
   const meta = [
     check,
     `${minutes} of ${s.length} min`,

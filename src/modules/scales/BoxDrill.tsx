@@ -26,7 +26,7 @@ export function BoxDrill(props: {
   tonic: string
   box: BoxNumber
   header: ReactNode
-  /** Minor by default (the blues stages). */
+  /** Minor by default (the blues levels). */
   kind?: 'major' | 'minor'
   /** The drill's settings, folded below it (the Scales page). */
   setup?: ReactNode

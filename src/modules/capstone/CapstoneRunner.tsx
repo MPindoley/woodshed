@@ -1,11 +1,8 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { STYLES, type Style } from '../../audio/styles'
-import { useMic } from '../../audio/mic'
-import { saveAttempt } from '../../data/db'
-import { saveTake, starTake } from '../../data/recordings'
 import { localDate } from '../../practice/calendar'
 import { CARDS, check } from '../../practice/cards'
-import { stageKey, stageOf, type Capstone, type StageId } from '../../practice/curriculum'
+import { levelKey, LEVELS, type Capstone } from '../../practice/curriculum'
 import { earProgression } from '../../theory/ear-progressions'
 import { parseBars, realize, type RealizedChord } from '../../theory/numbers'
 import { PROGRESSIONS } from '../../theory/progressions'
@@ -18,7 +15,7 @@ import { asKey, numberedFrom, realizeBars, useHarmony } from '../harmony/store'
 import { SoloDrill, type Goal, type TakeNote } from '../solo/SoloDrill'
 import { useSolo } from '../solo/store'
 import { changesLanded, comping, ownPiece, voiceLedRun } from './capstones'
-import { TimedSteps } from './TimedSteps'
+import { Brief, GradedSteps } from './GradedSteps'
 
 interface Common {
   c: Capstone
@@ -28,37 +25,38 @@ interface Common {
   auto?: boolean
 }
 
-const warn = (e: unknown) => console.warn('Could not save', e)
-const today = () => localDate(Date.now())
+/** The week's key at the level a capstone ends. */
+const weekKey = (c: Capstone) =>
+  levelKey(LEVELS.find((l) => l.capstone?.id === c.id)!.id, localDate(Date.now()))
 const ALL_PARTS = { drums: false, bass: false, keys: false }
 const BARS_16 = 'The take stops by itself after 16 bars.'
 
 /**
- * A stage's capstone, run anywhere (Today's Capstone block, the stage panel): the task in one sentence and
+ * A level's capstone, run anywhere (Today's Capstone block, the level panel): the task in one sentence and
  * what a mic pass needs, → to start and stop, a listen-back, then → Got it or ← Not yet. A mic pass is saved at
- * once. Attempts and takes are saved as `capstone-<stage>`; `onTake` reports each take as it ends, with `grade`
+ * once. Attempts and takes are saved as `capstone-<id>`; `onTake` reports each take as it ends, with `grade`
  * while it still needs one (as Today's Solo block does).
  */
 export function CapstoneRunner(props: {
-  stage: StageId
+  capstone: Capstone
   header?: ReactNode
   onTake?: (t: TakeNote) => void
   /** Start on mount (Today). */
   auto?: boolean
 }) {
-  const c = stageOf(props.stage).capstone
+  const c = props.capstone
   const common: Common = {
     c,
     brief: (
       <>
         {props.header}
-        <Brief c={c} />
+        <Brief label="Capstone" {...c} />
       </>
     ),
     onTake: props.onTake,
     auto: props.auto,
   }
-  switch (props.stage) {
+  switch (c.id) {
     case 2:
       return <VoiceLed key={2} {...common} />
     case 3:
@@ -102,74 +100,23 @@ export function CapstoneRunner(props: {
   }
 }
 
-function Brief({ c }: { c: Capstone }) {
-  const micOn = useMic((m) => m.status === 'on')
-  return (
-    <section aria-label="Capstone" className="flex flex-col gap-1">
-      <h2 className="text-xl font-extrabold">Capstone · {c.title}</h2>
-      <p className="text-lg">{c.task}</p>
-      <p className="text-base text-muted">Mic: {c.mic}</p>
-      {!micOn && (
-        <p className="text-base font-semibold">
-          Turn the mic on before you start: a pass or your own grade needs the recording.
-        </p>
-      )}
-    </section>
-  )
-}
-
 const BPM_2 = 80
 
 /** Capstone 2: G C D G voice-led on each string set over a click, every bar checked by the mic. */
 function VoiceLed({ c, brief, onTake, auto }: Common) {
   const neck = useNeck()
   const steps = useMemo(() => voiceLedRun(neck), [neck])
-  const summary = useRef('')
-  /** The last run's saved take: starred when it passes, so pruning never drops it. */
-  const saved = useRef<Promise<number | undefined> | null>(null)
-  const save = (ok: boolean, source: 'mic' | 'self') => {
-    onTake?.({ summary: summary.current })
-    if (ok) void saved.current?.then((id) => void (id !== undefined && starTake(id, true).catch(warn)))
-    saveAttempt({
-      exercise: c.exercise,
-      item: `G C D G voice-led on strings 3-2-1, 4-3-2, 5-4-3, 6-5-4 at ${BPM_2} bpm`,
-      result: ok ? 'pass' : 'miss',
-      source,
-      bpm: BPM_2,
-    }).catch(warn)
-  }
   return (
-    <TimedSteps
+    <GradedSteps
       title={`Capstone: ${c.title}`}
       steps={steps}
       bpm={BPM_2}
       header={brief}
       auto={auto}
-      onDone={({ heard, take }) => {
-        const n = heard.filter(Boolean).length
-        summary.current = take
-          ? `Heard ${n} of ${heard.length} bars at ${BPM_2} bpm.`
-          : 'Not recorded: the mic was off.'
-        if (!take) return onTake?.({ summary: summary.current })
-        // No band to save: the journal plays it as the audio alone.
-        const p = saveTake({
-          exercise: c.exercise,
-          summary: summary.current,
-          audio: take.audio,
-          take: { latency: take.latency, heard },
-        }).catch((e: unknown) => {
-          warn(e)
-          return undefined
-        })
-        saved.current = p
-        if (n < heard.length)
-          onTake?.({ summary: summary.current, grade: (ok) => save(ok, 'self'), saved: p })
-      }}
-      onGrade={save}
-      // The last run, now never graded: the time-up card shows it without a grade to give.
-      onStart={() => {
-        if (summary.current) onTake?.({ summary: summary.current })
-      }}
+      exercise={c.exercise}
+      item={`G C D G voice-led on strings 3-2-1, 4-3-2, 5-4-3, 6-5-4 at ${BPM_2} bpm`}
+      star
+      onTake={onTake}
     />
   )
 }
@@ -212,7 +159,7 @@ function OverBand(
 function Library(
   props: Common & { chart: string; tonic?: string; choruses: number; line: string; check: Goal['check'] },
 ) {
-  const [tonic] = useState(() => props.tonic ?? stageKey(props.c.stage, today()))
+  const [tonic] = useState(() => props.tonic ?? weekKey(props.c))
   const p = PROGRESSIONS.find((x) => x.name === props.chart)!
   const keyOf = useMemo(() => ({ tonic, mode: 'major' as const }), [tonic])
   const bars = useMemo(() => realizeBars(parseBars(p.text), keyOf), [p.text, keyOf])
@@ -224,7 +171,7 @@ const THIRDS = CARDS.find((x) => x.id === 'thirds')!
 /** Capstone 4: name a level-2 progression by ear (a wrong name is no fail), then solo over it with the 3rds card. */
 function NameThenSolo(props: Common) {
   const s = useSolo()
-  const [tonic] = useState(() => stageKey(4, today()))
+  const [tonic] = useState(() => weekKey(props.c))
   const [prog] = useState(() => earProgression(2))
   const [solo, setSolo] = useState(false)
   const keyOf = useMemo(() => ({ tonic, mode: 'major' as const }), [tonic])

@@ -130,14 +130,28 @@ export interface Landing {
   landed: boolean
 }
 
-/** At each change, the note sounding at its downbeat: picked within one grid step of it, or held through it. */
+/**
+ * At each change, the note sounding at its downbeat: picked within one grid step of it, or held through it. A slide
+ * into the chord counts by where it arrives: a note a half step off that moves to a chord tone within a grid step.
+ */
 export function landings(take: Take, placed: PlacedNote[]): Landing[] {
   return changes(take).map((change) => {
     const step = stepLength(take, change.bar)
     const near = placed
       .filter((p) => Math.abs(p.start - change.time) <= step + 1e-9)
       .sort((a, b) => Math.abs(a.start - change.time) - Math.abs(b.start - change.time))[0]
-    const note = near ?? placed.findLast((p) => p.start < change.time && p.end > change.time) ?? null
+    const tone = (p: PlacedNote) => noteRole(p.midi, change.chord, take.key).role === 'chord'
+    const slid =
+      near &&
+      !tone(near) &&
+      placed.find(
+        (p) =>
+          p.start > near.start &&
+          p.start - near.start <= step + 1e-9 &&
+          Math.abs(p.midi - near.midi) === 1 &&
+          tone(p),
+      )
+    const note = slid || near || placed.findLast((p) => p.start < change.time && p.end > change.time) || null
     const role = note && noteRole(note.midi, change.chord, take.key)
     return { change, note, role, landed: role?.role === 'chord' }
   })

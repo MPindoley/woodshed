@@ -17,7 +17,7 @@ const LEANS: readonly (readonly ['' | Lean, string])[] = [
 
 /**
  * The button pressed goes away (Save, Cancel, Use it), and on Today the whole card can (Last week's folds into the
- * stage panel's): the next focus line drawn takes the focus on its Rewrite, so it doesn't fall to the page top.
+ * level panel's): the next focus line drawn takes the focus on its Rewrite, so it doesn't fall to the page top.
  */
 let refocus = false
 

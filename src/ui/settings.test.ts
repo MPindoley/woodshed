@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 
-it('keeps every stored setting when it moves to version 3, and fills the new ones with defaults', async () => {
+it('keeps every stored setting when it moves to version 4, and fills the new ones with defaults', async () => {
   const v2 = { labels: 'notes', capo: 3, wood: 'maple', latencyMs: 42, sessionMinutes: 40, freeDay: 6 }
   const store = new Map([['woodshed-settings', JSON.stringify({ state: v2, version: 2 })]])
   const localStorage = {
@@ -13,14 +13,29 @@ it('keeps every stored setting when it moves to version 3, and fills the new one
   expect(useSettings.getState()).toMatchObject({
     ...v2,
     hint: 'full',
-    stage: null,
+    level: null,
     placed: null,
     focus: null,
     capstoneDay: 4,
     declined: null,
-    stageSince: null,
+    levelSince: null,
+    later: [],
   })
-  expect(JSON.parse(store.get('woodshed-settings')!).version).toBe(3)
+  expect(JSON.parse(store.get('woodshed-settings')!).version).toBe(4)
+  vi.unstubAllGlobals()
+})
+
+it('turns the stages of version 3 into levels, and keeps what Matt set', async () => {
+  vi.resetModules()
+  const v3 = { capo: 1, stage: 5, stageSince: '2026-12-20', placed: 3, declined: 6 }
+  const store = new Map([['woodshed-settings', JSON.stringify({ state: v3, version: 3 })]])
+  vi.stubGlobal('window', {
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: () => {} },
+  })
+  const { useSettings } = await import('./settings')
+  const now = useSettings.getState()
+  expect(now).toMatchObject({ capo: 1, level: 4, levelSince: '2026-12-20', placed: 2, declined: 5 })
+  expect(now).not.toHaveProperty('stage')
   vi.unstubAllGlobals()
 })
 
@@ -47,17 +62,17 @@ it('picks up settings changed in another tab, so saving here keeps them', async 
   vi.unstubAllGlobals()
 })
 
-it('stamps the day a stage begins, whoever sets it, and only when it changes', async () => {
+it('stamps the day a level begins, whoever sets it, and only when it changes', async () => {
   const { useSettings } = await import('./settings')
   vi.useFakeTimers({ now: new Date(2026, 11, 18, 20) })
-  useSettings.getState().set({ stage: 3 })
-  expect(useSettings.getState().stageSince).toBe('2026-12-18')
+  useSettings.getState().set({ level: 2 })
+  expect(useSettings.getState().levelSince).toBe('2026-12-18')
   vi.setSystemTime(new Date(2026, 11, 22, 20))
-  useSettings.getState().set({ stage: 3, placed: 3 })
-  expect(useSettings.getState()).toMatchObject({ placed: 3, stageSince: '2026-12-18' })
+  useSettings.getState().set({ level: 2, placed: 2 })
+  expect(useSettings.getState()).toMatchObject({ placed: 2, levelSince: '2026-12-18' })
   useSettings.getState().set({ capo: 2 })
-  expect(useSettings.getState().stageSince).toBe('2026-12-18')
-  useSettings.getState().set({ stage: 4 })
-  expect(useSettings.getState().stageSince).toBe('2026-12-22')
+  expect(useSettings.getState().levelSince).toBe('2026-12-18')
+  useSettings.getState().set({ level: 3 })
+  expect(useSettings.getState().levelSince).toBe('2026-12-22')
   vi.useRealTimers()
 })

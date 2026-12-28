@@ -90,6 +90,12 @@ describe('weekReview', () => {
     const r = weekReview(named, [], MONDAY)
     expect(r.stuck.map((l) => l.exercise)).toEqual(['ear-degree', 'solo-guide'])
     expect(r.suggested).toEqual({ text: 'Degrees b3 and 6 by ear', lean: 'degrees' })
+    // One place on the neck under both its names: 4 right of 8, not 0 of 4 as Bb.
+    const found = (note: string, pass: number) =>
+      attempts('notes-find', MONDAY, 4, pass, { item: `${note} on string 5` })
+    expect(
+      weekReview([...found('Bb', 0), ...found('A#', 4), ...found('D', 1)], [], MONDAY).suggested,
+    ).toEqual({ text: 'Find D on string 5 and A# on string 5' })
     // No rotating drill to lean on: the text alone.
     expect(weekReview(attempts('solo-guide', MONDAY, 10, 6), [], MONDAY).suggested).toEqual({
       text: 'Solo: Guide tones',
@@ -131,6 +137,32 @@ describe('weekReview', () => {
     expect(r.stuck).toEqual([{ exercise: 'tech-bend', text: 'Technique: Bends: 50% over 10 tries' }])
     expect(r.improved).toEqual([
       { exercise: 'lick-flat-seven-bend-', text: 'Lick: Bend the flat 7 up to the root: 60 → 68 bpm' },
+    ])
+  })
+
+  it('names the units passed first, reviews the course’s drills, and leaves lesson questions and checks out', () => {
+    const r = weekReview(
+      [
+        ...attempts('unit-1.3', LAST, 5, 1),
+        ...attempts('unit-1.3', MONDAY, 5, 4),
+        attempt('check-1.1', { time: at(MONDAY), result: 'miss' }),
+        attempt('check-1.1', { time: at('2026-12-15') }),
+        attempt('check-1.4', { time: at('2026-12-08') }), // passed the week before
+        ...attempts('ear-quality-name', MONDAY, 10, 6),
+        ...attempts('review-signature', MONDAY, 10, 5),
+        ...attempts('lesson-1.4', MONDAY, 12, 0),
+        ...attempts('check-1.5', MONDAY, 12, 0),
+      ],
+      [],
+      MONDAY,
+    )
+    expect(r.improved).toEqual([
+      { exercise: 'check-1.1', text: 'Passed: Every note' },
+      { exercise: 'unit-1.3', text: 'The major scale and its keys: 20% → 80%' },
+    ])
+    expect(r.stuck).toEqual([
+      { exercise: 'review-signature', text: 'Key signatures: 50% over 10 tries' },
+      { exercise: 'ear-quality', text: 'Triad qualities: 60% over 10 tries' },
     ])
   })
 

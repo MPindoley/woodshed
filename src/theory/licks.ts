@@ -53,8 +53,8 @@ export interface Lick {
   /** The chord it fits, in Nashville numbers relative to the tonic (`17` = the 1 dominant 7, `1-7`, `4`). */
   fits: string
   difficulty: 1 | 2 | 3
-  /** The curriculum stage that draws it first (2–7). */
-  stage: 2 | 3 | 4 | 5 | 6 | 7
+  /** The curriculum level that draws it first (1–8; Matt’s own licks are 8). */
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
   /** Matt's own lick (saved in Dexie), not the built-in catalog. */
   own?: boolean
 }
@@ -516,7 +516,7 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     techniques: ['bend', 'vibrato'],
     fits: '17',
     difficulty: 1,
-    stage: 2,
+    level: 1,
   },
   {
     id: 'funk-sixteenths',
@@ -535,7 +535,7 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     techniques: ['mute', 'legato'],
     fits: '1-7',
     difficulty: 2,
-    stage: 5,
+    level: 4,
   },
   {
     id: 'neo-soul-slide',
@@ -554,6 +554,6 @@ export const SAMPLE_LICKS: readonly Lick[] = [
     techniques: ['slide', 'legato', 'double-stop', 'vibrato'],
     fits: '1maj7',
     difficulty: 2,
-    stage: 6,
+    level: 5,
   },
 ]

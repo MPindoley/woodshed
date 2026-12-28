@@ -52,9 +52,9 @@ band, rhythm. It is built for one player, needs no account, and keeps every atte
 - Every lick, phrase and backing part is original; no song tabs, lyrics, recordings or album art.
 - Theory terms: degrees (1 b3 5 b7 9 #11 13), intervals (R m3 P5), Nashville numbers with Roman numerals as a toggle,
   CAGED shapes, string 1 = high E.
-- Still to come: curriculum stages and capstones, a re-entry check, a journal with recordings, weekly review and
-  progress views (Phase 6.6); licks and technique (Phase 7); song import and composition (Phase 8); offline install
-  and backup import (Phase 9).
+- A college-level course runs inside Today: eight levels of units, each a short lesson, a daily drill and a check
+  (levels 1 and 2 are written; the rest arrive through Phase 8).
+- Still to come: song import and composition (Phase 8); offline install and backup import (Phase 9).
 
 ## Brand Commitments
 

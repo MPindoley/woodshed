@@ -73,10 +73,15 @@ export function EarDrill(props: {
   /** Settings, folded under the drill; `summary` says what they are set to. */
   options?: ReactNode
   summary?: string
-  /** One item only (a review card): play it on mount, and hand over when done (named right or not). */
+  /** Stop after the name: one answer an item, to get through many (a check). */
+  nameOnly?: boolean
+  /**
+   * → at the end of the item hands over here (named right or not) instead of making a new one. There from the start (a
+   * review card), the item also plays on mount.
+   */
   onNext?: (named: boolean) => void
 }) {
-  const { title, exercise, intro, make, header, options, summary, onNext } = props
+  const { title, exercise, intro, make, header, options, summary, nameOnly, onNext } = props
   const mic = useMic((m) => m.status === 'on')
   const [item, setItem] = useState(() => make())
   const [step, setStep] = useState<Step>('name')
@@ -142,7 +147,7 @@ export function EarDrill(props: {
     count(did, ok)
     if (ok) setPassed((p) => [...p, did])
     setSaid(said)
-    advance(ORDER[ORDER.indexOf(step) + 1]!)
+    advance(nameOnly ? 'done' : ORDER[ORDER.indexOf(step) + 1]!)
   }
   /** Named by a tap or a typed key. */
   const name = (id: string) => {
@@ -224,6 +229,7 @@ export function EarDrill(props: {
   usePedal(asking && !sounded ? undefined : left, right)
   const listening = mic && (step === 'sing' || step === 'play')
   const cols = item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
+  const words = item.answers.some((a) => a.label.length > 3)
   const tallyText = DID.filter((k) => tally[k][1] > 0)
     .map((k) => `${k} ${tally[k][0]} of ${tally[k][1]}`)
     .join(' · ')
@@ -241,7 +247,7 @@ export function EarDrill(props: {
     done: music(item.reveal),
   }[step]
   const result: Said | null =
-    step === 'done'
+    step === 'done' && !nameOnly
       ? {
           kind: passed.length === 3 ? 'pass' : 'info',
           title: `${passed.length} of 3 steps`,
@@ -252,24 +258,29 @@ export function EarDrill(props: {
   return (
     <Page
       title={title}
+      // Name only: no neck, so that on a phone the answers have its room.
       board={
-        <Fretboard
-          notes={step === 'done' ? item.neck : []}
-          label={step === 'done' ? `Answer: ${item.reveal}` : 'Hidden until you have answered'}
-        />
+        !nameOnly && (
+          <Fretboard
+            notes={step === 'done' ? item.neck : []}
+            label={step === 'done' ? `Answer: ${item.reveal}` : 'Hidden until you have answered'}
+          />
+        )
       }
     >
       {header}
       <section aria-label="Drill" className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <Stepper
-            steps={STEPS}
-            current={ORDER.indexOf(step)}
-            label="Steps"
-            missed={DID.flatMap((d, i) => (passed.includes(d) ? [] : [i]))}
-          />
-          {tallyText && <p className="text-base text-muted first-letter:uppercase">{tallyText}</p>}
-        </div>
+        {!nameOnly && (
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <Stepper
+              steps={STEPS}
+              current={ORDER.indexOf(step)}
+              label="Steps"
+              missed={DID.flatMap((d, i) => (passed.includes(d) ? [] : [i]))}
+            />
+            {tallyText && <p className="text-base text-muted first-letter:uppercase">{tallyText}</p>}
+          </div>
+        )}
         <div className="flex flex-col gap-3">
           <div className="min-h-7" role="status">
             {result && <Verdict {...result} />}
@@ -284,14 +295,14 @@ export function EarDrill(props: {
             role="group"
             aria-label="Name it"
             className="grid gap-1.5"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 5rem))` }}
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${words ? 7 : 5}rem))` }}
           >
             {item.answers.map((a) => (
               <Chip
                 key={a.id}
                 disabled={revealed || !sounded}
                 state={revealed && a.id === item.answer ? 'selected' : 'idle'}
-                className={`h-14 text-2xl font-extrabold ${!sounded || (revealed && a.id !== item.answer) ? 'opacity-40' : ''}`}
+                className={`h-14 ${words ? 'px-1! text-xl' : 'text-2xl'} font-extrabold ${!sounded || (revealed && a.id !== item.answer) ? 'opacity-40' : ''}`}
                 onClick={() => name(a.id)}
               >
                 {music(a.label)}
@@ -328,7 +339,9 @@ export function EarDrill(props: {
           )}
         </Actions>
       </section>
-      <MicOff>With the mic on, it hears you sing and play, and passes those steps for you.</MicOff>
+      {!nameOnly && (
+        <MicOff>With the mic on, it hears you sing and play, and passes those steps for you.</MicOff>
+      )}
       {options && <Disclosure summary={summary}>{options}</Disclosure>}
     </Page>
   )
