@@ -497,7 +497,10 @@ export function SoloDrill(props: {
         />
       }
     >
-      {props.header}
+      {/* A small screen has no room for a goal's task beside its take. */}
+      <div className={goal && playing ? 'contents phone:hidden short:hidden' : 'contents'}>
+        {props.header}
+      </div>
       <section aria-label="Now playing" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
           <div className="min-w-24">

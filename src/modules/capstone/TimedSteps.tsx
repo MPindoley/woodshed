@@ -271,6 +271,8 @@ export function TimedSteps(props: {
   // In the last beat of a bar the next chord shows faded, so the hand can move in time.
   const coming = live && live.beat === beats - 1 ? (counting ? undefined : next) : undefined
   const count = heard.filter(Boolean).length
+  // A small screen has no room for the task beside a graded run or its question.
+  const brief = props.onGrade && (running || waiting) ? 'contents phone:hidden short:hidden' : 'contents'
   const play = (
     <span ref={playBox} className="contents">
       <PlayButton
@@ -299,10 +301,12 @@ export function TimedSteps(props: {
         />
       }
     >
-      {props.header}
+      <div className={brief}>{props.header}</div>
       {cur && (
         <section aria-label="Timed run" className="flex flex-col gap-4">
-          <p className="text-base text-muted">One chord a bar at {bpm} bpm, after a bar to count in.</p>
+          <div className={brief}>
+            <p className="text-base text-muted">One chord a bar at {bpm} bpm, after a bar to count in.</p>
+          </div>
           {/* Four bars a line on a phone, like a chart; everywhere for a 12-bar form. */}
           <ol
             className={`grid max-w-3xl grid-cols-4 gap-1.5 ${n === 12 ? '' : 'md:grid-cols-8'}`}

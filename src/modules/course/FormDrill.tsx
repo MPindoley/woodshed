@@ -127,6 +127,18 @@ export function FormDrill({ tonic }: { tonic: string }) {
                   : `Bar ${heard.bar + 1} of ${BARS} · ${music(bars[heard.bar]![0]!.symbol)}`}
           </p>
           <BeatLights beats={4} click={hush ? null : heard} accent={false} silent={() => hush} />
+          {/* Its line is there from the start, so the bars below stay put. */}
+          <div className="min-h-[1lh]">
+            <Status>
+              {latest && (
+                <Verdict
+                  kind={latest.clean ? 'pass' : 'unsure'}
+                  title={`Chorus ${latest.n} at ${latest.bpm} bpm`}
+                  detail={latest.line}
+                />
+              )}
+            </Status>
+          </div>
         </div>
         <ol className="grid max-w-3xl grid-cols-4 gap-1.5" aria-label="Bars">
           {bars.map(([c], k) => {
@@ -171,26 +183,17 @@ export function FormDrill({ tonic }: { tonic: string }) {
           </p>
         )}
       </section>
-      <Status aria-atomic={false}>
-        {latest && (
-          <Panel title="Choruses">
-            <Verdict
-              kind={latest.clean ? 'pass' : 'unsure'}
-              title={`Chorus ${latest.n} at ${latest.bpm} bpm`}
-              detail={latest.line}
-            />
-            {older.length > 0 && (
-              <ul className="flex flex-col gap-1 text-base text-muted">
-                {older.map((c) => (
-                  <li key={c.n}>
-                    Chorus {c.n} at {c.bpm} bpm. {c.line}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        )}
-      </Status>
+      {older.length > 0 && (
+        <Panel title="Earlier choruses">
+          <ul className="flex flex-col gap-1 text-base text-muted">
+            {older.map((c) => (
+              <li key={c.n}>
+                Chorus {c.n} at {c.bpm} bpm. {c.line}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       {bpm !== null && <Tempo bpm={bpm} onChange={setBpm} />}
     </Page>
   )

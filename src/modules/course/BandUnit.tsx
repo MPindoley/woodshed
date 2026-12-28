@@ -12,7 +12,17 @@ import { useSolo } from '../solo/store'
 import { useRunning } from '../today/running'
 import { useHint, useLadder } from '../today/useAdaptive'
 import { ClimbDrill } from '../triads/ClimbDrill'
-import { ALL_PARTS, BLUES, FROM_70, SILENT, bluesShells, climbShape, drawTriads, formCheck } from './band'
+import {
+  ALL_PARTS,
+  BARS,
+  BLUES,
+  FROM_70,
+  SILENT,
+  bluesShells,
+  climbShape,
+  drawTriads,
+  formCheck,
+} from './band'
 import { FormDrill } from './FormDrill'
 import { Tempo } from './Tempo'
 import type { UnitProps } from './UnitBlock'
@@ -90,11 +100,16 @@ function OverBlues(
     controls?: ReactNode
   },
 ) {
-  const { unit, tonic, goal } = props
+  const { unit, tonic, goal, choruses } = props
   const { title } = unitOf(unit)
   const s = useSolo()
   const keyOf = useMemo(() => ({ tonic, mode: 'major' as const }), [tonic])
   const bars = useMemo(() => realizeBars(parseBars(BLUES.text), keyOf), [keyOf])
+  // A check stopped before its end is no try at it: nobody grades it.
+  const check: Goal['check'] = (take, gate) => {
+    const [n, all] = [take.bars.length, choruses * BARS]
+    return n < all ? { pass: false, short: true, detail: `${n} of ${all} bars` } : goal!.check(take, gate)
+  }
   return (
     <SoloDrill
       title={goal ? `Check: ${title}` : title}
@@ -110,8 +125,8 @@ function OverBlues(
       onTake={props.onTake}
       // A check waits for →, once its task is read.
       auto={!goal}
-      goal={goal && { exercise: checkExercise(unit), title, ...goal }}
-      choruses={props.choruses}
+      goal={goal && { exercise: checkExercise(unit), title, line: goal.line, check }}
+      choruses={choruses}
     />
   )
 }
