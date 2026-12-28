@@ -31,3 +31,15 @@ export function strumSound(
   })
   return out
 }
+
+/** The same strum as a semitone spectrum at once, for tests of what is done with it. */
+export function strumSemis(midis: readonly number[]): number[] {
+  const semis = new Array<number>(128).fill(0)
+  for (const m of midis)
+    for (const n of PARTIALS) {
+      const up = 12 * Math.log2(n)
+      // The analyser drops what falls between two semitones.
+      if (Math.abs(up - Math.round(up)) <= 0.3) semis[m + Math.round(up)]! += n ** -1.2
+    }
+  return semis
+}

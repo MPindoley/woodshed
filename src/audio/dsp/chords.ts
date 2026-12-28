@@ -23,11 +23,14 @@ const BASS = 28
 const GUITAR = 40
 const NOTES = Array.from({ length: 60 }, (_, i) => BASS + i)
 const ROUNDS = 60
+/** A strum carries at least this many times what the bass under it does. */
+const OVER_BASS = 1.5
 
 /**
  * The notes behind a strum's semitone spectrum, folded into the 12 pitch classes from C and scaled to length 1. A string
  * brings its overtones (a C has a G and an E in it), so the spectrum is explained by the strings that would sound like
- * it: non-negative least squares, by multiplicative updates. Notes under the guitar's range are the band's bass.
+ * it: non-negative least squares, by multiplicative updates. Notes under the guitar's range are the band's bass; with little
+ * more than that sounding it is all zeros.
  */
 export function strumChroma(semis: readonly number[]): number[] {
   const heard = semis.map(Math.sqrt)
@@ -45,8 +48,10 @@ export function strumChroma(semis: readonly number[]): number[] {
     level = level.map((x, i) => (x * wanted[i]!) / (reach(NOTES[i]!, model) || 1))
   }
   const chroma = new Array<number>(12).fill(0)
-  NOTES.forEach((n, i) => n >= GUITAR && (chroma[n % 12]! += level[i]!))
-  const size = Math.hypot(...chroma) || 1
+  let bass = 0
+  NOTES.forEach((n, i) => (n < GUITAR ? (bass += level[i]!) : (chroma[n % 12]! += level[i]!)))
+  // What a bass alone leaves over up here is its own overtones: a major chord nobody played.
+  const size = chroma.reduce((s, x) => s + x, 0) < OVER_BASS * bass ? Infinity : Math.hypot(...chroma) || 1
   return chroma.map((x) => x / size)
 }
 
