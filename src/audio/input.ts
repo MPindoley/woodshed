@@ -31,7 +31,10 @@ export interface Pcm {
 
 export interface OpenInput {
   label: string
-  /** Ask for a semitone spectrum after each onset (strum checks); without `every`, a new strum calls off the last one's. */
+  /**
+   * Ask for a semitone spectrum after each onset (strum checks). A new strum calls off the last one's; with `every` it
+   * doesn't, and a chord that rings on is analysed again.
+   */
   spectrum: (on: boolean, every: boolean) => void
   /** Post the input itself while on (takes). */
   record: (on: boolean) => void

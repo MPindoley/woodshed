@@ -16,6 +16,8 @@ declare function registerProcessor(name: string, ctor: new () => AudioWorkletPro
 const HOP = 512
 /** The strum window starts this long after the onset, past the pick noise. */
 const STRUM_DELAY = 0.12
+/** With every strum wanted, what rings this long without an attack is analysed again: a soft strum sets off none. */
+const RINGING = 0.5
 /** Samples per recorded chunk (a multiple of the 128-sample render quantum). */
 const CHUNK = 4096
 
@@ -34,6 +36,7 @@ class Analyser extends AudioWorkletProcessor {
   private everyStrum = false
   /** Where the strums still to analyse have their windows start. */
   private strums: number[] = []
+  private lastStrum = 0
   private spectrum: ((f: Float32Array) => number[]) | null = null
   private rec: Float32Array | null = null
   private recAt = 0
@@ -100,12 +103,14 @@ class Analyser extends AudioWorkletProcessor {
     }
 
     const end = currentTime + n / sampleRate
+    if (this.everyStrum && !this.strums.length && end - this.lastStrum > RINGING) this.strums = [end]
     const [strumAt] = this.strums
     if (this.spectrum && strumAt !== undefined && end >= strumAt + SPECTRUM_SIZE / sampleRate) {
       const ago = Math.round((end - strumAt - SPECTRUM_SIZE / sampleRate) * sampleRate)
       const semis = this.spectrum(this.recent(new Float32Array(SPECTRUM_SIZE), ago))
       this.port.postMessage({ type: 'spectrum', t: strumAt - STRUM_DELAY, semis })
       this.strums = this.strums.slice(1)
+      this.lastStrum = strumAt
     }
 
     this.sinceHop += n

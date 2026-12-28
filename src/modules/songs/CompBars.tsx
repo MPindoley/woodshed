@@ -19,10 +19,7 @@ export function CompBars(props: {
   step: number | null
 }) {
   const { spans, silent, heard, step } = props
-  const line = step === null ? 0 : Math.floor(Math.max(0, step) / LINE)
-  // On its last line the one before stays, so nothing under it jumps.
-  const last = Math.max(0, Math.ceil(silent.length / LINE) - 2)
-  const from = step === null ? 0 : Math.min(line, last) * LINE
+  const from = step === null ? 0 : Math.floor(Math.max(0, step) / LINE) * LINE
   const to = step === null ? silent.length : from + 2 * LINE
   return (
     <ol className="grid max-w-3xl grid-cols-4 gap-1.5" aria-label="Bars">
@@ -30,21 +27,22 @@ export function CompBars(props: {
         const at = from + k
         const own = spans.flatMap((s, i) => (s.step === at ? [{ s, i }] : []))
         const on = spans.findLast((s) => s.step < at)
+        const many = own.length > 2 // no room for their names too
         const all = own.length > 0 && own.every(({ i }) => heard[i])
         return (
           <li
             key={at}
             aria-current={step === at ? 'step' : undefined}
-            className={`relative flex min-h-13 items-center justify-evenly gap-1 rounded-sm px-1 pt-2.5 pb-1 ${step === at ? 'border-[2.5px] border-ink' : all ? 'border border-line text-muted' : 'border border-rule'}`}
+            className={`relative flex min-h-13 min-w-0 flex-wrap items-center justify-evenly gap-x-1 rounded-sm px-0.5 pt-2.5 pb-1 ${step === at ? 'border-[2.5px] border-ink' : all ? 'border border-line text-muted' : 'border border-rule'}`}
           >
             <span className="sr-only">Bar {at + 1}: </span>
             {own.map(({ s, i }) => (
-              <span key={i} className="flex flex-col items-center leading-tight">
-                {heard[i] && <Check className="absolute top-1 -ml-0.5 size-2.5" />}
-                <span className="text-lg font-extrabold">
+              <span key={i} className="relative flex flex-col items-center leading-tight">
+                {heard[i] && <Check className="absolute -top-1.5 size-2.5" />}
+                <span className={`font-extrabold ${own.length > 1 ? 'text-base' : 'text-lg'}`}>
                   <ChordMark chord={s} />
                 </span>
-                <span className="text-sm">{music(s.symbol)}</span>
+                <span className={many ? 'sr-only' : 'text-sm'}>{music(s.symbol)}</span>
                 {heard[i] && <span className="sr-only">, heard</span>}
               </span>
             ))}
