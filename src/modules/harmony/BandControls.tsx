@@ -17,6 +17,23 @@ const MIXES: [Mix, string][] = [
   ['keys', 'Keys'],
 ]
 
+/** Which of the band's parts sound. */
+export function BandParts({
+  mute,
+  onChange,
+}: {
+  mute: Record<Mix, boolean>
+  onChange: (mute: Record<Mix, boolean>) => void
+}) {
+  return (
+    <div role="group" aria-label="Band" className="flex flex-wrap gap-x-5">
+      {MIXES.map(([m, name]) => (
+        <Toggle key={m} label={name} checked={!mute[m]} onChange={(on) => onChange({ ...mute, [m]: !on })} />
+      ))}
+    </div>
+  )
+}
+
 /** Key, style, progression library, tempo and band parts: the Harmony Lab settings, shared with the Soloing Gym. */
 export function BandControls() {
   const h = useHarmony()
@@ -49,16 +66,7 @@ export function BandControls() {
         }}
       />
       <BpmControl bpm={h.bpm} onChange={(bpm) => h.set({ bpm })} />
-      <div role="group" aria-label="Band" className="flex flex-wrap gap-x-5">
-        {MIXES.map(([m, name]) => (
-          <Toggle
-            key={m}
-            label={name}
-            checked={!h.mute[m]}
-            onChange={(on) => h.set({ mute: { ...h.mute, [m]: !on } })}
-          />
-        ))}
-      </div>
+      <BandParts mute={h.mute} onChange={(mute) => h.set({ mute })} />
     </>
   )
 }
