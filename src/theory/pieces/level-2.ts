@@ -3,7 +3,7 @@
 import type { Song } from '../song'
 import { piece, strummed } from './track'
 
-// Two choruses of shells. The first keeps one two-bar groove; the second climbs from the 1 to the 5 a step a bar
+// Two choruses of shells. The first keeps one groove and stops for a beat as a line ends; the second climbs from the 1 to the 5 a step a bar
 // (1, 1/3, 4, #4°, 1/5), puts the 9 and the 13 on top, and runs up the same stairs in one bar at the end. The riff
 // lands on the chord's top note: the 13 over the 1, the 9 over the 4 and the 5.
 const G7 = '3x34xx'
@@ -220,7 +220,7 @@ const thirds = piece({
   tracks: ['Guitar'],
   stretches: [
     {
-      section: 'Chorus',
+      section: 'First line',
       chart: '17 47',
       marks: { 0: { open: true } },
       tabs: [
@@ -245,6 +245,7 @@ const thirds = piece({
       ],
     },
     {
+      section: 'Second line',
       chart: '47 47 17 17',
       tabs: [
         [
@@ -256,6 +257,7 @@ const thirds = piece({
       ],
     },
     {
+      section: 'Last line',
       chart: '57 47 17 57',
       marks: { 3: { endings: [1], close: 2 } },
       tabs: [
@@ -288,7 +290,7 @@ const minor = piece({
   id: 'piece-rain-on-the-shed',
   title: 'Rain on the Shed',
   level: 2,
-  about: 'A minor blues in three parts: a low riff, a melody over it, and a turnaround on the b6 and the 5',
+  about: 'A minor blues: a low riff, a melody that answers it, and a turnaround that falls a half step',
   key: { tonic: 'D', mode: 'minor' },
   bpm: 84,
   style: 'neoSoul',
