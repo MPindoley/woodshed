@@ -319,7 +319,7 @@ describe('the band', () => {
       [1, 0],
       [1.25, 0],
       [1.5, 2], // the pattern's 5th there: D, of the G
-      [1.75, 6], // F#, a half step below the G it stays on
+      [1.75, 7], // nothing comes after it: the root
     ])
   })
 
@@ -333,8 +333,8 @@ describe('the band', () => {
   it('rests in a silent bar', () => {
     const s = pop([bar({ chords: [c('1')] }), bar({ silent: true }), bar({ chords: [c('1')] })])
     expect(events(run(s), 1)).toEqual([])
-    // Nothing walks toward a bar that rests: the bass stays by its own root.
-    expect(bass(events(run(s), 0)).at(-1)![2]).toBe(11)
+    // Nothing walks toward a bar that rests: the bass ends on its root.
+    expect(bass(events(run(s), 0)).at(-1)![2]).toBe(0)
   })
 
   it('cuts a 4/4 pattern to 3/4 and to 7/8, and goes round it again in 5/4', () => {
@@ -380,7 +380,7 @@ describe('the band', () => {
         [0.75, 7], // the push; no new note on beat 3
         [1.25, 7],
         [1.5, 2],
-        [1.75, 6],
+        [1.75, 7],
       ])
       expect(at(es, 'kick')).toEqual([0, 1, 1.75])
     })
@@ -409,7 +409,7 @@ describe('the band', () => {
       expect(last(run(s), 1)).toEqual([1.75, 0.475, 5]) // back to the 4
       expect(last(run(s), 3)[2]).toBe(6) // on to the 5: a walk-up
       expect(last(run(s, { loop: true }), 4)).toEqual([1.75, 0.475, 5])
-      expect(last(run(s), 4)[2]).toBe(6) // the end: nothing to come
+      expect(last(run(s), 4)[2]).toBe(7) // the end: nothing to come
     })
 
     it('comes in the count-in, and on the beat without one', () => {

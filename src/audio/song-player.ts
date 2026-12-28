@@ -268,8 +268,10 @@ function groove(r: SongRun, step: number, prev: number[]): { events: BandEvent[]
   )
   const following = plays(r, step + 1) && !barAt(r, step + 1).silent ? chordsOf(r, step + 1)[0] : undefined
   const next = following ? realize([following.chord], song.key.tonic)[0]! : chords.at(-1)
+  const style = fitStyle(STYLES[song.style], Math.ceil(barTicks(bar) / beat), three)
   const { events: arranged, voicing } = arrangeBar(
-    fitStyle(STYLES[song.style], Math.ceil(barTicks(bar) / beat), three),
+    // With nothing to walk to, the bass ends on the root.
+    following ? style : { ...style, bass: style.bass.replaceAll('A', 'R') },
     chords,
     next ?? { root: song.key.tonic, quality: 'maj' }, // no chord yet: only the drums play
     prev,
@@ -369,8 +371,7 @@ export function spotTicks({ song, tracks }: SongPlay, bar: number): number[] {
   return [...new Set([...grid, ...starts])].sort((a, b) => a - b)
 }
 
-function sound(e: SongEvent, bar: number, bus: AudioNode, keys: 'ep' | 'pad') {
-  const when = bar + e.at
+function sound(e: SongEvent, when: number, bus: AudioNode, keys: 'ep' | 'pad') {
   switch (e.part) {
     case 'pluck':
       return pluck(e.midi, when, e.dur, e.bend, bus, e.soft)
@@ -428,14 +429,17 @@ export function startSong(get: () => SongPlay, from = 0): RunningSong {
   let voicing: number[] = []
   let end = Infinity
 
+  // A bar is worked out when it is due, and its sounds are made as theirs comes: a busy bar all at once is a hiccup.
+  let queue: { when: number; make: () => void }[] = []
   const put = (index: number, time: number, length: number, events: SongEvent[]) => {
     const keys = r.play.song.style ? STYLES[r.play.song.style].keys.sound : 'ep'
-    for (const e of events) sound(e, time, bus, keys)
+    for (const e of events.sort((a, b) => a.at - b.at))
+      queue.push({ when: time + e.at, make: () => sound(e, time + e.at, bus, keys) })
     bars.push({ index, time, length })
   }
   if (first.countIn) put(-1, begin, lead, countInBar(r))
 
-  const stopClock = startClock((_from, to) => {
+  const plan = (to: number) => {
     for (let time; end === Infinity && (time = zero + startOf(step)) < to; step++) {
       const play = get()
       if (play.speed !== r.play.speed || play.song.bpm !== r.play.song.bpm) {
@@ -451,6 +455,13 @@ export function startSong(get: () => SongPlay, from = 0): RunningSong {
       voicing = next.voicing
       put(step, time, lineAt(r, step).length, next.events)
     }
+  }
+  const stopClock = startClock((_from, to) => {
+    plan(to)
+    const due = queue.findIndex((e) => e.when >= to)
+    const now = due < 0 ? queue : queue.slice(0, due)
+    queue = due < 0 ? [] : queue.slice(due)
+    for (const e of now) e.make()
   })
   return {
     bars,
