@@ -56,7 +56,7 @@ export const onOnset = listen(onsets)
 const askSpectrum = () => input?.spectrum(spectrumWanted > 0, everyWanted > 0)
 /**
  * The spectrum of each strum, while some component wants strum checks. A strum within half a second of the last one calls
- * that one's off, unless `every` strum is wanted (comping in 8ths).
+ * that one's off, unless `every` strum is wanted (comping in 8ths); then a chord that rings on is heard again too.
  */
 export function onStrum(cb: (s: StrumSpectrum) => void, every = false) {
   strums.add(cb)

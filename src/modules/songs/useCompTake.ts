@@ -47,6 +47,8 @@ export function useCompTake(props: {
 }) {
   const { song, order, bpm, from, exercise, item } = props
   const latencyMs = useSettings((s) => s.latencyMs)
+  /** From Start until its result is up. */
+  const [running, setRunning] = useState(false)
   const [listening, setListening] = useState(false)
   const [heard, setHeard] = useState<readonly boolean[]>([])
   const [done, setDone] = useState<CompDone | null>(null)
@@ -122,6 +124,7 @@ export function useCompTake(props: {
       : []
     return () => {
       offs.forEach((off) => off())
+      setRunning(false)
       const rec = recorder?.stop() ?? null
       if (ctx.currentTime < end) return setHeard([]) // stopped early, by → or a hidden page: no run
       const loud = hits.filter((h) => h.loud >= gate).map((h) => h.t)
@@ -157,7 +160,7 @@ export function useCompTake(props: {
 
   return {
     spot: player.spot,
-    running: playing && !listening,
+    running,
     listening,
     heard,
     done,
@@ -165,6 +168,7 @@ export function useCompTake(props: {
       setDone(null)
       setHeard([])
       setListening(false)
+      setRunning(true)
       player.play()
     },
     stop: player.stop,
@@ -180,5 +184,8 @@ export function useCompTake(props: {
 }
 
 /** "Heard 7 of 8 chords, 40 of 48 strums on time": what the mic can say of a run. */
-export const heardWords = ({ chords, of, strums, onTime }: CompResult) =>
-  `Heard ${chords} of ${of} chords, ${onTime === null ? strums : `${onTime} of ${strums}`} strums${onTime === null ? '' : ' on time'}`
+export function heardWords({ chords, of, strums, onTime }: CompResult) {
+  const time =
+    onTime === null || !strums ? `${strums || 'no'} strums` : `${onTime} of ${strums} strums on time`
+  return `Heard ${chords} of ${of} chords, ${time}`
+}

@@ -89,6 +89,20 @@ const ChordName = ({ number, symbol }: { number: string; symbol: string }) => (
   </>
 )
 
+/** A chord's number and its shape on the neck; without a number, the line keeps its room. */
+const Where = ({ number, shape }: { number: string | null; shape: string }) => (
+  <p className="flex min-h-10 items-baseline gap-2.5 whitespace-nowrap">
+    {number && (
+      <>
+        <span className="text-3xl font-extrabold">
+          <NumberLabel label={number} />
+        </span>
+        <span className="text-xl">{shape}</span>
+      </>
+    )}
+  </p>
+)
+
 function Result({ done }: { done: CompDone }) {
   const { result, graded, bpm } = done
   const detail = result ? heardWords(result) : `The mic was off. ${bpm} bpm`
@@ -165,7 +179,7 @@ function Comp(props: {
   const cur = spans[at]
   const next = spans[at + 1]
   const rests = !!bar && !!cur && now >= cur.end
-  const coming = bar && next && next.start - now <= beatTicks * bar.tick ? next : undefined
+  const coming = bar && next && (rests || next.start - now <= beatTicks * bar.tick) ? next : undefined
   const place = (i: number) =>
     chart(
       { frets: [6, 5, 4, 3, 2, 1].map((s) => shapes[i]?.find((n) => n.string === s)?.fret ?? null) },
@@ -208,48 +222,29 @@ function Comp(props: {
       </Page>
     )
 
+  // Its lines and columns hold their places whatever the chords are called, so nothing moves while he reads.
   const sounding: ReactNode = (
-    <div className="flex flex-wrap items-end gap-x-8 gap-y-3 phone:justify-between phone:gap-x-4">
-      <div className="min-w-24">
+    <div className="flex flex-wrap items-end gap-x-10 gap-y-3 phone:grid phone:grid-cols-[1fr_auto] phone:gap-x-4">
+      <div className="min-w-60 phone:min-w-0">
         <p className="text-sm font-semibold text-muted tabular-nums">
-          {step === -1 ? 'Count-in' : `Bar ${(step ?? 0) + 1} of ${order.length}`}
+          {step === null || step < 0 ? 'Count-in' : `Bar ${step + 1} of ${order.length}`}
         </p>
-        <p className="text-display font-extrabold">
-          {rests ? (
-            'N.C.'
-          ) : (
-            <>
-              {music(cur.symbol)}{' '}
-              <span className="font-semibold text-muted">
-                <NumberLabel label={cur.number} />
-              </span>
-            </>
-          )}
-        </p>
-        <p className="mt-1 text-xl">{rests ? 'The band rests' : place(at)}</p>
+        <p className="text-display font-extrabold whitespace-nowrap">{rests ? 'N.C.' : music(cur.symbol)}</p>
+        <Where number={rests ? null : cur.number} shape={place(at)} />
       </div>
-      <div className="min-w-20">
-        <p className="text-sm font-semibold text-muted">Next</p>
-        <p className="text-3xl font-extrabold text-muted">
-          {next ? (
-            <>
-              {music(next.symbol)}{' '}
-              <span className="font-semibold">
-                <NumberLabel label={next.number} />
-              </span>
-            </>
-          ) : (
-            '–'
-          )}
-        </p>
-        <p className="mt-1 text-xl text-muted">{next ? place(at + 1) : ' '}</p>
+      <div className="min-w-32 text-muted phone:min-w-0">
+        <p className="text-sm font-semibold">Next</p>
+        <p className="text-3xl font-extrabold whitespace-nowrap">{next ? music(next.symbol) : '–'}</p>
+        <Where number={next ? next.number : null} shape={next ? place(at + 1) : ''} />
       </div>
-      <BeatLights
-        beats={Math.ceil(barTicks(song.bars[order[Math.max(0, step ?? 0)]!]!) / beatTicks)}
-        click={live && { beat: Math.floor(live.tick / beatTicks) }}
-        accent
-        silent={() => false}
-      />
+      <div className="phone:col-span-2">
+        <BeatLights
+          beats={Math.ceil(barTicks(song.bars[order[Math.max(0, step ?? 0)]!]!) / beatTicks)}
+          click={live && { beat: Math.floor(live.tick / beatTicks) }}
+          accent
+          silent={() => false}
+        />
+      </div>
     </div>
   )
 
@@ -260,11 +255,10 @@ function Comp(props: {
       board={
         <CaptionedNeck
           notes={rests ? [] : (shapes[at] ?? [])}
-          ghosts={coming ? shapes[at + 1] : undefined}
+          ghosts={coming && shapes[at + 1]}
           label={
-            rests
-              ? 'The band rests'
-              : `${cur.symbol} · ${place(at)}${coming ? ` · next, ${coming.symbol}, faded` : ''}`
+            (rests ? 'The band rests' : `${cur.symbol} · ${place(at)}`) +
+            (coming ? ` · next, ${coming.symbol}, faded` : '')
           }
         />
       }
