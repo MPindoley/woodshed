@@ -14,6 +14,7 @@ import { usePedal } from '../today/running'
 import { FormulaCard } from './FormulaCard'
 import { LickCard } from './LickCard'
 import { ProgressionCard } from './ProgressionCard'
+import { SignatureCard } from './SignatureCard'
 
 const NATURAL = /^[1-7]$/
 
@@ -112,6 +113,8 @@ export function ReviewBlock({
         return <FindNoteDrill key={key} card={{ note: p.note, string: p.string, onNext }} />
       case 'formula':
         return <FormulaCard key={key} root={tonic} quality={p.quality} onNext={onNext} />
+      case 'signature':
+        return <SignatureCard key={key} tonic={p.tonic} onNext={onNext} />
       case 'degree':
         return (
           <DegreesDrill

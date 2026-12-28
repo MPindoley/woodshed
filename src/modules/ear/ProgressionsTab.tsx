@@ -29,18 +29,25 @@ export function ProgressionsTab(props: {
   /** Settings folded under the drill; `summary` names them. */
   options?: ReactNode
   summary?: string
+  /** Play the first one on mount too (Today). */
+  auto?: boolean
+  /** → at the end of a progression hands over here instead of making a new one. */
+  onNext?: () => void
 }) {
-  const { tonic, minor, level, header, options, summary } = props
-  const [prog, setProg] = useState(() => earProgression(level))
+  const { tonic, minor, level, header, options, summary, auto, onNext } = props
+  const make = () => earProgression(level)
+  const [{ n, prog }, setItem] = useState(() => ({ n: 0, prog: make() }))
   return (
     <Page title="Ear">
       {header}
       <ProgressionAnswer
+        key={n}
         tonic={tonic}
         minor={minor}
         level={level}
         prog={prog}
-        next={{ label: 'Next', run: () => setProg(earProgression(level)) }}
+        auto={auto || n > 0}
+        next={{ label: 'Next', run: onNext ?? (() => setItem({ n: n + 1, prog: make() })) }}
       />
       {options && <Disclosure summary={summary}>{options}</Disclosure>}
     </Page>
@@ -48,8 +55,9 @@ export function ProgressionsTab(props: {
 }
 
 /**
- * One progression to name: play it on the band, pick its chords in order (saved once answered), or show the
- * answer. → plays it, then goes on with `next` once it is answered or shown; ← shows the answer; the number keys pick.
+ * One progression to name (`key` it by progression): play it on the band, then pick its chords in order with a tap or
+ * the number keys. Nothing can be answered before its first bar has sounded. By pedal, ← shows the answer; then → is
+ * "I had it" and ← "Missed". Either way it is saved once, and → goes on with `next`.
  */
 export function ProgressionAnswer(props: {
   tonic: string
@@ -57,63 +65,65 @@ export function ProgressionAnswer(props: {
   level: number
   prog: NumberChord[]
   next: { label: string; run: () => void }
-  /** Play it on mount (Today). */
+  /** Play it on mount (Today, and every one after the first). */
   auto?: boolean
 }) {
   const { tonic, minor, level, prog, next } = props
   const [answer, setAnswer] = useState<NumberChord[]>([])
+  /** The answer was shown before it was picked: the player says whether they had it. */
   const [shown, setShown] = useState(false)
+  const [self, setSelf] = useState<boolean | null>(null)
   const [playing, setPlaying] = useState(!!props.auto)
-  // A new progression starts a new answer.
-  const [seen, setSeen] = useState(prog)
-  if (seen !== prog) {
-    setSeen(prog)
-    setAnswer([])
-    setShown(false)
-  }
+  const [sounded, setSounded] = useState(false)
   const bars = realize(prog, tonic).map((c) => [c])
   const heard = useBacking(playing, { bars, style: STYLES.pop, bpm: STYLES.pop.bpm, mute: ON }, prog)
+  if (!sounded && heard && heard.index >= 0) setSounded(true)
   const pool = earPool(level)
   const answered = answer.length === prog.length
+  /** The answer is up; `graded`: and saved. */
   const done = answered || shown
+  const graded = answered || self !== null
   const right = answer.filter((c, i) => sameChord(c, prog[i]!)).length
 
-  const pick = (c: NumberChord) => {
-    if (done) return
-    const a = [...answer, c]
-    setAnswer(a)
-    if (a.length < prog.length) return
-    saveAttempt({
+  const save = (ok: boolean, source: 'answer' | 'self') =>
+    void saveAttempt({
       exercise: 'ear-progression',
       item: `${formatBars(prog.map((x) => [x]))} in ${tonic}`,
-      result: a.every((x, i) => sameChord(x, prog[i]!)) ? 'pass' : 'miss',
-      source: 'answer',
+      result: ok ? 'pass' : 'miss',
+      source,
     }).catch((e) => console.warn('Could not save the attempt', e))
+  const pick = (c: NumberChord) => {
+    if (done || !sounded) return
+    const a = [...answer, c]
+    setAnswer(a)
+    if (a.length === prog.length)
+      save(
+        a.every((x, i) => sameChord(x, prog[i]!)),
+        'answer',
+      )
+  }
+  const grade = (ok: boolean) => {
+    setSelf(ok)
+    save(ok, 'self')
   }
   const undo = () => !done && setAnswer((a) => a.slice(0, -1))
   const toggle = () => setPlaying((p) => !p)
+  // What the two feet (and the two buttons) do now.
+  const left = graded || !sounded ? undefined : shown ? 'Missed' : 'Show answer'
+  const main = graded ? next.label : shown ? 'I had it' : playing ? 'Stop' : 'Play it'
+  const goLeft = () => (!sounded ? setPlaying(true) : shown ? grade(false) : setShown(true))
+  const goRight = graded ? next.run : shown ? () => grade(true) : toggle
   useKeys({
     ' ': toggle,
     Backspace: undo,
-    ArrowRight: done ? next.run : toggle,
-    ...(!done && { ArrowLeft: () => setShown(true) }),
+    ArrowRight: goRight,
+    ...(!graded && { ArrowLeft: goLeft }),
     ...(!done && Object.fromEntries(pool.map((c, i) => [EAR_KEYS[i]!, () => pick(c)]))),
   })
-  usePedal(done ? undefined : 'Show answer', done ? next.label : playing ? 'Stop' : 'Play it')
+  usePedal(left, main)
 
   const realized = realize(pool, tonic)
   const cols = realized.length <= 5 ? realized.length : Math.ceil(realized.length / 2)
-  const play = (primary: boolean) => (
-    <Button
-      variant={primary ? 'primary' : 'secondary'}
-      size="lg"
-      kbd={primary ? 'ArrowRight' : ' '}
-      icon={primary ? undefined : <Icon name={playing ? 'stop' : 'play'} />}
-      onClick={toggle}
-    >
-      {playing ? 'Stop' : 'Play it'}
-    </Button>
-  )
   return (
     <section aria-label="Progression ear" className="flex flex-col gap-5">
       <Stepper steps={STEPS} current={done ? 2 : answer.length ? 1 : 0} label="Steps" />
@@ -124,7 +134,12 @@ export function ProgressionAnswer(props: {
             title={`${right} of ${prog.length} chords`}
           />
         ) : (
-          shown && <Verdict kind="info" title="The answer" detail="Not saved" />
+          shown &&
+          (self === null ? (
+            <Verdict kind="info" title="The answer" detail="did you have it?" />
+          ) : (
+            <Verdict kind={self ? 'pass' : 'miss'} title={self ? 'Got it' : 'Missed'} />
+          ))
         )}
       </div>
       <p className="text-lg text-muted">
@@ -179,7 +194,12 @@ export function ProgressionAnswer(props: {
           style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 6rem))` }}
         >
           {realized.map((c, i) => (
-            <Chip key={c.symbol} className="h-16" onClick={() => pick(pool[i]!)}>
+            <Chip
+              key={c.symbol}
+              disabled={!sounded}
+              className={`h-16 ${sounded ? '' : 'opacity-40'}`}
+              onClick={() => pick(pool[i]!)}
+            >
               <span className="flex items-center gap-2 text-2xl font-extrabold">
                 <span aria-hidden className="contents">
                   <Kbd k={EAR_KEYS[i]!} />
@@ -198,20 +218,30 @@ export function ProgressionAnswer(props: {
         </Button>
       )}
       <Actions>
-        {done ? (
-          <>
-            {play(false)}
-            <Button variant="primary" size="lg" kbd="ArrowRight" onClick={next.run}>
-              {next.label}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button size="lg" kbd="ArrowLeft" onClick={() => setShown(true)}>
-              Show answer
-            </Button>
-            {play(true)}
-          </>
+        {!graded && (
+          <Button size="lg" kbd="ArrowLeft" disabled={!sounded} onClick={goLeft}>
+            {shown ? 'Missed' : 'Show answer'}
+          </Button>
+        )}
+        <Button
+          variant="primary"
+          size="lg"
+          kbd="ArrowRight"
+          className={graded ? 'phone:col-start-2' : ''}
+          onClick={goRight}
+        >
+          {main}
+        </Button>
+        {done && (
+          <Button
+            variant="ghost"
+            kbd=" "
+            icon={<Icon name={playing ? 'stop' : 'play'} />}
+            className="phone:col-span-2"
+            onClick={toggle}
+          >
+            {playing ? 'Stop the band' : 'Play it again'}
+          </Button>
         )}
       </Actions>
     </section>

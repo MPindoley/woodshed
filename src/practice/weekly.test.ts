@@ -90,6 +90,12 @@ describe('weekReview', () => {
     const r = weekReview(named, [], MONDAY)
     expect(r.stuck.map((l) => l.exercise)).toEqual(['ear-degree', 'solo-guide'])
     expect(r.suggested).toEqual({ text: 'Degrees b3 and 6 by ear', lean: 'degrees' })
+    // One place on the neck under both its names: 4 right of 8, not 0 of 4 as Bb.
+    const found = (note: string, pass: number) =>
+      attempts('notes-find', MONDAY, 4, pass, { item: `${note} on string 5` })
+    expect(
+      weekReview([...found('Bb', 0), ...found('A#', 4), ...found('D', 1)], [], MONDAY).suggested,
+    ).toEqual({ text: 'Find D on string 5 and A# on string 5' })
     // No rotating drill to lean on: the text alone.
     expect(weekReview(attempts('solo-guide', MONDAY, 10, 6), [], MONDAY).suggested).toEqual({
       text: 'Solo: Guide tones',

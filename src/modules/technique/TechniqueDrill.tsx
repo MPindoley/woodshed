@@ -14,12 +14,14 @@ export function TechniqueDrill({
   id,
   onDone,
   nav,
+  brief,
 }: {
   id: TechniqueId
   onDone?: (ok: boolean) => void
   nav?: ReactNode
+  brief?: boolean
 }) {
-  const props = { id, tonic: useWeekKey(), onDone, nav }
+  const props = { id, tonic: useWeekKey(), onDone, nav, brief }
   switch (id) {
     case 'bend':
     case 'slide':

@@ -20,6 +20,8 @@ export interface DrillProps {
   onDone?: (ok: boolean) => void
   /** The page's drill picker, above the drill. */
   nav?: ReactNode
+  /** Without the goal in words (a check: on a phone the mic's verdict needs its room above the neck). */
+  brief?: boolean
 }
 
 /**
@@ -54,7 +56,7 @@ export function Frame(props: {
             {music(props.heading).replace(/\b(\w) (?=\w\b)/g, '$1\u00a0')}
           </h2>
           <p className="text-lg text-muted">in {music(drill.tonic)}, the week&rsquo;s key</p>
-          <p className="max-w-3xl text-lg">{d.goal}</p>
+          {!drill.brief && <p className="max-w-3xl text-lg">{d.goal}</p>}
         </div>
         {/* On a phone the check goes below the actions, so the status and the pedal's buttons sit above the neck. */}
         <div className="phone:order-1">{props.check}</div>

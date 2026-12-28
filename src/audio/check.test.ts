@@ -64,6 +64,12 @@ describe('a heard note is named for what is on show', () => {
     expect(heardName(70)).toBe('A#4')
     expect(heardName(63, [{ note: 'C' }])).toBe('D#4')
   })
+  it('takes flats with no key when a flat was asked for', () => {
+    expect(heardName(70, [{ note: 'Bb' }])).toBe('Bb4')
+    expect(heardName(68, [{ note: 'Bb' }])).toBe('Ab4')
+    expect(heardName(68, [{ note: 'A#' }])).toBe('G#4')
+    expect(checkNote(heard(56), [[{ note: 'Bb', midi: 58 }]], []).message).toBe('Heard Ab3, expected Bb3')
+  })
   it('names a wrong note in a check for the chord asked', () => {
     const ebMajor = [
       { note: 'G', midi: 55, degree: '3' },
