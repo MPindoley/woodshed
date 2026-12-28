@@ -19,7 +19,7 @@ export const RUN_WORDS: Record<RunId, string> = {
 
 const day = (time: number) => formatDay(localDate(time), { month: 'long', day: 'numeric' })
 
-/** A fold's title over where it stands in words, beside its number, which becomes a check once it is passed. */
+/** A fold's title over where it stands in words, beside its number (once passed, a check takes the number's box). */
 export const FoldLine = (props: {
   state: 'done' | 'current' | 'todo'
   mark: string | number
@@ -30,7 +30,7 @@ export const FoldLine = (props: {
     <StepBox state={props.state}>{props.state === 'done' ? undefined : props.mark}</StepBox>
     <span className="flex flex-col">
       <span>
-        <ChartText text={props.title} />
+        <ChartText text={props.state === 'done' ? `${props.mark} ${props.title}` : props.title} />
       </span>
       <span className="font-normal text-muted">{props.words}</span>
     </span>

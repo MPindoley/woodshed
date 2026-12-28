@@ -375,7 +375,8 @@ export function Today() {
       )}
       <section aria-label="Today's session" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Goal text={done || routine.goal} ref={heading} />
+          {/* Until the saved data is in, every day would read as the first lesson. */}
+          <Goal text={done || (ready ? routine.goal : 'Reading your practice…')} ref={heading} />
           <p className="text-base text-muted">
             {formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })} · Key of the week{' '}
             <span className="font-extrabold text-ink">{music(routine.key)} major</span>
@@ -462,20 +463,20 @@ export function Today() {
           <FocusLine monday={monday} suggested={review.suggested} />
         </Panel>
       )}
-      <LevelPanel
-        level={level}
-        attempts={attempts}
-        monday={monday}
-        suggested={review?.suggested}
-        focus={!newWeek}
-        course={routine.course}
-        due={!!routine.capstone}
-        day={WEEKDAYS[capstoneDay]!}
-        onTry={() => tryCapstone(true)}
-        onCheck={check}
-      />
       {saved && (
         <>
+          <LevelPanel
+            level={level}
+            attempts={attempts}
+            monday={monday}
+            suggested={review?.suggested}
+            focus={!newWeek}
+            course={routine.course}
+            due={!!routine.capstone}
+            day={WEEKDAYS[capstoneDay]!}
+            onTry={() => tryCapstone(true)}
+            onCheck={check}
+          />
           <Calendar practiced={saved.practiced} today={today} />
           <Panel title="This week">
             <ul className="flex flex-col gap-1 text-lg">
