@@ -20,7 +20,7 @@ import { BeatLights, PlayButton } from '../rhythm/parts'
 import { useRhythm } from '../rhythm/store'
 import { useMetronome } from '../rhythm/useMetronome'
 import { yourGrade } from '../solo/grade'
-import { usePedal } from '../today/running'
+import { usePedal, useRunning } from '../today/running'
 import type { Step } from '../triads/StepDrill'
 import { barAt, holds } from './timed'
 
@@ -164,10 +164,11 @@ export function TimedSteps(props: {
   })
 
   const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
-  // A run that asks for its grade brings the buttons out from under the fold (or the neck).
+  // A run that asks for its grade brings the buttons out from under the fold (or the neck). In a Today session the pedal
+  // bar holds them already, and a page scrolled for them would hide the top of its time-up card.
   const asking = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (waiting) asking.current?.scrollIntoView({ block: 'nearest' }) // in braces: newer Chrome returns a promise here
+    if (waiting && !useRunning.getState().running) asking.current?.scrollIntoView({ block: 'nearest' })
   }, [waiting])
 
   const stopPlayback = () => playback.current?.()
@@ -307,9 +308,9 @@ export function TimedSteps(props: {
           <div className={brief}>
             <p className="text-base text-muted">One chord a bar at {bpm} bpm, after a bar to count in.</p>
           </div>
-          {/* Four bars a line on a phone, like a chart; everywhere for a 12-bar form. */}
+          {/* Four bars a line on a phone, like a chart; wider, a 12-bar form takes one line. */}
           <ol
-            className={`grid max-w-3xl grid-cols-4 gap-1.5 ${n === 12 ? '' : 'md:grid-cols-8'}`}
+            className={`grid max-w-3xl grid-cols-4 gap-1.5 ${n === 12 ? 'md:grid-cols-12' : 'md:grid-cols-8'}`}
             aria-label="Bars"
           >
             {steps.map((s, k) => {
