@@ -10,7 +10,7 @@ import { Segmented, Select, TextInput } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { music } from '../../ui/music'
 import { Page } from '../../ui/Page'
-import { asKey, KEY_OPTIONS, useHarmony } from '../harmony/store'
+import { asKey, KEY_OPTIONS, numberedFrom, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
 import { AskFirst } from './AskFirst'
 import { chartText, keyId, keyName, readChart, sureWords, typedSong } from './chart'
@@ -88,7 +88,10 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
     // eslint-disable-next-line react-hooks/exhaustive-deps -- drawn from its bars and key alone
     [bars, key],
   )
-  const outside = useMemo(() => (shown ? outsideChords(shown) : []), [shown])
+  const outside = useMemo(
+    () => (shown ? outsideChords(shown, numberedFrom(key, numbering).tonic) : []),
+    [shown, key, numbering],
+  )
   const guess = useMemo(() => (shown && read.letters ? detectKeys(shown)[0] : undefined), [shown, read])
   const better = guess && KEY_OPTIONS.find(([k]) => k === keyId(guess.key))
   const untouched = !kept || JSON.stringify(kept) === JSON.stringify(before)

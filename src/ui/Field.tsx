@@ -99,11 +99,13 @@ export function Segmented<T extends string | number>(props: {
     if (!tabs) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
     const chosen = row.current?.querySelector<HTMLElement>('[aria-pressed=true]')
-    chosen?.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-      behavior: smooth ? 'smooth' : 'auto',
-    })
+    // One that fits stays put: a row further down its page would pull the page to it.
+    if (row.current!.scrollWidth > row.current!.clientWidth)
+      chosen?.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: smooth ? 'smooth' : 'auto',
+      })
     // The redrawn row takes back the focus the pressed tab had.
     if (tabPressed && document.activeElement === document.body) chosen?.focus({ preventScroll: true })
     tabPressed = false

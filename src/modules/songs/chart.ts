@@ -1,8 +1,8 @@
 // A typed chart between what Matt reads and what the song keeps, and a song's facts in words.
 import { STYLES, type StyleId } from '../../audio/styles'
-import { renumber } from '../../theory/numbers'
 import type { Song, SongBar } from '../../theory/song'
-import { formatSongChart, parseSongChart } from '../../theory/song-chart'
+import { detectChords, detectKeys } from '../../theory/song-analysis'
+import { formatSongChart, parseSongChart, recount, renumberBars } from '../../theory/song-chart'
 import type { Key } from '../../theory/types'
 import { music } from '../../ui/music'
 import { numberedFrom, useHarmony } from '../harmony/store'
@@ -10,23 +10,10 @@ import { beatOf } from './loop'
 
 export type Numbering = ReturnType<typeof useHarmony.getState>['numbering']
 
-/** The same chords numbered from another tonic. */
-export const countFrom = (bars: readonly SongBar[], from: string, to: string): readonly SongBar[] =>
-  from === to
-    ? bars
-    : bars.map((bar) => ({
-        ...bar,
-        chords: bar.chords.map(({ at, hit, ...c }) => ({
-          ...renumber([[c]], from, to)[0]![0]!,
-          at,
-          ...(hit && { hit }),
-        })),
-      }))
-
 /** Typed text as the song's bars, counted from the key's own tonic. In a minor key its numbers count the way the Harmony Lab is set. */
 export function readChart(text: string, key: Key, numbering: Numbering, time: SongBar['time']) {
   const from = numberedFrom(key, numbering)
-  return countFrom(parseSongChart(text, from, time), from.tonic, key.tonic)
+  return renumberBars(parseSongChart(text, from, time), from.tonic, key.tonic)
 }
 
 /** A song's chart as text to edit: as he typed it while that still reads as these bars, else written out afresh. */
@@ -39,7 +26,7 @@ export function chartText({ text, key, bars }: Song, numbering: Numbering) {
     // It was typed in another key or numbering.
   }
   const from = numberedFrom(key, numbering)
-  return formatSongChart(countFrom(bars, key.tonic, from.tonic))
+  return formatSongChart(renumberBars(bars, key.tonic, from.tonic))
 }
 
 /** The meter a style is written in, for a chart that names none. A 12/8 blues counts as 4/4 in triplets. */
@@ -77,5 +64,28 @@ export const holds = (song: Song) =>
     .filter(Boolean)
     .join(' and ')
 
-/** How sure a guess at the key is (0–1), in words. */
-export const sureWords = (sure: number) => (sure >= 0.75 ? 'sure' : sure >= 0.5 ? 'fairly sure' : 'a guess')
+/** A key's share of the evidence from which the app says it is sure. A key and its relative minor that fit alike get a half each. */
+const SURE = 0.8
+export const sureWords = (sure: number) => (sure >= SURE ? 'sure' : sure >= 0.6 ? 'fairly sure' : 'a guess')
+
+/**
+ * A song as its file gave it, with what the file left open worked out: many carry no key (they say C major) and no chord
+ * names. What the app decided is said with what it left out.
+ */
+export function finishSong(song: Song): Song {
+  const [best] = detectKeys(song)
+  const other = !!best && best.sure >= SURE && keyId(best.key) !== keyId(song.key)
+  const counted = other ? recount(song, best.key) : song
+  const named = detectChords(counted)
+  const said = [
+    ...(other
+      ? [
+          `It is written in ${keyName(song.key)} but sounds like ${keyName(best.key)}: the numbers count from there.`,
+        ]
+      : []),
+    ...(!hasChords(song) && hasChords(named)
+      ? ['It names no chords: the ones shown are worked out from its notes.']
+      : []),
+  ]
+  return said.length ? { ...named, left: [...said, ...(song.left ?? [])] } : named
+}

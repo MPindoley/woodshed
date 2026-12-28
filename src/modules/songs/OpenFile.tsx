@@ -3,6 +3,7 @@ import { listSongs, sameSong, saveSong } from '../../data/songs'
 import type { Song } from '../../theory/song'
 import { Button } from '../../ui/Button'
 import { Status } from '../../ui/Verdict'
+import { finishSong } from './chart'
 import { readSongFile } from './importSong'
 
 /**
@@ -22,7 +23,7 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
   const failed = (e: unknown) => setState({ error: (e as Error).message })
   const read = async (file: File) => {
     setState({ reading: file.name })
-    const now = await readSongFile(file)
+    const now = finishSong(await readSongFile(file))
     // Without a list (no IndexedDB) saving says why.
     const had = (await listSongs().catch((): Song[] => [])).find((s) => sameSong(s, now))
     if (had) setState({ twin: { had, now } })

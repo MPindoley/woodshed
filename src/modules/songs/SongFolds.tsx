@@ -42,7 +42,7 @@ export function SongFolds(props: {
       {own && hasChords(song) && <BandFold song={song} onChange={change} />}
       {outside.length > 0 && <OutsideFold song={song} outside={outside} />}
       {!!song.left?.length && (
-        <Disclosure label="About this file" summary="what it has that isn’t played">
+        <Disclosure label="About this file">
           <ul className="flex list-disc flex-col gap-1 pl-5 text-base">
             {song.left.map((l) => (
               <li key={l}>{l}</li>

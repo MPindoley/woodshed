@@ -7,7 +7,9 @@ import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
 import { ChartText } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
+import { useNeck } from '../../ui/settings'
 import { Status } from '../../ui/Verdict'
+import { numberedFrom, useHarmony } from '../harmony/store'
 import { hasChords, keyName, tempoWords } from './chart'
 import { barWords, loopOrder, pickLoop, type Loop } from './loop'
 import { SongChart } from './SongChart'
@@ -79,8 +81,13 @@ export function SongView(props: {
   const part = sheet === 'chart' ? undefined : tracks[track]
 
   const sections = useMemo(() => sectionsOf(bars), [bars])
-  const scales = useMemo(() => sectionScales(song), [song])
-  const outside = useMemo(() => outsideChords(song), [song])
+  const { frets, capo } = useNeck()
+  const numbering = useHarmony((h) => h.numbering)
+  const scales = useMemo(() => sectionScales(song, { frets, capo }), [song, frets, capo])
+  const outside = useMemo(
+    () => outsideChords(song, numberedFrom(song.key, numbering).tonic),
+    [song, numbering],
+  )
   const inBar = here?.bar ?? from
   const section = sections.findIndex((s) => inBar >= s.from && inBar < s.to)
 
@@ -132,7 +139,8 @@ export function SongView(props: {
         />
       }
     >
-      <div className="sticky top-0 z-10 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
+      {/* On wide screens it scrolls inside the page's padding (24 px), and sticks at its edge. */}
+      <div className="sticky -top-6 z-10 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
         <div className="flex min-w-0 items-center gap-2 short:flex-1">
           <Button
             variant="ghost"
