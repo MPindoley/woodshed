@@ -92,7 +92,7 @@ function plan(song: Song, track: SongTrack, bars: LaidBar[], gap: number, two: b
   return { strings, staff, bottom, strokes, degrees, height: bottom + rhythm + rows * DEGREE_ROW + 6 }
 }
 
-/** Bar lines, repeat signs, the meter and the bar's number. */
+/** Bar lines, repeat signs and the meter. */
 function Frame(props: { song: Song; b: LaidBar; from: number; top: number; bottom: number; last: boolean }) {
   const { song, b, from, top, bottom, last } = props
   const bar = song.bars[b.bar]!
@@ -113,9 +113,6 @@ function Frame(props: { song: Song; b: LaidBar; from: number; top: number; botto
   const size = Math.min(26, (bottom - top) * 0.42)
   return (
     <g>
-      <text x={b.x + 3} y={11} fontSize={12} className="fill-muted font-semibold">
-        {b.bar + 1}
-      </text>
       {!(b.bar > from && song.bars[b.bar - 1]!.close) && line(b.x + 0.75, 1.5)}
       {meter &&
         bar.time.map((n, i) => (
