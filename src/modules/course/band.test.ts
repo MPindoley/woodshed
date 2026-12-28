@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { addDays } from '../../practice/calendar'
+import { todayRoutine } from '../../practice/routine'
 import { barsOf, chartOf } from '../../practice/take.fixture'
 import type { Take, TakeFrame } from '../../practice/take'
 import { TUNINGS } from '../../theory/fretboard'
 import { MAJOR_KEYS } from '../../theory/scales'
 import { STRING_SETS } from '../../theory/triads'
 import { chart } from '../../theory/voicings'
-import { bluesShells, comeBack, drawTriads, formCheck, SILENT } from './band'
+import { bluesShells, climbShape, comeBack, drawTriads, formCheck, SILENT } from './band'
 
 const lowest = (notes: { fret: number }[]) => Math.min(...notes.map((n) => n.fret))
 /** Seven rolls from a small seeded generator, so a failure repeats. */
@@ -15,6 +17,15 @@ const rolls = (seed: number) =>
     return x - Math.floor(x)
   })
 
+describe('1.2: the drill', () => {
+  it('climbs the string set and the inversion Today’s own climb has that day', () => {
+    for (let day = 0; day < 24; day++) {
+      const { set, inversion } = todayRoutine(addDays('2026-12-07', day), 40)
+      expect(climbShape(day)).toEqual({ set, inversion })
+    }
+  })
+})
+
 describe('1.2: the key’s triads drawn at random', () => {
   it('asks for the seven chords of the key in order', () => {
     expect(drawTriads('G', rolls(1)).map((s) => s.symbol)).toEqual(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim'])
@@ -22,16 +33,17 @@ describe('1.2: the key’s triads drawn at random', () => {
   })
 
   it('fits every chord on the neck above the capo, and no chord over 7 frets from the one before', () => {
-    for (const capo of [0, 3, 9])
-      for (const key of MAJOR_KEYS)
-        for (let seed = 0; seed < 8; seed++) {
-          const run = drawTriads(key, rolls(seed), { capo })
-          expect(run).toHaveLength(7)
-          run.forEach((s, i) => {
-            for (const n of s.notes) expect(n.fret >= capo && n.fret <= 22).toBe(true)
-            if (i) expect(Math.abs(lowest(s.notes) - lowest(run[i - 1]!.notes))).toBeLessThanOrEqual(7)
-          })
-        }
+    MAJOR_KEYS.forEach((key, i) => {
+      const capo = i % 10 // every capo the neck offers
+      for (let seed = 0; seed < 8; seed++) {
+        const run = drawTriads(key, rolls(seed), { capo })
+        expect(run).toHaveLength(7)
+        run.forEach((s, k) => {
+          for (const n of s.notes) expect(n.fret >= capo && n.fret <= 22).toBe(true)
+          if (k) expect(Math.abs(lowest(s.notes) - lowest(run[k - 1]!.notes))).toBeLessThanOrEqual(7)
+        })
+      }
+    })
   })
 
   it('draws every string set and every inversion, from the rolls alone', () => {
@@ -99,7 +111,8 @@ describe('2.2: the check, three choruses', () => {
     })
     expect(formCheck(take([...run(0, 0), hit(74)]), 0.1)).toMatchObject({
       pass: false,
-      detail: 'On beat 1 of bar 9 in 2 of 3 choruses (right on it, right on it, bars 5–8 empty)',
+      detail:
+        'On beat 1 of bar 9 in 2 of 3 choruses (right on it, right on it, right on it with bars 5–8 empty)',
     })
   })
 
@@ -147,20 +160,20 @@ describe('2.6: shell chords for the 12 bars', () => {
 
   it('gives every chord its 1 3 b7, playable and within 3 frets of the others, in every key, capo and tuning', () => {
     for (const tuning of Object.values(TUNINGS))
-      for (const capo of [0, 5, 9])
-        for (const key of MAJOR_KEYS) {
-          const run = bluesShells(key, { tuning, capo })
-          const where = `${key}, ${tuning.name}, capo ${capo}`
-          expect(run, where).toHaveLength(12)
-          const hand = run.map((s) => {
-            const at = s.notes.map((n) => n.fret)
-            expect(Math.min(...at), where).toBeGreaterThan(capo) // no open strings
-            expect(Math.max(...at) - Math.min(...at), where).toBeLessThanOrEqual(3)
-            expect(s.notes.map((n) => n.degree).sort(), where).toEqual(['1', '3', 'b7'])
-            expect(s.notes[0]!.degree, where).toBe('1')
-            return Math.min(...at)
-          })
-          expect(Math.max(...hand) - Math.min(...hand), where).toBeLessThanOrEqual(3)
-        }
+      MAJOR_KEYS.forEach((key, i) => {
+        const capo = i % 10
+        const run = bluesShells(key, { tuning, capo })
+        const where = `${key}, ${tuning.name}, capo ${capo}`
+        expect(run, where).toHaveLength(12)
+        const hand = run.map((s) => {
+          const at = s.notes.map((n) => n.fret)
+          expect(Math.min(...at), where).toBeGreaterThan(capo) // no open strings
+          expect(Math.max(...at) - Math.min(...at), where).toBeLessThanOrEqual(3)
+          expect(s.notes.map((n) => n.degree).sort(), where).toEqual(['1', '3', 'b7'])
+          expect(s.notes[0]!.degree, where).toBe('1')
+          return Math.min(...at)
+        })
+        expect(Math.max(...hand) - Math.min(...hand), where).toBeLessThanOrEqual(3)
+      })
   })
 })

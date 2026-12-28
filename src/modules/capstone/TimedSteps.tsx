@@ -64,7 +64,9 @@ export function TimedSteps(props: {
   const micOn = useMic((m) => m.status === 'on')
   const [running, setRunning] = useState(false)
   const [heard, setHeard] = useState<boolean[]>([])
-  const [done, setDone] = useState<(TimedRun & { t0: number; graded: 'pass' | 'miss' | null }) | null>(null)
+  const [done, setDone] = useState<
+    (TimedRun & { t0: number; bpm: number; graded: 'pass' | 'miss' | null }) | null
+  >(null)
   const [playing, setPlaying] = useState(false)
   const heardRef = useRef<boolean[]>([])
   const recorder = useRef<ReturnType<typeof startRecording> | null>(null)
@@ -82,14 +84,17 @@ export function TimedSteps(props: {
   )
   const { run, click: now } = useMetronome(cfg, volume)
 
-  // A new set of steps or a new tempo stops the run and clears the last one.
-  const signature = `${bpm}/${beats} ${steps.map((s) => s.symbol + s.notes.map((x) => x.midi).join()).join('|')}`
-  const [seen, setSeen] = useState(signature)
-  if (seen !== signature) {
-    setSeen(signature)
+  // A new set of steps or a new tempo stops the run and clears the last one; a tempo that moves once a run is over (the
+  // ladder, on its grade) leaves its result up.
+  const signature = `${beats} ${steps.map((s) => s.symbol + s.notes.map((x) => x.midi).join()).join('|')}`
+  const [seen, setSeen] = useState({ signature, bpm })
+  if (seen.signature !== signature || seen.bpm !== bpm) {
+    setSeen({ signature, bpm })
     setRunning(false)
-    setHeard([])
-    setDone(null)
+    if (running || seen.signature !== signature) {
+      setHeard([])
+      setDone(null)
+    }
   }
   // When the run stops, so does its recording (a finished run has taken it already).
   useEffect(() => {
@@ -191,7 +196,7 @@ export function TimedSteps(props: {
       recorder.current = null
       const result = { heard: heardRef.current, take }
       const pass = !!take && !!props.onGrade && result.heard.every(Boolean)
-      setDone({ ...result, t0: run.current?.t0 ?? 0, graded: pass ? 'pass' : null })
+      setDone({ ...result, t0: run.current?.t0 ?? 0, bpm, graded: pass ? 'pass' : null })
       setRunning(false)
       props.onDone?.(result)
       if (pass) props.onGrade!(true, 'mic')
@@ -208,7 +213,7 @@ export function TimedSteps(props: {
     if (!done?.take) return
     const start = audio().ctx.currentTime + 0.15
     const source = playRecording(done.take, done.t0, start)
-    const beat = barLength / beats
+    const beat = 60 / done.bpm
     const total = (n + 1) * beats
     const stopClicks = startClock((from, to) => {
       for (let k = Math.max(0, Math.ceil((from - start) / beat)); k < total && start + k * beat < to; k++)
@@ -345,7 +350,7 @@ export function TimedSteps(props: {
                   detail="Turn the mic on and play it again to get a pass or grade it yourself."
                 />
               ) : !done.take ? (
-                <Verdict kind="info" title="Run over" detail={`${n} bars at ${bpm} bpm`} />
+                <Verdict kind="info" title="Run over" detail={`${n} bars at ${done.bpm} bpm`} />
               ) : count === n ? (
                 <Verdict
                   kind="pass"

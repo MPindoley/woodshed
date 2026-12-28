@@ -11,6 +11,15 @@ import { voicings } from '../../theory/voicings'
 import { BY_EAR } from '../capstone/capstones'
 import type { Step } from '../triads/StepDrill'
 
+const SETS = Object.keys(STRING_SETS) as StringSet[]
+const mod = (a: number, n: number) => ((a % n) + n) % n
+
+/** 1.2's drill: the climb Today runs that day (todayRoutine's `set` and `inversion`). */
+export const climbShape = (day: number) => ({
+  set: SETS[mod(day, SETS.length)]!,
+  inversion: mod(Math.floor(day / SETS.length), 3) as Inversion,
+})
+
 /** Frets the hand may travel from one drawn triad to the next. */
 const REACH = 7
 const low = (notes: FretNote[]) => Math.min(...notes.map((n) => n.fret))
@@ -22,17 +31,19 @@ const low = (notes: FretNote[]) => Math.min(...notes.map((n) => n.fret))
 export function drawTriads(tonic: string, rolls: readonly number[], opts: NeckOptions = {}): Step[] {
   let last: FretNote[] | undefined
   return chordsInScale(tonic, 'major').map((c, i) => {
-    const pool = (Object.keys(STRING_SETS) as StringSet[])
-      .flatMap((set) =>
-        ([0, 1, 2] as Inversion[]).flatMap((inv) =>
-          triads(c.root, c.quality as TriadQuality, inv, set, opts).slice(0, 1),
-        ),
-      )
-      .filter((v) => !last || Math.abs(low(v) - low(last)) <= REACH)
+    const pool = SETS.flatMap((set) =>
+      ([0, 1, 2] as Inversion[]).flatMap((inv) =>
+        triads(c.root, c.quality as TriadQuality, inv, set, opts).slice(0, 1),
+      ),
+    ).filter((v) => !last || Math.abs(low(v) - low(last)) <= REACH)
     last = pool[Math.floor(rolls[i]! * pool.length)]!
     return { symbol: c.symbol, number: c.number, notes: last }
   })
 }
+
+export const ALL_PARTS = { drums: false, bass: false, keys: false }
+/** The ladder starts at 60% of its target: this one starts it at 70 bpm, as the blues drags (and its silence lasts) under that. */
+export const FROM_70 = 117
 
 export const BLUES = PROGRESSIONS.find((p) => p.name === '12-bar blues')!
 export const BARS = 12
@@ -64,11 +75,15 @@ export function comeBack(attacks: readonly number[], out: number, back: number, 
   }
 }
 
-/** A chorus in words, after "bar 9:". */
+/** A chorus in words, about beat 1 of bar 9. */
 export function comeBackWords({ ms, played }: ComeBack) {
-  if (!played) return 'bars 5–8 empty'
-  if (ms === null) return 'no hit near it'
-  return ms === 0 ? 'right on it' : `${Math.abs(ms)} ms ${ms < 0 ? 'early' : 'late'}`
+  const off =
+    ms === null
+      ? 'no hit near it'
+      : ms === 0
+        ? 'right on it'
+        : `${Math.abs(ms)} ms ${ms < 0 ? 'early' : 'late'}`
+  return played ? off : `${off} with bars 5–8 empty`
 }
 
 /**
