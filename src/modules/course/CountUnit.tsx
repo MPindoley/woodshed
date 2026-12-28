@@ -79,8 +79,7 @@ function Counted({ unit, tonic }: UnitProps) {
 function Tally({ c, at }: { c: ReturnType<typeof count>; at: number }): ReactNode {
   const micOn = useMic((m) => m.status === 'on')
   const p = c.parts[at]!
-  const speed =
-    micOn || p.medianMs !== undefined ? ', half of them in under 3 s' : '. Speed counts with the mic on'
+  const speed = micOn || p.medianMs !== undefined ? ', half in 3 s' : ', not timed'
   return (
     <section aria-label="Check" className="flex flex-col gap-2">
       {c.parts.length > 1 && (
@@ -90,13 +89,14 @@ function Tally({ c, at }: { c: ReturnType<typeof count>; at: number }): ReactNod
           label="Parts"
         />
       )}
-      <p className="text-lg tabular-nums" role="status">
+      {/* One line, so that on a phone the buttons under the prompt stay clear of the neck. */}
+      <p className="text-base tabular-nums" role="status">
         <span className="font-extrabold">
           {p.n} of {p.atMost && 'at most '}
-          {p.of} {p.what} · {p.right} right
+          {p.of} · {p.right} right
         </span>{' '}
         <span className="text-muted">
-          {p.need} right passes{p.withinMs !== undefined && speed}.
+          {p.need} to pass{p.withinMs !== undefined && speed}
         </span>
       </p>
     </section>

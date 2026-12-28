@@ -228,9 +228,8 @@ export function EarDrill(props: {
   })
   usePedal(asking && !sounded ? undefined : left, right)
   const listening = mic && (step === 'sing' || step === 'play')
-  // Words (Diminished) go two a row; degrees and intervals up to seven.
+  const cols = item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
   const words = item.answers.some((a) => a.label.length > 3)
-  const cols = words ? 2 : item.answers.length <= 7 ? item.answers.length : Math.ceil(item.answers.length / 2)
   const tallyText = DID.filter((k) => tally[k][1] > 0)
     .map((k) => `${k} ${tally[k][0]} of ${tally[k][1]}`)
     .join(' · ')
@@ -259,11 +258,14 @@ export function EarDrill(props: {
   return (
     <Page
       title={title}
+      // Name only: no neck, so that on a phone the answers have its room.
       board={
-        <Fretboard
-          notes={step === 'done' ? item.neck : []}
-          label={step === 'done' ? `Answer: ${item.reveal}` : 'Hidden until you have answered'}
-        />
+        !nameOnly && (
+          <Fretboard
+            notes={step === 'done' ? item.neck : []}
+            label={step === 'done' ? `Answer: ${item.reveal}` : 'Hidden until you have answered'}
+          />
+        )
       }
     >
       {header}
@@ -293,14 +295,14 @@ export function EarDrill(props: {
             role="group"
             aria-label="Name it"
             className="grid gap-1.5"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${words ? 12 : 5}rem))` }}
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${words ? 7 : 5}rem))` }}
           >
             {item.answers.map((a) => (
               <Chip
                 key={a.id}
                 disabled={revealed || !sounded}
                 state={revealed && a.id === item.answer ? 'selected' : 'idle'}
-                className={`h-14 text-2xl font-extrabold ${!sounded || (revealed && a.id !== item.answer) ? 'opacity-40' : ''}`}
+                className={`h-14 ${words ? 'px-1! text-xl' : 'text-2xl'} font-extrabold ${!sounded || (revealed && a.id !== item.answer) ? 'opacity-40' : ''}`}
                 onClick={() => name(a.id)}
               >
                 {music(a.label)}

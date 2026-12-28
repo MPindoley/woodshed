@@ -8,7 +8,8 @@ import { useNeck } from '../../ui/settings'
 import { EarDrill, type EarItem } from './EarDrill'
 
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!
-const label = (q: string) => q[0]!.toUpperCase() + q.slice(1)
+/** Short enough for four in a row on a phone, so none hides under the neck; the reveal says the whole word. */
+const LABELS = { maj: 'Major', min: 'Minor', dim: 'Dim', aug: 'Aug' }
 
 function qualityItem(neck: ReturnType<typeof useNeck>): EarItem {
   // The same one may come twice: with only four, "never the last one" would give a third of the answer away.
@@ -21,7 +22,7 @@ function qualityItem(neck: ReturnType<typeof useNeck>): EarItem {
   const broken = Math.random() < 0.5
   return {
     item: `${root.note} ${name}`,
-    answers: TRIAD_QUALITIES.map((q) => ({ id: q, label: label(QUALITIES[q].name) })),
+    answers: TRIAD_QUALITIES.map((q) => ({ id: q, label: LABELS[q] })),
     answer: quality,
     target: root,
     asks: 'the root, its lowest note',
