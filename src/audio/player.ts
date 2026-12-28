@@ -13,6 +13,8 @@ export interface BackingConfig {
   style: Style
   bpm: number
   mute: Record<Mix, boolean>
+  /** Chart bars, from 0, the whole band sits out while its time runs on. A list, as a saved take keeps its band. */
+  silent?: readonly number[]
   /**
    * Called as each bar is scheduled, count-in included, to add sounds of its own on the same clock; sent to `bus`, they
    * stop with the band.
@@ -60,11 +62,12 @@ export function startBacking(
         for (let b = 0; b < cfg.style.beats; b++)
           playEvent({ part: 'rim', at: b, dur: 0, vel: b ? 0.6 : 1 }, next + b * beat, beat, bus, 'ep')
       } else if (cfg.bars.length) {
-        const bar = cfg.bars[index % cfg.bars.length]!
+        const at = index % cfg.bars.length
+        const bar = cfg.bars[at]!
         const following = cfg.bars[(index + 1) % cfg.bars.length]![0]!
         const arranged = arrangeBar(cfg.style, bar, following, voicing)
         voicing = arranged.voicing
-        for (const e of arranged.events)
+        for (const e of cfg.silent?.includes(at) ? [] : arranged.events)
           if (!cfg.mute[mixOf(e.part)]) playEvent(e, next + e.at * beat, beat, bus, cfg.style.keys.sound)
       }
       const length = cfg.style.beats * beat

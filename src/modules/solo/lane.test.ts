@@ -85,6 +85,16 @@ describe('lane', () => {
     expect(names(one.notes)).toEqual(['C=b3'])
   })
 
+  it('3 over 1, b3 over 4 rings the 3rd of the key that belongs over the chord, named from the key', () => {
+    const one = lane(base({ card: 'mix' }))
+    expect(names(one.notes)).toEqual(['A=1', 'C#=3', 'E=5', 'G=b7'])
+    expect(cells(one.rings)).toEqual(cells(one.notes.filter((n) => n.note === 'C#')))
+    const four = lane(base({ card: 'mix', chord: D7 }))
+    expect(names(four.notes)).toEqual(['A=1', 'C=b3', 'D=4', 'F#=6'])
+    expect(cells(four.rings)).toEqual(cells(four.notes.filter((n) => n.note === 'C')))
+    expect(lane(base({ card: 'mix', chord: blues[8]![0]! })).rings).toEqual([]) // the 5 chord: neither
+  })
+
   it('One string only shows the chord tones along that string', () => {
     const l = lane(base({ card: 'string', window: [4, 9] }))
     expect(new Set(l.notes.map((n) => n.string))).toEqual(new Set([2]))

@@ -79,7 +79,8 @@ export interface Lane {
 }
 
 /** The cards that ask for degrees of the key: their neck counts from the key too, whatever the label setting. */
-export const countsFromKey = (card: CardId | 'free') => card === 'three' || card === 'rhythm'
+export const countsFromKey = (card: CardId | 'free') =>
+  card === 'three' || card === 'rhythm' || card === 'mix'
 
 const spell = (root: string, degree: string) => Note.transpose(root, degreeToInterval(degree))
 
@@ -152,6 +153,12 @@ export function lane(i: LaneInput): Lane {
       const third = guideDegrees(i.chord.quality)[0]
       const rings = positions(tones(i.chord), i.neck).filter((n) => inside(n) && n.degree === third)
       return { notes, ghosts: preview, rings }
+    }
+    case 'mix': {
+      // Each 3rd is a tone of the chord it belongs over: the key's 3 of the 1 chord, its b3 of the 4 chord.
+      const notes = place(tones(i.chord))
+      const target = { '1': '3', '4': 'b3' }[degreeBetween(i.key.tonic, i.chord.root)]
+      return { notes, ghosts: preview, rings: notes.filter((n) => n.degree === target) }
     }
     default:
       return { notes: place(tones(i.chord)), ghosts: preview, rings: [] }

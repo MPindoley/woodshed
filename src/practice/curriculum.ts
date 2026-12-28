@@ -92,7 +92,7 @@ export const LEVELS: readonly Level[] = [
     decks: DEGREE_DECKS,
     earSet: 'blues',
     charts: ['12-bar blues', 'Slow 12-bar blues'],
-    cards: ['bends', 'space', 'string', 'three'],
+    cards: ['bends', 'space', 'string', 'three', 'mix', 'aab'],
     licks: { styles: ['blues'], hardest: 3 },
     capstone: capstone(
       3,
