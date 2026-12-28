@@ -184,6 +184,24 @@ describe('a track', () => {
     expect(e).toHaveProperty('bend', { semis: 2, up: 0.04, release: true, down: 1.3 })
   })
 
+  it('shakes a note with vibrato, a bent and a tied one too', () => {
+    const s = song({
+      tracks: [
+        guitar([
+          beat(0, 1, [note(2, 62, { tech: ['vibrato'] })]),
+          beat(1, 1, [note(2, 64, { tech: ['bend', 'vibrato'], bend: 2 })]),
+          beat(2, 1, [note(2, 60)]),
+          beat(3, 1, [note(2, 60, { tied: true, tech: ['vibrato'] })]),
+        ]),
+      ],
+    })
+    expect(events(run(s), 0).map((e) => e.part === 'pluck' && e.bend)).toEqual([
+      { semis: 0, vibrato: true },
+      { semis: 2, up: 0.04, vibrato: true },
+      { semis: 0, vibrato: true },
+    ])
+  })
+
   it('softens the note a hammer-on or a slide leads to, over the bar line too', () => {
     const s = song({
       bars: [bar(), bar()],
@@ -199,15 +217,16 @@ describe('a track', () => {
       ],
     })
     const soft = (step: number) =>
-      events(run(s), step).map((e) => (e.part === 'pluck' ? [e.midi, !!e.soft] : []))
+      events(run(s), step).map((e) => (e.part === 'pluck' ? [e.midi, !!e.soft, e.bend?.from] : []))
     expect(soft(0)).toEqual([
-      [60, false],
-      [62, true],
-      [64, false],
+      [60, false, undefined],
+      [62, true, undefined],
+      [64, false, undefined],
     ])
     expect(soft(1)).toEqual([
-      [57, false],
-      [65, true],
+      [57, false, undefined],
+      // A slide starts where it came from: a half step under.
+      [65, true, -1],
     ])
   })
 

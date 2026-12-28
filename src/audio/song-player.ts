@@ -143,9 +143,10 @@ function ring(r: SongRun, track: SongTrack, place: Place): { dur: number; bend?:
   for (let at: Place | undefined = place; at; at = noteAfter(r, track, at)) {
     const { note } = at
     const sec = at.beat.dur * lineAt(r, at.step).tick
-    if (note.bend && !bend) bend = { semis: note.bend, up: dur + 0.04 }
-    if (bend && !bend.release && note.tech.includes('release'))
+    if (note.bend && !bend?.semis) bend = { ...bend, semis: note.bend, up: dur + 0.04 }
+    if (bend?.semis && !bend.release && note.tech.includes('release'))
       bend = { ...bend, release: true, down: dur + sec * 0.6 }
+    if (note.tech.includes('vibrato')) bend = { semis: 0, ...bend, vibrato: true }
     dur += sec
   }
   return { dur, bend }
@@ -174,14 +175,16 @@ function trackBar(r: SongRun, step: number, track: SongTrack): SongEvent[] {
     const gap = beat.stroke ? Math.min(0.012, (beat.dur * tick) / 2 / rings.length) : 0
     const events: SongEvent[] = rings.map((note, i) => {
       const { dur, bend } = ring(r, track, { step, beat, note })
-      const soft = !!before.get(note)?.tech.some(isSlur)
+      const last = before.get(note)
+      const soft = !!last?.tech.some(isSlur)
+      const slid = last?.tech.some((t) => t === 'slide-up' || t === 'slide-down')
       if (bass) return { part: 'bass', at, dur, vel: soft ? 0.55 : 0.8, notes: [note.midi] }
       return {
         part: 'pluck',
         at: at + i * gap,
         dur: dur - i * gap,
         midi: note.midi,
-        ...(bend && { bend }),
+        ...(slid ? { bend: { semis: 0, ...bend, from: last!.midi - note.midi } } : bend && { bend }),
         ...(soft && { soft }),
       }
     })

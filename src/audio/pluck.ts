@@ -61,12 +61,28 @@ export interface Bend {
   /** Seconds from the pick to the push (just after it by default) and to letting go (late in the note). */
   up?: number
   down?: number
+  /** Semitones from the note where it starts, for a slide into it. */
+  from?: number
+  /** The string is shaken once the note has settled. */
+  vibrato?: boolean
+}
+
+/** Vibrato at 5 a second from `from` on, `depth` up and down on the source's rate: 0.0175 of it is 30 cents. */
+function shake(c: AudioContext, src: AudioBufferSourceNode, depth: number, from: number) {
+  const wave = c.createOscillator()
+  wave.frequency.value = 5
+  const width = c.createGain()
+  width.gain.setValueAtTime(0, from)
+  width.gain.linearRampToValueAtTime(depth, from + 0.15)
+  wave.connect(width).connect(src.playbackRate)
+  wave.start(from)
+  src.onended = () => wave.stop()
 }
 
 /**
  * Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s.
  * `bend` pushes the string up that many semitones just after the pick (and lets it back down by the end with
- * `release`). `to`: a bus of its own, to be cut short with it. `soft`: sounded by the fretting hand (a hammer-on), so
+ * `release`); it also carries a slide into the note and its vibrato. `to`: a bus of its own, to be cut short with it. `soft`: sounded by the fretting hand (a hammer-on), so
  * without the pick's attack.
  */
 export function pluck(midi: number, when = 0, dur?: number, bend?: Bend, to?: AudioNode, soft = false) {
@@ -89,9 +105,16 @@ export function pluck(midi: number, when = 0, dur?: number, bend?: Bend, to?: Au
   if (bend) {
     const span = dur ?? 1
     const up = rate * 2 ** (bend.semis / 12)
-    const push = at + (bend.up ?? 0.04)
-    src.playbackRate.setValueAtTime(rate, push)
-    src.playbackRate.linearRampToValueAtTime(up, push + Math.min(0.15, span / 3))
+    const push = at + Math.max(bend.up ?? 0.04, bend.from ? 0.09 : 0)
+    if (bend.from) {
+      src.playbackRate.setValueAtTime(rate * 2 ** (bend.from / 12), at)
+      src.playbackRate.linearRampToValueAtTime(rate, at + Math.min(0.09, span / 3))
+    }
+    if (bend.semis) {
+      src.playbackRate.setValueAtTime(rate, push)
+      src.playbackRate.linearRampToValueAtTime(up, push + Math.min(0.15, span / 3))
+    }
+    if (bend.vibrato) shake(c, src, up * 0.0175, bend.semis ? push + 0.15 : at + 0.12)
     if (bend.release) {
       const down = at + (bend.down ?? span * 0.6)
       src.playbackRate.setValueAtTime(up, down)
