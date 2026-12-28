@@ -120,8 +120,8 @@ export interface CompResult {
   chords: number
   of: number
   strums: number
-  /** Strums within ±30 ms of the grid. */
-  onTime: number
+  /** Strums within ±30 ms of the grid; null when the mic couldn't judge the time. */
+  onTime: number | null
   /** The median offset on the changes; null when none was near one. */
   ms: number | null
   work?: CompWork
@@ -197,9 +197,10 @@ export function judgeComp(run: CompRun, { heard, hits }: CompHeard, timed: boole
     .map(({ s, off }) => ({ s, ms: Math.round(off * 1000) }))
   const ms = changes.length ? Math.round(median(changes.map((c) => c.ms))) : null
 
+  const bleeds = bandBleeds(run, hits)
   const work = (): CompWork | undefined => {
     if (!struck.length) return { on: 'silence' }
-    if (bandBleeds(run, hits)) return { on: 'band' }
+    if (bleeds) return { on: 'band' }
     if (spans.length - missed.length < CHORDS * spans.length) {
       const times = (s: CompSpan) => missed.filter((m) => m.symbol === s.symbol).length
       return { on: 'chord', chord: missed.reduce((a, b) => (times(b) > times(a) ? b : a)) }
@@ -226,7 +227,7 @@ export function judgeComp(run: CompRun, { heard, hits }: CompHeard, timed: boole
     chords: spans.length - missed.length,
     of: spans.length,
     strums: struck.length,
-    onTime,
+    onTime: timed && !bleeds ? onTime : null,
     ms,
     ...(todo && { work: todo }),
   }

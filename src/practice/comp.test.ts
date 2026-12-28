@@ -205,13 +205,14 @@ describe('what the mic heard of a run', () => {
   it('leaves the time to the player until latency is calibrated', () => {
     const r = judge(run, strummed(run), false)
     expect(r.heard.every(Boolean)).toBe(true)
-    expect(r).toMatchObject({ pass: false, work: { on: 'latency' } })
+    expect(r).toMatchObject({ pass: false, onTime: null, work: { on: 'latency' } })
   })
   it('never passes a run the band bled into: the mic heard the count-in’s clicks', () => {
     const heard = strummed(run)
     const clicks = [0, 1, 2, 3].map((b) => 7.5 + b * 0.625 + 0.012)
     expect(judge(run, { ...heard, hits: [...clicks, ...heard.hits] }, true)).toMatchObject({
       pass: false,
+      onTime: null,
       work: { on: 'band' },
     })
     // The band alone: its bass is no chord, its drums are on the grid.
