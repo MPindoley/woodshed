@@ -90,7 +90,7 @@ export interface Goal {
 }
 
 const MOTIF_CUES = ['State the idea', 'Repeat it', 'Transpose it', 'Displace it', 'Invert it', 'Extend it']
-const AAB_CUES = ['Say it', 'Rest', 'Say it again', 'Rest', 'Answer', 'Rest']
+const AAB_CUES = ['say it', 'rest', 'say it again', 'rest', 'answer', 'rest']
 const DYNAMICS_CUES = ['Soft', 'Soft', 'Build', 'Build', 'Build', 'Build', 'Loudest', 'Ease off']
 /** What to do in this bar (from 0), for the cards that say so. */
 function cueFor(card: SoloCard, index: number) {
@@ -100,7 +100,7 @@ function cueFor(card: SoloCard, index: number) {
     case 'motif':
       return MOTIF_CUES[Math.floor(index / 2) % 6]!
     case 'aab':
-      return `Bar ${(index % 12) + 1} of 12: ${AAB_CUES[Math.floor(index / 2) % 6]}`
+      return `Bar ${(index % 12) + 1}: ${AAB_CUES[Math.floor(index / 2) % 6]}`
     case 'dynamics':
       return `Bar ${(index % 8) + 1} of 8: ${DYNAMICS_CUES[index % 8]}`
     default:
@@ -322,6 +322,8 @@ export function SoloDrill(props: {
   }
 
   const stop = () => {
+    // A take ends once: its own pass may swap the drill out (a unit's check) before the next render says it is over.
+    stopRef.current = () => {}
     const cut = useRunning.getState().paused
     run.current++
     setPlaying(false)
@@ -381,8 +383,12 @@ export function SoloDrill(props: {
         (!r
           ? NOT_RECORDED
           : result
-            ? `${result.detail}. Changes landed ${r.landed.x} of ${r.landed.y}; ` +
-              `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
+            ? `${result.detail}.` +
+              // A take of chords holds no single notes to count.
+              (r.notes
+                ? ` Changes landed ${r.landed.x} of ${r.landed.y}; ` +
+                  `beats 1 and 3 on chord tones ${r.strong.chord} of ${r.strong.of}.`
+                : '')
             : `${r.notes} notes over ${bs.length} bars, saved.`) +
         (lickHeard ? ` Heard ${lick.title} in it.` : ''),
       saved: null,
@@ -505,7 +511,7 @@ export function SoloDrill(props: {
           <BeatLights beats={beats} click={hush ? null : heard} accent={false} silent={() => !!hush} />
         </div>
         {cue && (
-          <p className="text-4xl font-extrabold" aria-live="polite">
+          <p className={`text-4xl font-extrabold ${silent ? 'phone:text-2xl' : ''}`} aria-live="polite">
             {cue}
           </p>
         )}
@@ -545,7 +551,7 @@ export function SoloDrill(props: {
               : 'Headphones help: through the speaker the mic also hears the band.'}
           </p>
         )}
-        {liveTake && !hush && (
+        {liveTake && !silent && (
           <ReadoutView r={readout(liveTake, placeNotes(liveTake))} timed={liveTake.timed} />
         )}
       </section>
@@ -684,13 +690,13 @@ function Review(props: {
           {levels.map((l) => (Number.isFinite(l) ? Math.round(l - softest) : '–')).join(' · ')}
         </p>
       )}
-      {d.take && <ReadoutView r={readout(d.take, placed)} timed={d.take.timed} />}
+      {d.take && placed.length > 0 && <ReadoutView r={readout(d.take, placed)} timed={d.take.timed} />}
       {d.take && d.rec && placed.length > 0 && (
         <PianoRoll take={d.take} placed={placed} rec={d.rec} band={d.band} />
       )}
       {d.take && d.rec && !placed.length && (
         <>
-          <p className="text-base text-muted">The mic heard no notes in this take.</p>
+          <p className="text-base text-muted">The mic heard no single notes in this take.</p>
           <ListenBack take={d.take} rec={d.rec} band={d.band} />
         </>
       )}

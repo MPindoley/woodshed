@@ -163,6 +163,13 @@ export function TimedSteps(props: {
       (prompt.current ?? playBox.current?.querySelector('button'))?.focus()
   })
 
+  const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
+  // A run that asks for its grade brings the buttons out from under the fold (or the neck).
+  const asking = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (waiting) asking.current?.scrollIntoView({ block: 'nearest' }) // in braces: newer Chrome returns a promise here
+  }, [waiting])
+
   const stopPlayback = () => playback.current?.()
   const start = () => {
     if (!n) return
@@ -231,7 +238,6 @@ export function TimedSteps(props: {
     setPlaying(true)
   }
 
-  const waiting = !running && !!props.onGrade && !!done?.take && !done.graded
   const grade = (ok: boolean) => {
     keepFocus()
     setDone((d) => d && { ...d, graded: ok ? 'pass' : 'miss' })
@@ -297,8 +303,11 @@ export function TimedSteps(props: {
       {cur && (
         <section aria-label="Timed run" className="flex flex-col gap-4">
           <p className="text-base text-muted">One chord a bar at {bpm} bpm, after a bar to count in.</p>
-          {/* Four bars a line on a phone, like a chart. */}
-          <ol className="grid max-w-3xl grid-cols-4 gap-1.5 md:grid-cols-8" aria-label="Bars">
+          {/* Four bars a line on a phone, like a chart; everywhere for a 12-bar form. */}
+          <ol
+            className={`grid max-w-3xl grid-cols-4 gap-1.5 ${n === 12 ? '' : 'md:grid-cols-8'}`}
+            aria-label="Bars"
+          >
             {steps.map((s, k) => {
               const here = !!live && !counting && k === at
               return (
@@ -320,7 +329,11 @@ export function TimedSteps(props: {
           </ol>
           {/* While a run waits for its grade, the grade comes first and the next run's start after it. */}
           {!waiting && (
-            <div className="flex flex-wrap items-end gap-x-8 gap-y-3" aria-live="polite">
+            // Before a run a phone puts Start first: the first chord is on the neck too.
+            <div
+              className={`flex flex-wrap items-end gap-x-8 gap-y-3 ${live ? '' : 'phone:order-last'}`}
+              aria-live="polite"
+            >
               <div className="min-w-24">
                 <p className="text-sm font-semibold text-muted">
                   {counting ? 'Count-in' : live ? `Bar ${at + 1} of ${n}` : 'First'}
@@ -379,7 +392,7 @@ export function TimedSteps(props: {
             </Actions>
           )}
           {waiting && (
-            <>
+            <div ref={asking} className="flex flex-col gap-4">
               <p ref={prompt} tabIndex={-1} className="text-lg">
                 How did it go?
               </p>
@@ -392,7 +405,7 @@ export function TimedSteps(props: {
                 </Button>
               </Actions>
               {play}
-            </>
+            </div>
           )}
           <MicOff>
             With the mic on, each chord it hears is checked off and the run is recorded to listen back.

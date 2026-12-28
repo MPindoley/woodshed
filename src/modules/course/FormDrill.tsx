@@ -117,7 +117,7 @@ export function FormDrill({ tonic }: { tonic: string }) {
     <Page title={unitOf('2.2').title}>
       <section aria-label="The form" className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
-          <p className="text-3xl font-extrabold" aria-live="polite">
+          <p className="text-3xl font-extrabold phone:text-2xl" aria-live="polite">
             {!heard
               ? 'Stopped'
               : heard.index < 0

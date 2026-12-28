@@ -164,9 +164,8 @@ function CompDrill({ unit, tonic, onTake }: UnitProps) {
       bpm={bpm}
       header={
         <p className="max-w-3xl text-lg">
-          {music('Three notes a chord: 1, 3 and b7. ')}
-          Start with one strum a bar. When the changes come easily, play them as a shuffle and let go after
-          each strum to cut it short.
+          {music('Shell chords: 1, 3 and b7. ')}
+          One strum a bar; when the changes come easily, play them as a shuffle.
         </p>
       }
       setup={<Tempo bpm={bpm} onChange={setBpm} />}
