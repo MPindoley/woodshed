@@ -92,7 +92,8 @@ export interface BarNeed {
   bar: number
   lead: number
   trail: number
-  cols: { at: number; dur: number; need: number }[]
+  /** `left` is what stands before the middle of its notes (half of `need` without it). */
+  cols: { at: number; dur: number; need: number; left?: number }[]
   /** A section starts here, and so a line. */
   starts?: boolean
 }
@@ -110,7 +111,7 @@ export function onsets(beats: readonly SongBeat[], time: SongBar['time']) {
 
 export interface Col {
   at: number
-  /** The middle of its notes, from the line's left edge; its room starts half its need before. */
+  /** The middle of its notes, from the line's left edge. */
   x: number
   w: number
 }
@@ -165,7 +166,7 @@ export function layOut(bars: readonly BarNeed[], room: number, head = 0): LaidBa
         const laid = b.cols.map((c, j) => {
           const w = fill < 1 ? c.need + (cols[k]![j]! - c.need) * squeeze : cols[k]![j]! * stretch
           x += w
-          return { at: c.at, x: x - w + c.need / 2, w }
+          return { at: c.at, x: x - w + (c.left ?? c.need / 2), w }
         })
         x += b.trail
         return { bar: b.bar, x: start, w: x - start, cols: laid }

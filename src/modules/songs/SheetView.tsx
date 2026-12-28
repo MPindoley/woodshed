@@ -53,7 +53,7 @@ const Tempo = ({ bpm }: { bpm: number }) => (
   </span>
 )
 
-/** Section names, tempos, ending brackets, repeats of three or more, and the chords, over one line's staff. */
+/** Section names, tempos, ending brackets, repeats of three or more, the bars' numbers and the chords, over one line's staff. */
 function Over({ song, bars, chords }: { song: Song; bars: LaidBar[]; chords: ShownChord[][] }) {
   const rows = rowsOf(song, bars)
   return bars.map((b, i) => {
@@ -87,6 +87,9 @@ function Over({ song, bars, chords }: { song: Song; bars: LaidBar[]; chords: Sho
             ×{bar.close}
           </span>
         )}
+        <span className="absolute left-1 text-xs font-semibold text-muted" style={{ top: rows.staff - 2 }}>
+          {b.bar + 1}
+        </span>
         {bar.silent && (
           <span
             className="absolute left-2 text-base leading-7 font-extrabold whitespace-nowrap"
