@@ -19,7 +19,7 @@ const NAME = /^([A-G](?:##?|bb?)?)(.*?)(?:\/([A-G](?:##?|bb?)?))?$/
 /** One way to write a suffix: M major, m minor, no brackets, b and # before a number. */
 const normal = (suffix: string) =>
   suffix
-    .replace(/[(),/]/g, '')
+    .replace(/[,/]/g, '')
     .replace(/[°○º]|^o(?=7?$)/, 'dim')
     .replace(/[øØ⍉]7?/, 'm7b5')
     .replace(/[Δ△^]7?/, 'M7')
@@ -61,7 +61,10 @@ const SIMPLER: [RegExp, QualityId][] = [
 
 /** A chord's root, quality and bass; 'none' where the band sits out; null for a name that isn't a chord it knows. */
 export function readChordName(name: string): NamedChord | 'none' | null {
-  const text = name.replace(/\s+/g, '').replace(/♭/g, 'b').replace(/♯/g, '#')
+  const text = name
+    .replace(/[\s()]+/g, '')
+    .replace(/♭/g, 'b')
+    .replace(/♯/g, '#')
   if (/^[A-G]?(n\.?c\.?|none)$/i.test(text)) return 'none'
   const [, root, rest = '', bass] = NAME.exec(text) ?? []
   if (!root) return null
