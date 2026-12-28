@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PIECES } from '../theory/pieces'
 import { drillName } from './drills'
 
 describe('drillName', () => {
@@ -41,6 +42,11 @@ describe('drillName', () => {
     expect(drillName('ear-quality-name')).toBe('Triad qualities, named')
     expect(drillName('ear-quality-play')).toBe('Triad qualities, played')
     expect(drillName('review-signature')).toBe('Key signatures')
+  })
+
+  it('names comping by its piece, and his own songs as his', () => {
+    for (const p of PIECES) expect(drillName(`comp-${p.id}`)).toBe(`Comping: ${p.title}`)
+    expect(drillName('comp-song-7c1e')).toBe('Comping: your song')
   })
 
   it('names every step of a degree card', () => {
