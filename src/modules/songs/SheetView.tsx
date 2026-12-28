@@ -32,15 +32,17 @@ function rowsOf(song: Song, bars: LaidBar[]) {
   return { ends, chords, staff: chords + (song.bars.some((b) => b.chords.length || b.silent) ? CHORDS : 0) }
 }
 
-/** The chords where they change; the first bar drawn says the one that goes on into it. */
+/** The chords where they change; the first bar drawn, and a new section, say the one that goes on into them. */
 function changes(song: Song, shown: ShownChord[][], [from, to]: readonly [number, number]) {
   let last = shown.slice(0, from).flat().at(-1)
   return shown.slice(from, to).map((chords, i) => {
-    const all = chords.map((c) => ({ ...c }))
-    if (!i && last && all[0]?.at !== 0 && !song.bars[from]!.silent)
+    const bar = song.bars[from + i]!
+    const fresh = !i || !!bar.section
+    const all = [...chords]
+    if (fresh && last && all[0]?.at !== 0 && !bar.silent)
       all.unshift({ at: 0, number: last.number, symbol: last.symbol })
-    const out = all.filter((c, k) => (!i && !k) || c.hit || c.number !== (all[k - 1] ?? last)?.number)
-    last = song.bars[from + i]!.silent ? undefined : (all.at(-1) ?? last)
+    const out = all.filter((c, k) => (fresh && !k) || c.hit || c.number !== (all[k - 1] ?? last)?.number)
+    last = bar.silent ? undefined : (all.at(-1) ?? last)
     return out
   })
 }

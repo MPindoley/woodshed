@@ -34,7 +34,7 @@ export function Rest({ x, y, beat }: { x: number; y: number; beat: Pick<SongBeat
         <circle key={i} cx={x - 3.5 - i} cy={top + 1 + i * 6} r={1.9} fill="currentColor" />
       ))}
       {Array.from({ length: beat.dots }, (_, i) => (
-        <circle key={i} cx={x + 9 + i * 4} cy={y - 1} r={1.5} fill="currentColor" />
+        <circle key={i} cx={x + (beat.value < 4 ? 13 : 9) + i * 4} cy={y - 1} r={1.5} fill="currentColor" />
       ))}
     </g>
   )

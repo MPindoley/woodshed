@@ -40,6 +40,7 @@ export interface WrittenBeat extends SongBeat {
 /**
  * The bar with its bends written out: the pitch reached, after the fretted one as a grace note. A single note's
  * release takes the second half of its beat, slurred. (A quarter-tone bend stays the note it is.)
+ * shortcut: a bend held over a tie is written back at its fretted pitch; look at the note before if a song needs it.
  */
 export function writeBends(beats: readonly SongBeat[], { tonic, mode }: Key): WrittenBeat[] {
   const bent = (n: SongNote): WrittenNote => {

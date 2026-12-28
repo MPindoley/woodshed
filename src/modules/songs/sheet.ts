@@ -44,15 +44,21 @@ export function pulses([beats, unit]: SongBar['time']): number[] {
   return Array.from({ length: Math.max(1, Math.floor(beats / step)) }, (_, i) => i * step * tick)
 }
 
-/** The notes that share a beam: neighbours in one pulse, two or more. Places in `beats`, one voice's. */
+/**
+ * The notes that share a beam: neighbours in one pulse, two or more. A tuplet that runs over a pulse keeps its beam to
+ * itself. Places in `beats`, one voice's.
+ */
 export function beams(beats: readonly SongBeat[], time: SongBar['time']): number[][] {
   const starts = pulses(time)
-  const pulse = (b: SongBeat) => starts.findLastIndex((s) => s <= b.at)
+  const pulse = beats.map((b) => starts.findLastIndex((s) => s <= b.at))
+  tuplets(beats).forEach(({ from, to }, k) => {
+    if (pulse[from] !== pulse[to]) pulse.fill(-1 - k, from, to + 1)
+  })
   const out: number[][] = []
   beats.forEach((b, i) => {
     if (b.value < 8 || !b.notes.length) return
     const run = out.at(-1)
-    if (run?.at(-1) === i - 1 && pulse(beats[i - 1]!) === pulse(b)) run.push(i)
+    if (run?.at(-1) === i - 1 && pulse[i - 1] === pulse[i]) run.push(i)
     else out.push([i])
   })
   return out.filter((run) => run.length > 1)
@@ -251,14 +257,14 @@ export const drumOf = (midi: number) => DRUM[midi] ?? (['percussion', 'a/5', 'x'
 
 const NTH = ['', 'second', 'third', 'fourth']
 
-/** A place in the bar, counted in its own beats: "Beat 2, third 16th". */
+/** A place in the bar, counted in its own beats (quarters at the longest): "Beat 2, third 16th". */
 export function beatName(at: number, [, unit]: SongBar['time']): string {
-  const tick = (4 * QUARTER) / unit
+  const tick = (4 * QUARTER) / Math.max(4, unit)
   const off = at % tick
-  const beat = `eat ${Math.floor(at / tick) + 1}`
-  if (!off) return `B${beat}`
-  if (off % 240 === 0) return `B${beat}, ${NTH[off / 240]} 16th`
-  return off % 320 ? `After b${beat}` : `B${beat}, ${NTH[off / 320]} triplet`
+  const beat = Math.floor(at / tick) + 1
+  if (!off) return `Beat ${beat}`
+  if (off % 240 === 0) return `Beat ${beat}, ${NTH[off / 240]} 16th`
+  return unit <= 4 && off % 320 === 0 ? `Beat ${beat}, ${NTH[off / 320]} triplet` : `After beat ${beat}`
 }
 
 /** A bar's notes in words, one line for each time something is struck. */
