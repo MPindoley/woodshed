@@ -15,7 +15,8 @@ import { SongFolds } from './SongFolds'
 import { SongNeck } from './SongNeck'
 import { SongNotation } from './SongNotation'
 import { SongTab } from './SongTab'
-import { useSong } from './useSong'
+import { Transport, TransportSettings } from './Transport'
+import { useSong, type SongPlay } from './useSong'
 
 const VIEWS = { chart: 'Chart', tab: 'Tab', notation: 'Notation' }
 
@@ -50,7 +51,7 @@ export function SongView(props: {
   const [from, to] = loop ?? [0, bars.length]
   const order = useMemo(() => (loop ? loopOrder(bars, loop) : playOrder(bars)), [bars, loop])
   const sounds = tracks.flatMap((_, i) => (view.silent.includes(i) ? [] : [i]))
-  const player = useSong({
+  const play = {
     song,
     order,
     loop: view.again,
@@ -59,7 +60,8 @@ export function SongView(props: {
     mute: view.mute,
     click: view.click,
     countIn: view.countIn,
-  })
+  }
+  const player = useSong(play)
   const { spot, playing } = player
   const here = spot && spot.bar >= 0 ? spot : null
 
@@ -92,6 +94,13 @@ export function SongView(props: {
 
   /** The first bar tapped, waiting for the last. */
   const [first, setFirst] = useState<number | null>(null)
+  /** `useSong`'s names for what this page keeps. */
+  const onChange = ({ tracks: on, loop: again, ...rest }: Partial<SongPlay>) =>
+    set({
+      ...rest,
+      ...(again !== undefined && { again }),
+      ...(on && { silent: tracks.flatMap((_, i) => (on.includes(i) ? [] : [i])) }),
+    })
   const pick = (next: Loop | null) => {
     setFirst(null)
     set({ loop: next, again: !!next })
@@ -104,12 +113,13 @@ export function SongView(props: {
   useEffect(() => {
     title.current?.focus({ preventScroll: true })
   }, [])
-  const play = () => {
-    if (playing) return player.stop()
-    props.onPlay()
-    player.play()
-  }
-  const drawn = { song, track, range: [from, to] as const, spot: here, onBar }
+  const { onPlay } = props
+  useEffect(() => {
+    if (playing) onPlay()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it starts
+  }, [playing])
+  const drive = { play, player, range: loop ?? undefined, onChange }
+  const drawn = { song, track, range: [from, to] as const, spot, onBar }
 
   return (
     <Page
@@ -122,8 +132,8 @@ export function SongView(props: {
         />
       }
     >
-      <div className="sticky top-0 z-10 -mt-6 flex flex-col gap-2 border-b border-line bg-bg pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4">
-        <div className="flex items-center gap-2">
+      <div className="sticky top-0 z-10 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
+        <div className="flex min-w-0 items-center gap-2 short:flex-1">
           <Button
             variant="ghost"
             className="-ml-4 shrink-0"
@@ -136,20 +146,25 @@ export function SongView(props: {
             {song.title}
           </p>
         </div>
-        <Button variant="primary" size="lg" kbd="ArrowRight" onClick={play}>
-          {playing ? 'Stop' : 'Start'}
-        </Button>
+        <Transport {...drive} />
       </div>
       <section aria-label="The song" className="flex flex-col gap-4">
-        <p className="text-base text-muted">
-          {keyName(song.key)} · {tempoWords(song)} · {bars[0]!.time.join('/')}
-          {song.about && (
-            <>
-              {' · '}
-              <ChartText text={song.about} />
-            </>
+        <div className="flex items-center justify-between gap-4">
+          <p className="min-w-0 text-base text-muted">
+            {keyName(song.key)} · {tempoWords(song)} · {bars[0]!.time.join('/')}
+            {song.about && (
+              <>
+                {' · '}
+                <ChartText text={song.about} />
+              </>
+            )}
+          </p>
+          {hasChords(song) && (
+            <Button className="shrink-0 phone:whitespace-nowrap" onClick={props.onComp}>
+              Comp along
+            </Button>
           )}
-        </p>
+        </div>
         <div role="group" aria-label="Loop a section" className={CHIP_ROW}>
           <Chip state={loop ? 'idle' : 'selected'} aria-pressed={!loop} onClick={() => pick(null)}>
             Whole song
@@ -174,17 +189,8 @@ export function SongView(props: {
             </Chip>
           )}
         </div>
-        <Status className="flex flex-wrap items-center gap-3 text-base">
-          {first !== null && (
-            <>
-              <span>Bar {first + 1} starts the loop. Now tap its last bar.</span>
-              <Button size="sm" onClick={() => setFirst(null)}>
-                Cancel
-              </Button>
-            </>
-          )}
-        </Status>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <TransportSettings {...drive} />
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Segmented
             label="Sheet"
             variant="tabs"
@@ -206,8 +212,17 @@ export function SongView(props: {
               }
             />
           )}
-          {hasChords(song) && <Button onClick={props.onComp}>Comp along</Button>}
         </div>
+        <Status className="flex flex-wrap items-center gap-3 text-base">
+          {first !== null && (
+            <>
+              <span>Bar {first + 1} starts the loop. Now tap its last bar.</span>
+              <Button size="sm" onClick={() => setFirst(null)}>
+                Cancel
+              </Button>
+            </>
+          )}
+        </Status>
         {sheet === 'chart' ? (
           <SongChart
             song={song}

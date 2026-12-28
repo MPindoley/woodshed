@@ -37,19 +37,22 @@ export const SongNeck = memo(function SongNeck(props: {
   const [name] = at ? SCALES[at.scale].name.toLowerCase().split(' (') : ['']
   const label = at ? `${at.section.name}: ${at.tonic} ${name}, ${at.place}` : 'The song on the neck'
   return (
-    <CaptionedNeck
-      tuning={tuning}
-      notes={sounding ? playing : inPlace}
-      ghosts={sounding ? inPlace.filter((n) => !taken.has(`${n.string}:${n.fret}`)) : []}
-      // A spotlight would dim what the part plays outside the scale's place.
-      window={sounding ? undefined : at?.window}
-      label={label}
-      caption={
-        <span className="whitespace-normal">
-          {music(label)}
-          {at?.why && <span className="font-normal"> · {music(at.why)}</span>}
-        </span>
-      }
-    />
+    // Lower than on other pages where it is a strip: the sheet needs the room.
+    <div className="strip:[&_svg[role=application]]:h-[150px]">
+      <CaptionedNeck
+        tuning={tuning}
+        notes={sounding ? playing : inPlace}
+        ghosts={sounding ? inPlace.filter((n) => !taken.has(`${n.string}:${n.fret}`)) : []}
+        // A spotlight would dim what the part plays outside the scale's place.
+        window={sounding ? undefined : at?.window}
+        label={label}
+        caption={
+          <span className="whitespace-normal">
+            {music(label)}
+            {at?.why && <span className="font-normal"> · {music(at.why)}</span>}
+          </span>
+        }
+      />
+    </div>
   )
 })
