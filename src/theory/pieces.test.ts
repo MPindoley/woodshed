@@ -65,9 +65,12 @@ describe.each(PIECES.map((p) => [p.title, p] as const))('%s', (_, song) => {
     expect(seconds.start + seconds.length).toBeGreaterThan(30)
     expect(seconds.start + seconds.length).toBeLessThan(150)
     expect(song.bars.every((b) => b.chords[0]?.at === 0)).toBe(true)
+    expect(song.bars.filter((b) => b.section).length, 'sections to loop').toBeGreaterThan(1)
     expect(song.bars[0]!.section).toBeTruthy()
     expect(song.style).toBeTruthy()
     expect(song.about!.length).toBeLessThan(110)
+    // The page may count a minor key from its relative major, so the line names no chord numbers there.
+    if (song.key.mode === 'minor') expect(song.about).not.toMatch(/the [b#]?[1-7]\b/)
   })
 
   it('ends at home', () => {

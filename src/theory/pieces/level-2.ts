@@ -1,11 +1,11 @@
-// Level 2's pieces, written for this app: the blues, high E on top. A step (three characters) is a triplet 8th, twelve
-// to a bar, except in the last piece, which is in even 8ths.
+// Level 2's pieces, written for this app: the blues, high E on top. A step (three characters) is a triplet 8th,
+// twelve to a bar, except in the last piece, which is in even 8ths.
 import type { Song } from '../song'
 import { piece, strummed } from './track'
 
-// Two choruses of shells. The first keeps one two-bar groove; the second climbs from the 1 to the 5 a step a bar
-// (1, 1/3, 4, #4°, 1/5), puts the 9 and the 13 on top, and runs up the same stairs in one bar at the end. The riff
-// lands on the chord's top note: the 13 over the 1, the 9 over the 4 and the 5.
+// Two choruses of shells. The first keeps one groove and stops for a beat as a line ends; the second climbs from the
+// 1 to the 5 a step a bar (1, 1/3, 4, #4°, 1/5), puts the 9 and the 13 on top, and runs up the same stairs in one bar
+// at the end. The riff lands on the chord's top note: the 13 over the 1, the 9 over the 4 and the 5.
 const G7 = '3x34xx'
 const C7 = 'x323xx'
 const D7 = 'x545xx'
@@ -110,8 +110,9 @@ const shuffle = piece({
   ],
 })
 
-// A slow blues to sing: a climb to the 1 and a fall through the 4 chord, said twice, each time with a short answer and
-// then silence; the third line starts high, on each chord's b7. The last bar is the opening again, an octave down.
+// A slow blues to sing: a climb to the 1 and a fall through the 4 chord, said twice, each time with a short answer
+// and then silence; the third line starts high, on each chord's b7. The last bar is the opening again, an octave
+// down.
 const slow = piece({
   id: 'piece-slow-kettle-blues',
   title: 'Slow Kettle Blues',
@@ -206,8 +207,8 @@ const slow = piece({
   ],
 })
 
-// One falling shape, 1 5 3 over the 1 chord; over the 4 the 3 becomes b3 and the rest hardly moves. Halfway, the b3 at
-// the top slides into the 3 just as the chord changes.
+// One falling shape, 1 5 3 over the 1 chord; over the 4 the 3 becomes b3 and the rest hardly moves. Halfway, the b3
+// at the top slides into the 3 just as the chord changes.
 const thirds = piece({
   id: 'piece-two-kinds-of-third',
   title: 'Two Kinds of Third',
@@ -220,7 +221,7 @@ const thirds = piece({
   tracks: ['Guitar'],
   stretches: [
     {
-      section: 'Chorus',
+      section: 'First line',
       chart: '17 47',
       marks: { 0: { open: true } },
       tabs: [
@@ -245,6 +246,7 @@ const thirds = piece({
       ],
     },
     {
+      section: 'Second line',
       chart: '47 47 17 17',
       tabs: [
         [
@@ -256,6 +258,7 @@ const thirds = piece({
       ],
     },
     {
+      section: 'Last line',
       chart: '57 47 17 57',
       marks: { 3: { endings: [1], close: 2 } },
       tabs: [
@@ -283,12 +286,13 @@ const thirds = piece({
 })
 
 // A minor blues over a riff that drips down from the 5. The tune is one small turn (a note, the one above, back) that
-// drops away, from the 5, from the b3; it climbs only for the b6 and the 5, where tune and riff fall a half step together.
+// drops away, from the 5, from the b3; it climbs only for the b6 and the 5, where tune and riff fall a half step
+// together.
 const minor = piece({
   id: 'piece-rain-on-the-shed',
   title: 'Rain on the Shed',
   level: 2,
-  about: 'A minor blues in three parts: a low riff, a melody over it, and a turnaround on the b6 and the 5',
+  about: 'A minor blues: a low riff, a melody that answers it, and a turnaround that falls a half step',
   key: { tonic: 'D', mode: 'minor' },
   bpm: 84,
   style: 'neoSoul',
