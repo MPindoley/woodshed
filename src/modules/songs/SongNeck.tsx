@@ -15,7 +15,7 @@ import { CaptionedNeck } from '../chord-lab/parts'
 export const SongNeck = memo(function SongNeck(props: {
   /** The scale of the section he is in. */
   at?: SectionScale
-  /** The strings track on show: the neck takes its tuning. */
+  /** The part on show, or the song's guitar: the neck takes its tuning. */
   track?: SongTrack
   /** What that track plays now; null while it doesn't. */
   sounding: readonly SongNote[] | null

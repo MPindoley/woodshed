@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { realize } from '../../theory/numbers'
 import type { Song } from '../../theory/song'
@@ -18,7 +18,7 @@ import { hasChords, keyId, keyName, sureWords } from './chart'
 const same = (k: Key) => k
 
 /** What the song page folds away: its key, its band, the chords from outside it, its name and what the file left out. */
-export function SongFolds(props: {
+export const SongFolds = memo(function SongFolds(props: {
   song: Song
   /** The key it sounds in most, and how sure that is. */
   guess?: KeyGuess
@@ -63,7 +63,7 @@ export function SongFolds(props: {
       )}
     </div>
   )
-}
+})
 
 type KeyGuess = ReturnType<typeof detectKeys>[number]
 

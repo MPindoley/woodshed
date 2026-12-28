@@ -27,8 +27,8 @@ describe('pickLoop', () => {
 })
 
 it('names bars from 1', () => {
-  expect(barWords([4, 8])).toBe('bars 5–8')
-  expect(barWords([4, 5])).toBe('bar 5')
+  expect(barWords([4, 8])).toBe('Bars 5–8')
+  expect(barWords([4, 5])).toBe('Bar 5')
 })
 
 it('counts a compound meter in dotted quarters', () => {

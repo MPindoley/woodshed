@@ -32,7 +32,7 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
 
   const { twin } = state
   return (
-    <div className="flex flex-col items-start gap-3 phone:items-stretch">
+    <>
       <input
         ref={input}
         type="file"
@@ -52,7 +52,8 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
       >
         Open a file
       </Button>
-      <Status className="text-base wrap-anywhere">
+      {/* Under the row of buttons this one stands in. */}
+      <Status className="order-1 col-span-full w-full text-base wrap-anywhere">
         {state.reading && `Reading ${state.reading}…`}
         {state.error && `✗ ${state.error}`}
         {twin && (
@@ -65,6 +66,6 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
           </span>
         )}
       </Status>
-    </div>
+    </>
   )
 }

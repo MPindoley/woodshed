@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_VIEW, setView, useSongs, type SongView as View } from '../../data/songs'
-import { playOrder, sectionsOf, type Song } from '../../theory/song'
+import { playOrder, type Song } from '../../theory/song'
 import { detectKeys, outsideChords, sectionScales } from '../../theory/song-analysis'
-import { Button, Chip } from '../../ui/Button'
+import { Button } from '../../ui/Button'
 import { Segmented, Select, Toggle } from '../../ui/Field'
 import { Icon } from '../../ui/icons'
+import { music } from '../../ui/music'
 import { ChartText } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { Sheet } from '../../ui/Sheet'
 import { usePhone } from '../../ui/usePhone'
+import { StandardTuning } from '../../ui/StandardTuning'
 import { Status } from '../../ui/Verdict'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { hasChords, keyId, keyName, sureWords, tempoWords } from './chart'
-import { barWords, loopOrder, pickLoop, type Loop } from './loop'
+import { loopOrder, pickLoop, type Loop } from './loop'
+import { LoopChips } from './LoopChips'
 import { SongChart } from './SongChart'
 import { SongFolds } from './SongFolds'
 import { SongNeck } from './SongNeck'
@@ -83,7 +86,6 @@ export function SongView(props: {
   const track = picks.some(([i]) => i === view.track) ? view.track : (picks[0]?.[0] ?? 0)
   const part = sheet === 'chart' ? undefined : tracks[track]
 
-  const sections = useMemo(() => sectionsOf(bars), [bars])
   const { frets, capo } = useNeck()
   const numbering = useHarmony((h) => h.numbering)
   const scales = useMemo(() => sectionScales(song, { frets, capo }), [song, frets, capo])
@@ -93,6 +95,8 @@ export function SongView(props: {
     [song, numbering],
   )
   const inBar = here?.bar ?? from
+  /** The shown part is played on strings: the neck follows it. */
+  const onNeck = part?.kind === 'strings'
 
   const beats = here && part?.bars[here.bar]?.filter((b) => b.at <= here.tick && b.at + b.dur > here.tick)
   const now = beats?.map((b) => `${b.voice}:${b.at}`).join()
@@ -111,13 +115,18 @@ export function SongView(props: {
       ...(again !== undefined && { again }),
       ...(on && { silent: tracks.flatMap((_, i) => (on.includes(i) ? [] : [i])) }),
     })
-  const pick = (next: Loop | null) => {
-    setFirst(null)
-    set({ loop: next, again: !!next })
-  }
-  const onBar = (bar: number) => (first === null ? setFirst(bar) : pick(pickLoop(first, bar)))
-  const isLoop = (s: Loop) => !!loop && s[0] === from && s[1] === to
-  const named = sections.some((s) => isLoop([s.from, s.to]))
+  // Both keep their identity while it plays: the chips and the still part of the sheet aren't drawn again.
+  const pick = useCallback(
+    (next: Loop | null) => {
+      setFirst(null)
+      setView(song.id, { loop: next, again: !!next })
+    },
+    [song.id],
+  )
+  const onBar = useCallback(
+    (bar: number) => (first === null ? setFirst(bar) : pick(pickLoop(first, bar))),
+    [first, pick],
+  )
 
   const title = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
@@ -140,8 +149,8 @@ export function SongView(props: {
       board={
         <SongNeck
           at={scales.find((s) => inBar >= s.section.from && inBar < s.section.to)}
-          track={part?.kind === 'strings' ? part : undefined}
-          sounding={part?.kind === 'strings' ? sounding : null}
+          track={onNeck ? part : tracks[firstView(song).track]}
+          sounding={onNeck ? sounding : null}
         />
       }
     >
@@ -178,6 +187,17 @@ export function SongView(props: {
           )}
         </div>
         <Transport {...drive} />
+        {/* Over the sheet, wherever he has scrolled it to, and without moving it. */}
+        <Status className="absolute inset-x-0 top-full bg-bg">
+          {first !== null && (
+            <div className="flex items-center justify-between gap-3 border-b border-ink py-1 text-base phone:px-4">
+              <span>Bar {first + 1} starts the loop. Now tap its last bar.</span>
+              <Button size="sm" onClick={() => setFirst(null)}>
+                Cancel
+              </Button>
+            </div>
+          )}
+        </Status>
       </div>
       {phone && settings && (
         <Sheet label="Speed, loop and sound" onClose={() => setSettings(false)}>
@@ -205,30 +225,7 @@ export function SongView(props: {
             </Button>
           )}
         </div>
-        <div role="group" aria-label="Loop a section" className={CHIP_ROW}>
-          <Chip state={loop ? 'idle' : 'selected'} aria-pressed={!loop} onClick={() => pick(null)}>
-            Whole song
-          </Chip>
-          {sections.length > 1 &&
-            sections.map((s, i) => {
-              const on = isLoop([s.from, s.to])
-              return (
-                <Chip
-                  key={i}
-                  state={on ? 'selected' : 'idle'}
-                  aria-pressed={on}
-                  onClick={() => pick([s.from, s.to])}
-                >
-                  {s.name}
-                </Chip>
-              )
-            })}
-          {loop && !named && (
-            <Chip state="selected" aria-pressed onClick={() => pick(null)}>
-              {barWords(loop)}
-            </Chip>
-          )}
-        </div>
+        <LoopChips bars={bars} loop={loop} onPick={pick} />
         {!phone && <TransportSettings {...drive} />}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {views.length > 1 && (
@@ -243,6 +240,12 @@ export function SongView(props: {
           {part && picks.length > 1 && (
             <Select label="Track" inline value={track} options={picks} onChange={(t) => set({ track: t })} />
           )}
+          {onNeck && (part.tuning?.id !== 'standard' || !!part.capo) && (
+            <p className="text-base text-muted">
+              {music(part.tuning?.name ?? '')}
+              {part.capo ? ` · capo ${part.capo}` : ''}
+            </p>
+          )}
           {part && (
             <Toggle
               label="Mute this part"
@@ -253,16 +256,6 @@ export function SongView(props: {
             />
           )}
         </div>
-        <Status className="flex flex-wrap items-center gap-3 text-base">
-          {first !== null && (
-            <>
-              <span>Bar {first + 1} starts the loop. Now tap its last bar.</span>
-              <Button size="sm" onClick={() => setFirst(null)}>
-                Cancel
-              </Button>
-            </>
-          )}
-        </Status>
         {sheet === 'chart' ? (
           <SongChart
             song={song}
@@ -277,6 +270,7 @@ export function SongView(props: {
           <SongNotation {...drawn} />
         )}
       </section>
+      {!tracks.length && <StandardTuning />}
       <SongFolds
         song={song}
         guess={guess}
@@ -288,7 +282,3 @@ export function SongView(props: {
     </Page>
   )
 }
-
-// On a phone the row scrolls sideways to the screen's edge instead of wrapping into a wall (padded for the focus ring).
-const CHIP_ROW =
-  'flex flex-wrap gap-1.5 phone:-mx-4 phone:-my-1.5 phone:flex-nowrap phone:scroll-px-4 phone:overflow-x-auto phone:px-4 phone:py-1.5 phone:[&>*]:shrink-0'

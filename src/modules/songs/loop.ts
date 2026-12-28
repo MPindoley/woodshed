@@ -16,7 +16,7 @@ export function loopOrder(bars: readonly SongBar[], [from, to]: Loop): number[] 
 /** The loop between two tapped bars, whichever came first. */
 export const pickLoop = (a: number, b: number): Loop => [Math.min(a, b), Math.max(a, b) + 1]
 
-export const barWords = ([from, to]: Loop) => (to - from === 1 ? `bar ${to}` : `bars ${from + 1}–${to}`)
+export const barWords = ([from, to]: Loop) => (to - from === 1 ? `Bar ${to}` : `Bars ${from + 1}–${to}`)
 
 /** Quarter notes in the beat a meter is counted in: a dotted quarter in 3/8, 6/8, 9/8 and 12/8. */
 export const beatOf = ([beats, unit]: SongBar['time']) => (unit === 8 && beats % 3 === 0 ? 1.5 : 1)
