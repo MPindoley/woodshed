@@ -224,6 +224,33 @@ describe('detectChords', () => {
   it('says nothing where it is not clear: a riff, bare 5ths, a rest', () => {
     const song = file([line(['E2 F2 E2 Bb2', 'E2+B2:2 G2+D3:2', '-:4', 'E2+B2+G3:4'])], minor('E'))
     expect(symbols(song)).toEqual(['', '', '', 'Em'])
+    // The band sits out what it can't name, and plays through a rest.
+    expect(detectChords(song).bars.map((b) => !!b.silent)).toEqual([true, true, false, false])
+  })
+
+  it('lets a chord go on under notes that fit it, but never under a bass that leaves it', () => {
+    const bass = line(['C2:4', 'C2:4', 'D2:4'])
+    const lead = line(['E4 G4 E4 C5', 'G4:4', 'A3 C4 A3:2'])
+    const song = detectChords(file([bass, lead]))
+    expect(song.bars.map((b) => [b.chords.length, !!b.silent])).toEqual([
+      [1, false],
+      [0, false],
+      [0, true],
+    ])
+  })
+
+  it('does not guess between a Bm and a G/B, nor hear a suspension in a move from D to G', () => {
+    const bass = line(['B1:4', 'D2:2 G1:2', 'D2:4'])
+    const lead = line(['D4:4', 'D3 A3 B3 G3', 'G3+A3+D4:4'])
+    expect(symbols(file([bass, lead], major('G')))).toEqual(['', 'G/D', 'Dsus4'])
+  })
+
+  it('hears a short 3rd over a held bass, and a missing 5th', () => {
+    const song = file([
+      line(['C2:4', 'G1:4', 'A1:4']),
+      line(['G3:0.5 C4:0.5 D4:0.5 C4:0.5 E4:0.5 C4:1.5', 'B3 D4 G4 E4', 'C4:2 G3:2']),
+    ])
+    expect(symbols(song)).toEqual(['C', 'G', 'Am7'])
   })
 
   it('leaves out drums and dead notes', () => {
