@@ -36,7 +36,10 @@ export function useLickPlayer() {
 
   const play = (run: Run) => {
     stopRef.current?.()
-    const { ctx } = audio()
+    const { ctx, out } = audio()
+    // A bus of the run's own, so stopping it cuts the notes still ringing.
+    const bus = ctx.createGain()
+    bus.connect(out)
     const t0 = ctx.currentTime + 0.1
     const bar = 4 * run.perBeat
     let next = 0
@@ -48,7 +51,7 @@ export function useLickPlayer() {
           if (n.at !== next) continue
           const bend = n.bend ? { semis: n.bend, release: n.tech.includes('release') } : undefined
           if (n.tech.includes('mute')) scratch(when)
-          else pluck(n.midi, when, n.dur * run.sec, bend)
+          else pluck(n.midi, when, n.dur * run.sec, bend, bus)
           // A pluck rings 0.2 s past its length; a stopped run schedules no more, so its gate ends with its last note.
           quietUntil = Math.max(quietUntil, when + n.dur * run.sec + 0.2 + (ctx.outputLatency || 0) + 0.3)
         }
@@ -72,7 +75,10 @@ export function useLickPlayer() {
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    stopRef.current = end
+    stopRef.current = () => {
+      end()
+      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
+    }
     return t0
   }
   const stop = useCallback(() => stopRef.current?.(), [])
