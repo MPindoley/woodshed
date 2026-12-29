@@ -101,6 +101,10 @@ export interface Song {
   about?: string
 }
 
+/** The place in `tracks` of the song's guitar: the first part with six strings or more. -1 without one. */
+export const guitarOf = (song: Song) =>
+  song.tracks.findIndex((t) => t.kind === 'strings' && (t.tuning?.strings.length ?? 6) > 5)
+
 export const barTicks = ({ time: [beats, unit] }: Pick<SongBar, 'time'>) => (beats * 4 * QUARTER) / unit
 
 /** 3/8, 6/8, 9/8 and 12/8 are felt in dotted quarters, whatever the style. */

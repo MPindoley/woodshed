@@ -151,15 +151,3 @@ export function TransportSettings({ play, player, onChange, range }: TransportPr
     </div>
   )
 }
-
-/** The settings folded below the sheet, for screens where they have no sheet of their own. */
-export function TransportFold(props: TransportProps) {
-  const { play, range } = props
-  const loops = play.loop ? `loops ${inWords(play.song, barsOf(play.song, range))}` : 'no loop'
-  const summary = [`${Math.round(play.speed * 100)}%`, loops, soundInWords(play)].filter(Boolean).join(' · ')
-  return (
-    <Disclosure label="Speed, loop and sound" summary={summary}>
-      <TransportSettings {...props} />
-    </Disclosure>
-  )
-}

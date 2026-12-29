@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_VIEW, setView, useSongs, type SongView as View } from '../../data/songs'
-import { playOrder, type Song } from '../../theory/song'
+import { guitarOf, playOrder, type Song } from '../../theory/song'
 import { detectKeys, outsideChords, sectionScales } from '../../theory/song-analysis'
 import { Button } from '../../ui/Button'
 import { Segmented, Select, Toggle } from '../../ui/Field'
@@ -10,7 +10,6 @@ import { ChartText } from '../../ui/NumberLabel'
 import { Page } from '../../ui/Page'
 import { useNeck } from '../../ui/settings'
 import { Sheet } from '../../ui/Sheet'
-import { usePhone } from '../../ui/usePhone'
 import { StandardTuning } from '../../ui/StandardTuning'
 import { Status } from '../../ui/Verdict'
 import { numberedFrom, useHarmony } from '../harmony/store'
@@ -22,7 +21,7 @@ import { SongFolds } from './SongFolds'
 import { SongNeck } from './SongNeck'
 import { SongNotation } from './SongNotation'
 import { SongTab } from './SongTab'
-import { Transport, TransportFold, TransportSettings } from './Transport'
+import { Transport, TransportSettings } from './Transport'
 import { useArrival } from './useArrival'
 import { useSong, type SongPlay } from './useSong'
 
@@ -30,7 +29,7 @@ const VIEWS = { chart: 'Chart', tab: 'Tab', notation: 'Notation' }
 
 /** Tab first when the song has a guitar, then its chords, then the notes of whatever it has. */
 function firstView(song: Song): Pick<View, 'view' | 'track'> {
-  const guitar = song.tracks.findIndex((t) => t.kind === 'strings' && (t.tuning?.strings.length ?? 6) > 5)
+  const guitar = guitarOf(song)
   const track = guitar >= 0 ? guitar : song.tracks.findIndex((t) => t.kind === 'strings')
   if (track >= 0) return { view: 'tab', track }
   return { view: hasChords(song) || !song.tracks.length ? 'chart' : 'notation', track: 0 }
@@ -138,7 +137,6 @@ export function SongView(props: {
     if (playing) onPlay()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it starts
   }, [playing])
-  const phone = usePhone()
   const [settings, setSettings] = useState(false)
   const percent = `${Math.round(view.speed * 100)}%`
   const drive = { play, player, range: loop ?? undefined, onChange }
@@ -183,19 +181,17 @@ export function SongView(props: {
           >
             {song.title}
           </p>
-          {/* On a phone the settings would push the sheet off the screen, and scroll away with it. */}
-          {phone && (
-            <Button
-              aria-haspopup="dialog"
-              aria-expanded={settings}
-              aria-label={`Speed, loop and sound: ${percent}`}
-              icon={<Icon name="sliders" />}
-              className="shrink-0"
-              onClick={() => setSettings(true)}
-            >
-              {percent}
-            </Button>
-          )}
+          {/* A sheet of their own: on the page they would push the music off the screen, or lie far below it. */}
+          <Button
+            aria-haspopup="dialog"
+            aria-expanded={settings}
+            aria-label={`Speed, loop and sound: ${percent}`}
+            icon={<Icon name="sliders" />}
+            className="shrink-0"
+            onClick={() => setSettings(true)}
+          >
+            {percent}
+          </Button>
         </div>
         <Transport {...drive} />
         {/* Over the sheet, wherever he has scrolled it to, and without moving it. */}
@@ -210,7 +206,7 @@ export function SongView(props: {
           )}
         </Status>
       </div>
-      {phone && settings && (
+      {settings && (
         <Sheet label="Speed, loop and sound" onClose={() => setSettings(false)}>
           <div className="p-4">
             <TransportSettings {...drive} />
@@ -282,7 +278,6 @@ export function SongView(props: {
       </section>
       {!tracks.length && <StandardTuning />}
       <div className="flex flex-col">
-        {!phone && <TransportFold {...drive} />}
         <SongFolds
           song={song}
           guess={guess}

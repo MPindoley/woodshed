@@ -5,7 +5,7 @@ import { playedSong } from '../../data/songs'
 import { compSpans, type CompRun, type CompWork } from '../../practice/comp'
 import { chordSymbol } from '../../theory/chords'
 import { compShapes, type ShapeKind } from '../../theory/comp-shapes'
-import { barTicks, playOrder, QUARTER, timeline, type Song } from '../../theory/song'
+import { barTicks, guitarOf, playOrder, QUARTER, timeline, type Song } from '../../theory/song'
 import { chart } from '../../theory/voicings'
 import { Actions, Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
@@ -143,7 +143,12 @@ function Comp(props: {
   const { song, range, bpm } = props
   const [from, to] = range
   const full = Math.round(song.bpm / beatOf(song.bars[0]!.time))
-  const neck = useNeck()
+  const own = useNeck()
+  /** The neck as the song's guitar has it, as on the song's page. */
+  const neck = useMemo(() => {
+    const { capo = own.capo, tuning = own.tuning } = song.tracks[guitarOf(song)] ?? {}
+    return { ...own, capo, tuning: tuning.strings.length === 6 ? tuning : own.tuning }
+  }, [own, song])
   const micOn = useMic((m) => m.status === 'on')
   const numbering = useHarmony((h) => h.numbering)
   const [kind, setKind] = useState<ShapeKind>('open')
@@ -281,6 +286,8 @@ function Comp(props: {
       beside={running}
       board={
         <CaptionedNeck
+          capo={neck.capo}
+          tuning={neck.tuning}
           notes={rests ? [] : (shapes[at] ?? [])}
           ghosts={coming && shapes[at + 1]}
           label={
