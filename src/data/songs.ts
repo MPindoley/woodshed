@@ -40,9 +40,17 @@ export const listSongs = () => db.songs.orderBy('time').reverse().toArray()
 export const findSong = async (id: string): Promise<Song | undefined> =>
   PIECES.find((p) => p.id === id) ?? (await db.songs.get(id))
 
-/** Removes a song and everything kept about it. Its saved attempts and takes stay in the history. */
+/**
+ * Removes a song and everything kept about it. Its saved attempts and takes stay in the history. Throws an error in
+ * plain words when the browser won't.
+ */
 export async function deleteSong(id: string) {
-  await db.songs.delete(id)
+  try {
+    await db.songs.delete(id)
+  } catch (e) {
+    console.warn('Could not delete the song', e)
+    throw new Error(NOT_SAVING, { cause: e })
+  }
   useSongs.setState(({ last, views, drafts }) => ({
     last: last === id ? null : last,
     views: without(views, id),

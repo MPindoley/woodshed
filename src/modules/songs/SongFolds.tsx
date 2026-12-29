@@ -30,11 +30,12 @@ export const SongFolds = memo(function SongFolds(props: {
   const { song, outside } = props
   const own = song.source !== 'piece'
   const [error, setError] = useState('')
-  const change = (next: Song) =>
-    void props.onChange(next).then(
+  const say = (done: Promise<void>) =>
+    void done.then(
       () => setError(''),
       (e: Error) => setError(e.message),
     )
+  const change = (next: Song) => say(props.onChange(next))
   return (
     <div className="flex flex-col">
       <p role="alert" className="pb-3 text-base empty:hidden">
@@ -58,7 +59,7 @@ export const SongFolds = memo(function SongFolds(props: {
           song={song}
           onEdit={props.onEdit}
           onChange={change}
-          onDelete={props.onDelete}
+          onDelete={() => say(props.onDelete())}
         />
       )}
     </div>
@@ -164,7 +165,7 @@ function OwnFold(props: {
   song: Song
   onEdit: () => void
   onChange: (next: Song) => void
-  onDelete: () => Promise<void>
+  onDelete: () => void
 }) {
   const { song } = props
   const [title, setTitle] = useState(song.title)
@@ -192,7 +193,7 @@ function OwnFold(props: {
         action="Delete"
         question={`Delete “${song.title}”? What you played stays in your history.`}
         keep="Keep it"
-        onYes={() => void props.onDelete()}
+        onYes={props.onDelete}
       />
     </Disclosure>
   )

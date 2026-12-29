@@ -36,6 +36,14 @@ describe('his songs', () => {
     expect(useSongs.getState()).toMatchObject({ last: null, views: { b: { speed: 0.7 } } })
   })
 
+  it('keeps all of a song it could not delete, and says so in plain words', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    setView('a', { speed: 0.5 })
+    vi.spyOn(db.songs, 'delete').mockRejectedValueOnce(new Error('blocked'))
+    await expect(deleteSong('a')).rejects.toThrow(NOT_SAVING)
+    expect(useSongs.getState().views).toEqual({ a: { speed: 0.5 } })
+  })
+
   it('says in plain words why a song was not saved', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const put = vi.spyOn(db.songs, 'put')
