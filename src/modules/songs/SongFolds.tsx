@@ -1,5 +1,6 @@
 import { memo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
+import { useSongs } from '../../data/songs'
 import { realize } from '../../theory/numbers'
 import type { Song } from '../../theory/song'
 import type { ChordNote, detectKeys } from '../../theory/song-analysis'
@@ -165,11 +166,15 @@ function OwnFold(props: {
   const [title, setTitle] = useState(song.title)
   const [before] = useState(song.title)
   const name = title.trim()
+  const unsaved = useSongs((s) => !!s.drafts[song.id])
   return (
-    <Disclosure label={song.source === 'typed' ? 'Edit, rename or delete' : 'Rename or delete'}>
+    <Disclosure
+      label={song.source === 'typed' ? 'Edit, rename or delete' : 'Rename or delete'}
+      summary={unsaved && 'unsaved changes'}
+    >
       {song.source === 'typed' && (
         <Button className="self-start" onClick={props.onEdit}>
-          Edit the chart
+          {unsaved ? 'Edit the chart: unsaved changes' : 'Edit the chart'}
         </Button>
       )}
       <form

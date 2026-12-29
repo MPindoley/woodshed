@@ -65,7 +65,11 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
       : blank,
   )
   const draft = kept ?? before
-  const set = (patch: Partial<Draft>) => setDraft(id, { ...draft, ...patch })
+  const set = (patch: Partial<Draft>) => {
+    const next = { ...draft, ...patch }
+    // Typed back to what is saved, it has nothing unsaved.
+    setDraft(id, JSON.stringify(next) === JSON.stringify(before) ? undefined : next)
+  }
   const [error, setError] = useState('')
   const { text, time } = draft
   const key = useMemo(() => asKey(draft.key), [draft.key])

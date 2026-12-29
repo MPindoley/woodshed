@@ -83,27 +83,31 @@ export function SongList(props: { onOpen: (song: Song) => void; onType: () => vo
 }
 
 /** Each song's title over its key, its tempo and what it has (a piece: what it practices). */
-const Rows = ({ songs }: { songs: readonly Song[] }) => (
-  <ul className="flex flex-col">
-    {songs.map((s) => (
-      <li key={s.id} className="border-t border-line first:border-t-0">
-        <Link
-          to={`/songs?song=${s.id}`}
-          state={{ list: true }}
-          className="flex min-h-14 flex-col justify-center py-2 hover:bg-ink/[0.07]"
-        >
-          <span className="text-lg font-extrabold wrap-anywhere">{s.title}</span>
-          <span className="text-base text-muted">
-            {keyName(s.key)} · {tempoWords(s)} · {holds(s)}
-            {s.about && (
-              <>
-                {' · '}
-                <ChartText text={s.about} />
-              </>
-            )}
-          </span>
-        </Link>
-      </li>
-    ))}
-  </ul>
-)
+function Rows({ songs }: { songs: readonly Song[] }) {
+  const drafts = useSongs((s) => s.drafts)
+  return (
+    <ul className="flex flex-col">
+      {songs.map((s) => (
+        <li key={s.id} className="border-t border-line first:border-t-0">
+          <Link
+            to={`/songs?song=${s.id}`}
+            state={{ list: true }}
+            className="flex min-h-14 flex-col justify-center py-2 hover:bg-ink/[0.07]"
+          >
+            <span className="text-lg font-extrabold wrap-anywhere">{s.title}</span>
+            <span className="text-base text-muted">
+              {keyName(s.key)} · {tempoWords(s)} · {holds(s)}
+              {s.about && (
+                <>
+                  {' · '}
+                  <ChartText text={s.about} />
+                </>
+              )}
+              {drafts[s.id] && <span className="font-semibold text-ink"> · Unsaved changes</span>}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
