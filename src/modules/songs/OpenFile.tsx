@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { listSongs, sameSong, saveSong } from '../../data/songs'
 import type { Song } from '../../theory/song'
 import { Button } from '../../ui/Button'
@@ -15,25 +15,23 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
   const [state, setState] = useState<{ reading?: string; error?: string; twin?: { had: Song; now: Song } }>(
     {},
   )
-  /** Whether he is still here: a file may take seconds to read, and he may have gone to play something meanwhile. */
-  const here = useRef(true)
-  useEffect(() => {
-    here.current = true
-    return () => void (here.current = false)
-  }, [])
-
-  const keep = async (song: Song) => {
+  /**
+   * Saves it and shows it, unless he has left the page he asked on: a file may take seconds to read, and he may be
+   * playing something else by then. The address says so at once; this component is still mounted for a moment.
+   */
+  const keep = async (song: Song, asked: string) => {
     await saveSong(song)
-    if (here.current) onOpen(song)
+    if (location.href === asked) onOpen(song)
   }
   const failed = (e: unknown) => setState({ error: (e as Error).message })
   const read = async (file: File) => {
+    const asked = location.href
     setState({ reading: file.name })
     const now = finishSong(await readSongFile(file))
     // Without a list (no IndexedDB) saving says why.
     const had = (await listSongs().catch((): Song[] => [])).find((s) => sameSong(s, now))
     if (had) setState({ twin: { had, now } })
-    else await keep(now)
+    else await keep(now, asked)
   }
 
   const { twin } = state
@@ -71,7 +69,7 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
             <Button
               onClick={() => {
                 setState({}) // a second tap would keep a third
-                void keep(twin.now).catch(failed)
+                void keep(twin.now, location.href).catch(failed)
               }}
             >
               Keep both
