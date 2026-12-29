@@ -66,6 +66,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   const draft = useMemo(() => (kept ? draftNow(kept, numbering) : before), [kept, numbering, before])
   const set = (patch: Partial<Draft>) => setDraft(id, { ...draft, ...patch })
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const { text, time } = draft
   const count = draft.numbering ?? numbering
   const key = useMemo(() => asKey(draft.key), [draft.key])
@@ -101,6 +102,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
 
   const save = async () => {
     if (!read.bars) return
+    setSaving(true) // until the page goes: each save of a new chart is another song
     const next = typedSong({ ...draft, key, bars: read.bars, title: draft.title.trim() })
     try {
       const saved = song ? { ...next, id: song.id, time: song.time } : next
@@ -109,6 +111,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
       props.onSaved(saved)
     } catch (e) {
       setError((e as Error).message)
+      setSaving(false)
     }
   }
 
@@ -196,7 +199,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
         <Button
           variant="primary"
           size="lg"
-          disabled={!read.bars || !draft.title.trim()}
+          disabled={saving || !read.bars || !draft.title.trim()}
           onClick={() => void save()}
         >
           Save the chart
