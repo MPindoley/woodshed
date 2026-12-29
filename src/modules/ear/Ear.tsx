@@ -7,6 +7,7 @@ import { useTab } from '../../ui/useTab'
 import { KEY_OPTIONS, asKey, numberedFrom } from '../harmony/store'
 import { CallTab } from './CallTab'
 import { DegreesDrill } from './DegreesTab'
+import { DictationTab } from './DictationTab'
 import { IntervalsTab } from './IntervalsTab'
 import { ProgressionsTab } from './ProgressionsTab'
 import { SingTab } from './SingTab'
@@ -18,6 +19,7 @@ const TABS = [
   ['sing', 'Sing to fret'],
   ['call', 'Call and response'],
   ['progressions', 'Progressions'],
+  ['dictation', 'Dictation'],
 ] as const
 const INTERVAL_SETS = [
   ['basic', 'M2 m3 M3 P4 P5 P8'],
@@ -97,6 +99,8 @@ export function Ear() {
       return <SingTab keyOf={key} header={header} options={keySelect} summary={keyName} />
     case 'call':
       return <CallTab tonic={key.tonic} header={header} options={keySelect} summary={keyName} />
+    case 'dictation':
+      return <DictationTab tonic={key.tonic} header={header} options={keySelect} summary={keyName} />
     case 'progressions':
       return (
         <ProgressionsTab
