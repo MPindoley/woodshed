@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMic } from '../../audio/mic'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { compSpans, type CompRun, type CompWork } from '../../practice/comp'
+import { chordSymbol } from '../../theory/chords'
 import { compShapes, type ShapeKind } from '../../theory/comp-shapes'
 import { barTicks, playOrder, QUARTER, timeline, type Song } from '../../theory/song'
 import { chart } from '../../theory/voicings'
@@ -180,11 +181,12 @@ function Comp(props: {
   const next = spans[at + 1]
   const rests = !!bar && !!cur && now >= cur.end
   const coming = bar && next && (rests || next.start - now <= beatTicks * bar.tick) ? next : undefined
-  const place = (i: number) =>
-    chart(
-      { frets: [6, 5, 4, 3, 2, 1].map((s) => shapes[i]?.find((n) => n.string === s)?.fret ?? null) },
-      neck.capo,
-    )
+  /** Its shape as a chart. The shapes leave a slash bass to the band, so there it says whose shape it is: G 320003 for G/B. */
+  const place = (i: number) => {
+    const { root, quality, bass } = spans[i]!
+    const frets = [6, 5, 4, 3, 2, 1].map((s) => shapes[i]?.find((n) => n.string === s)?.fret ?? null)
+    return (bass ? `${music(chordSymbol(root, quality))} ` : '') + chart({ frets }, neck.capo)
+  }
 
   const asking = !running && !!done && !done.graded
   const right = running
@@ -257,7 +259,9 @@ function Comp(props: {
           notes={rests ? [] : (shapes[at] ?? [])}
           ghosts={coming && shapes[at + 1]}
           label={
-            (rests ? 'The band rests' : `${cur.symbol} · ${place(at)}`) +
+            (rests
+              ? 'The band rests'
+              : `${cur.symbol} · ${place(at)}${cur.bass ? `, the band has the ${cur.bass}` : ''}`) +
             (coming ? ` · next, ${coming.symbol}, faded` : '')
           }
         />

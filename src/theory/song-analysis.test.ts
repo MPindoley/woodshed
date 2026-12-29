@@ -226,10 +226,23 @@ describe('detectChords', () => {
   })
 
   it('says nothing where it is not clear: a riff, bare 5ths, a rest', () => {
-    const song = file([line(['E2 F2 E2 Bb2', 'E2+B2:2 G2+D3:2', '-:4', 'E2+B2+G3:4'])], minor('E'))
-    expect(symbols(song)).toEqual(['', '', '', 'Em'])
+    const strums = ['E2+B2+G3:4', 'A2+E3+C4:4', 'E2+B2+G3:4']
+    const song = file([line(['E2 F2 E2 Bb2', 'E2+B2:2 G2+D3:2', '-:4', ...strums])], minor('E'))
+    expect(symbols(song)).toEqual(['', '', '', 'Em', 'Am', 'Em'])
     // The band sits out what it can't name, and plays through a rest.
-    expect(detectChords(song).bars.map((b) => !!b.silent)).toEqual([true, true, false, false])
+    expect(detectChords(song).bars.map((b) => !!b.silent)).toEqual([true, true, false, false, false, false])
+  })
+
+  it('leaves a tune without a chart, instead of a chart of N.C.', () => {
+    const tune = ['E4 D4 C4 G4', 'F#4 E4 C4 A3', 'G4 A4 E4 D4', 'B3 A3 E4 F#4']
+    const alone = file([line(tune)], major('G'))
+    expect(detectChords(alone)).toBe(alone)
+    // One bar that spells a chord doesn't make a chart of the rest.
+    const one = file([line([...tune, 'G3 D4 B3 D4', '-:4', '-:4'])], major('G'))
+    expect(detectChords(one)).toBe(one)
+    // Half the bars that sound do.
+    const half = file([line([...tune.slice(0, 2), 'G3 D4 B3 D4', '-:4', 'E3 B3 G4 B3'])], major('G'))
+    expect(symbols(half)).toEqual(['', '', 'G', '', 'Em'])
   })
 
   it('lets a chord go on under notes that fit it, but never under a bass that leaves it', () => {

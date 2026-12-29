@@ -191,7 +191,7 @@ function likeness(a: readonly number[], b: readonly number[]): number {
 export function detectKeys(song: Song): { key: Key; sure: number }[] {
   const order = playOrder(song.bars)
   const charted = song.bars.some((b) => b.chords.length)
-  const read = charted ? song : detectChords(song)
+  const read = charted ? song : nameChords(song)
   const chords = heardChords(read, order, charted)
   /** How much of the song has a chord to go by; the notes speak for the rest. */
   const named = charted ? 1 : order.filter((i) => read.bars[i]!.chords.length).length / order.length || 0
@@ -314,15 +314,8 @@ function nameChord(notes: readonly Sounding[], from: number, to: number): Named 
   return best
 }
 
-/**
- * A song whose file names no chords, with the ones its tracks play: one a bar, two when the halves clearly differ,
- * none where it isn't clear: the chord before goes on if the notes fit it, else the bar is N.C. A song that names its
- * chords stays as it is.
- * shortcut: bare 5ths and riffs get no chord, as nothing in them says major or minor; add a 5 chord to the qualities
- * when his songs need it.
- */
-export function detectChords(song: Song): Song {
-  if (song.bars.some((b) => b.chords.length)) return song
+/** Every bar with the chords its notes make: one a bar, two when the halves clearly differ; silent where it isn't clear. */
+function nameChords(song: Song): Song {
   const { tonic } = song.key
   const degree = (pc: number) => spellFrom(tonic, pc, plainScale(song.key)).degree
   const write = (c: Named, at: number): SongChord => ({
@@ -360,6 +353,22 @@ export function detectChords(song: Song): Song {
       }
     }),
   }
+}
+
+/**
+ * A song whose file names no chords, with the ones its tracks play: one a bar, two when the halves clearly differ,
+ * none where it isn't clear: the chord before goes on if the notes fit it, else the bar is N.C. A song that names its
+ * chords stays as it is, and so does a tune or a solo, where under half the bars that sound make a chord: N.C. over the
+ * rest would say that the music has none.
+ * shortcut: bare 5ths and riffs get no chord, as nothing in them says major or minor; add a 5 chord to the qualities
+ * when his songs need it.
+ */
+export function detectChords(song: Song): Song {
+  if (song.bars.some((b) => b.chords.length)) return song
+  const read = nameChords(song)
+  const sounding = read.bars.filter((_, i) => pitches(song.tracks, i).length)
+  const clear = sounding.filter((b) => !b.silent).length
+  return clear && 2 * clear >= sounding.length ? read : song
 }
 
 // Chords from outside the key
