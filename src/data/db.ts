@@ -174,10 +174,11 @@ export async function weekNumbers(now = Date.now()) {
 }
 
 /**
- * Every attempt, session, review card, own lick and own song, the saved takes' details (not their audio) and the settings given, as
- * JSON: a backup the player keeps (import comes in Phase 9).
+ * Every attempt, session, review card, own lick and own song, the saved takes' details (not their audio), the settings
+ * given and the Song Workshop's store (how he left each song, and the charts he is still typing), as JSON: a backup the
+ * player keeps (import comes in Phase 9).
  */
-export async function exportJson(settings?: object) {
+export async function exportJson(settings?: object, workshop?: object) {
   const [attempts, sessions, cards, takes, licks, songs] = await Promise.all([
     db.attempts.orderBy('id').toArray(),
     db.sessions.orderBy('id').toArray(),
@@ -186,22 +187,20 @@ export async function exportJson(settings?: object) {
     db.licks.orderBy('time').toArray(),
     db.songs.orderBy('time').toArray(),
   ])
-  return JSON.stringify(
-    {
-      app: 'woodshed',
-      version: 6,
-      exported: new Date().toISOString(),
-      attempts,
-      sessions,
-      cards,
-      takes,
-      licks,
-      songs,
-      settings,
-    },
-    null,
-    2,
-  )
+  // On one line: indented, a song takes 3½ times the room, and a hundred of them more than a string can hold.
+  return JSON.stringify({
+    app: 'woodshed',
+    version: 6,
+    exported: new Date().toISOString(),
+    attempts,
+    sessions,
+    cards,
+    takes,
+    licks,
+    songs,
+    settings,
+    workshop,
+  })
 }
 
 /** Shown (after a ✗) wherever saving fails: why, in plain words, never the database's own error. */

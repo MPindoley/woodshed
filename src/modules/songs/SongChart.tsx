@@ -8,7 +8,7 @@ import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
 import { useFollow } from './follow'
 import { comingUp } from './loop'
-import { shownChords, type ShownChord } from './sheet'
+import { goesOn, shownChords, type ShownChord } from './sheet'
 import type { SongSpot } from './useSong'
 
 /** What a bar of the chart shows, its chords written out where the one before goes on. */
@@ -24,12 +24,10 @@ interface ChartBar {
 
 function chartOf(song: Song, from: Key, outside: readonly ChordNote[] = []) {
   const shown = shownChords(song, from)
-  let last: ShownChord | undefined
   const bars = song.bars.map((bar, i): ChartBar => {
     const own = shown[i]!
-    const on = !own.length && last && !bar.silent
-    const chords = on ? [{ at: 0, number: last!.number, symbol: last!.symbol }] : own
-    last = chords.at(-1) ?? last
+    const on = own.length || bar.silent ? undefined : goesOn(song, shown, i)
+    const chords = on ? [on] : own
     const before = song.bars[i - 1]
     const same = before && !before.close && String(before.endings) === String(bar.endings)
     return {

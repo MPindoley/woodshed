@@ -5,7 +5,7 @@ import { usePhone } from '../../ui/usePhone'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
 import { scrollerOf, useFollow } from './follow'
-import { barWords, shownChords, xAt, type LaidBar, type ShownChord } from './sheet'
+import { barWords, goesOn, shownChords, xAt, type LaidBar, type ShownChord } from './sheet'
 import { beatOf, comingUp } from './loop'
 import type { SheetProps } from './SongTab'
 
@@ -35,21 +35,18 @@ function rowsOf(song: Song, bars: LaidBar[]) {
 
 /**
  * The chords where they change. Where the eye or the music jumps to (the first bar drawn, a section, a repeat, an
- * ending) the one that goes on into the bar is written again.
+ * ending) and after a silent bar, the one that goes on into the bar is written again.
  */
 function changes(song: Song, shown: ShownChord[][], [from, to]: readonly [number, number]) {
-  let last = shown.slice(0, from).flat().at(-1)
   return shown.slice(from, to).map((chords, i) => {
     const bar = song.bars[from + i]!
     const before = song.bars[from + i - 1]
     const ending = bar.endings && bar.endings.join() !== before?.endings?.join()
-    const fresh = !i || !!bar.section || !!bar.open || !!before?.close || !!ending
+    const last = goesOn(song, shown, from + i)
+    const fresh = !i || !!bar.section || !!bar.open || !!before?.close || !!ending || !!before?.silent
     const all = [...chords]
-    if (fresh && last && all[0]?.at !== 0 && !bar.silent)
-      all.unshift({ at: 0, number: last.number, symbol: last.symbol })
-    const out = all.filter((c, k) => (fresh && !k) || c.hit || c.number !== (all[k - 1] ?? last)?.number)
-    last = bar.silent ? undefined : (all.at(-1) ?? last)
-    return out
+    if (fresh && last && all[0]?.at !== 0 && !bar.silent) all.unshift(last)
+    return all.filter((c, k) => (fresh && !k) || c.hit || c.number !== (all[k - 1] ?? last)?.number)
   })
 }
 

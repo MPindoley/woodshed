@@ -87,7 +87,12 @@ export function SongView(props: {
   const track = picks.some(([i]) => i === view.track) ? view.track : (picks[0]?.[0] ?? 0)
   const part = sheet === 'chart' ? undefined : tracks[track]
 
-  const { frets, capo } = useNeck()
+  /** The shown part is played on strings: the neck follows it. */
+  const onNeck = part?.kind === 'strings'
+  /** The part the neck is tuned and capoed as: the shown one, or the song's guitar. His own setting waits. */
+  const strung = onNeck ? part : tracks[firstView(song).track]
+  const { frets, capo: own } = useNeck()
+  const capo = strung?.capo ?? own
   const numbering = useHarmony((h) => h.numbering)
   const scales = useMemo(() => sectionScales(song, { frets, capo }), [song, frets, capo])
   const guess = useMemo(() => detectKeys(song)[0], [song])
@@ -96,8 +101,6 @@ export function SongView(props: {
     [song, numbering],
   )
   const inBar = here?.bar ?? from
-  /** The shown part is played on strings: the neck follows it. */
-  const onNeck = part?.kind === 'strings'
 
   const beats = here && part?.bars[here.bar]?.filter((b) => b.at <= here.tick && b.at + b.dur > here.tick)
   const now = beats?.map((b) => `${b.voice}:${b.at}`).join()
@@ -156,7 +159,7 @@ export function SongView(props: {
       board={
         <SongNeck
           at={scales.find((s) => inBar >= s.section.from && inBar < s.section.to)}
-          track={onNeck ? part : tracks[firstView(song).track]}
+          track={strung}
           sounding={onNeck ? sounding : null}
           named={scales.length > 1}
         />
@@ -244,10 +247,11 @@ export function SongView(props: {
           {part && picks.length > 1 && (
             <Select label="Track" inline value={track} options={picks} onChange={(t) => set({ track: t })} />
           )}
-          {onNeck && (part.tuning?.id !== 'standard' || !!part.capo) && (
+          {strung?.tuning && (strung.tuning.id !== 'standard' || !!capo || !!own) && (
             <p className="text-base text-muted">
-              {music(part.tuning?.name ?? '')}
-              {part.capo ? ` · capo ${part.capo}` : ''}
+              {music(strung.tuning.name)}
+              {capo ? ` · capo ${capo}` : own ? ' · no capo' : ''}
+              {capo !== own && ', for this song only'}
             </p>
           )}
           {part && (

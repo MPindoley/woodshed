@@ -249,10 +249,9 @@ export function parseSongChart(text: string, key: Key, time: SongBar['time'] = [
 }
 
 const chordText = (c: SongChord): string => {
-  const label =
-    c.of && !c.bass
-      ? realize([c], 'C')[0]!.roman
-      : numberLabel(c.degree, c.quality) + (c.bass ? `/${c.bass}` : '')
+  const roman = c.of && !c.bass ? realize([c], 'C')[0]!.roman : ''
+  // Counted from a far key, a V/V may come out as a numeral no chart reads (bbVI/#v): then its number says it.
+  const label = numberChord(roman) ? roman : numberLabel(c.degree, c.quality) + (c.bass ? `/${c.bass}` : '')
   return c.hit === 'push' ? `>${label}` : c.hit === 'hold' ? `<${label}>` : label
 }
 

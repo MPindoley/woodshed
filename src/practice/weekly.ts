@@ -118,7 +118,7 @@ export function weekReview(
     const [bpm, wasBpm] = [best(now), best(then)]
     const target = TEMPO_TARGETS[d.prefix]
     const line = (text: string) => ({ exercise: d.prefix, text })
-    const name = drillName(d.prefix)
+    const name = drillName(d.prefix, now.at(-1)?.item)
     if (acc !== null && was !== null && n >= 5 && m >= 5 && acc - was >= 0.1)
       improved.push({ ...line(`${name}: ${pct(was)} → ${pct(acc)}`), by: 100 * (acc - was) })
     else if (bpm && wasBpm && bpm > wasBpm)

@@ -49,6 +49,16 @@ describe('the chords of a run, as long as each sounds', () => {
       ['G/B', 2.5, 5],
     ])
   })
+  it('goes on into a later ending with the chord before the first, as the band does', () => {
+    const bars: SongBar[] = SONG.bars.map((b, i) => (i === 0 || i === 3 ? { ...b, chords: [] } : b))
+    const symbols = (order: readonly number[], from = bars) =>
+      compSpans(runOf({ ...SONG, bars: from }, order)).map((s) => `${s.symbol} ${s.step}`)
+    expect(symbols([0, 1, 2, 0, 1, 3, 4])).toEqual(['C 1', 'D7 2', 'C 4', 'Em 6'])
+    // A loop of the endings alone, and a silent bar before the one without a chord.
+    expect(symbols([2, 3])).toEqual(['D7 0', 'C 1'])
+    const rests = bars.map((b, i) => (i === 4 ? { time: b.time, chords: [], silent: true as const } : b))
+    expect(symbols([1, 4, 3], rests)).toEqual(['C 0', 'C 2'])
+  })
   it('numbers a minor song from where the player counts', () => {
     const song: Song = {
       ...SONG,

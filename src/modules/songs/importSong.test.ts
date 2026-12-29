@@ -119,6 +119,25 @@ describe('readSongFile', () => {
     expect(bent.tracks[0]!.bars[0]!.at(-1)!.notes[0]!.midi).toBe(62)
   })
 
+  it('keeps no beat without a length, and no meter that would never end', async () => {
+    // Raw durations, as transcribers write them: a 3rd of a tick between two quarters.
+    const raw = (dur: number) => `<note>${pitch('E4')}<duration>${dur}</duration><voice>1</voice></note>`
+    const line = [2880, 1, 2880, 2879, 2880].map(raw).join('')
+    const song = await readSongFile(
+      file(
+        '<score-partwise><part-list><score-part id="P1"><part-name>A</part-name></score-part></part-list><part id="P1">' +
+          `<measure number="1">${attributes().replace('>2<', '>2880<').replace('>3<', '>1000000000<')}${line}</measure></part></score-partwise>`,
+      ),
+    )
+    expect(song.bars[0]!.time).toEqual([4, 4])
+    expect(song.tracks[0]!.bars[0]!.map((b) => [b.at, b.dur])).toEqual([
+      [0, 960],
+      [960, 960],
+      [1920, 960],
+      [2880, 960],
+    ])
+  })
+
   it('reads UTF-16, and a compressed .mxl, which has no slash basses', async () => {
     const wide = new Uint8Array(new Uint16Array([0xfeff, ...[...XML].map((c) => c.charCodeAt(0))]).buffer)
     expect(shape(await readSongFile(file(wide)))).toEqual(shape(await readSongFile(file(XML))))

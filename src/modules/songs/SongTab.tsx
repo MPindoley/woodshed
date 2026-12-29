@@ -53,7 +53,7 @@ function needs(song: Song, track: SongTrack, [from, to]: readonly [number, numbe
       cols: onsets(track.bars[bar] ?? [], b.time).map(({ at, dur, beats }) => {
         const notes = beats.flatMap((x) => x.notes).map((n) => tabNote(n, at, track.capo))
         const text = Math.max(8, ...notes.map((n) => textWidth(n.text, font)))
-        const moves = notes.some((n) => n.slur || n.bend || n.vibrato)
+        const moves = notes.some((n) => n.slur || n.bend || n.release || n.vibrato)
         return { at, dur, need: text + 2 + (moves ? 10 : 0) }
       }),
     }
@@ -212,39 +212,44 @@ const TabLine = memo(function TabLine(props: {
                 const t = tabNote(n, beat.at, track.capo)
                 const c = x.get(beat.at)!
                 const w = Math.min(c.w, 34)
+                if (t.slur) {
+                  const next = nextOnString(track.bars, b.bar, beat.at, n.string)
+                  const to = next ? (xOf(next.bar, next.at) ?? width) : c.x + 26
+                  t.slur.to = (to - c.x) / w
+                }
+                const marks = (
+                  <NoteMarks
+                    n={t}
+                    x={c.x}
+                    w={w}
+                    y={y(n.string)}
+                    top={p.strokes + 18}
+                    end={Math.max(width - 2, c.x + 16)}
+                  />
+                )
                 if (!t.text) {
                   // Tied inside the bar: no fret again, a curve from the one that rings on.
                   const before = b.cols[b.cols.indexOf(c) - 1]
                   const under = y(n.string) + 6
                   const digits = textWidth(String(n.fret - (track.capo ?? 0)), font)
                   return (
-                    before && (
-                      <path
-                        key={`${beat.voice}-${beat.at}-${n.string}`}
-                        d={`M${before.x + digits / 2 + 1} ${under}Q${(before.x + c.x) / 2} ${under + 7} ${c.x} ${under}`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.4}
-                      />
-                    )
+                    <g key={`${beat.voice}-${beat.at}-${n.string}`}>
+                      {before && (
+                        <path
+                          d={`M${before.x + digits / 2 + 1} ${under}Q${(before.x + c.x) / 2} ${under + 7} ${c.x} ${under}`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={1.4}
+                        />
+                      )}
+                      {marks}
+                    </g>
                   )
-                }
-                if (t.slur) {
-                  const next = nextOnString(track.bars, b.bar, beat.at, n.string)
-                  const to = next ? (xOf(next.bar, next.at) ?? width) : c.x + 26
-                  t.slur.to = (to - c.x) / w
                 }
                 const wide = textWidth(t.text, font) + 2
                 return (
                   <g key={`${beat.voice}-${beat.at}-${n.string}`}>
-                    <NoteMarks
-                      n={t}
-                      x={c.x}
-                      w={w}
-                      y={y(n.string)}
-                      top={p.strokes + 18}
-                      end={Math.max(width - 2, c.x + 16)}
-                    />
+                    {marks}
                     <rect
                       x={c.x - wide / 2}
                       y={y(n.string) - gap / 2 + 0.5}

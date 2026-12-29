@@ -1,8 +1,10 @@
+import { Note } from 'tonal'
 import { describe, expect, it } from 'vitest'
 import { QUALITIES, type QualityId } from './chords'
 import { midiAt, TUNINGS } from './fretboard'
 import { spellFrom } from './licks'
 import { formatBars, parseBars, realize } from './numbers'
+import { MAJOR_KEYS, relativeMinor } from './scales'
 import { barTicks, playOrder, QUARTER, sectionsOf, type Song, type SongBar } from './song'
 import { ChartError, formatSongChart, parseSongChart, recount, renumberBars, transpose } from './song-chart'
 import { SONG } from './song.fixture'
@@ -373,6 +375,28 @@ describe('renumberBars', () => {
 })
 
 describe('recount', () => {
+  it('writes a secondary dominant that still reads, however far the new key is', () => {
+    const pcs = (bars: SongBar[], key: Key) =>
+      bars.flatMap((b) =>
+        realize([...b.chords], key.tonic).map((c) => `${Note.chroma(c.root)} ${QUALITIES[c.quality].number}`),
+      )
+    const text = '1 V/V 5 V7/IV 4 V7/vi 6- V7/ii 2- vii°/V 57'
+    const bars = parse(text)
+    for (const tonic of MAJOR_KEYS) {
+      // Home in its relative minor, shown and typed from the major.
+      const minor = relativeMinor(tonic)
+      const far = renumberBars(renumberBars(bars, 'C', minor), minor, tonic)
+      const key: Key = { tonic, mode: 'major' }
+      expect(pcs(parse(formatSongChart(far), key), key), tonic).toEqual(pcs(bars, C))
+    }
+    // C, D and G from A, by way of F#: the b3, the 5 of the b7, the b7.
+    const far = renumberBars(renumberBars(parse('1 V/V 5'), 'C', 'F#'), 'F#', 'A')
+    expect(formatSongChart(far)).toBe('b3 V/bVII b7')
+    const A: Key = { tonic: 'A', mode: 'major' }
+    expect(pcs(parse('b3 V/bVII b7', A), A)).toEqual(pcs(parse('1 V/V 5'), C))
+    expect(formatSongChart(renumberBars(parse('1 V/V 5'), 'C', 'G'))).toBe('4 V/I 1')
+  })
+
   it('counts the same music from another key', () => {
     const song = recount(SONG, { tonic: 'E', mode: 'minor' })
     expect(song.key).toEqual({ tonic: 'E', mode: 'minor' })

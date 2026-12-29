@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { listSongs, useSongs } from '../../data/songs'
+import { listSongs, useDrafts, useSongs } from '../../data/songs'
 import { LEVELS } from '../../practice/curriculum'
 import { PIECES } from '../../theory/pieces'
 import type { Song } from '../../theory/song'
@@ -24,7 +24,7 @@ export function SongList(props: { onOpen: (song: Song) => void; onType: () => vo
     return () => void (live = false)
   }, [])
   const lastId = useSongs((s) => s.last)
-  const typing = useSongs((s) => !!s.drafts.new)
+  const typing = useDrafts((s) => !!s.drafts.new)
   const last = [...PIECES, ...(own ?? [])].find((s) => s.id === lastId)
   useKeys(last ? { ArrowRight: () => props.onOpen(last) } : {})
   const levels = LEVELS.filter((l) => PIECES.some((p) => p.level === l.id))
@@ -84,7 +84,7 @@ export function SongList(props: { onOpen: (song: Song) => void; onType: () => vo
 
 /** Each song's title over its key, its tempo and what it has (a piece: what it practices). */
 function Rows({ songs }: { songs: readonly Song[] }) {
-  const drafts = useSongs((s) => s.drafts)
+  const drafts = useDrafts((s) => s.drafts)
   return (
     <ul className="flex flex-col">
       {songs.map((s) => (

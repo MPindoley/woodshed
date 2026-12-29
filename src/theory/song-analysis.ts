@@ -9,6 +9,7 @@ import { chordFunctions, realize, renumber, type RealizedChord } from './numbers
 import { recount } from './song-chart'
 import { MAJOR_KEYS, modeChanges, parallelMinor, relativeMinor, scale, SCALES, type ScaleId } from './scales'
 import {
+  barBefore,
   barTicks,
   chordAt,
   playOrder,
@@ -324,8 +325,8 @@ function nameChords(song: Song): Song {
     ...(c.bass !== c.root && { bass: degree(c.bass) }),
     at,
   })
-  /** The notes of the last chord named. */
-  let ringing: number[] = []
+  /** The chord that goes on after each bar. */
+  const ringing: (Named | undefined)[] = []
   return {
     ...song,
     bars: song.bars.map((bar, i) => {
@@ -343,9 +344,11 @@ function nameChords(song: Song): Song {
         (a.score + b.score) / 2 >= (whole?.score ?? 0)
       const named = apart ? [a, b] : [whole ?? a].filter((c) => c !== undefined)
       const last = named.at(-1)
-      if (last) ringing = chord('C', last.quality).notes.map((n) => mod(chroma(n.note) + last.root))
+      const on = last ?? ringing[barBefore(song.bars, i)]
+      ringing[i] = on
+      const tones = on ? chord('C', on.quality).notes.map((n) => mod(chroma(n.note) + on.root)) : []
       const time = (list: Sounding[]) => list.reduce((sum, n) => sum + n.dur, 0)
-      const fits = time(notes.filter((n) => ringing.includes(mod(n.midi)))) >= 0.8 * time(notes)
+      const fits = time(notes.filter((n) => tones.includes(mod(n.midi)))) >= 0.8 * time(notes)
       return {
         ...bar,
         chords: named.map((c, k) => write(c, k * half)),

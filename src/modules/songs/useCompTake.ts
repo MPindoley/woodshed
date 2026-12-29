@@ -134,7 +134,7 @@ export function useCompTake(props: {
       if (!rec || !result) return
       saveTake({
         exercise,
-        summary: `${heardWords(result)}, at ${bpm} bpm.`,
+        summary: `${item}. ${heardWords(result)}.`,
         audio: rec.audio,
         take: { latency: rec.latency, heard: got },
       }).catch(warn)
