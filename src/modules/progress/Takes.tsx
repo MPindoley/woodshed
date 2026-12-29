@@ -54,7 +54,7 @@ export function Takes({ takes }: { takes: TakeRecording[] }) {
       <ul className="flex flex-col gap-5">
         {pairs.map((p) => (
           <li key={p.exercise} className="flex flex-col gap-2 border-t border-line pt-3">
-            <h3 className="font-extrabold">{drillName(p.exercise)}</h3>
+            <h3 className="font-extrabold">{drillName(p.exercise, (p.latest ?? p.first).summary)}</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               {side('First', p.first)}
               {p.latest ? (
