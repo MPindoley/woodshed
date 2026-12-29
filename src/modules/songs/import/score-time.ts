@@ -15,6 +15,8 @@ export interface Placed {
 
 const WHOLE = 4 * QUARTER
 const VALUES = [1, 2, 4, 8, 16, 32, 64] as const
+/** A meter of more beats than this is a damaged file, and would hang whatever counts them. */
+const MOST_BEATS = 128
 
 const ticksOf = (beat: model.Beat, bar: number) => {
   if (beat.overrideDisplayDuration !== undefined) return beat.overrideDisplayDuration
@@ -46,7 +48,8 @@ export function timesOf(score: model.Score) {
   let pickup = 0
   const times = score.masterBars.map((m, i): Meter => {
     const [beats, unit] = [m.timeSignatureNumerator, m.timeSignatureDenominator]
-    const time: Meter = beats > 0 && VALUES.some((v) => v === unit) ? [beats, unit] : [4, 4]
+    const known = beats > 0 && beats <= MOST_BEATS && VALUES.some((v) => v === unit)
+    const time: Meter = known ? [beats, unit] : [4, 4]
     const short = barTicks({ time }) - filled(score, i)
     if (short <= 0 || short === barTicks({ time })) return time
     if (!i) pickup = short
@@ -138,4 +141,5 @@ export function placeBeats(
       const start = Math.round(p.at)
       return { ...p, at: start, dur: Math.min(bar, Math.round(p.at + p.dur)) - start }
     })
+    .filter((p) => p.dur > 0) // a file's raw durations can be shorter than a tick
 }

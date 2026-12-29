@@ -170,6 +170,41 @@ describe('a track', () => {
     expect(plucks(run(s, {}, 1), 1)).toEqual([[0, 2, 55]])
   })
 
+  it('goes on past ties shorter than the ticks it allows for, as raw durations in a file leave them', () => {
+    // A test's timeout can't stop an endless loop; this can.
+    let reads = 0
+    const tied = (string: number, midi: number): SongNote => ({
+      ...note(string, midi),
+      get tied() {
+        if (++reads > 1000) throw new Error('This tie never ends')
+        return true as const
+      },
+    })
+    const tick = 1 / Q
+    const played = (...beats: SongBeat[]) => plucks(run(song({ tracks: [guitar(beats)] })), 0)
+    // Six ticks (3 ms) after a quarter.
+    expect(
+      played(
+        beat(0, 1, [note(3, 55)]),
+        beat(1, 6 * tick, [tied(3, 55)]),
+        beat(1 + 6 * tick, 1, [note(2, 60)]),
+      ),
+    ).toEqual([
+      [0, 0.503, 55],
+      [0.503, 0.5, 60],
+    ])
+    // Two in a row, and one that opens the song: struck once, there.
+    expect(
+      played(
+        beat(0, 2 * tick, [tied(3, 55)]),
+        beat(2 * tick, 2 * tick, [tied(3, 55)]),
+        beat(4 * tick, 2, [tied(3, 55)]),
+      ),
+    ).toEqual([[0, 1.002, 55]])
+    // Nothing to hold, after a rest: struck, not taken for its own beginning.
+    expect(played(beat(0, 1, []), beat(1, 6 * tick, [tied(3, 55)]))).toEqual([[0.5, 0.003, 55]])
+  })
+
   it('bends, holds the bend through a tie and lets it down in the tied note', () => {
     const s = song({
       tracks: [

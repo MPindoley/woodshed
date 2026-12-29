@@ -40,14 +40,19 @@ export const listSongs = () => db.songs.orderBy('time').reverse().toArray()
 export const findSong = async (id: string): Promise<Song | undefined> =>
   PIECES.find((p) => p.id === id) ?? (await db.songs.get(id))
 
-/** Removes a song and everything kept about it. Its saved attempts and takes stay in the history. */
+/**
+ * Removes a song and everything kept about it. Its saved attempts and takes stay in the history. Throws an error in
+ * plain words when the browser won't.
+ */
 export async function deleteSong(id: string) {
-  await db.songs.delete(id)
-  useSongs.setState(({ last, views, drafts }) => ({
-    last: last === id ? null : last,
-    views: without(views, id),
-    drafts: without(drafts, id),
-  }))
+  try {
+    await db.songs.delete(id)
+  } catch (e) {
+    console.warn('Could not delete the song', e)
+    throw new Error(NOT_SAVING, { cause: e })
+  }
+  useSongs.setState(({ last, views }) => ({ last: last === id ? null : last, views: without(views, id) }))
+  setDraft(id)
 }
 
 const without = <T>(all: Record<string, T>, id: string) =>
@@ -111,19 +116,32 @@ export interface Draft {
   bpm: number
   style: StyleId
   text: string
+  /** What its numbers count from in a minor key, as the Harmony Lab was set then. Missing in the first drafts kept. */
+  numbering?: 'relative' | 'tonic'
 }
 
-/** The song played last, how he left each one, and the charts he is still typing (by song; 'new' for a new one). */
-export const useSongs = create<{
-  last: string | null
-  views: Record<string, Partial<SongView>>
-  drafts: Record<string, Draft>
-}>()(
-  persist(() => ({ last: null as string | null, views: {}, drafts: {} }), {
-    name: 'woodshed-songs',
-    version: 1,
-  }),
+/** The song played last, and how he left each one. */
+export const useSongs = create<{ last: string | null; views: Record<string, Partial<SongView>> }>()(
+  persist(() => ({ last: null as string | null, views: {} }), { name: 'woodshed-songs', version: 1 }),
 )
+
+/**
+ * The charts he is still typing, by song ('new' for a new one). Kept apart from `useSongs`: a store is saved whole, so a
+ * song played in another tab would write that tab's copy of these over what he types here.
+ */
+export const useDrafts = create<{ drafts: Record<string, Draft> }>()(
+  persist(
+    // The first drafts were kept in the other store.
+    () => ({ drafts: (useSongs.getState() as { drafts?: Record<string, Draft> }).drafts ?? {} }),
+    { name: 'woodshed-drafts', version: 1 },
+  ),
+)
+
+// Another tab saved: take it, or the next change here would put the old copy back.
+globalThis.addEventListener?.('storage', (e) => {
+  if (e.key === 'woodshed-songs') void useSongs.persist.rehydrate()
+  if (e.key === 'woodshed-drafts') void useDrafts.persist.rehydrate()
+})
 
 export const playedSong = (id: string) => useSongs.setState({ last: id })
 
@@ -131,7 +149,11 @@ export const setView = (id: string, patch: Partial<SongView>) =>
   useSongs.setState(({ views }) => ({ views: { ...views, [id]: { ...views[id], ...patch } } }))
 
 /** Keeps a chart being typed; without one, drops it. */
-export const setDraft = (id: string, draft?: Draft) =>
-  useSongs.setState(({ drafts }) => ({
+export function setDraft(id: string, draft?: Draft) {
+  // From what is stored now: a tab that slept may not have heard of a chart typed since. (No `persist` where the
+  // browser keeps nothing.)
+  void (useDrafts as Partial<typeof useDrafts>).persist?.rehydrate()
+  useDrafts.setState(({ drafts }) => ({
     drafts: draft ? { ...drafts, [id]: draft } : without(drafts, id),
   }))
+}

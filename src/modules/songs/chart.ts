@@ -1,11 +1,12 @@
 // A typed chart between what Matt reads and what the song keeps, and a song's facts in words.
 import { STYLES, type StyleId } from '../../audio/styles'
+import type { Draft } from '../../data/songs'
 import type { Song, SongBar } from '../../theory/song'
 import { detectChords, detectKeys } from '../../theory/song-analysis'
-import { formatSongChart, parseSongChart, recount, renumberBars } from '../../theory/song-chart'
+import { formatSongChart, parseSongChart, recount, renumberBars, transpose } from '../../theory/song-chart'
 import type { Key } from '../../theory/types'
 import { music } from '../../ui/music'
-import { numberedFrom, useHarmony } from '../harmony/store'
+import { asKey, numberedFrom, useHarmony } from '../harmony/store'
 import { beatOf } from './loop'
 
 export type Numbering = ReturnType<typeof useHarmony.getState>['numbering']
@@ -33,16 +34,66 @@ export function chartText({ text, key, bars }: Song, numbering: Numbering) {
 export const timeOf = (style: StyleId): SongBar['time'] => (STYLES[style].beats === 2 ? [6, 8] : [4, 4])
 
 /** A chart Matt typed, as a new song. `bpm` counts the meter's own beats. */
-export const typedSong = (
-  s: Pick<Song, 'title' | 'key' | 'bpm' | 'bars' | 'text'> & { style: StyleId },
-): Song => ({
-  ...s,
+export const typedSong = ({
+  title,
+  key,
+  bpm,
+  bars,
+  text,
+  style,
+}: Pick<Song, 'title' | 'key' | 'bpm' | 'bars' | 'text'> & { style: StyleId }): Song => ({
   id: `song-${crypto.randomUUID()}`,
+  title,
   source: 'typed',
   time: Date.now(),
-  bpm: s.bpm * beatOf(s.bars[0]!.time),
+  key,
+  bpm: bpm * beatOf(bars[0]!.time),
+  style,
+  bars,
   tracks: [],
+  text,
 })
+
+/** A draft as a song in its own key. Throws while it doesn't read. */
+function draftSong(draft: Draft, numbering: Numbering) {
+  const key = asKey(draft.key)
+  return typedSong({ ...draft, key, bars: readChart(draft.text, key, numbering, draft.time) })
+}
+
+/** A kept draft counted the way the Harmony Lab is set now. One that doesn't read yet keeps its own count. */
+export function draftNow(draft: Draft, numbering: Numbering): Draft {
+  if (!draft.numbering) return { ...draft, numbering }
+  if (draft.numbering === numbering) return draft
+  try {
+    return { ...draft, text: chartText(draftSong(draft, draft.numbering), numbering), numbering }
+  } catch {
+    return draft
+  }
+}
+
+/**
+ * A kept draft after its song changed on the song's page: the new name, band and key are the draft's too, and its text
+ * says the same chords from there. One that doesn't read yet stays in its key, and one he gave another mode isn't moved.
+ */
+export function carryDraft(draft: Draft, was: Song, now: Song, numbering: Numbering): Draft {
+  const out: Draft = {
+    ...draft,
+    ...(now.title !== was.title && { title: now.title }),
+    ...(now.style && now.style !== was.style && { style: now.style }),
+  }
+  if (keyId(now.key) === keyId(was.key)) return out
+  try {
+    const count = draft.numbering ?? numbering
+    const mine = draftSong(draft, count)
+    // Moved to another tonic, the song keeps its bars; counted from another key, it has new ones.
+    const moved = now.bars === was.bars
+    if (moved && mine.key.mode !== now.key.mode) return out
+    const next = moved ? transpose(mine, now.key.tonic) : recount(mine, now.key)
+    return { ...out, key: keyId(next.key), text: chartText({ ...next, text: draft.text }, count) }
+  } catch {
+    return out
+  }
+}
 
 /** 'G' or 'Em', as KEY_OPTIONS and `asKey` write a key. */
 export const keyId = ({ tonic, mode }: Key) => tonic + (mode === 'minor' ? 'm' : '')

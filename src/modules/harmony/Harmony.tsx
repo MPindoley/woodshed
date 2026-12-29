@@ -70,7 +70,9 @@ export function Harmony() {
 
   const navigate = useNavigate()
   const [unsaved, setUnsaved] = useState('')
+  const [saving, setSaving] = useState(false)
   const saveAsSong = async () => {
+    setSaving(true) // until the page goes: a second tap would save another
     const name = PROGRESSIONS.find((p) => chartFor(p, key, h.numbering) === h.text.trim())?.name
     try {
       const song = typedSong({
@@ -85,6 +87,7 @@ export function Harmony() {
       void navigate(`/songs?song=${song.id}`)
     } catch (e) {
       setUnsaved((e as Error).message)
+      setSaving(false)
     }
   }
 
@@ -166,7 +169,12 @@ export function Harmony() {
       />
 
       <div className="flex flex-wrap items-center gap-x-4">
-        <Button variant="ghost" className="-ml-4" disabled={!!problem} onClick={() => void saveAsSong()}>
+        <Button
+          variant="ghost"
+          className="-ml-4"
+          disabled={saving || !!problem}
+          onClick={() => void saveAsSong()}
+        >
           Save as a song
         </Button>
         <p role="alert" className="text-base">

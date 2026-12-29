@@ -7,27 +7,31 @@ import { finishSong } from './chart'
 import { readSongFile } from './importSong'
 
 /**
- * Opens a file he owns: read, saved, shown. A song he has already is never replaced: he picks. The input takes any file, as
- * Android greys out the endings it doesn't know; the reader decides by what is inside.
+ * Opens a file he owns: read, saved, shown (if he is still on the page). A song he has already is never replaced: he
+ * picks. The input takes any file, as Android greys out the endings it doesn't know; the reader decides by what is inside.
  */
 export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song: Song) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<{ reading?: string; error?: string; twin?: { had: Song; now: Song } }>(
     {},
   )
-
-  const keep = async (song: Song) => {
+  /**
+   * Saves it and shows it, unless he has left the page he asked on: a file may take seconds to read, and he may be
+   * playing something else by then. The address says so at once; this component is still mounted for a moment.
+   */
+  const keep = async (song: Song, asked: string) => {
     await saveSong(song)
-    onOpen(song)
+    if (location.href === asked) onOpen(song)
   }
   const failed = (e: unknown) => setState({ error: (e as Error).message })
   const read = async (file: File) => {
+    const asked = location.href
     setState({ reading: file.name })
     const now = finishSong(await readSongFile(file))
     // Without a list (no IndexedDB) saving says why.
     const had = (await listSongs().catch((): Song[] => [])).find((s) => sameSong(s, now))
     if (had) setState({ twin: { had, now } })
-    else await keep(now)
+    else await keep(now, asked)
   }
 
   const { twin } = state
@@ -62,7 +66,14 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
               You have this one already: <b>{twin.had.title}</b>. Open it, or keep both?
             </span>
             <Button onClick={() => onOpen(twin.had)}>Open it</Button>
-            <Button onClick={() => void keep(twin.now).catch(failed)}>Keep both</Button>
+            <Button
+              onClick={() => {
+                setState({}) // a second tap would keep a third
+                void keep(twin.now, location.href).catch(failed)
+              }}
+            >
+              Keep both
+            </Button>
           </span>
         )}
       </Status>

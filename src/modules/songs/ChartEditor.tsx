@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
-import { saveSong, setDraft, useSongs, type Draft } from '../../data/songs'
+import { saveSong, setDraft, useDrafts, type Draft } from '../../data/songs'
 import type { Song, SongBar } from '../../theory/song'
 import { detectKeys, outsideChords } from '../../theory/song-analysis'
 import { ChartError } from '../../theory/song-chart'
@@ -13,7 +13,7 @@ import { Page } from '../../ui/Page'
 import { asKey, KEY_OPTIONS, numberedFrom, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
 import { AskFirst } from './AskFirst'
-import { chartText, keyId, keyName, readChart, sureWords, typedSong } from './chart'
+import { chartText, draftNow, keyId, keyName, readChart, sureWords, typedSong } from './chart'
 import { beatOf } from './loop'
 import { SongChart } from './SongChart'
 
@@ -49,7 +49,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   const { song } = props
   const numbering = useHarmony((h) => h.numbering)
   const id = song?.id ?? 'new'
-  const kept = useSongs((s) => s.drafts[id])
+  const kept = useDrafts((s) => s.drafts[id])
   const [before] = useState<Draft>(() =>
     song
       ? {
@@ -59,17 +59,20 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           bpm: Math.round(song.bpm / beatOf(song.bars[0]!.time)),
           style: song.style ?? 'pop',
           text: chartText(song, numbering),
+          numbering,
         }
-      : blank,
+      : { ...blank, numbering },
   )
-  const draft = kept ?? before
+  const draft = useMemo(() => (kept ? draftNow(kept, numbering) : before), [kept, numbering, before])
   const set = (patch: Partial<Draft>) => setDraft(id, { ...draft, ...patch })
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const { text, time } = draft
+  const count = draft.numbering ?? numbering
   const key = useMemo(() => asKey(draft.key), [draft.key])
 
   const read = useMemo(() => {
-    const parse = (k = key) => readChart(text, k, numbering, time)
+    const parse = (k = key) => readChart(text, k, count, time)
     try {
       const bars = parse()
       // Letters name the same chords in any key, so the bars they read as change with it; numbers never do.
@@ -79,7 +82,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
       const { message, line } = e as ChartError
       return { problem: line ? `Line ${line}: ${message}` : message }
     }
-  }, [text, key, numbering, time])
+  }, [text, key, count, time])
   const [last, setLast] = useState<readonly SongBar[]>([])
   if (read.bars && read.bars !== last) setLast(read.bars)
   const bars = read.bars ?? last
@@ -94,11 +97,12 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   )
   const guess = useMemo(() => (shown && read.letters ? detectKeys(shown)[0] : undefined), [shown, read])
   const better = guess && KEY_OPTIONS.find(([k]) => k === keyId(guess.key))
-  const untouched = !kept || JSON.stringify(kept) === JSON.stringify(before)
+  const untouched = JSON.stringify(draft) === JSON.stringify(before)
   const problem = text.trim() ? read.problem : ''
 
   const save = async () => {
     if (!read.bars) return
+    setSaving(true) // until the page goes: each save of a new chart is another song
     const next = typedSong({ ...draft, key, bars: read.bars, title: draft.title.trim() })
     try {
       const saved = song ? { ...next, id: song.id, time: song.time } : next
@@ -107,6 +111,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
       props.onSaved(saved)
     } catch (e) {
       setError((e as Error).message)
+      setSaving(false)
     }
   }
 
@@ -194,7 +199,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
         <Button
           variant="primary"
           size="lg"
-          disabled={!read.bars || !draft.title.trim()}
+          disabled={saving || !read.bars || !draft.title.trim()}
           onClick={() => void save()}
         >
           Save the chart

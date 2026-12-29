@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { afterAll, describe, expect, it } from 'vitest'
+import { SONG } from '../theory/song.fixture'
 import {
   attemptContext,
   canSave,
@@ -85,14 +86,20 @@ describe('saved practice', () => {
       ...{ fits: '1-7', difficulty: 1, level: 2, own: true, time: now },
     }
     await db.licks.add(own)
-    const dump = JSON.parse(await exportJson({ level: 2, set: () => {} }))
+    await db.songs.add(SONG)
+    const workshop = { last: null, views: {}, drafts: { new: { title: 'Half', text: '1 4' } } }
+    const text = await exportJson({ level: 2, set: () => {} }, workshop)
+    expect(text).not.toContain('\n')
+    const dump = JSON.parse(text)
+    expect(dump.songs).toEqual([SONG])
+    expect(dump.workshop).toEqual(workshop)
     expect(dump.licks).toMatchObject([{ id: 'own-1', own: true }])
     expect(dump.app).toBe('woodshed')
     expect(dump.attempts).toHaveLength(4)
     expect(dump.attempts.find((a: { ms?: number }) => a.ms === 1800).item).toBe('F# on string 3')
     expect(dump.sessions).toMatchObject([{ date: '2026-12-10' }])
     expect(dump.settings).toEqual({ level: 2 })
-    await Promise.all([db.attempts.clear(), db.sessions.clear(), db.licks.clear()])
+    await Promise.all([db.attempts.clear(), db.sessions.clear(), db.licks.clear(), db.songs.clear()])
   })
 
   it('saves a session block by block, and counts a day with a session or any attempt as practiced', async () => {
