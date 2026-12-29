@@ -438,6 +438,23 @@ describe('the band', () => {
       expect(keys(events(run(s, { countIn: false }), 0))).toEqual([[0, 2, TRIAD.F]])
     })
 
+    it('comes on the last triplet where the band swings, with the hat', () => {
+      const chords = [bar({ chords: [c('1'), c('5', 2 * Q, 'push')] }), bar({ chords: [c('4', 0, 'push')] })]
+      const es = events(run(pop(chords, { style: 'shuffle' })), 0)
+      // At 120 a triplet 8th is a sixth of a second: beat 3 is at 1 s, the bar line at 2 s.
+      expect(
+        bass(es)
+          .filter(([, , pc]) => pc === 7 || pc === 5)
+          .map(([t]) => t),
+      ).toEqual([0.5, 0.833, 1.833])
+      expect(at(es, 'hat')).toEqual(expect.arrayContaining([0.833, 1.833]))
+      const six = [
+        bar({ time: [6, 8], chords: [c('1')] }),
+        bar({ time: [6, 8], chords: [c('4', 0, 'push')] }),
+      ]
+      expect(bass(events(run(pop(six, { style: 'shuffle' })), 0)).at(-1)![0]).toBe(1.25) // an 8th of 6/8
+    })
+
     it('strikes the chord even where the groove rests', () => {
       const s = pop([bar({ chords: [c('1')] }), bar({ chords: [c('4', 0, 'push')] })], { style: 'country' })
       expect(keys(events(run(s), 0)).at(-1)).toEqual([1.75, 0.5, TRIAD.F])
