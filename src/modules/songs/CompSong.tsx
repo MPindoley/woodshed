@@ -308,9 +308,7 @@ function Comp(props: {
               </p>
             )}
             {!done && bpm < full && (
-              <p className="text-base text-muted">
-                The song is at {full} bpm: three passes in a row bring you 4 closer.
-              </p>
+              <p className="text-base text-muted">The song is at {full}. Three passes in a row add 4.</p>
             )}
           </div>
         )}
