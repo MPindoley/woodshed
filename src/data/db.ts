@@ -7,6 +7,8 @@ import { levelOfStage, type LevelId } from '../practice/curriculum'
 import type { Schedule } from '../practice/review'
 import type { Lick } from '../theory/licks'
 import type { Song } from '../theory/song'
+import type { Idea, IdeaAudio } from './ideas'
+import type { Track, TrackFile } from './tracks'
 import type { HintLevel } from '../ui/settings'
 
 /** One graded try at one drill item. */
@@ -88,6 +90,12 @@ export const db = new Dexie('woodshed') as Dexie & {
   licks: EntityTable<OwnLick, 'id'>
   /** Matt's own songs: files he imported and charts he typed (the pieces live in code). */
   songs: EntityTable<Song, 'id'>
+  /** What he caught on the Composition Pad, and its recordings. */
+  ideas: EntityTable<Idea, 'id'>
+  ideaAudio: EntityTable<IdeaAudio, 'id'>
+  /** Recordings he opened at the transcription desk, and the files themselves. */
+  tracks: EntityTable<Track, 'id'>
+  trackFiles: EntityTable<TrackFile, 'id'>
 }
 db.version(1).stores({ attempts: '++id, [exercise+time]' })
 db.version(2).stores({ attempts: '++id, [exercise+time], time', sessions: '++id, date' })
@@ -117,6 +125,7 @@ db.version(5).upgrade(async (tx) => {
 })
 
 db.version(6).stores({ songs: 'id, time' })
+db.version(7).stores({ ideas: 'id, time', ideaAudio: 'id', tracks: 'id, time', trackFiles: 'id' })
 
 /** Stamped on every attempt saved: the running Today session and, in a hint-fade block, the neck's hint level. */
 export const attemptContext: Pick<Attempt, 'session' | 'hint'> = {}
@@ -174,23 +183,26 @@ export async function weekNumbers(now = Date.now()) {
 }
 
 /**
- * Every attempt, session, review card, own lick and own song, the saved takes' details (not their audio), the settings
+ * Every attempt, session, review card, own lick, own song, idea and transcription, the saved takes' details (no audio
+ * of any kind), the settings
  * given and the Song Workshop's store (how he left each song, and the charts he is still typing), as JSON: a backup the
  * player keeps (import comes in Phase 9).
  */
 export async function exportJson(settings?: object, workshop?: object) {
-  const [attempts, sessions, cards, takes, licks, songs] = await Promise.all([
+  const [attempts, sessions, cards, takes, licks, songs, ideas, tracks] = await Promise.all([
     db.attempts.orderBy('id').toArray(),
     db.sessions.orderBy('id').toArray(),
     db.cards.toArray(),
     db.recordings.orderBy('id').toArray(),
     db.licks.orderBy('time').toArray(),
     db.songs.orderBy('time').toArray(),
+    db.ideas.orderBy('time').toArray(),
+    db.tracks.orderBy('time').toArray(),
   ])
   // On one line: indented, a song takes 3½ times the room, and a hundred of them more than a string can hold.
   return JSON.stringify({
     app: 'woodshed',
-    version: 6,
+    version: 7,
     exported: new Date().toISOString(),
     attempts,
     sessions,
@@ -198,6 +210,8 @@ export async function exportJson(settings?: object, workshop?: object) {
     takes,
     licks,
     songs,
+    ideas,
+    tracks,
     settings,
     workshop,
   })

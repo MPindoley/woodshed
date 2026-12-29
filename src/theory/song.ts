@@ -81,7 +81,7 @@ export interface SongTrack {
 export interface Song {
   id: string
   title: string
-  source: 'file' | 'typed' | 'piece'
+  source: 'file' | 'typed' | 'piece' | 'idea'
   /** Date.now() when it was added; 0 for a piece. */
   time: number
   key: Key

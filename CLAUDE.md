@@ -34,7 +34,7 @@ src/ui/        design tokens, interval colors, shared components
 src/audio/     Web Audio out (pluck, drone, clock, metronome, band, backing styles) and in (AudioWorklet analyser, dsp/)
 src/fretboard/ SVG Fretboard component and neck geometry
 src/modules/   one folder per module: today, studio, chord-lab, triads, scales, harmony, solo, ear, tuner, rhythm, notes,
-               songs, vocab, technique, course, review, capstone, journal, progress
+               songs, ideas, transcribe, vocab, technique, course, review, capstone, journal, progress
 src/data/      Dexie schema and repositories (attempts, sessions)
 src/practice/  pure TS: the daily routine and the consistency calendar (tested like theory/)
 ```
@@ -147,7 +147,7 @@ always come with it.
 - An upright screen under 1024 px (an iPad in portrait) uses the phone's scrolling neck strip (`strip:` in
   `src/index.css`).
 - Label mode and hint level live in the Neck sheet with the other neck settings; the board shows only a caption.
-- Routes: `/today`, `/course`, `/songs`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
+- Routes: `/today`, `/course`, `/songs`, `/ideas`, `/transcribe`, `/studio`, `/chords`, `/triads`, `/scales`, `/harmony`, `/solo`, `/ear`, `/tuner`, `/rhythm`,
   `/notes`, `/vocab`, `/technique`, `/journal`, `/progress`; `/` opens Today.
 - Shared fretboard settings (label mode, hint level, tuning, capo, frets, left-handed, board, theme) live in one Zustand
   store persisted to localStorage (`src/ui/settings.ts`). Dexie arrives in Phase 2 for practice data.
@@ -702,6 +702,16 @@ always come with it.
     Songs store under `workshop`.
   - The seven pieces are in `src/theory/pieces/`, written as tab over a chart (`trackFromTab`); their tests check bars,
     chord tones on strong beats, reach and jumps. Each ends on a chord that rings.
+
+- **2026-12-29** PR 15 (step 8.2) merged at Matt's ask, before the guitar test ("merge it when finished and start 8.3").
+- **2026-12-29** Step 8.3 plan: Ideas (`/ideas`), Transcribe (`/transcribe`) and Dictation (a tab of Ear).
+  - An idea keeps what was heard; its beat, key and chords are worked out from it and can each be changed (`theory/sketch.ts`,
+    `pulse.ts`, `harmonize.ts`). It plays and draws as a song (`sketchSong`), and "Make it a song" puts it in the Song
+    Workshop. The app says when it isn't sure of the beat or the key, and offers a tap or a choice instead of a guess.
+  - The desk opens a recording Matt owns; the file stays on the device (Dexie v7) and out of the export. A loop is a whole
+    number of bars, which gives the tempo. He writes his notes first; "Check my ear" compares, and the app's own notes come
+    second. Its note finder is for single lines, and says so over a full mix.
+  - Dictation works on paper: ← hears it again, → shows the answer, then → got it or ← missed.
 
 - **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
   minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove

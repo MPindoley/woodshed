@@ -13,6 +13,7 @@ import { ChordLab } from './modules/chord-lab/ChordLab'
 import { Course } from './modules/course/Course'
 import { Ear } from './modules/ear/Ear'
 import { Harmony } from './modules/harmony/Harmony'
+import { Ideas } from './modules/ideas/Ideas'
 import { Journal } from './modules/journal/Journal'
 import { FindNote } from './modules/notes/FindNote'
 import { Progress } from './modules/progress/Progress'
@@ -23,6 +24,7 @@ import { Technique } from './modules/technique/Technique'
 import { Songs } from './modules/songs/Songs'
 import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
+import { Transcribe } from './modules/transcribe/Transcribe'
 import { useRunning } from './modules/today/running'
 import { TriadTrainer } from './modules/triads/TriadTrainer'
 import { Tuner } from './modules/tuner/Tuner'
@@ -42,6 +44,8 @@ const MODULES = [
   { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
   { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },
   { path: '/songs', name: 'Songs', group: 'Practice', element: <Songs /> },
+  { path: '/ideas', name: 'Ideas', group: 'Practice', element: <Ideas /> },
+  { path: '/transcribe', name: 'Transcribe', group: 'Practice', element: <Transcribe /> },
   { path: '/vocab', name: 'Vocabulary', group: 'Practice', element: <Vocab /> },
   { path: '/technique', name: 'Technique Lab', group: 'Practice', element: <Technique /> },
   { path: '/journal', name: 'Journal', group: 'Practice', element: <Journal /> },
