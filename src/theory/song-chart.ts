@@ -1,7 +1,7 @@
 // The text of a typed song chart, and moving a song to another key.
 import { numberLabel } from './chords'
 import { spellFrom } from './licks'
-import { ascii, insteadOf, letterChord, numberChord, realize, renumber } from './numbers'
+import { ascii, insteadOf, letterChord, numberChord, realize, renumber, simplerName } from './numbers'
 import { barTicks, chordAt, type Song, type SongBar, type SongChord, type SongNote } from './song'
 import type { Key } from './types'
 
@@ -26,8 +26,8 @@ const SIGNS = new RegExp(
     /(?<close>:\|+)(?:(?<again>:)|\s*(?:[x×]\s?(?<times>\d+)|(?<times2>\d+)\s?[x×]))?/,
     // 1:| is a 1 and the end of its repeat.
     /(?<ending>[1-9]\d*(?:,[1-9]\d*)*):(?!\|)/,
-    // Am7(b5) is one chord, not a split bar after it.
-    /(?<bar>\([^()]*\)?|(?:(?!:\|)[^\s|,()[\]])+(?:\([b#♭♯]\d+\))?|[)\]])/,
+    // Am7(b5), D7(9) and E7(#9,b13) are one chord, not a split bar after it.
+    /(?<bar>\([^()]*\)?|[<>]?(?!b\d)[A-G](?:(?!:\|)[^\s|,()[\]])*(?:\((?:maj|add|[b#♭♯])?\d+(?:,[b#♭♯]?\d+)*\))+>?|(?:(?!:\|)[^\s|,()[\]])+(?:\((?:maj|add|[b#♭♯])\d+\))?|[)\]])/,
   ]
     .map((r) => r.source)
     .join('|'),
@@ -63,13 +63,15 @@ function cantRead(token: string, key: Key): string {
   const capital = token[0]!.toUpperCase() + token.slice(1)
   if (/^[x×]\d+$|^\d+[x×]$/i.test(token)) return say('put it after the :| of its repeat, |: 1 4 :| x3')
   if (capital !== token && letterChord(capital, key.tonic)) return say(`write ${capital}`)
+  const near = /^[A-G]/.test(token) && simplerName(token)
+  if (near) return say(`write ${near}, the nearest chord the app has`)
   if (/^[a-z]{4,}:?$/i.test(token))
     return say(`a section's name goes in brackets, [${token.replace(':', '')}]`)
   if (token.endsWith(':')) return say('a repeat is |: 1 4 :| and its endings start with 1: and 2:')
   const root = /^[A-G][b#]?/.exec(token)?.[0]
   if (!root) return say(insteadOf(token) ?? 'write a number (1, 6-, 57) or a chord letter (G, Em, D7)')
-  if (/^(7|9|13)sus/.test(token.slice(root.length))) return say(`write ${root}sus4`)
-  if (token === `${root}5`) return say(`write ${root} or ${root}m (there are no power chords yet)`)
+  if (/^5(\/|$)/.test(token.slice(root.length)))
+    return say(`write ${root} or ${root}m (there are no power chords yet)`)
   return say(`write a chord the app knows, like ${root}, ${root}m, ${root}7, ${root}maj7 or ${root}sus4`)
 }
 
@@ -123,7 +125,7 @@ function readBar(
         .slice(1, -1)
         .split(/[\s|,]+/)
         .filter(Boolean)
-    : [text.replace(/[()]/g, '')]
+    : [/^[<>]?[A-G]/.test(text) ? text : text.replace(/[()]/g, '')]
   if (!tokens.length) fail('Empty brackets: write the chords that share the bar, like (2- 5)', line)
   if (tokens.length > MOST)
     fail(`A bar holds at most ${MOST} chords: give some of these a bar of their own`, line)

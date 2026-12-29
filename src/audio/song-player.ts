@@ -6,6 +6,8 @@ import { realize, type RealizedChord } from '../theory/numbers'
 import {
   barTicks,
   chordAt,
+  inThrees,
+  pushTicks,
   QUARTER,
   timeline,
   type PlayedBar,
@@ -74,9 +76,6 @@ const barAt = (r: SongRun, step: number) => r.play.song.bars[lineAt(r, step).bar
 const plays = (r: SongRun, step: number) => step < r.line.length || r.play.loop
 /** Whether what rang in the bar before goes on into this one: not where the run starts, or a loop comes round. */
 const joined = (r: SongRun, step: number) => step > r.from && step % r.line.length > 0
-
-/** 3/8, 6/8, 9/8 and 12/8 are felt in dotted quarters. */
-const inThrees = ({ time: [beats, unit] }: SongBar) => unit === 8 && beats % 3 === 0
 
 // The click.
 
@@ -214,16 +213,22 @@ function pushedIn(r: SongRun, step: number): SongChord | undefined {
   return !bar.silent && first?.at === 0 && first.hit === 'push' ? first : undefined
 }
 
+/** Seconds a push comes early in this bar. */
+const ahead = (r: SongRun, step: number) => {
+  const { style } = r.play.song
+  return pushTicks(barAt(r, step), style ? STYLES[style].steps : 2) * lineAt(r, step).tick
+}
+
 /** Seconds a held chord rings: to the next one, a silent bar, or the end. */
 function holdFor(r: SongRun, step: number, { chord, at }: Sounding): number {
   let sec = -at * lineAt(r, step).tick
   for (let s = step; ; s++) {
     const { tick, length } = lineAt(r, s)
     const next = barAt(r, s).chords.find((c) => c.at > (s === step ? at : 0))
-    if (next) return sec + (next.at - (next.hit === 'push' ? EIGHTH : 0)) * tick
+    if (next) return sec + next.at * tick - (next.hit === 'push' ? ahead(r, s) : 0)
     sec += length
     if (!plays(r, s + 1)) return sec
-    if (pushedIn(r, s + 1)) return sec - EIGHTH * tick
+    if (pushedIn(r, s + 1)) return sec - ahead(r, s)
     if (!joined(r, s + 1) || barAt(r, s + 1).silent) return sec
     const [first] = chordsOf(r, s + 1)
     if (!first?.carried || first.chord !== chord) return sec
@@ -233,23 +238,23 @@ function holdFor(r: SongRun, step: number, { chord, at }: Sounding): number {
 const isChordal = (e: BandEvent) => e.part === 'bass' || e.part === 'keys'
 
 /** The bass note and the chord struck at `at`: the groove's own, or added where it rests there. */
-function chordHits(events: BandEvent[], at: number, eighth: number, chord: RealizedChord, prev: number[]) {
+function chordHits(events: BandEvent[], at: number, early: number, chord: RealizedChord, prev: number[]) {
   return (['bass', 'keys'] as const).map((part): BandEvent => {
     const mine = events.filter((e) => e.part === part)
-    const own = mine.find((e) => e.at > at - SAME && e.at < at + eighth / 2 - SAME)
+    const own = mine.find((e) => e.at > at - SAME && e.at < at + early / 2 - SAME)
     if (own) return { ...own, at }
     const next = mine.find((e) => e.at > at)?.at ?? Infinity
     const notes = part === 'bass' ? [bassNote('R', chord, chord)] : keysVoicing(chord, prev)
-    return { part, at, dur: Math.min(eighth, next - at), vel: part === 'bass' ? 0.8 : 0.6, notes }
+    return { part, at, dur: Math.min(early, next - at), vel: part === 'bass' ? 0.8 : 0.6, notes }
   })
 }
 
-/** `hits` moved from `at` to an 8th before it and held over the beat; the bass and keys there make way. */
-function pushEarly(events: BandEvent[], hits: BandEvent[], at: number, eighth: number): BandEvent[] {
-  const start = Math.max(0, at - eighth)
+/** `hits` moved from `at` to `early` seconds before it and held over the beat; the bass and keys there make way. */
+function pushEarly(events: BandEvent[], hits: BandEvent[], at: number, early: number): BandEvent[] {
+  const start = Math.max(0, at - early)
   return [
     ...events.flatMap((e) => {
-      if (!isChordal(e) || e.at + e.dur <= start || e.at >= at + eighth / 2 - SAME) return [e]
+      if (!isChordal(e) || e.at + e.dur <= start || e.at >= at + early / 2 - SAME) return [e]
       return e.at < start - SAME ? [{ ...e, dur: start - e.at }] : []
     }),
     ...hits.map((e) => ({ ...e, at: start, dur: e.dur + at - start })),
@@ -284,11 +289,11 @@ function groove(r: SongRun, step: number, prev: number[]): { events: BandEvent[]
     .map((e) => ({ ...e, at: e.at * beat * tick, dur: e.dur * beat * tick }))
     .filter((e) => e.at < length - SAME)
     .map((e) => ({ ...e, dur: Math.min(e.dur, length - e.at) }))
-  const eighth = EIGHTH * tick
+  const early = ahead(r, step)
   here.forEach((c, i) => {
     const at = c.at * tick
     if (c.chord.hit === 'push' && !c.carried && at)
-      events = pushEarly(events, chordHits(events, at, eighth, chords[i]!, voicing), at, eighth)
+      events = pushEarly(events, chordHits(events, at, early, chords[i]!, voicing), at, early)
     if (c.chord.hit !== 'hold') return
     const end = here[i + 1] ? here[i + 1]!.at * tick : length
     events = events.filter((e) => e.at < at - SAME || e.at >= end - SAME)
@@ -304,35 +309,27 @@ function groove(r: SongRun, step: number, prev: number[]): { events: BandEvent[]
   return { events, voicing }
 }
 
-/** What the bar after `length` seconds pulls in over its bar line, put over the events before it. */
-function withPush(
-  r: SongRun,
-  next: number,
-  events: BandEvent[],
-  voicing: number[],
-  length: number,
-  tick: number,
-) {
+/** What the next bar pulls in over its bar line, put over the events of this one: of `bar`, the one before it, or the count-in. */
+function withPush(r: SongRun, bar: number, next: number, events: BandEvent[], voicing: number[]) {
   const chord = plays(r, next) && r.play.song.style && pushedIn(r, next)
   if (!chord) return events
-  const eighth = EIGHTH * tick
+  const { length } = lineAt(r, bar)
   const [real] = realize([chord], r.play.song.key.tonic)
-  const hits = chordHits(groove(r, next, voicing).events, 0, EIGHTH * lineAt(r, next).tick, real!, voicing)
+  const hits = chordHits(groove(r, next, voicing).events, 0, ahead(r, next), real!, voicing)
   return pushEarly(
     events,
     hits.map((e) => ({ ...e, at: length })),
     length,
-    eighth,
+    ahead(r, bar),
   )
 }
 
 function bandBar(r: SongRun, step: number, prev: number[]) {
-  const { tick, length } = lineAt(r, step)
   const { events, voicing } = groove(r, step, prev)
   // Its own push has sounded already, in the bar before.
   const pushed = (step > r.from || r.counted) && pushedIn(r, step)
-  const left = pushed ? events.filter((e) => !isChordal(e) || e.at >= (EIGHTH / 2) * tick - SAME) : events
-  return { events: withPush(r, step + 1, left, voicing, length, tick), voicing }
+  const left = pushed ? events.filter((e) => !isChordal(e) || e.at >= ahead(r, step) / 2 - SAME) : events
+  return { events: withPush(r, step, step + 1, left, voicing), voicing }
 }
 
 const unmuted = (r: SongRun, events: BandEvent[]) => events.filter((e) => !r.play.mute[mixOf(e.part)])
@@ -357,8 +354,10 @@ export function songBar(
 
 /** The bar before the first: a click a beat, and what the first bar pulls in early. */
 export function countInBar(r: SongRun): SongEvent[] {
-  const { tick, length } = lineAt(r, r.from)
-  return [...clicks(barAt(r, r.from), tick), ...unmuted(r, withPush(r, r.from, [], [], length, tick))]
+  return [
+    ...clicks(barAt(r, r.from), lineAt(r, r.from).tick),
+    ...unmuted(r, withPush(r, r.from, r.from, [], [])),
+  ]
 }
 
 // Playing it.

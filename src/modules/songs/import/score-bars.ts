@@ -1,8 +1,9 @@
 // What a file says over its bars: repeats and endings, the tempo and the chord names.
 import type { model } from '@coderline/alphatab'
 import type { SongBar, SongChord } from '../../../theory/song'
+import { readChordName } from '../../../theory/chord-name'
+import { countFrom } from '../../../theory/numbers'
 import type { Key } from '../../../theory/types'
-import { chordOf, readChordName } from './chord-name'
 import type { Placed } from './score-time'
 
 const LONGEST_NAME = 120
@@ -78,7 +79,7 @@ export function chordsOf(bars: readonly Placed[][], key: Key, left: Set<string>)
       if (!name || here.has(at)) continue
       const chord = readChordName(name)
       if (!chord) unread.add(name)
-      else here.set(at, chord === 'none' ? chord : chordOf(chord, key, at))
+      else here.set(at, chord === 'none' ? chord : { ...countFrom(key.tonic, chord), at })
       if (chord && chord !== 'none' && chord.simpler) simpler.add(name)
     }
     const places = [...here].sort(([a], [b]) => a - b)

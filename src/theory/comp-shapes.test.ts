@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { chord, QUALITIES, type QualityId } from './chords'
 import { compShapes, type ShapeKind } from './comp-shapes'
 import { TUNINGS } from './fretboard'
+import { parseBars, realize } from './numbers'
+import { PIECES } from './pieces'
+import { playOrder } from './song'
 import type { FretNote } from './types'
 import { motion } from './voice-leading'
 import { chart } from './voicings'
@@ -55,6 +58,21 @@ describe('shapes to comp a chart with', () => {
   it('are open again behind a capo', () => {
     expect(shapes('open', 'A D F#:min Bb', { capo: 2 })).toEqual(['320003', 'x32010', '022000', '466544'])
   })
+  it('keep a color chord on the low strings too, near the chords around it', () => {
+    expect(shapes('open', 'E:min F#:m7b5 B:7 E:min')).toEqual(['022000', '2x221x', 'x21202', '022000'])
+    expect(shapes('open', 'G:maj9 A:m9 G:7b9 G#:dim7 G:7#9 G:add9 G:dim F:aug C:13 G:11')).toEqual([
+      '3x4435',
+      '5x5557',
+      '3x3434',
+      '4x343x',
+      '3x3466',
+      '355435',
+      '3453xx',
+      '1x322x',
+      'x32355',
+      '353535',
+    ])
+  })
   it('hold the chord’s own notes, root lowest, for every quality in every key', () => {
     for (const quality of Object.keys(QUALITIES) as QualityId[])
       for (const root of ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) {
@@ -74,6 +92,7 @@ describe('shapes to comp a chart with', () => {
           ])
         const fretted = notes!.map((n) => n.fret).filter(Boolean)
         expect(Math.max(...fretted) - Math.min(...fretted)).toBeLessThanOrEqual(3)
+        expect(Math.max(...fretted), root + quality).toBeLessThanOrEqual(9)
       }
   })
   it('lead triads on strings 4-3-2, a 7th chord as its triad, a sus as a sus', () => {
@@ -113,6 +132,63 @@ describe('shapes to comp a chart with', () => {
       ['1', '3', 'b7'],
       ['1', '7', '3'],
     ])
+  })
+  it('stay where they are when a chart goes round, instead of climbing the neck', () => {
+    const round = (kind: ShapeKind) => shapes(kind, Array(6).fill('G C D G').join(' '))
+    const again = ['xx543x', 'xx555x', 'xx777x', 'xx543x']
+    for (const kind of ['triads', 'shells'] as const)
+      expect(round(kind)).toEqual([
+        ...['xx000x', 'xx201x', 'xx423x', 'xx543x'],
+        ...[1, 2, 3, 4, 5].flatMap(() => again),
+      ])
+  })
+  // Six rounds of the changes that used to climb, and the pieces as they are played.
+  const LONG: [string, string, string][] = [
+    ...(
+      [
+        ['C', '2-7 57 1maj7 1maj7'],
+        ['A', '1 6- 4 5'],
+        ['G', '1 6- 2- 5'],
+        ['Eb', '1 4 5 6- 2- 57'],
+        ['B', '1 4 5 1 7° 3-7 67 2ø 57b9 1maj9'],
+        ['F#', '1 5sus4 5 4sus2 1+ 4add9 #4°7 1/5'],
+        ['A', '1- b7 b6 57'],
+      ] as const
+    ).map(([tonic, text]): [string, string, string] => [
+      `${text} in ${tonic}`,
+      tonic,
+      Array(6).fill(text).join(' '),
+    ]),
+  ]
+  const charts = [
+    ...LONG.map(([name, tonic, text]) => [name, realize(parseBars(text).flat(), tonic)] as const),
+    ...PIECES.map(
+      (p) =>
+        [
+          p.title,
+          realize(
+            playOrder(p.bars).flatMap((b) => [...p.bars[b]!.chords]),
+            p.key.tonic,
+          ),
+        ] as const,
+    ),
+  ]
+  it.each(charts)('stay under fret 9, with no jump over 5 frets: %s', (_, chords) => {
+    for (const kind of ['triads', 'shells'] as const) {
+      const all = compShapes(chords, kind).map((s) => s.map((n) => n.fret))
+      all.forEach((frets, i) => {
+        expect(Math.max(...frets), `${kind}, chord ${i + 1}`).toBeLessThanOrEqual(8)
+        if (i) expect(Math.abs(Math.min(...frets) - Math.min(...all[i - 1]!))).toBeLessThanOrEqual(5)
+      })
+    }
+  })
+  it('stay low behind a capo, counted from it', () => {
+    const chords = realize(parseBars(Array(6).fill('1 4 57 1').join(' ')).flat(), 'A')
+    for (const kind of ['open', 'triads', 'shells'] as const)
+      for (const s of compShapes(chords, kind, { capo: 2 })) {
+        expect(Math.min(...s.map((n) => n.fret))).toBeGreaterThanOrEqual(2)
+        expect(Math.max(...s.map((n) => n.fret))).toBeLessThanOrEqual(10)
+      }
   })
   it('show a chord with no 7th as its triad among the shells', () => {
     const [c] = compShapes([{ root: 'C', quality: 'maj' }], 'shells')

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMic } from '../../audio/mic'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { compSpans, type CompRun, type CompWork } from '../../practice/comp'
+import { chordSymbol } from '../../theory/chords'
 import { compShapes, type ShapeKind } from '../../theory/comp-shapes'
 import { barTicks, playOrder, QUARTER, timeline, type Song } from '../../theory/song'
 import { chart } from '../../theory/voicings'
@@ -222,6 +223,11 @@ function Comp(props: {
       </Page>
     )
 
+  // The shapes leave a slash bass to the band: G/B is a G.
+  const onNeck = cur.bass
+    ? `${chordSymbol(cur.root, cur.quality)} ${place(at)}, the band has the ${cur.bass}`
+    : place(at)
+
   // Its lines and columns hold their places whatever the chords are called, so nothing moves while he reads.
   const sounding: ReactNode = (
     <div className="flex flex-wrap items-end gap-x-10 gap-y-3 phone:grid phone:grid-cols-[1fr_auto] phone:gap-x-4">
@@ -257,7 +263,7 @@ function Comp(props: {
           notes={rests ? [] : (shapes[at] ?? [])}
           ghosts={coming && shapes[at + 1]}
           label={
-            (rests ? 'The band rests' : `${cur.symbol} · ${place(at)}`) +
+            (rests ? 'The band rests' : `${cur.symbol} · ${onNeck}`) +
             (coming ? ` · next, ${coming.symbol}, faded` : '')
           }
         />

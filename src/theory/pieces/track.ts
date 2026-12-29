@@ -166,9 +166,10 @@ type Written = Required<Pick<Song, 'level' | 'about'>> &
     stretches: readonly Stretch[]
   }
 
-/** A piece as a song. */
+/** A piece as a song. Its last chord is a diamond: the band strikes it once, so the tune lands and doesn't just stop. */
 export function piece({ tracks, stretches, step, time = [4, 4], ...song }: Written): Song {
   const charts = stretches.map((s) => parseBars(s.chart))
+  const end = charts.at(-1)!.at(-1)!
   return {
     ...song,
     source: 'piece',
@@ -178,7 +179,11 @@ export function piece({ tracks, stretches, step, time = [4, 4], ...song }: Writt
         time,
         ...(section && !i && { section }),
         ...marks?.[i],
-        chords: chords.map((c, k) => ({ ...c, at: (k * barTicks({ time })) / chords.length })),
+        chords: chords.map((c, k) => ({
+          ...c,
+          at: (k * barTicks({ time })) / chords.length,
+          ...(chords === end && { hit: 'hold' as const }),
+        })),
       })),
     ),
     tracks: tracks.map((name, t) =>

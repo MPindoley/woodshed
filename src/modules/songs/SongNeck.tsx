@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import { midiAt, positions, TUNINGS } from '../../theory/fretboard'
+import { spellFrom } from '../../theory/licks'
 import { SCALES, scale } from '../../theory/scales'
 import type { SongNote, SongTrack } from '../../theory/song'
 import type { SectionScale } from '../../theory/song-analysis'
@@ -33,7 +34,10 @@ export const SongNeck = memo(function SongNeck(props: {
   const playing: FretNote[] = (sounding ?? []).flatMap((n) => {
     // By pitch, whether the file counts its frets from the nut or from a capo.
     const fret = n.string ? n.midi - midiAt(tuning, n.string, 0) : -1
-    return fret >= 0 && fret <= frets ? [{ ...n, fret }] : []
+    // Over a section in another key, its notes count from there, like the scale's.
+    const from =
+      at?.key && spellFrom(at.key.tonic, n.midi, at.key.mode === 'major' ? 'major' : 'natural-minor')
+    return fret >= 0 && fret <= frets ? [{ ...n, ...from, fret }] : []
   })
   const taken = new Set(playing.map((n) => `${n.string}:${n.fret}`))
   const [name] = at ? SCALES[at.scale].name.toLowerCase().split(' (') : ['']
