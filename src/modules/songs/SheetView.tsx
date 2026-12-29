@@ -33,12 +33,17 @@ function rowsOf(song: Song, bars: LaidBar[]) {
   return { ends, chords, staff: chords + (song.bars.some((b) => b.chords.length || b.silent) ? CHORDS : 0) }
 }
 
-/** The chords where they change; the first bar drawn, and a new section, say the one that goes on into them. */
+/**
+ * The chords where they change. Where the eye or the music jumps to (the first bar drawn, a section, a repeat, an
+ * ending) the one that goes on into the bar is written again.
+ */
 function changes(song: Song, shown: ShownChord[][], [from, to]: readonly [number, number]) {
   let last = shown.slice(0, from).flat().at(-1)
   return shown.slice(from, to).map((chords, i) => {
     const bar = song.bars[from + i]!
-    const fresh = !i || !!bar.section
+    const before = song.bars[from + i - 1]
+    const ending = bar.endings && bar.endings.join() !== before?.endings?.join()
+    const fresh = !i || !!bar.section || !!bar.open || !!before?.close || !!ending
     const all = [...chords]
     if (fresh && last && all[0]?.at !== 0 && !bar.silent)
       all.unshift({ at: 0, number: last.number, symbol: last.symbol })
