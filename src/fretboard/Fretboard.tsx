@@ -50,6 +50,8 @@ export interface FretboardProps {
   window?: [number, number]
   /** Draw and sound the neck in this tuning, not the one it is set to (material written for standard tuning). */
   tuning?: Tuning
+  /** Draw the neck with this capo, not the one it is set to (a song's guitar part has its own). */
+  capo?: number
   /** The notes are a drill's answer: a phone scrolls to them, or to their lowest shape when they don't all fit. */
   reveal?: boolean
   /** The string a drill asks about: drawn in heavy ink with its number. */
@@ -91,8 +93,9 @@ export function Fretboard(props: FretboardProps) {
   // Today's routine sets the hint level while a session runs; otherwise the Neck sheet's setting rules.
   const routine = useRunning((s) => s.hint)
   const hint = useContext(HintContext) ?? routine ?? chosen
-  const { tuning: set, frets, capo } = useNeck()
+  const { tuning: set, frets, capo: own } = useNeck()
   const tuning = props.tuning ?? set
+  const capo = props.capo ?? own
   const strings = tuning.strings.length
   const n = useMemo(() => neckLayout(frets, strings, leftHanded), [frets, strings, leftHanded])
   const svg = useRef<SVGSVGElement>(null)

@@ -20,6 +20,7 @@ import { Rhythm } from './modules/rhythm/Rhythm'
 import { ScaleExplorer } from './modules/scales/ScaleExplorer'
 import { Studio } from './modules/studio/Studio'
 import { Technique } from './modules/technique/Technique'
+import { Songs } from './modules/songs/Songs'
 import { Solo } from './modules/solo/Solo'
 import { Today } from './modules/today/Today'
 import { useRunning } from './modules/today/running'
@@ -40,6 +41,7 @@ const MODULES = [
   { path: '/solo', name: 'Soloing Gym', tab: 'Solo', group: 'Practice', element: <Solo /> },
   { path: '/harmony', name: 'Harmony Lab', tab: 'Harmony', group: 'Practice', element: <Harmony /> },
   { path: '/ear', name: 'Ear', group: 'Practice', element: <Ear /> },
+  { path: '/songs', name: 'Songs', group: 'Practice', element: <Songs /> },
   { path: '/vocab', name: 'Vocabulary', group: 'Practice', element: <Vocab /> },
   { path: '/technique', name: 'Technique Lab', group: 'Practice', element: <Technique /> },
   { path: '/journal', name: 'Journal', group: 'Practice', element: <Journal /> },

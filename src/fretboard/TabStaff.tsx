@@ -10,7 +10,7 @@ export interface TabNote {
   text: string
   /** A bend's size in semitones: an arrow up from the note, labelled ½, full, 1½ or 2. */
   bend?: number
-  /** The bend comes back down: an arrow down after it. */
+  /** The bend comes back down: an arrow down after it. Without `bend`, the one the note before held over a tie. */
   release?: boolean
   /** A wavy line after the note. */
   vibrato?: boolean
@@ -29,7 +29,17 @@ export interface TabCol {
 }
 
 const COUNT = ['', 'e', '&', 'a']
-const BEND = ['', '½', 'full', '1½', '2']
+/** By semitones; an imported song also has quarter tones. */
+const BEND: Record<number, string> = {
+  0.5: '¼',
+  1: '½',
+  1.5: '¾',
+  2: 'full',
+  3: '1½',
+  4: '2',
+  5: '2½',
+  6: '3',
+}
 /** Degree markers under the staff are the neck's, a little smaller, and smaller still to fit a narrow column. */
 const UNDER = 0.78
 const ROW = 24
@@ -42,7 +52,7 @@ const head = (x: number, y: number, up: boolean) =>
   `M${x - 3.5} ${y + (up ? 5 : -5)}L${x} ${y}L${x + 3.5} ${y + (up ? 5 : -5)}`
 
 /** The marks of one note: slurs and slides to the next note, a bend's arrow, a vibrato wave. */
-function NoteMarks({
+export function NoteMarks({
   n,
   x,
   w,
@@ -95,14 +105,17 @@ function NoteMarks({
         {BEND[n.bend] ?? n.bend}
       </text>,
     )
-    if (n.release)
-      out.push(
-        <path
-          key="release"
-          d={`M${arrowX} ${top}Q${arrowX + w * 0.6} ${top} ${arrowX + w * 0.6} ${y - 8}${head(arrowX + w * 0.6, y - 8, false)}`}
-          {...ink}
-        />,
-      )
+  }
+  if (n.release) {
+    const from = n.bend ? arrowX : x
+    const to = from + w * 0.6
+    out.push(
+      <path
+        key="release"
+        d={`M${from} ${top}Q${to} ${top} ${to} ${y - 8}${head(to, y - 8, false)}`}
+        {...ink}
+      />,
+    )
   }
   if (n.vibrato) {
     const from = n.bend ? x + w * (n.release ? 1.5 : 0.95) : x - 4
@@ -113,7 +126,7 @@ function NoteMarks({
 }
 
 /** A pick stroke: a shaft and a chevron pointing down (towards the floor) or up. */
-function StrokeMark({ x, y, up }: { x: number; y: number; up: boolean }) {
+export function StrokeMark({ x, y, up }: { x: number; y: number; up: boolean }) {
   const d = up ? -1 : 1
   return (
     <path

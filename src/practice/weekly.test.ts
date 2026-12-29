@@ -57,6 +57,21 @@ describe('weekReview', () => {
     ])
   })
 
+  it('follows each song he comps on its own, by its title', () => {
+    const item = 'Rain, the whole song, at 72 bpm'
+    const r = weekReview(
+      [
+        rep('comp-song-a', '2026-12-08', 60),
+        { ...rep('comp-song-a', '2026-12-15', 72), item },
+        ...attempts('comp-song-b', '2026-12-16', 10, 2, { item: 'Snow, bars 1–4, at 60 bpm' }),
+      ],
+      [],
+      MONDAY,
+    )
+    expect(r.improved).toEqual([{ exercise: 'comp-song-a', text: 'Comping: Rain: 60 → 72 bpm' }])
+    expect(r.suggested).toEqual({ text: 'Comping: Snow' })
+  })
+
   it('names what is stuck: under 80% over 10 or more tries, or the same clean tempo two weeks running', () => {
     const r = weekReview(
       [

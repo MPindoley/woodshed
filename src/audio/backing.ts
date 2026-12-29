@@ -76,17 +76,59 @@ export function keysVoicing(c: ChordLike, prev: number[]): number[] {
   return best
 }
 
+/** One beat of a pattern on a triplet grid: its off-beats move to the 2nd and 3rd triplet. */
+const inThree = (beat: string[]) => {
+  if (beat.length === 3) return beat
+  if (beat.length === 2) return [beat[0]!, '.', beat[1]!]
+  const [a, b, c, d] = beat as [string, string, string, string]
+  return [a, b, c === '.' || c === '_' ? d : c]
+}
+
 /**
- * One bar of a style over its chords (a split bar shares the steps evenly), ending toward `next`.
+ * A style for a bar of `beats` beats, whatever its own meter: its pattern cut, or gone round again by whole beats. Three
+ * beats are a waltz: the downbeat, then the backbeat twice.
+ * `three`: each beat splits in three (6/8, 12/8), so a straight pattern moves to the triplet grid.
+ */
+export function fitStyle(style: Style, beats: number, three = false): Style {
+  const { steps } = style
+  const regrid = three && steps !== 3
+  if (beats === style.beats && !regrid) return style
+  const fit = (pattern: string[]) =>
+    Array.from({ length: beats }, (_, b) => {
+      const from = (beats === 3 ? Math.min(b, 1) : b % style.beats) * steps
+      const beat = pattern.slice(from, from + steps)
+      return regrid ? inThree(beat) : beat
+    }).flat()
+  return {
+    ...style,
+    beats,
+    ...(regrid && { steps: 3, swing: 0 }),
+    drums: Object.fromEntries(Object.entries(style.drums).map(([v, p]) => [v, fit(cells(p)).join('')])),
+    bass: fit(tokens(style.bass)).join(' '),
+    keys: { ...style.keys, pattern: fit(cells(style.keys.pattern)).join('') },
+  }
+}
+
+/**
+ * One bar of a style over its chords (a split bar shares the steps evenly, or changes at `starts`, in beats), ending
+ * toward `next`. Each chord gets its root in the bass as it comes, and the keys. Before the first of `starts` only the
+ * drums play.
  * Returns the events and the last keys voicing, which the next bar leads from.
  */
-export function arrangeBar(style: Style, bar: ChordLike[], next: ChordLike, prev: number[]) {
+export function arrangeBar(
+  style: Style,
+  bar: ChordLike[],
+  next: ChordLike,
+  prev: number[],
+  starts?: readonly number[],
+) {
   const n = style.beats * style.steps
   const at = (i: number) =>
     Math.floor(i / style.steps) + ((i % style.steps) + (i % 2 ? style.swing : 0)) / style.steps
-  const seg = (i: number) => Math.floor((i * bar.length) / n)
+  const seg = (i: number) =>
+    starts ? starts.findLastIndex((s) => s <= i / style.steps + 1e-6) : Math.floor((i * bar.length) / n)
   const segStart = (i: number) => i > 0 && seg(i) !== seg(i - 1)
-  const chordAt = (i: number) => bar[seg(i)]!
+  const chordAt = (i: number) => bar[seg(i)]
   /** The first step after `i` that is not a hold, or the next chord, or the bar's end. */
   const until = (pattern: string[], i: number) => {
     let j = i + 1
@@ -103,10 +145,10 @@ export function arrangeBar(style: Style, bar: ChordLike[], next: ChordLike, prev
 
   const bass = tokens(style.bass)
   for (let i = 0; i < n; i++) {
-    const t = bass[i] === '.' && segStart(i) ? 'R' : bass[i]!
-    if (t === '.' || t === '_') continue
-    const end = until(bass, i)
+    const t = segStart(i) ? 'R' : bass[i]!
     const c = chordAt(i)
+    if (t === '.' || t === '_' || !c) continue
+    const end = until(bass, i)
     const after = bar[seg(i) + 1] ?? next
     events.push({
       part: 'bass',
@@ -118,12 +160,16 @@ export function arrangeBar(style: Style, bar: ChordLike[], next: ChordLike, prev
   }
 
   const keys = cells(style.keys.pattern)
+  const hits = new Set(keys.flatMap((ch, i) => (ch === '.' ? [] : [seg(i)])))
+  const added = keys.includes('H') ? 'H' : 'x'
   let voicing = prev
   let holding = false
   for (let i = 0; i < n; i++) {
-    const ch: string = keys[i] === '.' && segStart(i) && holding ? 'H' : keys[i]!
-    if (ch === '.') continue
-    voicing = keysVoicing(chordAt(i), voicing)
+    const comes = i ? segStart(i) : bar.length > 1
+    const ch: string = keys[i] !== '.' || !comes ? keys[i]! : holding ? 'H' : hits.has(seg(i)) ? '.' : added
+    const c = chordAt(i)
+    if (ch === '.' || !c) continue
+    voicing = keysVoicing(c, voicing)
     const span = at(until(keys, i)) - at(i)
     holding = ch === 'H'
     events.push({

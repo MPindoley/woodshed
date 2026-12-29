@@ -50,18 +50,42 @@ function voice(c: AudioContext, midi: number) {
   return v
 }
 
+/** Makes the strings of these notes ready, so their first pluck costs nothing while music plays. */
+export const warm = (midis: Iterable<number>) => {
+  for (const m of new Set(midis)) voice(audio().ctx, m)
+}
+
+export interface Bend {
+  semis: number
+  release?: boolean
+  /** Seconds from the pick to the push (just after it by default) and to letting go (late in the note). */
+  up?: number
+  down?: number
+  /** Semitones from the note where it starts, for a slide into it. */
+  from?: number
+  /** The string is shaken once the note has settled. */
+  vibrato?: boolean
+}
+
+/** Vibrato at 5 a second from `from` on, `depth` up and down on the source's rate: 0.0175 of it is 30 cents. */
+function shake(c: AudioContext, src: AudioBufferSourceNode, depth: number, from: number) {
+  const wave = c.createOscillator()
+  wave.frequency.value = 5
+  const width = c.createGain()
+  width.gain.setValueAtTime(0, from)
+  width.gain.linearRampToValueAtTime(depth, from + 0.15)
+  wave.connect(width).connect(src.playbackRate)
+  wave.start(from)
+  src.onended = () => wave.stop()
+}
+
 /**
  * Pluck one note at `when` on the AudioContext clock (now by default); with `dur`, it is damped after `dur` s.
  * `bend` pushes the string up that many semitones just after the pick (and lets it back down by the end with
- * `release`). `to`: a bus of its own, to be cut short with it.
+ * `release`); it also carries a slide into the note and its vibrato. `to`: a bus of its own, to be cut short with it. `soft`: sounded by the fretting hand (a hammer-on), so
+ * without the pick's attack.
  */
-export function pluck(
-  midi: number,
-  when = 0,
-  dur?: number,
-  bend?: { semis: number; release?: boolean },
-  to?: AudioNode,
-) {
+export function pluck(midi: number, when = 0, dur?: number, bend?: Bend, to?: AudioNode, soft = false) {
   const { ctx: c, out: o } = audio()
   const { buffer, freq } = voice(c, midi)
   const src = c.createBufferSource()
@@ -72,15 +96,29 @@ export function pluck(
   gain.gain.value = 0.35
   src.connect(gain).connect(to ?? o)
   const at = Math.max(when, c.currentTime)
-  src.start(at)
+  if (soft) {
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(0.28, at + 0.012)
+  }
+  // The string's brightest moment is its first; a soft note starts past it.
+  src.start(at, soft ? 0.05 : 0)
   if (bend) {
     const span = dur ?? 1
     const up = rate * 2 ** (bend.semis / 12)
-    src.playbackRate.setValueAtTime(rate, at + 0.04)
-    src.playbackRate.linearRampToValueAtTime(up, at + 0.04 + Math.min(0.15, span / 3))
+    const push = at + Math.max(bend.up ?? 0.04, bend.from ? 0.09 : 0)
+    if (bend.from) {
+      src.playbackRate.setValueAtTime(rate * 2 ** (bend.from / 12), at)
+      src.playbackRate.linearRampToValueAtTime(rate, at + Math.min(0.09, span / 3))
+    }
+    if (bend.semis) {
+      src.playbackRate.setValueAtTime(rate, push)
+      src.playbackRate.linearRampToValueAtTime(up, push + Math.min(0.15, span / 3))
+    }
+    if (bend.vibrato) shake(c, src, up * 0.0175, bend.semis ? push + 0.15 : at + 0.12)
     if (bend.release) {
-      src.playbackRate.setValueAtTime(up, at + span * 0.6)
-      src.playbackRate.linearRampToValueAtTime(rate, at + span * 0.6 + Math.min(0.12, span / 4))
+      const down = at + (bend.down ?? span * 0.6)
+      src.playbackRate.setValueAtTime(up, down)
+      src.playbackRate.linearRampToValueAtTime(rate, down + Math.min(0.12, span / 4))
     }
   }
   if (dur !== undefined) {
@@ -113,8 +151,8 @@ export function playRun(midis: number[], gap: number): () => void {
 
 let noise: AudioBuffer | undefined
 
-/** A muted scratch at `when`: a short band-passed noise burst, the pick across dead strings. */
-export function scratch(when = 0, gain = 0.3) {
+/** A muted scratch at `when`: a short band-passed noise burst, the pick across dead strings. `to` as in `pluck`. */
+export function scratch(when = 0, gain = 0.3, to?: AudioNode) {
   const { ctx: c, out: o } = audio()
   if (!noise) {
     noise = c.createBuffer(1, Math.round(c.sampleRate * 0.06), c.sampleRate)
@@ -132,6 +170,9 @@ export function scratch(when = 0, gain = 0.3) {
   const at = Math.max(when, c.currentTime)
   env.gain.setValueAtTime(gain, at)
   env.gain.exponentialRampToValueAtTime(0.001, at + 0.05)
-  src.connect(band).connect(env).connect(o)
+  src
+    .connect(band)
+    .connect(env)
+    .connect(to ?? o)
   src.start(at)
 }

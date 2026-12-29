@@ -27,17 +27,18 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
  * "not sure", never a miss. A lesson's question and a unit's check say how they went, with no count.
  */
 export function drillLine(exercise: string, tries: Attempt[]) {
+  const name = drillName(exercise, tries.at(-1)?.item)
   const once = /^(lesson|check)-/.exec(exercise)?.[1]
   if (once) {
     const yes = once === 'lesson' ? 'knew it' : 'passed'
-    return `${drillName(exercise)}: ${tries.some((a) => a.result === 'pass') ? yes : 'not yet'}`
+    return `${name}: ${tries.some((a) => a.result === 'pass') ? yes : 'not yet'}`
   }
   const counted = tries.filter(graded)
   const right = counted.filter((a) => a.result === 'pass').length
   const unsure = tries.length - counted.length
   const word = /^(rhythm|unit)-/.test(exercise)
     ? 'clean'
-    : /^(solo|capstone)-/.test(exercise)
+    : /^(solo|capstone|comp)-/.test(exercise)
       ? 'passed'
       : 'right'
   const parts = [
@@ -51,7 +52,7 @@ export function drillLine(exercise: string, tries: Attempt[]) {
     ...(bpms.length ? [lo === hi ? `${hi} bpm` : `${lo}–${hi} bpm`] : []),
     ...(exercise === 'notes-find' && times.length ? [`median ${seconds(median(times))}`] : []),
   ]
-  return [`${drillName(exercise)}: ${parts.join(', ')}`, ...extra].join(' · ')
+  return [`${name}: ${parts.join(', ')}`, ...extra].join(' · ')
 }
 
 /** Which blocks save which exercises, in order of preference (fret cards are Review's, unless the check ran Find the note). */
@@ -172,7 +173,7 @@ export function takesByDrill(takes: TakeRecording[]) {
   const sorted = [...takes].sort((a, b) => b.time - a.time)
   return [...groupBy(sorted, (t) => t.exercise)].map(([exercise, mine]) => ({
     exercise,
-    name: drillName(exercise),
+    name: drillName(exercise, mine[0]!.summary),
     takes: mine,
   }))
 }

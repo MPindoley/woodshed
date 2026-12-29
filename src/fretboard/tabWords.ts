@@ -1,14 +1,23 @@
 import type { TabCol, TabNote } from './TabStaff'
 
 const NTH = ['', 'second', 'third', 'fourth']
-const BEND = ['', 'a half step', 'a whole step', '1½ steps', '2 steps']
+const BEND: Record<number, string> = {
+  0.5: 'a quarter step',
+  1: 'a half step',
+  1.5: 'three quarters of a step',
+  2: 'a whole step',
+  3: '1½ steps',
+  4: '2 steps',
+}
 const SLUR = { h: 'hammer on', p: 'pull off', '/': 'slide', '\\': 'slide' }
 
-function noteWords(n: TabNote, to?: TabNote) {
+/** One note: its string and fret, and what it does (`to` is where its slur or slide goes). */
+export function noteWords(n: TabNote, to?: TabNote) {
   if (n.text === 'x') return `string ${n.string} muted`
   return [
     `string ${n.string} fret ${n.text}`,
     n.bend && `bend up ${BEND[n.bend] ?? `${n.bend} half steps`}${n.release ? ' and release' : ''}`,
+    !n.bend && n.release && 'let the bend down',
     n.vibrato && 'vibrato',
     n.slur &&
       `${SLUR[n.slur.mark]}${to ? ` to ${to.text === 'x' ? 'a muted note' : `fret ${to.text}`}` : ''}`,

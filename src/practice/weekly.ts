@@ -108,7 +108,9 @@ export function weekReview(
 
   const improved: (Line & { by: number })[] = []
   const stuck: (Line & { by: number; focus: string; lean?: Lean })[] = []
-  for (const d of DRILLS) {
+  // Each song he comped is a drill of its own: two songs' tempos say nothing about each other.
+  const songs = new Set(week.map((a) => a.exercise).filter((e) => e.startsWith('comp-')))
+  for (const d of [...DRILLS, ...[...songs].map((prefix): Drill => ({ prefix }))]) {
     const now = week.filter((a) => a.exercise.startsWith(d.prefix))
     const then = before.filter((a) => a.exercise.startsWith(d.prefix))
     const [n, m] = [now.filter(graded).length, then.filter(graded).length]
@@ -116,7 +118,7 @@ export function weekReview(
     const [bpm, wasBpm] = [best(now), best(then)]
     const target = TEMPO_TARGETS[d.prefix]
     const line = (text: string) => ({ exercise: d.prefix, text })
-    const name = drillName(d.prefix)
+    const name = drillName(d.prefix, now.at(-1)?.item)
     if (acc !== null && was !== null && n >= 5 && m >= 5 && acc - was >= 0.1)
       improved.push({ ...line(`${name}: ${pct(was)} → ${pct(acc)}`), by: 100 * (acc - was) })
     else if (bpm && wasBpm && bpm > wasBpm)

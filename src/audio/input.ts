@@ -31,8 +31,11 @@ export interface Pcm {
 
 export interface OpenInput {
   label: string
-  /** Ask for a semitone spectrum after each onset (strum checks). */
-  spectrum: (on: boolean) => void
+  /**
+   * Ask for a semitone spectrum after each onset (strum checks). A new strum calls off the last one's; with `every` it
+   * doesn't, and a chord that rings on is analysed again.
+   */
+  spectrum: (on: boolean, every: boolean) => void
   /** Post the input itself while on (takes). */
   record: (on: boolean) => void
   stop: () => void
@@ -75,7 +78,7 @@ export async function openInput(
   source.connect(node).connect(ctx.destination)
   return {
     label: stream.getAudioTracks()[0]?.label ?? 'Input',
-    spectrum: (on) => node.port.postMessage({ spectrum: on }),
+    spectrum: (on, every) => node.port.postMessage({ spectrum: on, every }),
     record: (on) => node.port.postMessage({ record: on }),
     stop: () => {
       source.disconnect()

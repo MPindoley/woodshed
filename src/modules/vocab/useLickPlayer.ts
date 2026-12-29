@@ -49,7 +49,11 @@ export function useLickPlayer() {
         if (run.click && next % run.perBeat === 0) click(when, next % bar ? 'beat' : 'accent', 0.4)
         for (const n of run.notes ?? []) {
           if (n.at !== next) continue
-          const bend = n.bend ? { semis: n.bend, release: n.tech.includes('release') } : undefined
+          const vibrato = n.tech.includes('vibrato')
+          const bend =
+            n.bend || vibrato
+              ? { semis: n.bend ?? 0, release: n.tech.includes('release'), vibrato }
+              : undefined
           if (n.tech.includes('mute')) scratch(when)
           else pluck(n.midi, when, n.dur * run.sec, bend, bus)
           // A pluck rings 0.2 s past its length; a stopped run schedules no more, so its gate ends with its last note.
