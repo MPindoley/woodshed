@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { saveSong, setDraft, useSongs, type Draft } from '../../data/songs'
 import type { Song, SongBar } from '../../theory/song'
@@ -97,7 +97,13 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   const guess = useMemo(() => (shown && read.letters ? detectKeys(shown)[0] : undefined), [shown, read])
   const better = guess && KEY_OPTIONS.find(([k]) => k === keyId(guess.key))
   const untouched = !kept || JSON.stringify(kept) === JSON.stringify(before)
-  const problem = text.trim() ? read.problem : ''
+  const problem = (text.trim() && read.problem) || ''
+  /** What is wrong is said once he stops typing: half a bar is no mistake, and the line would push the chart about. */
+  const [said, setSaid] = useState(problem)
+  useEffect(() => {
+    const pause = setTimeout(() => setSaid(problem), problem ? 600 : 0)
+    return () => clearTimeout(pause)
+  }, [problem, text])
 
   const save = async () => {
     if (!read.bars) return
@@ -141,6 +147,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           <textarea
             value={text}
             onChange={(e) => set({ text: e.target.value })}
+            onBlur={() => setSaid(problem)}
             rows={6}
             spellCheck={false}
             autoCapitalize="off"
@@ -151,10 +158,10 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           />
         </label>
         <p role="alert" className="flex items-start gap-2 text-base font-semibold empty:hidden">
-          {problem && (
+          {problem && said && (
             <>
               <Cross className="mt-1 size-4 shrink-0" />
-              <span>{problem}</span>
+              <span>{said}</span>
             </>
           )}
         </p>
