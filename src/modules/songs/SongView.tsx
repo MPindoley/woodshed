@@ -22,7 +22,7 @@ import { SongFolds } from './SongFolds'
 import { SongNeck } from './SongNeck'
 import { SongNotation } from './SongNotation'
 import { SongTab } from './SongTab'
-import { Transport, TransportSettings } from './Transport'
+import { Transport, TransportFold, TransportSettings } from './Transport'
 import { useArrival } from './useArrival'
 import { useSong, type SongPlay } from './useSong'
 
@@ -163,7 +163,7 @@ export function SongView(props: {
       }
     >
       {/* On wide screens it scrolls inside the page's padding (24 px), and sticks at its edge. */}
-      <div className="sticky -top-6 z-10 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
+      <div className="sticky -top-6 z-10 -mx-0.5 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg px-0.5 pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
         <div className="flex min-w-0 items-center gap-2 short:flex-1">
           <Button
             variant="ghost"
@@ -231,7 +231,6 @@ export function SongView(props: {
           </p>
         )}
         <LoopChips bars={bars} loop={loop} onPick={pick} />
-        {!phone && <TransportSettings {...drive} />}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {views.length > 1 && (
             <Segmented
@@ -278,14 +277,17 @@ export function SongView(props: {
         )}
       </section>
       {!tracks.length && <StandardTuning />}
-      <SongFolds
-        song={song}
-        guess={guess}
-        outside={outside}
-        onEdit={props.onEdit}
-        onChange={props.onChange}
-        onDelete={props.onDelete}
-      />
+      <div className="flex flex-col">
+        {!phone && <TransportFold {...drive} />}
+        <SongFolds
+          song={song}
+          guess={guess}
+          outside={outside}
+          onEdit={props.onEdit}
+          onChange={props.onChange}
+          onDelete={props.onDelete}
+        />
+      </div>
     </Page>
   )
 }
