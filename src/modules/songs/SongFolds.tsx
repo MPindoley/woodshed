@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
+import { Status } from '../../ui/Verdict'
 import { asKey, KEY_OPTIONS } from '../harmony/store'
 import { CapoLine } from '../harmony/CapoLine'
 import { AskFirst } from './AskFirst'
@@ -52,15 +53,7 @@ export const SongFolds = memo(function SongFolds(props: {
           </ul>
         </Disclosure>
       )}
-      {own && (
-        <OwnFold
-          key={song.title}
-          song={song}
-          onEdit={props.onEdit}
-          onChange={change}
-          onDelete={props.onDelete}
-        />
-      )}
+      {own && <OwnFold song={song} onEdit={props.onEdit} onChange={change} onDelete={props.onDelete} />}
     </div>
   )
 })
@@ -168,6 +161,7 @@ function OwnFold(props: {
 }) {
   const { song } = props
   const [title, setTitle] = useState(song.title)
+  const [before] = useState(song.title)
   const name = title.trim()
   return (
     <Disclosure label={song.source === 'typed' ? 'Edit, rename or delete' : 'Rename or delete'}>
@@ -184,9 +178,12 @@ function OwnFold(props: {
         }}
       >
         <TextInput label="Title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-        <Button type="submit" disabled={!name || name === song.title}>
+        <Button type="submit" aria-disabled={!name || name === song.title}>
           Rename
         </Button>
+        <Status className="self-center text-base text-muted">
+          {song.title !== before && name === song.title && 'Renamed.'}
+        </Status>
       </form>
       <AskFirst
         action="Delete"

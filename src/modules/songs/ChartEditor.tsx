@@ -16,6 +16,7 @@ import { AskFirst } from './AskFirst'
 import { chartText, keyId, keyName, readChart, sureWords, typedSong } from './chart'
 import { beatOf } from './loop'
 import { SongChart } from './SongChart'
+import { useArrival } from './useArrival'
 
 const METERS = [
   ['4/4', '4/4'],
@@ -47,6 +48,7 @@ const blank: Draft = { title: '', key: 'C', time: [4, 4], bpm: STYLES.pop.bpm, s
  */
 export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (song: Song) => void }) {
   const { song } = props
+  const start = useArrival<HTMLElement>()
   const numbering = useHarmony((h) => h.numbering)
   const id = song?.id ?? 'new'
   const kept = useSongs((s) => s.drafts[id])
@@ -118,7 +120,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
         </Button>
         {!untouched && <p className="text-base text-muted">Kept here until you save it.</p>}
       </div>
-      <section aria-label="The chart" className="flex flex-col gap-4">
+      <section ref={start} tabIndex={-1} aria-label="The chart" className="flex flex-col gap-4 outline-none!">
         <TextInput label="Title" value={draft.title} onChange={(e) => set({ title: e.target.value })} />
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <Select

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMic } from '../../audio/mic'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { compSpans, type CompRun, type CompWork } from '../../practice/comp'
@@ -25,6 +25,7 @@ import { useLadder } from '../today/useAdaptive'
 import { CompBars } from './CompBars'
 import { barWords, beatOf, loopOrder, type Loop } from './loop'
 import { SongChart } from './SongChart'
+import { useArrival } from './useArrival'
 import { heardWords, useCompTake, type CompDone } from './useCompTake'
 
 const KINDS: readonly (readonly [ShapeKind, string])[] = [
@@ -205,10 +206,10 @@ function Comp(props: {
   usePedal(left?.label, right.label)
 
   // A run that starts or ends puts its first line in view, whatever he had scrolled to.
-  const top = useRef<HTMLElement>(null)
+  const top = useArrival<HTMLElement>()
   useEffect(() => {
     if (running || done) top.current?.scrollIntoView({ block: 'nearest' })
-  }, [running, done])
+  }, [top, running, done])
 
   if (!cur)
     return (
@@ -263,7 +264,12 @@ function Comp(props: {
         />
       }
     >
-      <section ref={top} aria-label="Comp along" className="flex scroll-mt-20 flex-col gap-4">
+      <section
+        ref={top}
+        tabIndex={-1}
+        aria-label="Comp along"
+        className="flex scroll-mt-20 flex-col gap-4 outline-none!"
+      >
         {running || listening ? (
           sounding
         ) : (

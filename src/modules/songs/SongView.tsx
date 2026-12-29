@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_VIEW, setView, useSongs, type SongView as View } from '../../data/songs'
 import { playOrder, type Song } from '../../theory/song'
 import { detectKeys, outsideChords, sectionScales } from '../../theory/song-analysis'
@@ -23,6 +23,7 @@ import { SongNeck } from './SongNeck'
 import { SongNotation } from './SongNotation'
 import { SongTab } from './SongTab'
 import { Transport, TransportSettings } from './Transport'
+import { useArrival } from './useArrival'
 import { useSong, type SongPlay } from './useSong'
 
 const VIEWS = { chart: 'Chart', tab: 'Tab', notation: 'Notation' }
@@ -128,10 +129,7 @@ export function SongView(props: {
     [first, pick],
   )
 
-  const title = useRef<HTMLParagraphElement>(null)
-  useEffect(() => {
-    title.current?.focus({ preventScroll: true })
-  }, [])
+  const title = useArrival<HTMLParagraphElement>()
   const { onPlay } = props
   useEffect(() => {
     if (playing) onPlay()
