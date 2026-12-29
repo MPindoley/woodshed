@@ -205,6 +205,7 @@ describe('parseSongChart: errors', () => {
     // A chord the app has only in a simpler form: which one to write.
     ['Am6', 1, /"Am6": write Am,/],
     ['Bm11', 1, /"Bm11": write Bm9,/],
+    ['Calt', 1, /"Calt": write C7#9,/],
     ['C6/9', 1, /"C6\/9": write C6,/],
     ['Am(maj7)', 1, /"Am\(maj7\)": write Am,/],
     ['A7sus4/E', 1, /"A7sus4\/E": write Asus4\/E,/],

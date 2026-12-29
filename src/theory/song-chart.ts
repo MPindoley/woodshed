@@ -63,6 +63,8 @@ function cantRead(token: string, key: Key): string {
   const capital = token[0]!.toUpperCase() + token.slice(1)
   if (/^[x×]\d+$|^\d+[x×]$/i.test(token)) return say('put it after the :| of its repeat, |: 1 4 :| x3')
   if (capital !== token && letterChord(capital, key.tonic)) return say(`write ${capital}`)
+  const near = /^[A-G]/.test(token) && simplerName(token)
+  if (near) return say(`write ${near}, the nearest chord the app has`)
   if (/^[a-z]{4,}:?$/i.test(token))
     return say(`a section's name goes in brackets, [${token.replace(':', '')}]`)
   if (token.endsWith(':')) return say('a repeat is |: 1 4 :| and its endings start with 1: and 2:')
@@ -70,8 +72,6 @@ function cantRead(token: string, key: Key): string {
   if (!root) return say(insteadOf(token) ?? 'write a number (1, 6-, 57) or a chord letter (G, Em, D7)')
   if (/^5(\/|$)/.test(token.slice(root.length)))
     return say(`write ${root} or ${root}m (there are no power chords yet)`)
-  const near = simplerName(token)
-  if (near) return say(`write ${near}, the nearest chord the app has`)
   return say(`write a chord the app knows, like ${root}, ${root}m, ${root}7, ${root}maj7 or ${root}sus4`)
 }
 
