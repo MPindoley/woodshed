@@ -141,7 +141,16 @@ export function SongView(props: {
   const [settings, setSettings] = useState(false)
   const percent = `${Math.round(view.speed * 100)}%`
   const drive = { play, player, range: loop ?? undefined, onChange }
-  const drawn = { song, track, range: [from, to] as const, spot, order, again: view.again, onBar }
+  const drawn = {
+    song,
+    track,
+    range: [from, to] as const,
+    spot,
+    order,
+    again: view.again,
+    picked: first ?? undefined,
+    onBar,
+  }
 
   return (
     <Page

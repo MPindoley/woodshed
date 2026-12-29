@@ -158,10 +158,12 @@ interface LineProps {
   draw: (line: SheetLine) => ReactNode
   onBar?: (bar: number) => void
   onFocus: (bar: number | null) => void
+  /** The bar tapped to start a loop, when it is in this line. */
+  picked?: number
 }
 
 /** All of a line that stays put while it plays. */
-const Still = memo(function Still({ song, line, chords, draw, onBar, onFocus }: LineProps) {
+const Still = memo(function Still({ song, line, chords, draw, onBar, onFocus, picked }: LineProps) {
   const { staff } = rowsOf(song, line.bars)
   return (
     <>
@@ -177,10 +179,11 @@ const Still = memo(function Still({ song, line, chords, draw, onBar, onFocus }: 
             key={b.bar}
             type="button"
             aria-label={`Bar ${b.bar + 1}${song.bars[b.bar]!.section ? `, ${song.bars[b.bar]!.section}` : ''}`}
+            aria-pressed={b.bar === picked}
             onClick={() => onBar(b.bar)}
             onFocus={() => onFocus(b.bar)}
             onBlur={() => onFocus(null)}
-            className="absolute inset-y-0 rounded-sm transition-colors duration-150 hover:bg-ink/[0.05]"
+            className={`absolute inset-y-0 rounded-sm transition-colors duration-150 hover:bg-ink/[0.05] ${b.bar === picked ? 'border-2 border-ink' : ''}`}
             style={{ left: b.x, width: b.w }}
           />
         ))}
@@ -241,7 +244,7 @@ export function SheetView(
     draw: (line: SheetLine) => ReactNode
   },
 ) {
-  const { song, track, spot, order, again, onBar, kind, lay, draw } = props
+  const { song, track, spot, order, again, picked, onBar, kind, lay, draw } = props
   const [from, to] = props.range
   const phone = usePhone()
   const numbering = useHarmony((h) => h.numbering)
@@ -293,6 +296,7 @@ export function SheetView(
             draw={draw}
             onBar={onBar}
             onFocus={setFocus}
+            picked={line.bars.some((b) => b.bar === picked) ? picked : undefined}
             first={i < 4}
             room={room}
             here={i === at && here !== null ? here : -1}
