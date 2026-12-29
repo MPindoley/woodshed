@@ -80,6 +80,9 @@ describe.each(PIECES.map((p) => [p.title, p] as const))('%s', (_, song) => {
       .filter((b) => b.bar <= last)
       .at(-1)!
     expect(final.notes[0]!.degree).toBe('1')
+    // The band strikes the last chord once and lets it ring under what the guitar still plays.
+    expect(song.bars[last]!.chords).toMatchObject([{ degree: '1', at: 0, hit: 'hold' }])
+    expect(song.bars.filter((b) => b.chords.some((c) => c.hit))).toHaveLength(1)
   })
 
   it.each(tracks)('%s: every bar adds up to its meter, one beat after another', (_, t) => {
@@ -149,6 +152,23 @@ describe.each(PIECES.map((p) => [p.title, p] as const))('%s', (_, song) => {
       if (b.at - from.at < beatOf(song)) expect(Math.abs(b.on[0]! - from.on[0]!)).toBeLessThanOrEqual(7)
     })
   })
+})
+
+it('writes the walk-up of the shuffle in dominant 7ths, the 1 over its 5 too', () => {
+  const shuffle = PIECES.find((p) => p.id === 'piece-upstairs-shuffle')!
+  const homes = shuffle.bars.flatMap((b) => b.chords.filter((c) => c.degree === '1'))
+  expect(homes.filter((c) => c.bass === '5')).toHaveLength(2)
+  for (const c of homes) expect(chord('C', c.quality).notes.map((n) => n.degree)).toContain('b7')
+})
+
+it('plays the first ending of Two Kinds of Third in the hand position of its bar 9: E G# B, no stretch', () => {
+  const thirds = PIECES.find((p) => p.id === 'piece-two-kinds-of-third')!
+  const notes = struck(thirds.tracks[0]!).filter((b) => b.bar === 11)
+  expect(notes.map(({ notes: [n] }) => [n!.string, n!.fret, n!.note])).toEqual([
+    [3, 9, 'E'],
+    [2, 9, 'G#'],
+    [1, 7, 'B'],
+  ])
 })
 
 it('shares no run of eight notes between two pieces, in any key', () => {

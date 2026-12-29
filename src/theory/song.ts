@@ -12,7 +12,7 @@ export const QUARTER = 960
 export interface SongChord extends NumberChord {
   /** Ticks from the start of its bar. */
   at: number
-  /** `push`: struck an 8th early, tied over the beat. `hold` (a diamond): struck once and left to ring. */
+  /** `push`: struck an 8th early (`pushTicks`), tied over the beat. `hold` (a diamond): struck once and left to ring. */
   hit?: 'push' | 'hold'
 }
 
@@ -102,6 +102,13 @@ export interface Song {
 }
 
 export const barTicks = ({ time: [beats, unit] }: Pick<SongBar, 'time'>) => (beats * 4 * QUARTER) / unit
+
+/** 3/8, 6/8, 9/8 and 12/8 are felt in dotted quarters, whatever the style. */
+export const inThrees = ({ time: [beats, unit] }: Pick<SongBar, 'time'>) => unit === 8 && beats % 3 === 0
+
+/** Ticks a push comes ahead of its beat: an 8th, which in a style that swings in triplets (`steps` 3) is the last of them. */
+export const pushTicks = (bar: Pick<SongBar, 'time'>, steps: number) =>
+  steps === 3 && !inThrees(bar) ? QUARTER / 3 : QUARTER / 2
 
 /** More bars than this is a file gone wrong, not a song. */
 const LONGEST = 4000

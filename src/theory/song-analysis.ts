@@ -6,6 +6,7 @@ import { midiAt, TUNINGS, type NeckOptions } from './fretboard'
 import { degreeBetween, degreeToInterval } from './intervals'
 import { spellFrom } from './licks'
 import { chordFunctions, realize, renumber, type RealizedChord } from './numbers'
+import { recount } from './song-chart'
 import { MAJOR_KEYS, modeChanges, parallelMinor, relativeMinor, scale, SCALES, type ScaleId } from './scales'
 import {
   barTicks,
@@ -77,8 +78,11 @@ const GUEST: Record<Key['mode'], Record<string, number>> = {
     '0dom': 0.7,
     '5dom': 0.7,
     '10maj': 0.7,
+    '10maj7': 0.4,
     '3maj': 0.4,
+    '3maj7': 0.4,
     '8maj': 0.4,
+    '8maj7': 0.4,
     '5min': 0.4,
     '7min': 0.4,
     '2maj': 0.4,
@@ -96,6 +100,7 @@ const GUEST: Record<Key['mode'], Record<string, number>> = {
     '5dom': 0.7,
     '2min': 0.4,
     '0maj': 0.3,
+    '0maj7': 0.3,
     '0dom': 0.3,
     '8dom': 0.4,
   },
@@ -103,13 +108,24 @@ const GUEST: Record<Key['mode'], Record<string, number>> = {
 
 interface Heard {
   root: number
-  kind: 'maj' | 'dom' | 'min' | 'dim' | 'open'
+  /** `maj7` leads nowhere: it is no 5. */
+  kind: 'maj' | 'maj7' | 'dom' | 'min' | 'dim' | 'open'
   tones: number[]
   dur: number
 }
 
 const kindOf = (q: QualityId): Heard['kind'] =>
-  has(q, 'b3') ? (has(q, 'b5') ? 'dim' : 'min') : isDominant(q) ? 'dom' : has(q, '3') ? 'maj' : 'open'
+  has(q, 'b3')
+    ? has(q, 'b5')
+      ? 'dim'
+      : 'min'
+    : isDominant(q)
+      ? 'dom'
+      : has(q, '3', '7')
+        ? 'maj7'
+        : has(q, '3')
+          ? 'maj'
+          : 'open'
 
 /** The chords as they are played, with how long each lasts; `carry` lets a chord go on through bars without one. */
 function heardChords(song: Song, order: readonly number[], carry: boolean): Heard[] {
@@ -134,7 +150,7 @@ function chordCase(chords: readonly Heard[], key: Key): number {
   const own = chromas(key.tonic, plainScale(key))
   const blues = key.mode === 'major' && chords.every((c) => c.kind === 'dom')
   const home = (c: Heard) =>
-    c.root === tonic && (key.mode === 'major' ? c.kind === 'maj' || c.kind === 'dom' : c.kind === 'min')
+    c.root === tonic && (key.mode === 'major' ? ['maj', 'maj7', 'dom'].includes(c.kind) : c.kind === 'min')
   const fit = (c: Heard) => {
     const up = mod(c.root - tonic)
     if (c.tones.every((t) => own.has(t))) return 1
@@ -175,7 +191,7 @@ function likeness(a: readonly number[], b: readonly number[]): number {
 export function detectKeys(song: Song): { key: Key; sure: number }[] {
   const order = playOrder(song.bars)
   const charted = song.bars.some((b) => b.chords.length)
-  const read = charted ? song : detectChords(song)
+  const read = charted ? song : nameChords(song)
   const chords = heardChords(read, order, charted)
   /** How much of the song has a chord to go by; the notes speak for the rest. */
   const named = charted ? 1 : order.filter((i) => read.bars[i]!.chords.length).length / order.length || 0
@@ -298,15 +314,8 @@ function nameChord(notes: readonly Sounding[], from: number, to: number): Named 
   return best
 }
 
-/**
- * A song whose file names no chords, with the ones its tracks play: one a bar, two when the halves clearly differ,
- * none where it isn't clear: the chord before goes on if the notes fit it, else the bar is N.C. A song that names its
- * chords stays as it is.
- * shortcut: bare 5ths and riffs get no chord, as nothing in them says major or minor; add a 5 chord to the qualities
- * when his songs need it.
- */
-export function detectChords(song: Song): Song {
-  if (song.bars.some((b) => b.chords.length)) return song
+/** Every bar with the chords its notes make: one a bar, two when the halves clearly differ; silent where it isn't clear. */
+function nameChords(song: Song): Song {
   const { tonic } = song.key
   const degree = (pc: number) => spellFrom(tonic, pc, plainScale(song.key)).degree
   const write = (c: Named, at: number): SongChord => ({
@@ -346,6 +355,22 @@ export function detectChords(song: Song): Song {
   }
 }
 
+/**
+ * A song whose file names no chords, with the ones its tracks play: one a bar, two when the halves clearly differ,
+ * none where it isn't clear: the chord before goes on if the notes fit it, else the bar is N.C. A song that names its
+ * chords stays as it is, and so does a tune or a solo, where under half the bars that sound make a chord: N.C. over the
+ * rest would say that the music has none.
+ * shortcut: bare 5ths and riffs get no chord, as nothing in them says major or minor; add a 5 chord to the qualities
+ * when his songs need it.
+ */
+export function detectChords(song: Song): Song {
+  if (song.bars.some((b) => b.chords.length)) return song
+  const read = nameChords(song)
+  const sounding = read.bars.filter((_, i) => pitches(song.tracks, i).length)
+  const clear = sounding.filter((b) => !b.silent).length
+  return clear && 2 * clear >= sounding.length ? read : song
+}
+
 // Chords from outside the key
 
 export interface ChordNote {
@@ -358,10 +383,13 @@ export interface ChordNote {
   words: string
 }
 
-/** A blues: every chord on its 1 is a dominant 7th. */
+/** A blues: the chords on its 1 are dominant 7ths, all of them, or most (a plain one to end on) with one on its 4 too. */
 const isBlues = (chords: readonly SongChord[]) => {
-  const home = chords.filter((c) => c.degree === '1')
-  return home.length > 0 && home.every((c) => isDominant(c.quality))
+  const sevenths = (degree: Degree) => {
+    const on = chords.filter((c) => c.degree === degree)
+    return on.length ? on.filter((c) => isDominant(c.quality)).length / on.length : 0
+  }
+  return sevenths('1') === 1 || (sevenths('1') > 0.5 && sevenths('4') > 0.5)
 }
 
 const within = (c: RealizedChord, root: string, id: ScaleId) => {
@@ -457,7 +485,9 @@ export function outsideChords(song: Song, from = song.key.tonic): ChordNote[] {
 
 export interface SectionScale {
   section: Section
-  /** Measured from the song's tonic. */
+  /** The key this section moves to, where it leaves the song's. */
+  key?: Key
+  /** Measured from the tonic of its key. */
   tonic: string
   scale: ScaleId
   /** Where it lies: the frets it covers, and the position in words ("box 1"). */
@@ -562,13 +592,35 @@ function placeOfPart(track: SongTrack, { from, to }: Section, tonic: string, id:
   return { window, words: lo === hi ? `fret ${lo}` : `frets ${lo} to ${hi}` }
 }
 
+const chordsIn = (song: Song, { from, to }: Section) =>
+  song.bars.slice(from, to).flatMap((b) => [...b.chords])
+const inside =
+  ({ from, to }: Section) =>
+  ({ bar }: { bar: number }) =>
+    bar >= from && bar < to
+
+/** A section's own key, heard on its own, has to be this sure. */
+const MOVED = 0.6
+
+/** The key a section moves to: half its chords or more are strangers in the song's key, and at home together in another. */
+function movedTo(song: Song, section: Section, outside: readonly ChordNote[]): Key | undefined {
+  const { from, to } = section
+  const strangers = outside.filter((n) => inside(section)(n) && n.kind !== 'secondary').length
+  const bars = song.bars.slice(from, to)
+  if (bars.length === song.bars.length || !strangers || 2 * strangers < bars.flatMap((b) => b.chords).length)
+    return undefined
+  const tracks = song.tracks.map((t) => ({ ...t, bars: t.bars.slice(from, to) }))
+  const [best] = detectKeys({ ...song, bars, tracks })
+  return best!.sure >= MOVED && keyName(best!.key) !== keyName(song.key) ? best!.key : undefined
+}
+
 /** The scale for one section, and why. */
 function scaleFor(song: Song, section: Section, outside: readonly ChordNote[], blues: boolean) {
   const { key } = song
   const bars = song.bars.slice(section.from, section.to)
   const carried = bars[0]?.chords[0]?.at === 0 ? undefined : chordAt(song.bars, section.from)
   const chords = [...(carried ? [carried] : []), ...bars.flatMap((b) => [...b.chords])]
-  const strange = outside.filter((n) => n.bar >= section.from && n.bar < section.to)
+  const strange = outside.filter(inside(section))
   const sevenths = ['1', '4', '5'].filter((d) => chords.some((c) => c.degree === d && isDominant(c.quality)))
   const isBluesHere = blues && sevenths.length > 1
 
@@ -637,10 +689,15 @@ export function sectionScales(song: Song, opts: NeckOptions = {}): SectionScale[
   const blues = isBlues(read.bars.flatMap((b) => [...b.chords]))
   const guitars = song.tracks.filter(isGuitar)
   const rows = sectionsOf(song.bars).map((section) => {
-    const { id, why } = scaleFor(read, section, outside, blues)
-    const tonic = SCALES[id].tonic === 'minor' ? parallelMinor(song.key.tonic) : song.key.tonic
+    const key = movedTo(read, section, outside)
+    const there = key && recount(read, key)
+    const { id, why } = there
+      ? scaleFor(there, section, outsideChords(there), isBlues(chordsIn(there, section)))
+      : scaleFor(read, section, outside, blues)
+    const home = (key ?? song.key).tonic
+    const tonic = SCALES[id].tonic === 'minor' ? parallelMinor(home) : home
     const part = guitars.reduce<Place | null>((p, t) => p ?? placeOfPart(t, section, tonic, id), null)
-    return { section, tonic, scale: id, why, part }
+    return { section, ...(key && { key }), tonic, scale: id, why, part }
   })
   let near: Place | null = null
   return rows.map(({ part, ...row }, i) => {

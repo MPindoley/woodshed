@@ -4,7 +4,7 @@ import { chord, QUALITIES, type QualityId } from './chords'
 import { midiAt, neck, type NeckOptions } from './fretboard'
 import { triads, type TriadQuality } from './triads'
 import type { FretNote } from './types'
-import { leadThrough } from './voice-leading'
+import { closest, leadThrough } from './voice-leading'
 import { voicings } from './voicings'
 
 export type ShapeKind = 'open' | 'triads' | 'shells'
@@ -17,24 +17,24 @@ interface Named {
 const MOVABLE: Record<QualityId, string> = {
   maj: '022100 x02220',
   min: '022000 x02210',
-  dim: 'x0121x',
-  aug: 'x3211x',
-  sus2: 'x02200',
+  dim: 'x0121x 1231xx',
+  aug: 'x3211x 1x322x',
+  sus2: 'x02200 xx0230',
   sus4: '022200 x02230',
   '6': '022120 x02222',
   '7': '020100 x02020',
   maj7: '0x110x x02120',
   m7: '020000 x02010',
-  m7b5: 'x2323x',
-  dim7: 'x2313x',
-  add9: 'x3203x',
+  m7b5: 'x2323x 1x110x',
+  dim7: 'x2313x 1x010x',
+  add9: 'x3203x 022102',
   '9': 'x3233x 020102',
-  maj9: 'x3243x',
-  m9: 'x3133x',
-  '11': 'x00000',
-  '13': '0x0122',
-  '7#9': 'x7678x',
-  '7b9': 'x2121x',
+  maj9: 'x3243x 1x2213',
+  m9: 'x3133x 0x0002',
+  '11': 'x00000 020202',
+  '13': '0x0122 x32355',
+  '7#9': 'x7678x 0x0133',
+  '7b9': 'x2121x 0x0101',
 }
 /** Shapes that ring open strings: only at the nut, or behind the capo. */
 const OPEN: Partial<Record<QualityId, string>> = {
@@ -44,7 +44,7 @@ const OPEN: Partial<Record<QualityId, string>> = {
   maj7: '320002 x32000 xx0222 021100',
   m7: 'xx0211',
   sus4: 'xx0233',
-  sus2: 'xx0230',
+  sus2: '300233',
   add9: 'x32030',
 }
 /** Root, 7th (or 6th) and 3rd, on strings 6-4-3 and 5-4-3. */
@@ -107,20 +107,38 @@ function shellShapes(c: Named, opts: NeckOptions): FretNote[][] {
   return shells.length ? shells : triadShapes(c, opts)
 }
 
+/** The highest fret a shape reaches, from the nut or the capo: every chord has one in there. */
+const LOW = 8
+/** The hand moves no further than this from one chord to the next while there is a shape nearer. */
+const HAND = 5
+
+const lowest = (notes: FretNote[]) => Math.min(...notes.map((n) => n.fret))
+
 /**
  * One playable shape a chord. `open`: the same shape for a chord every time, as low as it goes. `triads` (strings 4-3-2)
- * and `shells` (a chord with no 7th as its triad) each move as little as they can from the one before.
+ * and `shells` (a chord with no 7th as its triad) each move as little as they can from the one before, and stay low: the
+ * smallest move every time would climb the neck, a 1 4 5 1 five frets a round.
  */
 export function compShapes(chords: readonly Named[], kind: ShapeKind, opts: NeckOptions = {}): FretNote[][] {
+  if (kind === 'open') return chords.map((c) => openShape(c, opts))
+  const top = neck(opts).capo + LOW
   const made = new Map<string, FretNote[][]>()
-  const options = chords.map((c) => {
+  const path: FretNote[][] = []
+  for (const c of chords) {
     const id = `${c.root} ${c.quality}`
-    if (!made.has(id))
-      made.set(
-        id,
-        kind === 'open' ? [openShape(c, opts)] : (kind === 'triads' ? triadShapes : shellShapes)(c, opts),
-      )
-    return made.get(id)!
-  })
-  return kind === 'open' ? options.map(([shape]) => shape!) : leadThrough(options)
+    if (!made.has(id)) {
+      const all = (kind === 'triads' ? triadShapes : shellShapes)(c, opts)
+      const low = all.filter((s) => reach(s) <= top)
+      made.set(id, low.length ? low : all)
+    }
+    const options = made.get(id)!
+    const prev = path.at(-1)
+    if (!prev) {
+      path.push(...leadThrough([options]))
+      continue
+    }
+    const near = options.filter((s) => Math.abs(lowest(s) - lowest(prev)) <= HAND)
+    path.push(closest(prev, near.length ? near : options))
+  }
+  return path
 }

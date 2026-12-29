@@ -3,7 +3,16 @@ import { chordHeard } from '../audio/dsp/chords'
 import type { Style } from '../audio/styles'
 import { median, ON_TIME_MS } from '../audio/timing'
 import { realize, renumber, type RealizedChord } from '../theory/numbers'
-import { barTicks, chordAt, QUARTER, type Song, type SongBar, type SongChord } from '../theory/song'
+import {
+  barTicks,
+  chordAt,
+  inThrees,
+  pushTicks,
+  QUARTER,
+  type Song,
+  type SongBar,
+  type SongChord,
+} from '../theory/song'
 import type { Key } from '../theory/types'
 import type { Bar } from './take'
 
@@ -37,9 +46,6 @@ export interface CompSpan extends RealizedChord {
 }
 
 const EIGHTH = QUARTER / 2
-/** 6/8 and its kin: the band counts them in dotted quarters of three 8ths, whatever its style. */
-const inThrees = ({ time: [beats, unit] }: SongBar) => unit === 8 && beats % 3 === 0
-
 /** The run's bars that were played, each with its written bar and the seconds a tick takes. */
 const played = ({ song, order, bars }: CompRun) =>
   bars
@@ -63,7 +69,7 @@ export function compSpans(run: CompRun): CompSpan[] {
     }
     const bar = order[index]!
     const strike = (c: SongChord, chord: number) => {
-      const start = time + (c.at - (c.hit === 'push' ? EIGHTH : 0)) * tick
+      const start = time + (c.at - (c.hit === 'push' ? pushTicks(written, run.style.steps) : 0)) * tick
       if (sounding) sounding.end = start
       const [named] = realize(renumber([[c]], song.key.tonic, tonic)[0]!, tonic)
       const place = { step: index, bar, chord, start, end, lead: EIGHTH * tick }
@@ -132,12 +138,24 @@ const ONE_STRUM = 0.07
 /** How far from a change a strum still belongs to it. */
 const REACH = 0.25
 
-/** Every moment a strum can be on time: the band's own steps, and where the chords are struck. */
+const SIXTEENTH = QUARTER / 4
+/** A grid closer than this in seconds (16ths over 150 bpm) would find any strum on time. */
+const CLOSEST = 0.1
+
+/** How far apart a strum can be on time: 16ths, whatever the band plays, but its own triplets where it swings. */
+function stepOf(bar: SongBar, tick: number, steps: number): number {
+  const own = inThrees(bar) ? EIGHTH : QUARTER / steps
+  const swung = steps === 3 && !inThrees(bar)
+  return swung || SIXTEENTH * tick < CLOSEST ? own : SIXTEENTH
+}
+
+/** Every moment a strum can be on time: the grid's steps, and where the chords are struck. */
 function gridOf(run: CompRun, spans: readonly CompSpan[]): number[] {
   const { steps, swing } = run.style
   const bars = played(run)
   const steady = bars.flatMap(({ time, tick, written }) => {
-    const [step, late] = inThrees(written) ? [EIGHTH, 0] : [QUARTER / steps, swing]
+    const step = stepOf(written, tick, steps)
+    const late = inThrees(written) ? 0 : swing
     return Array.from(
       { length: Math.ceil(barTicks(written) / step) },
       (_, k) => time + (k + (k % 2 ? late : 0)) * step * tick,

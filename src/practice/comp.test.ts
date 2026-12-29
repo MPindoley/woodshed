@@ -250,20 +250,35 @@ describe('the grid a strum is timed on', () => {
     const tick = run.bars[1]!.length / ((run.song.bars[0]!.time[0] * 4 * QUARTER) / run.song.bars[0]!.time[1])
     return judgeComp(run, { heard: [], hits: ticks.map((x) => 10 + x * tick) }, true).onTime
   }
-  it('is the style’s: 8ths, triplets, 16ths with their swing', () => {
+  it('is 16ths, with their swing where the style swings, and triplets in a shuffle', () => {
     // 60 bpm: a quarter is a second, so what is off the grid is well over 30 ms off.
-    expect(hitsAt(runOf(one([4, 4], 60), [0], 10, STYLES.pop), [0, 480, 960, 1200])).toBe(3)
+    expect(hitsAt(runOf(one([4, 4], 60), [0], 10, STYLES.pop), [0, 480, 720, 1280])).toBe(3)
     expect(hitsAt(runOf(one([4, 4], 60), [0], 10, STYLES.shuffle), [0, 640, 960, 1440])).toBe(3)
     // Neo-soul: the second 16th comes 30% of a 16th late (72 ticks).
     expect(hitsAt(runOf(one([4, 4], 60), [0], 10, STYLES.neoSoul), [0, 312, 480, 240])).toBe(3)
   })
-  it('is 8ths in 6/8 and 12/8, whatever the style, and is cut to an odd meter', () => {
-    expect(hitsAt(runOf(one([6, 8], 90), [0], 10, STYLES.pop68), [0, 480, 960, 1440, 1680])).toBe(4)
-    expect(hitsAt(runOf(one([12, 8], 84), [0], 10, STYLES.slowBlues), [0, 960, 1440, 3360])).toBe(4)
-    expect(hitsAt(runOf(one([6, 8], 60), [0], 10, STYLES.funk), [0, 480, 240, 2400])).toBe(3)
+  it('is 16ths in 6/8 and 12/8 too, whatever the style, and is cut to an odd meter', () => {
+    expect(hitsAt(runOf(one([6, 8], 90), [0], 10, STYLES.pop68), [0, 480, 720, 1440, 1600])).toBe(4)
+    expect(hitsAt(runOf(one([12, 8], 84), [0], 10, STYLES.slowBlues), [0, 960, 1440, 3600, 3680])).toBe(4)
+    expect(hitsAt(runOf(one([6, 8], 60), [0], 10, STYLES.funk), [0, 480, 320, 2400])).toBe(3)
     expect(hitsAt(runOf(one([7, 8], 60), [0], 10, STYLES.pop), [0, 480, 2880, 320])).toBe(3)
   })
-  it('has the chord’s own place in it: a push on an 8th over triplets', () => {
+  it('is the band’s own where 16ths would come too close to miss', () => {
+    // 160 bpm: a 16th is 94 ms.
+    expect(hitsAt(runOf(one([4, 4], 160), [0], 10, STYLES.pop), [0, 480, 720, 960])).toBe(3)
+  })
+  it('passes the 16ths he strums over a band that plays 8ths', () => {
+    const song: Song = { ...SONG, bpm: 76 }
+    const run = runOf(song, [0, 1, 2])
+    const beat = 60 / 76
+    // D  DUD UDU: 1 2 & a, 3 e &, 4 & a.
+    const hits = run.bars
+      .slice(1)
+      .flatMap((b) => [0, 1, 1.5, 1.75, 2.25, 2.5, 3, 3.5, 3.75].map((x) => b.time + x * beat))
+    const r = judgeComp(run, { heard: compSpans(run).map(() => true), hits }, true)
+    expect(r).toMatchObject({ pass: true, onTime: 27, strums: 27 })
+  })
+  it('has the chord’s own place in it: a push on the last triplet of a shuffle, an 8th ahead in even time', () => {
     const song = one([4, 4], 60)
     const bars: SongBar[] = [
       {
@@ -271,6 +286,11 @@ describe('the grid a strum is timed on', () => {
         chords: [song.bars[0]!.chords[0]!, { degree: '4', quality: 'maj', at: 1920, hit: 'push' }],
       },
     ]
-    expect(hitsAt(runOf({ ...song, bars }, [0], 10, STYLES.shuffle), [1440])).toBe(1)
+    // At 60 bpm the chord on beat 3 is due at 12 s.
+    const starts = (style: Style) => compSpans(runOf({ ...song, bars }, [0], 10, style)).map((s) => s.start)
+    expect(starts(STYLES.shuffle)[1]).toBeCloseTo(12 - 1 / 3)
+    expect(starts(STYLES.slowBlues)[1]).toBeCloseTo(12 - 1 / 3)
+    expect(starts(STYLES.pop)[1]).toBeCloseTo(11.5)
+    expect(hitsAt(runOf({ ...song, bars }, [0], 10, STYLES.shuffle), [1600])).toBe(1)
   })
 })
