@@ -84,8 +84,9 @@ function follower() {
     // A scroll that moves nothing never ends: its second look would pull the page back after the next one.
     if (Math.abs(by) < 1) return
     ours = true
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    page.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' })
+    // Over more than a screen (from the end back to the top) a glide takes longer than the beat it has.
+    const jump = Math.abs(by) > page.clientHeight || matchMedia('(prefers-reduced-motion: reduce)').matches
+    page.scrollBy({ top: by, behavior: jump ? 'auto' : 'smooth' })
     // The scroll itself may have stuck something over the line (a transport that was further down): look once more.
     if (!again) return
     look = new AbortController()
