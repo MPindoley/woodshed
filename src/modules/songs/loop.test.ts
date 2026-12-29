@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { playOrder } from '../../theory/song'
 import { SONG } from '../../theory/song.fixture'
-import { barWords, beatOf, loopOrder, pickLoop } from './loop'
+import { barWords, beatOf, comingUp, loopOrder, pickLoop } from './loop'
 
 // The fixture: |: 0 1 [1. 2 :| [2. 3 ] then 4 5 6 7.
 describe('loopOrder', () => {
@@ -23,6 +23,28 @@ describe('pickLoop', () => {
     expect(pickLoop(4, 7)).toEqual([4, 8])
     expect(pickLoop(7, 4)).toEqual([4, 8])
     expect(pickLoop(5, 5)).toEqual([5, 6])
+  })
+})
+
+// The fixture's first loop, on lines of two bars: |: 0 1 / [1. 2 :| [2. 3 ].
+describe('comingUp', () => {
+  const order = [0, 1, 2, 0, 1, 3]
+  const line = (bar: number) => (b: number) => b >> 1 === bar >> 1
+  it('is the next line in playing order, and only its last bar leads there', () => {
+    expect(comingUp(order, 0, false, line(0))).toEqual({ bar: 2, leaves: false })
+    expect(comingUp(order, 1, false, line(1))).toEqual({ bar: 2, leaves: true })
+  })
+  it('goes back where a repeat does, from the middle of a line too', () => {
+    expect(comingUp(order, 2, false, line(2))).toEqual({ bar: 0, leaves: true })
+  })
+  it('starts from the top in the count-in', () => {
+    expect(comingUp(order, -1, true, line(0))).toEqual({ bar: 2, leaves: false })
+  })
+  it('goes round when it loops, and nowhere when it ends', () => {
+    expect(comingUp(order, 5, true, line(3))).toEqual({ bar: 0, leaves: true })
+    expect(comingUp(order, 11, true, line(3))).toEqual({ bar: 0, leaves: true }) // the second time round
+    expect(comingUp(order, 5, false, line(3))).toBeNull()
+    expect(comingUp([4, 5], 1, true, line(5))).toBeNull() // all on one line
   })
 })
 

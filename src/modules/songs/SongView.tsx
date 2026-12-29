@@ -141,7 +141,7 @@ export function SongView(props: {
   const [settings, setSettings] = useState(false)
   const percent = `${Math.round(view.speed * 100)}%`
   const drive = { play, player, range: loop ?? undefined, onChange }
-  const drawn = { song, track, range: [from, to] as const, spot, onBar }
+  const drawn = { song, track, range: [from, to] as const, spot, order, again: view.again, onBar }
 
   return (
     <Page
@@ -257,7 +257,9 @@ export function SongView(props: {
         {sheet === 'chart' ? (
           <SongChart
             song={song}
-            spot={here}
+            spot={spot}
+            order={order}
+            again={view.again}
             range={first === null ? (loop ?? undefined) : [first, first + 1]}
             outside={outside}
             onBar={onBar}

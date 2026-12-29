@@ -4,9 +4,9 @@ import { music } from '../../ui/music'
 import { usePhone } from '../../ui/usePhone'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
-import { follow, scrollerOf } from './follow'
+import { scrollerOf, useFollow } from './follow'
 import { barWords, shownChords, xAt, type LaidBar, type ShownChord } from './sheet'
-import { beatOf } from './loop'
+import { beatOf, comingUp } from './loop'
 import type { SheetProps } from './SongTab'
 
 /** A line of the sheet: its bars, and the height its staff takes. */
@@ -241,7 +241,7 @@ export function SheetView(
     draw: (line: SheetLine) => ReactNode
   },
 ) {
-  const { song, track, spot, onBar, kind, lay, draw } = props
+  const { song, track, spot, order, again, onBar, kind, lay, draw } = props
   const [from, to] = props.range
   const phone = usePhone()
   const numbering = useHarmony((h) => h.numbering)
@@ -265,14 +265,15 @@ export function SheetView(
     here === null ? -1 : lines.findIndex((l) => l.bars.some((b) => b.bar === (here < 0 ? from : here)))
   const mine = here === null ? undefined : lines[at]?.bars.find((b) => b.bar === here)
   const col = mine ? mine.cols.findLastIndex((c) => c.at <= spot!.tick) : -1
-  // shortcut: reads ahead in written order, so a jump back (a repeat, a loop) scrolls as it happens; pass the play
-  // order in if that comes too late to read.
-  const ahead =
-    !!mine && lines[at]!.bars.at(-1)! === mine && spot!.tick >= barTicks(song.bars[mine.bar]!) - QUARTER
+  const next =
+    at < 0 ? null : comingUp(order, spot!.step, again, (b) => lines[at]!.bars.some((x) => x.bar === b))
+  const after = next ? lines.findIndex((l) => l.bars.some((b) => b.bar === next.bar)) : -1
+  const ahead = !!mine && !!next?.leaves && spot!.tick >= barTicks(song.bars[mine.bar]!) - QUARTER
+  const follow = useFollow(here !== null)
   useEffect(() => {
     const rows = box.current!.children
-    if (at >= 0) follow(rows[at]!, rows[at + 1], ahead)
-  }, [at, here, ahead])
+    if (at >= 0) follow(rows[at]!, rows[after], ahead)
+  }, [follow, at, after, here, ahead])
 
   const said = focus ?? (here !== null && here >= 0 ? here : from)
   const words = useMemo(

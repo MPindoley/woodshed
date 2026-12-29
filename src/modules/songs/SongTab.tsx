@@ -17,6 +17,9 @@ export interface SheetProps {
   /** The written bars to draw: from, and to (not included). */
   range: readonly [number, number]
   spot: SongSpot | null
+  /** The written bars in the order they play, and whether it goes round again after the last. */
+  order: readonly number[]
+  again: boolean
   onBar?: (bar: number) => void
 }
 

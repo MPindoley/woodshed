@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import type { ChordNote } from '../../theory/song-analysis'
-import { sectionsOf, type Song, type SongBar } from '../../theory/song'
+import { barTicks, QUARTER, sectionsOf, type Song, type SongBar } from '../../theory/song'
 import type { Key } from '../../theory/types'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
-import { follow } from './follow'
+import { useFollow } from './follow'
+import { comingUp } from './loop'
 import { shownChords, type ShownChord } from './sheet'
 import type { SongSpot } from './useSong'
 
@@ -175,12 +176,17 @@ const Cell = memo(function Cell(props: {
 export function SongChart({
   song,
   spot,
+  order,
+  again = false,
   range,
   outside,
   onBar,
 }: {
   song: Song
   spot: SongSpot | null
+  /** The written bars in the order they play, and whether it goes round again after the last. */
+  order?: readonly number[]
+  again?: boolean
   /** The bars picked to loop: from, and to (not included). */
   range?: readonly [number, number]
   /** The chords from outside the key, marked and named. */
@@ -194,12 +200,19 @@ export function SongChart({
     [song, numbering, outside],
   )
   const here = spot && spot.bar >= 0 ? spot.bar : null
+  /** In the count-in: where it begins. */
+  const at = here ?? (spot && order?.[0])
+  const step = spot?.step ?? -1
+  const late = here !== null && spot!.tick >= barTicks(song.bars[here]!) - QUARTER
+  const follow = useFollow(!!spot)
   useEffect(() => {
-    if (here === null) return
     const bars = box.current!.querySelectorAll('li')
-    // Four on is the next line, or as good as: in view, there is enough to read ahead.
-    if (bars[here]) follow(bars[here], bars[here + 4], false)
-  }, [here])
+    const mine = bars[at ?? -1]
+    if (!mine || !order) return
+    const top = mine.getBoundingClientRect().top
+    const next = comingUp(order, step, again, (b) => bars[b]!.getBoundingClientRect().top === top)
+    follow(mine, next ? bars[next.bar] : undefined, late && !!next?.leaves)
+  }, [follow, at, step, late, order, again])
   // Everything picked is nothing picked.
   const [from, to] = range && range[1] - range[0] < song.bars.length ? range : [0, 0]
   return (
