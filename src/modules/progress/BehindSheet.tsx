@@ -81,7 +81,7 @@ export function BehindSheet({ behind, onClose }: { behind: Behind; onClose: () =
                   <span>
                     · {day(localDate(a.time))}, {time(a.time)}
                   </span>
-                  {a.item && <span>· {drillName(a.exercise)}</span>}
+                  {a.item && <span>· {drillName(a.exercise, a.item)}</span>}
                 </div>
               </li>
             )

@@ -186,10 +186,36 @@ export function sectionsOf(bars: readonly SongBar[]): Section[] {
   return out
 }
 
-/** The chord sounding at a tick of a written bar: the last one at or before it, from an earlier bar if need be. */
+/** The bar that leads into this one on paper: the one written before, or, into a later ending, the one before the first. */
+export function barBefore(bars: readonly SongBar[], bar: number): number {
+  const same = (i: number) => !bars[i - 1]!.close && String(bars[i - 1]!.endings) === String(bars[i]!.endings)
+  const after = (i: number) => !!bars[i]?.endings && !!bars[i - 1]?.endings && !bars[i]!.open
+  if (!after(bar) || same(bar)) return bar - 1
+  let first = bar
+  while (after(first)) first--
+  // A repeat of endings alone: they lead into each other.
+  return bars[first]!.open || !first ? bar - 1 : first - 1
+}
+
+/**
+ * Where the chord that sounds at a tick is written: its bar and its place there. A bar without one goes on with the
+ * chord of the bar that leads into it, over silent bars too; before tick 0, that one is asked for.
+ */
+export function chordPlace(
+  bars: readonly SongBar[],
+  bar: number,
+  at = 0,
+): [bar: number, chord: number] | undefined {
+  let chord = bars[bar]?.chords.findLastIndex((c) => c.at <= at) ?? -1
+  while (chord < 0 && bar > 0) {
+    bar = barBefore(bars, bar)
+    chord = bars[bar]!.chords.length - 1
+  }
+  return chord < 0 ? undefined : [bar, chord]
+}
+
+/** The chord at a tick of a bar: on every pass the same, as its notes are. */
 export function chordAt(bars: readonly SongBar[], bar: number, at = 0): SongChord | undefined {
-  const here = bars[bar]?.chords.findLast((c) => c.at <= at)
-  if (here) return here
-  for (let i = bar - 1; i >= 0; i--) if (bars[i]!.chords.length) return bars[i]!.chords.at(-1)
-  return undefined
+  const place = chordPlace(bars, bar, at)
+  return place && bars[place[0]]!.chords[place[1]]
 }

@@ -202,6 +202,15 @@ describe('takesByDrill', () => {
       ['Create', [2]],
     ])
   })
+  it('names each song he comped, by the title its newest take says', () => {
+    const summary = (title: string) => `${title}, the whole song, at 60 bpm. Heard 4 of 4 chords, no strums.`
+    const groups = takesByDrill([
+      take('comp-song-a', '2026-12-01', { summary: summary('Rain') }),
+      take('comp-song-a', '2026-12-02', { summary: summary('Rain, slower') }),
+      take('comp-song-b', '2026-12-03', { summary: summary('Snow') }),
+    ])
+    expect(groups.map((g) => g.name)).toEqual(['Comping: Snow', 'Comping: Rain, slower'])
+  })
 })
 
 describe('listenPlan', () => {

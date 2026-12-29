@@ -17,6 +17,7 @@ export function noteWords(n: TabNote, to?: TabNote) {
   return [
     `string ${n.string} fret ${n.text}`,
     n.bend && `bend up ${BEND[n.bend] ?? `${n.bend} half steps`}${n.release ? ' and release' : ''}`,
+    !n.bend && n.release && 'let the bend down',
     n.vibrato && 'vibrato',
     n.slur &&
       `${SLUR[n.slur.mark]}${to ? ` to ${to.text === 'x' ? 'a muted note' : `fret ${to.text}`}` : ''}`,

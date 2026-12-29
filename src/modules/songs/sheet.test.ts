@@ -7,6 +7,7 @@ import {
   beatName,
   layOut,
   nextOnString,
+  goesOn,
   onsets,
   pulses,
   shownChords,
@@ -62,6 +63,22 @@ describe('shownChords', () => {
     const relative = shownChords(song, { tonic: 'G', mode: 'major' })
     expect(relative.map((b) => b[0]!.number)).toEqual(['6-', '4/6'])
     expect(relative.map((b) => b[0]!.symbol)).toEqual(['Em', 'C/E'])
+  })
+})
+
+describe('goesOn', () => {
+  it('is the chord a bar goes on with, at its start: into the second ending, the one before the first', () => {
+    const bars = SONG.bars.map((b, i) => (i === 3 ? { ...b, chords: [] } : b))
+    const shown = shownChords({ ...SONG, bars }, SONG.key)
+    expect([0, 1, 2, 3, 4].map((i) => goesOn({ bars }, shown, i)?.number)).toEqual([
+      undefined,
+      '1',
+      '4',
+      '4',
+      '4',
+    ])
+    // Struck in its own bar, not again here.
+    expect(goesOn(SONG, shownChords(SONG, SONG.key), 6)).toEqual({ at: 0, number: '4', symbol: 'C' })
   })
 })
 
@@ -235,6 +252,12 @@ describe('tabNote', () => {
     expect(tabNote(note(1, 5, { tied: true }), 0).text).toBe('(5)')
     expect(tabNote(note(1, 5, { tied: true }), 960).text).toBe('')
   })
+  it('lets a bend held over a tie down on the tied note, and pushes a new one there', () => {
+    const tied = (tech: SongNote['tech']) => note(3, 7, { tied: true, bend: 2, tech })
+    expect(tabNote(tied(['release']), 0)).toEqual({ string: 3, text: '(7)', release: true })
+    expect(tabNote(tied(['release']), 960)).toEqual({ string: 3, text: '', release: true })
+    expect(tabNote(tied(['bend']), 0)).toEqual({ string: 3, text: '(7)', bend: 2, release: false })
+  })
 })
 
 describe('nextOnString', () => {
@@ -258,6 +281,13 @@ describe('words', () => {
     expect(beatName(QUARTER + 120, [4, 4])).toBe('After beat 2')
     expect(beatName(320, [7, 8])).toBe('After beat 1')
     expect(beatName(3 * QUARTER, [2, 2])).toBe('Beat 4')
+  })
+  it('says when a held bend is let down', () => {
+    const notes = [note(3, 7, { tied: true, bend: 2, tech: ['release'] })]
+    const track = { ...SONG.tracks[0]!, bars: [[{ ...line([1])[0]!, notes }]] }
+    expect(barWords({ ...SONG, tracks: [track] }, 0, 0)).toEqual([
+      'Beat 1: string 3 fret 7, let the bend down',
+    ])
   })
   it('reads a bar of tab', () => {
     expect(barWords(SONG, 0, 0)).toEqual([
