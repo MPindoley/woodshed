@@ -100,6 +100,10 @@ describe('detectKeys: chords', () => {
     ['Em7 Em7 Em7 Em7', 'E minor'],
     ['C E7 Am C7 F D7 G7 C', 'C major'],
     ['A D Dm A', 'A major'],
+    // A maj7 is a home or a 4, never the 5 of a minor key: borrowed chords around a Cmaj7.
+    ['Cmaj7 Fm7 Bb7 Cmaj7', 'C major'],
+    ['Cmaj7 Fm Cmaj7 Fm', 'C major'],
+    ['Gmaj7 Cm7 F7 Gmaj7', 'G major'],
   ])('%s is in %s', (text, expected) => {
     const [best] = detectKeys(chart(text))
     expect(name(best!.key)).toBe(expected)
@@ -288,6 +292,9 @@ describe('outsideChords', () => {
     ['1 5 6- 4 2-7 3- 57 7ø 1maj7 4add9 5sus4 46 5+ 57b9 1', major('G')],
     ['17 47 17 17 47 47 17 17 57 47 17 57', major('A')],
     ['17 49 57#9 513', major('E')],
+    // A blues still, with a plain 1 at the end or on the way up.
+    ['17 47 17 17 47 47 17 17 57 47 17 1', major('G')],
+    ['17 47 17 17 47 47 1/5 17 57 47 17 16', major('G')],
     ['1- b6 b3 b7 4- 5- 57 7°7 2ø 57b9', minor('A')],
     ['1-7 4-7 57 1-7', minor('A')],
   ])('%s has none in its key', (text, key) => {
@@ -311,6 +318,7 @@ describe('outsideChords', () => {
     ['1 #1°7 2- 5', major('C'), ['C#dim7: secondary, leads up to the 2']],
     ['1 b67 57 1', major('C'), ['Ab7: outside, a half step above the 5']],
     ['1 2 4 1', major('C'), ['D: outside, from C Lydian']],
+    ['1 17 4 1', major('C'), ['C7: secondary, the 5 of the 4']],
     ['1 b2 1', major('E'), ['F: outside, from E Phrygian']],
     ['1 #4 1', major('C'), ['F#: outside, outside C major']],
   ])('%s in %j', (text, key, expected) => {
@@ -343,6 +351,7 @@ describe('sectionScales', () => {
   it.each<[string, Key, string, string]>([
     ['17 47 17 57', major('A'), 'blues', 'dominant 7ths on the 1, 4 and 5: a blues'],
     ['17 47', major('E'), 'blues', 'dominant 7ths on the 1 and 4: a blues'],
+    ['17 47 17 17 57 47 17 1', major('G'), 'blues', 'dominant 7ths on the 1, 4 and 5: a blues'],
     ['1 b7 4 1', major('D'), 'mixolydian', 'C brings in the b7'],
     ['1 2 1 2', major('C'), 'lydian', 'D brings in the #4'],
     ['1-7 47 1-7 47', minor('A'), 'dorian', 'D7 brings in the 6'],
@@ -357,6 +366,37 @@ describe('sectionScales', () => {
   ])('%s in %j → %s', (text, key, scale, why) => {
     const [s] = sectionScales(chart(text, key))
     expect([s!.scale, s!.why]).toEqual([scale, why])
+  })
+
+  it('hears a section that moves to another key, and gives it that key’s scale', () => {
+    const places = (text: string, key: Key) =>
+      pick(chart(text, key)).map(([n, ...rest]) => [n, ...rest.slice(0, 2), rest[4]])
+    // A chorus a whole step up.
+    expect(places('[Verse] C F G C C F G C [Chorus] D G A D D G A D', major('D'))).toEqual([
+      ['Verse', 'C', 'major-pentatonic', 'all its chords are in C major'],
+      ['Chorus', 'D', 'major-pentatonic', 'all its chords are in D major'],
+    ])
+    // Up a minor 3rd, with the way back at its end.
+    expect(places('[Verse] G C D G G Em D D [Chorus] Bb Eb F Bb Bb Gm F D7', major('G'))).toEqual([
+      ['Verse', 'G', 'major-pentatonic', 'all its chords are in G major'],
+      ['Chorus', 'Bb', 'major-pentatonic', 'most of its chords are in Bb major'],
+    ])
+    // To the parallel major.
+    expect(places('[Verse] Am G F E Am G F E [Chorus] A D E A F#m D E E', minor('A'))).toEqual([
+      ['Verse', 'A', 'minor-pentatonic', 'all its chords are in A minor'],
+      ['Chorus', 'A', 'major-pentatonic', 'all its chords are in A major'],
+    ])
+    expect(sectionScales(chart('[A] C F G C [B] D G A D', major('D'))).map((s) => s.key)).toEqual([
+      major('C'),
+      undefined,
+    ])
+  })
+
+  it('stays in the song’s key through a borrowed chord or two, a bridge of dominants and a relative chorus', () => {
+    const tonics = (text: string, key: Key) => sectionScales(chart(text, key)).map((s) => s.tonic)
+    expect(tonics('[A] 1 4 5 1 [B] 1 b6 b7 1', major('C'))).toEqual(['C', 'C'])
+    expect(tonics('[A] 1 6- 2- 5 [B] 37 67 27 57', major('Bb'))).toEqual(['Bb', 'Bb'])
+    expect(tonics('[Verse] 1- 4- 57 1- [Chorus] b3 b6 b7 b3', minor('A'))).toEqual(['A', 'A'])
   })
 
   const over = (text: string, key: Key, track: SongTrack): Song => ({
