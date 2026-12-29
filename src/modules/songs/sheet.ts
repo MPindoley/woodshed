@@ -6,6 +6,7 @@ import { isSlur } from '../../theory/licks'
 import { realize, renumber } from '../../theory/numbers'
 import {
   barTicks,
+  chordPlace,
   QUARTER,
   type Song,
   type SongBar,
@@ -34,6 +35,17 @@ export function shownChords({ bars, key }: Song, from: Key): ShownChord[][] {
       return { at, number, symbol, ...(hit && { hit }) }
     }),
   )
+}
+
+/** The chord that goes on into a bar, to write it again there: its place in the bar is its start. */
+export function goesOn(
+  { bars }: Pick<Song, 'bars'>,
+  shown: ShownChord[][],
+  bar: number,
+): ShownChord | undefined {
+  const [from, k] = chordPlace(bars, bar, -1) ?? []
+  const chord = from === undefined ? undefined : shown[from]![k!]!
+  return chord && { at: 0, number: chord.number, symbol: chord.symbol }
 }
 
 /** Where a bar's beams start afresh, in ticks: each quarter; each three 8ths of 6/8; 2 2 3 in 7/8. */

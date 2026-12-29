@@ -342,6 +342,23 @@ describe('the band', () => {
     ])
   })
 
+  it('carries the chord played before into a later ending and the start of a repeat', () => {
+    const bars = [
+      bar({ chords: [c('1')] }),
+      bar({ open: true }),
+      bar({ chords: [c('4')] }),
+      bar({ endings: [1], close: 2, chords: [c('5')] }),
+      bar({ endings: [2] }),
+    ]
+    const roots = (r: SongRun) => r.line.map((_, i) => bass(events(r, i))[0]![2])
+    const r = run(pop(bars))
+    expect(r.play.order).toEqual([0, 1, 2, 3, 1, 2, 4])
+    expect(roots(r)).toEqual([0, 0, 5, 7, 7, 5, 5])
+    // A loop starts on the chord it has on paper, each time it comes round.
+    const loop = run(pop(bars), { order: [4], loop: true })
+    expect([0, 1].map((i) => bass(events(loop, i))[0]![2])).toEqual([5, 5])
+  })
+
   it('carries a chord on through a bar without one, and plays only drums before the first', () => {
     const s = pop([bar(), bar({ chords: [c('4')] }), bar({ chords: [c('1', 2 * Q)] }), bar()])
     expect(new Set(events(run(s), 0).map((e) => e.part))).toEqual(new Set(['kick', 'snare', 'hat']))
@@ -453,6 +470,20 @@ describe('the band', () => {
       expect(bass(es)[0]).toEqual([0, 1, 5])
       expect(at(es, 'kick')).toEqual([0, 1, 1.75])
       expect(at(es, 'hat')).toEqual([1, 1.25, 1.5, 1.75])
+    })
+
+    it('rings on into a later ending, and a pushed chord is played on there', () => {
+      const bars = (first: SongChord) => [
+        bar({ open: true, chords: [first] }),
+        bar({ endings: [1], close: 2, chords: [c('5')] }),
+        bar({ endings: [2] }),
+      ]
+      const held = run(pop(bars(hold('4'))))
+      expect(bass(events(held, 0))).toEqual([[0, 2, 5]])
+      expect(bass(events(held, 2))).toEqual([[0, 4, 5]])
+      expect(bass(events(held, 3))).toEqual([])
+      const pushed = run(pop(bars(c('4', 0, 'push'))))
+      expect(bass(events(pushed, 3))[0]).toMatchObject([0, expect.any(Number), 5])
     })
 
     it('rings through the bars that carry it on, until the push that ends it', () => {

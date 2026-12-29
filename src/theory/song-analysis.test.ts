@@ -6,7 +6,7 @@ import { spellFrom } from './licks'
 import { realize } from './numbers'
 import { PROGRESSIONS } from './progressions'
 import { MAJOR_KEYS, relativeMinor, SCALES } from './scales'
-import { QUARTER, type Song, type SongBeat, type SongNote, type SongTrack } from './song'
+import { QUARTER, type Song, type SongBar, type SongBeat, type SongNote, type SongTrack } from './song'
 import { detectChords, detectKeys, outsideChords, sectionScales } from './song-analysis'
 import { parseSongChart } from './song-chart'
 import { SONG } from './song.fixture'
@@ -237,6 +237,20 @@ describe('detectChords', () => {
       [0, false],
       [0, true],
     ])
+  })
+
+  it('goes on into a later ending from before the first, and writes it where a repeat starts again', () => {
+    const chords = line(['C3+E3+G3:4', 'G4:4', 'F2+A2+C3:4', 'G2+B2+D3:4', 'A3 C4 A3:2', 'D4:4'])
+    const song = file([chords])
+    const signs: Partial<SongBar>[] = [{}, { open: true }, {}, { endings: [1], close: 2 }, { endings: [2] }]
+    const bars = song.bars.map((b, i) => ({ ...b, ...signs[i] }))
+    expect(symbols({ ...song, bars })).toEqual(['C', 'C', 'F', 'G', '', ''])
+    // A D fits the G of the first ending, but not the F that goes on.
+    expect(
+      detectChords({ ...song, bars })
+        .bars.map((b) => !!b.silent)
+        .slice(4),
+    ).toEqual([false, true])
   })
 
   it('does not guess between a Bm and a G/B, nor hear a suspension in a move from D to G', () => {

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { barTicks, chordAt, playOrder, QUARTER, sectionsOf, timeline, type Song, type SongBar } from './song'
+import {
+  barTicks,
+  chordAt,
+  chordPlace,
+  chordPlayed,
+  playOrder,
+  QUARTER,
+  sectionsOf,
+  timeline,
+  type Song,
+  type SongBar,
+  type SongChord,
+} from './song'
 
 const bar = (patch: Partial<SongBar> = {}): SongBar => ({ time: [4, 4], chords: [], ...patch })
 const play = (...bars: Partial<SongBar>[]) => playOrder(bars.map(bar))
@@ -98,5 +110,74 @@ describe('chordAt', () => {
     expect(chordAt(bars, 0, 2 * QUARTER)).toBe(four)
     expect(chordAt(bars, 1)).toBe(four)
     expect(chordAt([bar()], 0)).toBeUndefined()
+  })
+})
+
+describe('the chord that goes on into a bar without one', () => {
+  const [one, four, five, six] = ['1', '4', '5', '6'].map(
+    (degree) => ({ degree, quality: 'maj', at: 0 }) as const,
+  ) as [SongChord, SongChord, SongChord, SongChord]
+  const written = (bars: SongBar[]) => bars.map((_, i) => chordAt(bars, i)?.degree)
+  const played = (bars: SongBar[], order: readonly number[] = playOrder(bars)) =>
+    order.map((_, step) => chordPlayed(bars, order, step)?.degree)
+
+  // Three endings: two bars with one chord, two bars whose chord comes late, one bar without any.
+  const endings = [
+    bar({ open: true, chords: [one] }),
+    bar({ chords: [four] }),
+    bar({ endings: [1], chords: [five] }),
+    bar({ endings: [1], close: 3 }),
+    bar({ endings: [2] }),
+    bar({ endings: [2], close: 3, chords: [six] }),
+    bar({ endings: [3] }),
+    bar(),
+  ]
+  it('comes from the bar before the first ending into every later one, on paper and as it is played', () => {
+    expect(written(endings)).toEqual(['1', '4', '5', '5', '4', '6', '4', '4'])
+    expect(playOrder(endings)).toEqual([0, 1, 2, 3, 0, 1, 4, 5, 0, 1, 6, 7])
+    expect(played(endings)).toEqual(['1', '4', '5', '5', '1', '4', '4', '6', '1', '4', '4', '4'])
+  })
+  it('comes from the bar played before: from the end of a repeat into its start', () => {
+    const bars = [bar({ chords: [one] }), bar({ open: true }), bar({ close: 2, chords: [five] }), bar()]
+    expect(written(bars)).toEqual(['1', '1', '5', '5'])
+    expect(played(bars)).toEqual(['1', '1', '5', '5', '5', '5'])
+    // An ending that is played twice, around another one.
+    const twice = [
+      bar({ open: true, chords: [one] }),
+      bar({ endings: [1, 3], close: 3, chords: [four] }),
+      bar({ endings: [2], close: 3, chords: [five] }),
+      bar(),
+    ]
+    expect(playOrder(twice)).toEqual([0, 1, 0, 2, 0, 1, 3])
+    expect(played(twice).at(-1)).toBe('4')
+  })
+  it('is the one on paper where a run starts, or goes straight from an ending into the next', () => {
+    expect(played(endings, [6, 7])).toEqual(['4', '4'])
+    expect(played(endings, [3, 4])).toEqual(['5', '4'])
+    expect(played([bar(), bar({ chords: [one] })])).toEqual([undefined, '1'])
+  })
+  it('goes on over a silent bar', () => {
+    const bars = [
+      bar({ chords: [one] }),
+      bar({ silent: true }),
+      bar(),
+      bar({ chords: [{ ...four, at: QUARTER }] }),
+    ]
+    expect(written(bars)).toEqual(['1', '1', '1', '1'])
+    expect(played(bars)).toEqual(['1', '1', '1', '1'])
+  })
+  it('comes from the ending before when a repeat has nothing else', () => {
+    const bars = [
+      bar({ chords: [four] }),
+      bar({ open: true, endings: [1], close: 2, chords: [five] }),
+      bar({ endings: [2] }),
+    ]
+    expect(written(bars)).toEqual(['4', '5', '5'])
+    expect(played(bars)).toEqual(['4', '5', '5'])
+  })
+  it('says where it is written', () => {
+    expect(chordPlace(endings, 6)).toEqual([1, 0])
+    expect(chordPlace(endings, 1, -1)).toEqual([0, 0])
+    expect(chordPlace([bar()], 0)).toBeUndefined()
   })
 })

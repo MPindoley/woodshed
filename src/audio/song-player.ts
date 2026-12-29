@@ -5,7 +5,7 @@ import { isSlur } from '../theory/licks'
 import { realize, type RealizedChord } from '../theory/numbers'
 import {
   barTicks,
-  chordAt,
+  chordPlayed,
   QUARTER,
   timeline,
   type PlayedBar,
@@ -203,7 +203,8 @@ interface Sounding {
 
 function chordsOf(r: SongRun, step: number): Sounding[] {
   const own = barAt(r, step).chords.map((chord) => ({ chord, at: chord.at }))
-  const carried = own[0]?.at === 0 ? undefined : chordAt(r.play.song.bars, lineAt(r, step).bar)
+  const at = step % r.line.length
+  const carried = own[0]?.at === 0 ? undefined : chordPlayed(r.play.song.bars, r.play.order, at)
   return carried ? [{ chord: carried, at: 0, carried: true }, ...own] : own
 }
 

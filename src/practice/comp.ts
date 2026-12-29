@@ -3,7 +3,7 @@ import { chordHeard } from '../audio/dsp/chords'
 import type { Style } from '../audio/styles'
 import { median, ON_TIME_MS } from '../audio/timing'
 import { realize, renumber, type RealizedChord } from '../theory/numbers'
-import { barTicks, chordAt, QUARTER, type Song, type SongBar, type SongChord } from '../theory/song'
+import { barTicks, chordPlayed, QUARTER, type Song, type SongBar, type SongChord } from '../theory/song'
 import type { Key } from '../theory/types'
 import type { Bar } from './take'
 
@@ -56,9 +56,11 @@ export function compSpans(run: CompRun): CompSpan[] {
   const bars = played(run)
   const spans: CompSpan[] = []
   let sounding: CompSpan | null = null
+  let going: SongChord | undefined
   for (const { index, time, end, tick, written } of bars) {
     if (written.silent) {
       sounding = null
+      going = undefined
       continue
     }
     const bar = order[index]!
@@ -71,9 +73,10 @@ export function compSpans(run: CompRun): CompSpan[] {
       spans.push(sounding)
     }
     // The run starts, or comes back from a silent bar, on a chord written further back.
-    const before = sounding || written.chords[0]?.at === 0 ? undefined : chordAt(song.bars, bar)
-    if (before) strike({ ...before, at: 0, hit: undefined }, -1)
+    const on = chordPlayed(song.bars, order, index)
+    if (on && on !== going && on !== written.chords[0]) strike({ ...on, at: 0, hit: undefined }, -1)
     written.chords.forEach(strike)
+    going = written.chords.at(-1) ?? on
     if (sounding) (sounding as CompSpan).end = end
   }
   return spans

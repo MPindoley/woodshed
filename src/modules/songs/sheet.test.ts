@@ -7,6 +7,7 @@ import {
   beatName,
   layOut,
   nextOnString,
+  goesOn,
   onsets,
   pulses,
   shownChords,
@@ -62,6 +63,22 @@ describe('shownChords', () => {
     const relative = shownChords(song, { tonic: 'G', mode: 'major' })
     expect(relative.map((b) => b[0]!.number)).toEqual(['6-', '4/6'])
     expect(relative.map((b) => b[0]!.symbol)).toEqual(['Em', 'C/E'])
+  })
+})
+
+describe('goesOn', () => {
+  it('is the chord a bar goes on with, at its start: into the second ending, the one before the first', () => {
+    const bars = SONG.bars.map((b, i) => (i === 3 ? { ...b, chords: [] } : b))
+    const shown = shownChords({ ...SONG, bars }, SONG.key)
+    expect([0, 1, 2, 3, 4].map((i) => goesOn({ bars }, shown, i)?.number)).toEqual([
+      undefined,
+      '1',
+      '4',
+      '4',
+      '4',
+    ])
+    // Struck in its own bar, not again here.
+    expect(goesOn(SONG, shownChords(SONG, SONG.key), 6)).toEqual({ at: 0, number: '4', symbol: 'C' })
   })
 })
 
