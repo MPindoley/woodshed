@@ -207,26 +207,8 @@ export function chordPlace(
   return chord < 0 ? undefined : [bar, chord]
 }
 
-/** The chord at a tick of a bar, as the chart reads (`chordPlayed`: as it sounds). */
+/** The chord at a tick of a bar: on every pass the same, as its notes are. */
 export function chordAt(bars: readonly SongBar[], bar: number, at = 0): SongChord | undefined {
   const place = chordPlace(bars, bar, at)
   return place && bars[place[0]]!.chords[place[1]]
-}
-
-/**
- * The chord that sounds as a step of `order` starts: its own, or the one of the bars played before it. Where a run
- * starts, or a loop goes from an ending straight into the next, it is the one on paper.
- */
-export function chordPlayed(
-  bars: readonly SongBar[],
-  order: readonly number[],
-  step: number,
-): SongChord | undefined {
-  for (let s = step; ; s--) {
-    const bar = order[s]!
-    const { chords } = bars[bar]!
-    const own = s < step ? chords.at(-1) : chords.find((c) => !c.at)
-    if (own) return own
-    if (!s || (order[s - 1] === bar - 1 && barBefore(bars, bar) !== bar - 1)) return chordAt(bars, bar)
-  }
 }

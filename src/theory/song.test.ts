@@ -3,7 +3,6 @@ import {
   barTicks,
   chordAt,
   chordPlace,
-  chordPlayed,
   playOrder,
   QUARTER,
   sectionsOf,
@@ -119,7 +118,7 @@ describe('the chord that goes on into a bar without one', () => {
   ) as [SongChord, SongChord, SongChord, SongChord]
   const written = (bars: SongBar[]) => bars.map((_, i) => chordAt(bars, i)?.degree)
   const played = (bars: SongBar[], order: readonly number[] = playOrder(bars)) =>
-    order.map((_, step) => chordPlayed(bars, order, step)?.degree)
+    order.map((_, step) => chordAt(bars, order[step]!)?.degree)
 
   // Three endings: two bars with one chord, two bars whose chord comes late, one bar without any.
   const endings = [
@@ -137,19 +136,10 @@ describe('the chord that goes on into a bar without one', () => {
     expect(playOrder(endings)).toEqual([0, 1, 2, 3, 0, 1, 4, 5, 0, 1, 6, 7])
     expect(played(endings)).toEqual(['1', '4', '5', '5', '1', '4', '4', '6', '1', '4', '4', '4'])
   })
-  it('comes from the bar played before: from the end of a repeat into its start', () => {
+  it('is the same on every pass of a repeat', () => {
     const bars = [bar({ chords: [one] }), bar({ open: true }), bar({ close: 2, chords: [five] }), bar()]
     expect(written(bars)).toEqual(['1', '1', '5', '5'])
-    expect(played(bars)).toEqual(['1', '1', '5', '5', '5', '5'])
-    // An ending that is played twice, around another one.
-    const twice = [
-      bar({ open: true, chords: [one] }),
-      bar({ endings: [1, 3], close: 3, chords: [four] }),
-      bar({ endings: [2], close: 3, chords: [five] }),
-      bar(),
-    ]
-    expect(playOrder(twice)).toEqual([0, 1, 0, 2, 0, 1, 3])
-    expect(played(twice).at(-1)).toBe('4')
+    expect(played(bars)).toEqual(['1', '1', '5', '1', '5', '5'])
   })
   it('is the one on paper where a run starts, or goes straight from an ending into the next', () => {
     expect(played(endings, [6, 7])).toEqual(['4', '4'])

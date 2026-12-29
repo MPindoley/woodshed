@@ -239,12 +239,12 @@ describe('detectChords', () => {
     ])
   })
 
-  it('goes on into a later ending from before the first, and writes it where a repeat starts again', () => {
+  it('goes on into a later ending from before the first', () => {
     const chords = line(['C3+E3+G3:4', 'G4:4', 'F2+A2+C3:4', 'G2+B2+D3:4', 'A3 C4 A3:2', 'D4:4'])
     const song = file([chords])
     const signs: Partial<SongBar>[] = [{}, { open: true }, {}, { endings: [1], close: 2 }, { endings: [2] }]
     const bars = song.bars.map((b, i) => ({ ...b, ...signs[i] }))
-    expect(symbols({ ...song, bars })).toEqual(['C', 'C', 'F', 'G', '', ''])
+    expect(symbols({ ...song, bars })).toEqual(['C', '', 'F', 'G', '', ''])
     // A D fits the G of the first ending, but not the F that goes on.
     expect(
       detectChords({ ...song, bars })

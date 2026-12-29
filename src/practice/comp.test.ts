@@ -49,7 +49,7 @@ describe('the chords of a run, as long as each sounds', () => {
       ['G/B', 2.5, 5],
     ])
   })
-  it('goes on with the chord played before into a later ending and the start of a repeat, as the band does', () => {
+  it('goes on into a later ending with the chord before the first, as the band does', () => {
     const bars: SongBar[] = SONG.bars.map((b, i) => (i === 0 || i === 3 ? { ...b, chords: [] } : b))
     const symbols = (order: readonly number[], from = bars) =>
       compSpans(runOf({ ...SONG, bars: from }, order)).map((s) => `${s.symbol} ${s.step}`)

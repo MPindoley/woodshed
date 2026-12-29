@@ -342,7 +342,7 @@ describe('the band', () => {
     ])
   })
 
-  it('carries the chord played before into a later ending and the start of a repeat', () => {
+  it('carries the chord on paper into a later ending and a repeat, on every pass', () => {
     const bars = [
       bar({ chords: [c('1')] }),
       bar({ open: true }),
@@ -353,7 +353,7 @@ describe('the band', () => {
     const roots = (r: SongRun) => r.line.map((_, i) => bass(events(r, i))[0]![2])
     const r = run(pop(bars))
     expect(r.play.order).toEqual([0, 1, 2, 3, 1, 2, 4])
-    expect(roots(r)).toEqual([0, 0, 5, 7, 7, 5, 5])
+    expect(roots(r)).toEqual([0, 0, 5, 7, 0, 5, 5])
     // A loop starts on the chord it has on paper, each time it comes round.
     const loop = run(pop(bars), { order: [4], loop: true })
     expect([0, 1].map((i) => bass(events(loop, i))[0]![2])).toEqual([5, 5])

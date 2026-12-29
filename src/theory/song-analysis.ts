@@ -318,9 +318,6 @@ export function detectChords(song: Song): Song {
   })
   /** The chord that goes on after each bar. */
   const ringing: (Named | undefined)[] = []
-  /** Where a repeat starts again, after its own last chord: a bar that goes on with the one before it says so. */
-  const order = playOrder(song.bars)
-  const again = new Set(order.filter((bar, i) => bar <= (order[i - 1] ?? -1)))
   return {
     ...song,
     bars: song.bars.map((bar, i) => {
@@ -345,7 +342,7 @@ export function detectChords(song: Song): Song {
       const fits = time(notes.filter((n) => tones.includes(mod(n.midi)))) >= 0.8 * time(notes)
       return {
         ...bar,
-        chords: (!last && on && fits && again.has(i) ? [on] : named).map((c, k) => write(c, k * half)),
+        chords: named.map((c, k) => write(c, k * half)),
         ...(!last && !fits && { silent: true }),
       }
     }),
