@@ -14,6 +14,31 @@ export function ChordMark({ chord: { number, hit } }: { chord: Pick<ShownChord, 
         <span className="sr-only">, an 8th early</span>
       </span>
     )
+  if (hit === 'hold' && number.length > 2)
+    // Drawn out over a long number, whose corners a diamond would cut: the ends keep their points.
+    return (
+      <span className="relative -mt-[0.2em] mx-[0.45em] inline-block border-y-[1.75px] border-current py-[0.2em] leading-none">
+        {['right-full', 'left-full -scale-x-100'].map((side) => (
+          <svg
+            key={side}
+            aria-hidden
+            viewBox="0 0 50 100"
+            preserveAspectRatio="none"
+            className={`absolute -inset-y-[1.75px] h-[calc(100%+3.5px)] w-[0.45em] ${side}`}
+          >
+            <path
+              d="M50 0 0 50 50 100"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        ))}
+        {label}
+        <span className="sr-only">, struck once and held</span>
+      </span>
+    )
   if (hit === 'hold')
     return (
       <span className="relative inline-grid place-items-center -mt-[0.4em] px-[0.65em] py-[0.4em] leading-none">

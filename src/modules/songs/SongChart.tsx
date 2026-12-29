@@ -57,10 +57,25 @@ const short = ({ kind, words }: ChordNote) => (kind === 'secondary' ? words.repl
 
 function Outside({ note, number }: { note: ChordNote; number?: string }) {
   return (
-    <span className="block w-full text-xs leading-tight font-semibold">
+    <span className="block w-full text-sm leading-tight font-semibold">
       {number && <NumberLabel label={number} />} <span aria-hidden>{music(short(note))}</span>
       <span className="sr-only">{music(note.words)}, </span>
     </span>
+  )
+}
+
+/** A chord's name; a slash chord too long for its bar breaks before the slash. */
+function Name({ symbol }: { symbol: string }) {
+  const [chord, bass] = music(symbol).split('/')
+  return (
+    <>
+      {chord}
+      {bass && (
+        <>
+          <wbr />/{bass}
+        </>
+      )}
+    </>
   )
 }
 
@@ -135,15 +150,17 @@ const Cell = memo(function Cell(props: {
         )}
         {chords.map((c, i) => {
           const long = c.number.length + (c.hit ? 1 : 0)
-          const size = long > (many ? 3 : 5) ? 'text-base/6' : many ? 'text-xl/6' : 'text-2xl/6'
+          const size =
+            long > 8 ? 'text-sm/6' : long > (many ? 3 : 5) ? 'text-base/6' : many ? 'text-xl/6' : 'text-2xl/6'
           const note = notes.find((n) => n.chord === i)
           return (
-            <span key={i} className={`min-w-0 ${many ? 'min-w-[calc(50%-0.25rem)] flex-1' : 'w-full'}`}>
+            // Half a bar each; one whose name needs more takes the next line, never a shorter name.
+            <span key={i} className={many ? 'grow basis-[calc(50%-0.25rem)]' : 'w-full min-w-0'}>
               <span className={`block font-extrabold whitespace-nowrap ${size}`}>
                 <ChordMark chord={c} />
               </span>{' '}
-              <span className="block truncate text-sm leading-tight font-semibold text-muted">
-                {music(c.symbol)}
+              <span className="block text-sm leading-tight font-semibold text-muted">
+                <Name symbol={c.symbol} />
               </span>
               {note && !many && <Outside note={note} />}
             </span>
