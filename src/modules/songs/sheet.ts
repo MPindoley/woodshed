@@ -214,15 +214,17 @@ const MARK = { hammer: 'h', pull: 'p', 'slide-up': '/', 'slide-down': '\\' } as 
 
 /**
  * A note as the tab writes it: its fret from the capo. A tied one stands in parentheses at the start of a bar and is
- * left out (`text` empty) inside it, as engravers do. `slur.to` is 1: the drawing measures the real distance.
+ * left out (`text` empty) inside it, as engravers do; of a bend held over the tie it writes what is new, its release.
+ * `slur.to` is 1: the drawing measures the real distance.
  */
 export function tabNote(n: SongNote, at: number, capo = 0): TabNote {
+  const release = n.tech.includes('release')
   const slur = n.tech.find(isSlur)
   const fret = n.tech.includes('mute') ? 'x' : String(n.fret - capo)
   return {
     string: n.string,
     text: !n.tied ? fret : at ? '' : `(${fret})`,
-    ...(n.bend && !n.tied && { bend: n.bend, release: n.tech.includes('release') }),
+    ...(n.bend && n.tech.includes('bend') ? { bend: n.bend, release } : release && { release }),
     ...(n.tech.includes('vibrato') && { vibrato: true }),
     ...(slur && { slur: { mark: MARK[slur as keyof typeof MARK], to: 1 } }),
   }
@@ -287,10 +289,14 @@ export function barWords(song: Song, track: number, bar: number): string[] {
     if (kind === 'drums') return drumOf(n.midi)[0]
     if (!n.string) return spelledWithOctave(n.note, n.midi)
     const next = nextOnString(bars, bar, at, n.string)
-    return noteWords(tabNote(n, 0, capo), next && tabNote({ ...next.note, tied: undefined }, 0, capo))
+    return noteWords(
+      tabNote({ ...n, tied: undefined }, 0, capo),
+      next && tabNote({ ...next.note, tied: undefined }, 0, capo),
+    )
   }
   const lines = onsets(bars[bar] ?? [], time).flatMap(({ at, beats }) => {
-    const struck = beats.flatMap((b) => b.notes).filter((n) => !n.tied)
+    const moves = (n: SongNote) => n.tech.some((t) => t === 'bend' || t === 'release')
+    const struck = beats.flatMap((b) => b.notes).filter((n) => !n.tied || moves(n))
     if (!struck.length) return []
     const stroke = beats.find((b) => b.stroke)?.stroke
     const what = [...new Set(struck.map((n) => words(n, at)))].join('; ')

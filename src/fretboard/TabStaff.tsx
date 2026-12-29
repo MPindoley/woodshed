@@ -10,7 +10,7 @@ export interface TabNote {
   text: string
   /** A bend's size in semitones: an arrow up from the note, labelled ½, full, 1½ or 2. */
   bend?: number
-  /** The bend comes back down: an arrow down after it. */
+  /** The bend comes back down: an arrow down after it. Without `bend`, the one the note before held over a tie. */
   release?: boolean
   /** A wavy line after the note. */
   vibrato?: boolean
@@ -105,14 +105,17 @@ export function NoteMarks({
         {BEND[n.bend] ?? n.bend}
       </text>,
     )
-    if (n.release)
-      out.push(
-        <path
-          key="release"
-          d={`M${arrowX} ${top}Q${arrowX + w * 0.6} ${top} ${arrowX + w * 0.6} ${y - 8}${head(arrowX + w * 0.6, y - 8, false)}`}
-          {...ink}
-        />,
-      )
+  }
+  if (n.release) {
+    const from = n.bend ? arrowX : x
+    const to = from + w * 0.6
+    out.push(
+      <path
+        key="release"
+        d={`M${from} ${top}Q${to} ${top} ${to} ${y - 8}${head(to, y - 8, false)}`}
+        {...ink}
+      />,
+    )
   }
   if (n.vibrato) {
     const from = n.bend ? x + w * (n.release ? 1.5 : 0.95) : x - 4
