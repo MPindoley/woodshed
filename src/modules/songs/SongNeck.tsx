@@ -1,13 +1,14 @@
 import { memo } from 'react'
 import { midiAt, positions, TUNINGS } from '../../theory/fretboard'
 import { spellFrom } from '../../theory/licks'
-import { SCALES, scale } from '../../theory/scales'
+import { scale } from '../../theory/scales'
 import type { SongNote, SongTrack } from '../../theory/song'
 import type { SectionScale } from '../../theory/song-analysis'
 import type { FretNote } from '../../theory/types'
 import { music } from '../../ui/music'
 import { useNeck } from '../../ui/settings'
 import { CaptionedNeck } from '../chord-lab/parts'
+import { scaleName } from '../scales/shapes'
 
 /**
  * The neck under a song: the section's scale in its place on the neck, and why that one. While the shown track plays,
@@ -41,9 +42,8 @@ export const SongNeck = memo(function SongNeck(props: {
     return fret >= 0 && fret <= frets ? [{ ...n, ...from, fret }] : []
   })
   const taken = new Set(playing.map((n) => `${n.string}:${n.fret}`))
-  const [name] = at ? SCALES[at.scale].name.toLowerCase().split(' (') : ['']
   const label = at
-    ? `${named ? `${at.section.name}: ` : ''}${at.tonic} ${name}, ${at.place}`
+    ? `${named ? `${at.section.name}: ` : ''}${scaleName(at.tonic, at.scale).split(' (')[0]}, ${at.place}`
     : 'The song on the neck'
   return (
     // Lower than on other pages where it is a strip: the sheet needs the room.

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMic } from '../../audio/mic'
 import { STYLES, type StyleId } from '../../audio/styles'
+import { playedSong } from '../../data/songs'
 import { compSpans, type CompRun, type CompWork } from '../../practice/comp'
 import { chordSymbol } from '../../theory/chords'
 import { compShapes, type ShapeKind } from '../../theory/comp-shapes'
@@ -26,6 +27,7 @@ import { useLadder } from '../today/useAdaptive'
 import { CompBars } from './CompBars'
 import { barWords, beatOf, loopOrder, type Loop } from './loop'
 import { SongChart } from './SongChart'
+import { useArrival } from './useArrival'
 import { heardWords, useCompTake, type CompDone } from './useCompTake'
 
 const KINDS: readonly (readonly [ShapeKind, string])[] = [
@@ -90,12 +92,16 @@ const ChordName = ({ number, symbol }: { number: string; symbol: string }) => (
   </>
 )
 
+/** A long name is set smaller: the chord after it keeps its place, and nothing moves. The longest are F#m7b5/Bb and b7maj9/b3. */
+const fit = (name: string, sizes: readonly [string, string, string]) =>
+  sizes[name.length > 7 ? 2 : name.length > 4 ? 1 : 0]
+
 /** A chord's number and its shape on the neck; without a number, the line keeps its room. */
 const Where = ({ number, shape }: { number: string | null; shape: string }) => (
   <p className="flex min-h-10 items-baseline gap-2.5 whitespace-nowrap">
     {number && (
       <>
-        <span className="text-3xl font-extrabold">
+        <span className={`font-extrabold ${fit(number, ['text-3xl', 'text-2xl', 'text-base'])}`}>
           <NumberLabel label={number} />
         </span>
         <span className="text-xl">{shape}</span>
@@ -136,6 +142,7 @@ function Comp(props: {
 }) {
   const { song, range, bpm } = props
   const [from, to] = range
+  const full = Math.round(song.bpm / beatOf(song.bars[0]!.time))
   const neck = useNeck()
   const micOn = useMic((m) => m.status === 'on')
   const numbering = useHarmony((h) => h.numbering)
@@ -187,29 +194,33 @@ function Comp(props: {
       neck.capo,
     )
 
+  const start = () => {
+    playedSong(song.id)
+    take.start()
+  }
   const asking = !running && !!done && !done.graded
   const right = running
     ? { label: 'Stop', go: take.stop }
     : asking
       ? { label: 'Got it', go: () => take.grade(true) }
-      : { label: done ? 'Play it again' : 'Start', go: take.start }
+      : { label: done ? 'Play it again' : 'Start', go: start }
   const left = running
     ? undefined
     : asking
       ? { label: 'Not yet', go: () => take.grade(false) }
       : { label: 'Back', go: props.onDone }
   useKeys({
-    ' ': running ? take.stop : take.start,
+    ' ': running ? take.stop : start,
     ArrowRight: right.go,
     ...(left && { ArrowLeft: left.go }),
   })
   usePedal(left?.label, right.label)
 
   // A run that starts or ends puts its first line in view, whatever he had scrolled to.
-  const top = useRef<HTMLElement>(null)
+  const top = useArrival<HTMLElement>()
   useEffect(() => {
     if (running || done) top.current?.scrollIntoView({ block: 'nearest' })
-  }, [running, done])
+  }, [top, running, done])
 
   if (!cur)
     return (
@@ -230,17 +241,27 @@ function Comp(props: {
 
   // Its lines and columns hold their places whatever the chords are called, so nothing moves while he reads.
   const sounding: ReactNode = (
-    <div className="flex flex-wrap items-end gap-x-10 gap-y-3 phone:grid phone:grid-cols-[1fr_auto] phone:gap-x-4">
+    <div className="flex flex-wrap items-end gap-x-10 gap-y-3 phone:grid phone:grid-cols-2 phone:gap-x-3">
       <div className="min-w-60 phone:min-w-0">
         <p className="text-sm font-semibold text-muted tabular-nums">
           {step === null || step < 0 ? 'Count-in' : `Bar ${step + 1} of ${order.length}`}
         </p>
-        <p className="text-display font-extrabold whitespace-nowrap">{rests ? 'N.C.' : music(cur.symbol)}</p>
+        <p className="flex h-13 items-center font-extrabold whitespace-nowrap">
+          <span
+            className={rests ? 'text-display' : fit(cur.symbol, ['text-display', 'text-4xl', 'text-3xl'])}
+          >
+            {rests ? 'N.C.' : music(cur.symbol)}
+          </span>
+        </p>
         <Where number={rests ? null : cur.number} shape={place(at)} />
       </div>
       <div className="min-w-32 text-muted phone:min-w-0">
         <p className="text-sm font-semibold">Next</p>
-        <p className="text-3xl font-extrabold whitespace-nowrap">{next ? music(next.symbol) : '–'}</p>
+        <p className="flex h-9 items-center font-extrabold whitespace-nowrap">
+          <span className={fit(next?.symbol ?? '', ['text-3xl', 'text-2xl', 'text-xl'])}>
+            {next ? music(next.symbol) : '–'}
+          </span>
+        </p>
         <Where number={next ? next.number : null} shape={next ? place(at + 1) : ''} />
       </div>
       <div className="phone:col-span-2">
@@ -269,7 +290,12 @@ function Comp(props: {
         />
       }
     >
-      <section ref={top} aria-label="Comp along" className="flex scroll-mt-20 flex-col gap-4">
+      <section
+        ref={top}
+        tabIndex={-1}
+        aria-label="Comp along"
+        className="flex scroll-mt-20 flex-col gap-4 outline-none!"
+      >
         {running || listening ? (
           sounding
         ) : (
@@ -280,6 +306,9 @@ function Comp(props: {
                 Play the chords of {where} once through, at {bpm} bpm. The band is drums and bass: you are the
                 keys. Any shape and any rhythm that fits counts.
               </p>
+            )}
+            {!done && bpm < full && (
+              <p className="text-base text-muted">The song is at {full}. Three passes in a row add 4.</p>
             )}
           </div>
         )}

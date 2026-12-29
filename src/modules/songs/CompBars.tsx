@@ -39,7 +39,9 @@ export function CompBars(props: {
             {own.map(({ s, i }) => (
               <span key={i} className="relative flex flex-col items-center leading-tight">
                 {heard[i] && <Check className="absolute -top-1.5 size-2.5" />}
-                <span className={`font-extrabold ${own.length > 1 ? 'text-base' : 'text-lg'}`}>
+                <span
+                  className={`font-extrabold whitespace-nowrap ${own.length > 1 || s.number.length > 8 ? 'text-base' : 'text-lg'}`}
+                >
                   <ChordMark chord={s} />
                 </span>
                 <span className={many ? 'sr-only' : 'text-sm'}>{music(s.symbol)}</span>

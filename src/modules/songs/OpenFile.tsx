@@ -51,8 +51,8 @@ export function OpenFile({ primary, onOpen }: { primary: boolean; onOpen: (song:
       <Button
         variant={primary ? 'primary' : 'secondary'}
         size="lg"
-        disabled={!!state.reading}
-        onClick={() => input.current?.click()}
+        aria-disabled={!!state.reading}
+        onClick={() => !state.reading && input.current?.click()}
       >
         Open a file
       </Button>

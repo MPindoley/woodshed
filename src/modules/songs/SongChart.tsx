@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import type { ChordNote } from '../../theory/song-analysis'
-import { sectionsOf, type Song, type SongBar } from '../../theory/song'
+import { barTicks, QUARTER, sectionsOf, type Song, type SongBar } from '../../theory/song'
 import type { Key } from '../../theory/types'
 import { music } from '../../ui/music'
 import { NumberLabel } from '../../ui/NumberLabel'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
-import { follow } from './follow'
+import { useFollow } from './follow'
+import { comingUp } from './loop'
 import { goesOn, shownChords, type ShownChord } from './sheet'
 import type { SongSpot } from './useSong'
 
@@ -54,10 +55,25 @@ const short = ({ kind, words }: ChordNote) => (kind === 'secondary' ? words.repl
 
 function Outside({ note, number }: { note: ChordNote; number?: string }) {
   return (
-    <span className="block w-full text-xs leading-tight font-semibold">
+    <span className="block w-full text-sm leading-tight font-semibold">
       {number && <NumberLabel label={number} />} <span aria-hidden>{music(short(note))}</span>
       <span className="sr-only">{music(note.words)}, </span>
     </span>
+  )
+}
+
+/** A chord's name; a slash chord too long for its bar breaks before the slash. */
+function Name({ symbol }: { symbol: string }) {
+  const [chord, bass] = music(symbol).split('/')
+  return (
+    <>
+      {chord}
+      {bass && (
+        <>
+          <wbr />/{bass}
+        </>
+      )}
+    </>
   )
 }
 
@@ -132,15 +148,17 @@ const Cell = memo(function Cell(props: {
         )}
         {chords.map((c, i) => {
           const long = c.number.length + (c.hit ? 1 : 0)
-          const size = long > (many ? 3 : 5) ? 'text-base/6' : many ? 'text-xl/6' : 'text-2xl/6'
+          const size =
+            long > 8 ? 'text-sm/6' : long > (many ? 3 : 5) ? 'text-base/6' : many ? 'text-xl/6' : 'text-2xl/6'
           const note = notes.find((n) => n.chord === i)
           return (
-            <span key={i} className={`min-w-0 ${many ? 'min-w-[calc(50%-0.25rem)] flex-1' : 'w-full'}`}>
+            // Half a bar each; one whose name needs more takes the next line, never a shorter name.
+            <span key={i} className={many ? 'grow basis-[calc(50%-0.25rem)]' : 'w-full min-w-0'}>
               <span className={`block font-extrabold whitespace-nowrap ${size}`}>
                 <ChordMark chord={c} />
               </span>{' '}
-              <span className="block truncate text-sm leading-tight font-semibold text-muted">
-                {music(c.symbol)}
+              <span className="block text-sm leading-tight font-semibold text-muted">
+                <Name symbol={c.symbol} />
               </span>
               {note && !many && <Outside note={note} />}
             </span>
@@ -173,12 +191,17 @@ const Cell = memo(function Cell(props: {
 export function SongChart({
   song,
   spot,
+  order,
+  again = false,
   range,
   outside,
   onBar,
 }: {
   song: Song
   spot: SongSpot | null
+  /** The written bars in the order they play, and whether it goes round again after the last. */
+  order?: readonly number[]
+  again?: boolean
   /** The bars picked to loop: from, and to (not included). */
   range?: readonly [number, number]
   /** The chords from outside the key, marked and named. */
@@ -192,12 +215,19 @@ export function SongChart({
     [song, numbering, outside],
   )
   const here = spot && spot.bar >= 0 ? spot.bar : null
+  /** In the count-in: where it begins. */
+  const at = here ?? (spot && order?.[0])
+  const step = spot?.step ?? -1
+  const late = here !== null && spot!.tick >= barTicks(song.bars[here]!) - QUARTER
+  const follow = useFollow(!!spot)
   useEffect(() => {
-    if (here === null) return
     const bars = box.current!.querySelectorAll('li')
-    // Four on is the next line, or as good as: in view, there is enough to read ahead.
-    if (bars[here]) follow(bars[here], bars[here + 4], false)
-  }, [here])
+    const mine = bars[at ?? -1]
+    if (!mine || !order) return
+    const top = mine.getBoundingClientRect().top
+    const next = comingUp(order, step, again, (b) => bars[b]!.getBoundingClientRect().top === top)
+    follow(mine, next ? bars[next.bar] : undefined, late && !!next?.leaves)
+  }, [follow, at, step, late, order, again])
   // Everything picked is nothing picked.
   const [from, to] = range && range[1] - range[0] < song.bars.length ? range : [0, 0]
   return (

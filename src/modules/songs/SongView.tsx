@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_VIEW, setView, useSongs, type SongView as View } from '../../data/songs'
 import { playOrder, type Song } from '../../theory/song'
 import { detectKeys, outsideChords, sectionScales } from '../../theory/song-analysis'
@@ -22,7 +22,8 @@ import { SongFolds } from './SongFolds'
 import { SongNeck } from './SongNeck'
 import { SongNotation } from './SongNotation'
 import { SongTab } from './SongTab'
-import { Transport, TransportSettings } from './Transport'
+import { Transport, TransportFold, TransportSettings } from './Transport'
+import { useArrival } from './useArrival'
 import { useSong, type SongPlay } from './useSong'
 
 const VIEWS = { chart: 'Chart', tab: 'Tab', notation: 'Notation' }
@@ -131,10 +132,7 @@ export function SongView(props: {
     [first, pick],
   )
 
-  const title = useRef<HTMLParagraphElement>(null)
-  useEffect(() => {
-    title.current?.focus({ preventScroll: true })
-  }, [])
+  const title = useArrival<HTMLParagraphElement>()
   const { onPlay } = props
   useEffect(() => {
     if (playing) onPlay()
@@ -144,7 +142,16 @@ export function SongView(props: {
   const [settings, setSettings] = useState(false)
   const percent = `${Math.round(view.speed * 100)}%`
   const drive = { play, player, range: loop ?? undefined, onChange }
-  const drawn = { song, track, range: [from, to] as const, spot, onBar }
+  const drawn = {
+    song,
+    track,
+    range: [from, to] as const,
+    spot,
+    order,
+    again: view.again,
+    picked: first ?? undefined,
+    onBar,
+  }
 
   return (
     <Page
@@ -159,7 +166,7 @@ export function SongView(props: {
       }
     >
       {/* On wide screens it scrolls inside the page's padding (24 px), and sticks at its edge. */}
-      <div className="sticky -top-6 z-10 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
+      <div className="sticky -top-6 z-10 -mx-0.5 -mt-6 flex flex-col gap-x-6 gap-y-1 border-b border-line bg-bg px-0.5 pt-2 pb-2 phone:top-14 phone:-mx-4 phone:-mt-4 phone:px-4 phone:pt-1 short:flex-row short:items-center">
         <div className="flex min-w-0 items-center gap-2 short:flex-1">
           <Button
             variant="ghost"
@@ -227,7 +234,6 @@ export function SongView(props: {
           </p>
         )}
         <LoopChips bars={bars} loop={loop} onPick={pick} />
-        {!phone && <TransportSettings {...drive} />}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {views.length > 1 && (
             <Segmented
@@ -261,7 +267,9 @@ export function SongView(props: {
         {sheet === 'chart' ? (
           <SongChart
             song={song}
-            spot={here}
+            spot={spot}
+            order={order}
+            again={view.again}
             range={first === null ? (loop ?? undefined) : [first, first + 1]}
             outside={outside}
             onBar={onBar}
@@ -273,14 +281,17 @@ export function SongView(props: {
         )}
       </section>
       {!tracks.length && <StandardTuning />}
-      <SongFolds
-        song={song}
-        guess={guess}
-        outside={outside}
-        onEdit={props.onEdit}
-        onChange={props.onChange}
-        onDelete={props.onDelete}
-      />
+      <div className="flex flex-col">
+        {!phone && <TransportFold {...drive} />}
+        <SongFolds
+          song={song}
+          guess={guess}
+          outside={outside}
+          onEdit={props.onEdit}
+          onChange={props.onChange}
+          onDelete={props.onDelete}
+        />
+      </div>
     </Page>
   )
 }

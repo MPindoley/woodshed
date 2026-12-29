@@ -13,7 +13,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 // Heights are minimums: on a narrow screen a long label wraps instead of overflowing.
 const BASE =
-  'inline-flex items-center justify-center gap-2.5 rounded-sm py-1.5 font-bold whitespace-nowrap select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 phone:whitespace-normal'
+  'inline-flex items-center justify-center gap-2.5 rounded-sm py-1.5 font-bold whitespace-nowrap select-none transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40 phone:whitespace-normal'
 const SIZE = {
   sm: 'min-h-9 px-3 text-sm pointer-coarse:min-h-11',
   md: 'min-h-11 px-4 text-base',
@@ -25,7 +25,10 @@ const VARIANT = {
   ghost: 'text-ink underline-offset-4 hover:underline',
 }
 
-/** Every button in the app. One primary per screen. */
+/**
+ * Every button in the app. One primary per screen. `aria-disabled` in place of `disabled` for one that stops working as it
+ * is pressed: the browser takes the focus off a disabled button.
+ */
 export function Button({
   variant = 'secondary',
   size = 'md',

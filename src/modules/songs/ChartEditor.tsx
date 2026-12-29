@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
 import { saveSong, setDraft, useDrafts, type Draft } from '../../data/songs'
 import type { Song, SongBar } from '../../theory/song'
@@ -16,6 +16,7 @@ import { AskFirst } from './AskFirst'
 import { chartText, draftNow, keyId, keyName, readChart, sureWords, typedSong } from './chart'
 import { beatOf } from './loop'
 import { SongChart } from './SongChart'
+import { useArrival } from './useArrival'
 
 const METERS = [
   ['4/4', '4/4'],
@@ -47,6 +48,7 @@ const blank: Draft = { title: '', key: 'C', time: [4, 4], bpm: STYLES.pop.bpm, s
  */
 export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (song: Song) => void }) {
   const { song } = props
+  const start = useArrival<HTMLElement>()
   const numbering = useHarmony((h) => h.numbering)
   const id = song?.id ?? 'new'
   const kept = useDrafts((s) => s.drafts[id])
@@ -64,7 +66,11 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
       : { ...blank, numbering },
   )
   const draft = useMemo(() => (kept ? draftNow(kept, numbering) : before), [kept, numbering, before])
-  const set = (patch: Partial<Draft>) => setDraft(id, { ...draft, ...patch })
+  const set = (patch: Partial<Draft>) => {
+    const next = { ...draft, ...patch }
+    // Typed back to what is saved, it has nothing unsaved.
+    setDraft(id, JSON.stringify(next) === JSON.stringify(before) ? undefined : next)
+  }
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const { text, time } = draft
@@ -98,7 +104,13 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   const guess = useMemo(() => (shown && read.letters ? detectKeys(shown)[0] : undefined), [shown, read])
   const better = guess && KEY_OPTIONS.find(([k]) => k === keyId(guess.key))
   const untouched = JSON.stringify(draft) === JSON.stringify(before)
-  const problem = text.trim() ? read.problem : ''
+  const problem = (text.trim() && read.problem) || ''
+  /** What is wrong is said once he stops typing: half a bar is no mistake, and the line would push the chart about. */
+  const [said, setSaid] = useState(problem)
+  useEffect(() => {
+    const pause = setTimeout(() => setSaid(problem), problem ? 600 : 0)
+    return () => clearTimeout(pause)
+  }, [problem, text])
 
   const save = async () => {
     if (!read.bars) return
@@ -123,7 +135,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
         </Button>
         {!untouched && <p className="text-base text-muted">Kept here until you save it.</p>}
       </div>
-      <section aria-label="The chart" className="flex flex-col gap-4">
+      <section ref={start} tabIndex={-1} aria-label="The chart" className="flex flex-col gap-4 outline-none!">
         <TextInput label="Title" value={draft.title} onChange={(e) => set({ title: e.target.value })} />
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <Select
@@ -144,6 +156,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           <textarea
             value={text}
             onChange={(e) => set({ text: e.target.value })}
+            onBlur={() => setSaid(problem)}
             rows={6}
             spellCheck={false}
             autoCapitalize="off"
@@ -154,10 +167,10 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           />
         </label>
         <p role="alert" className="flex items-start gap-2 text-base font-semibold empty:hidden">
-          {problem && (
+          {problem && said && (
             <>
               <Cross className="mt-1 size-4 shrink-0" />
-              <span>{problem}</span>
+              <span>{said}</span>
             </>
           )}
         </p>

@@ -4,9 +4,9 @@ import { music } from '../../ui/music'
 import { usePhone } from '../../ui/usePhone'
 import { numberedFrom, useHarmony } from '../harmony/store'
 import { ChordMark } from './ChordMark'
-import { follow, scrollerOf } from './follow'
+import { scrollerOf, useFollow } from './follow'
 import { barWords, goesOn, shownChords, xAt, type LaidBar, type ShownChord } from './sheet'
-import { beatOf } from './loop'
+import { beatOf, comingUp } from './loop'
 import type { SheetProps } from './SongTab'
 
 /** A line of the sheet: its bars, and the height its staff takes. */
@@ -155,10 +155,12 @@ interface LineProps {
   draw: (line: SheetLine) => ReactNode
   onBar?: (bar: number) => void
   onFocus: (bar: number | null) => void
+  /** The bar tapped to start a loop, when it is in this line. */
+  picked?: number
 }
 
 /** All of a line that stays put while it plays. */
-const Still = memo(function Still({ song, line, chords, draw, onBar, onFocus }: LineProps) {
+const Still = memo(function Still({ song, line, chords, draw, onBar, onFocus, picked }: LineProps) {
   const { staff } = rowsOf(song, line.bars)
   return (
     <>
@@ -174,10 +176,11 @@ const Still = memo(function Still({ song, line, chords, draw, onBar, onFocus }: 
             key={b.bar}
             type="button"
             aria-label={`Bar ${b.bar + 1}${song.bars[b.bar]!.section ? `, ${song.bars[b.bar]!.section}` : ''}`}
+            aria-pressed={b.bar === picked}
             onClick={() => onBar(b.bar)}
             onFocus={() => onFocus(b.bar)}
             onBlur={() => onFocus(null)}
-            className="absolute inset-y-0 rounded-sm transition-colors duration-150 hover:bg-ink/[0.05]"
+            className={`absolute inset-y-0 rounded-sm transition-colors duration-150 hover:bg-ink/[0.05] ${b.bar === picked ? 'border-2 border-ink' : ''}`}
             style={{ left: b.x, width: b.w }}
           />
         ))}
@@ -238,7 +241,7 @@ export function SheetView(
     draw: (line: SheetLine) => ReactNode
   },
 ) {
-  const { song, track, spot, onBar, kind, lay, draw } = props
+  const { song, track, spot, order, again, picked, onBar, kind, lay, draw } = props
   const [from, to] = props.range
   const phone = usePhone()
   const numbering = useHarmony((h) => h.numbering)
@@ -262,14 +265,15 @@ export function SheetView(
     here === null ? -1 : lines.findIndex((l) => l.bars.some((b) => b.bar === (here < 0 ? from : here)))
   const mine = here === null ? undefined : lines[at]?.bars.find((b) => b.bar === here)
   const col = mine ? mine.cols.findLastIndex((c) => c.at <= spot!.tick) : -1
-  // shortcut: reads ahead in written order, so a jump back (a repeat, a loop) scrolls as it happens; pass the play
-  // order in if that comes too late to read.
-  const ahead =
-    !!mine && lines[at]!.bars.at(-1)! === mine && spot!.tick >= barTicks(song.bars[mine.bar]!) - QUARTER
+  const next =
+    at < 0 ? null : comingUp(order, spot!.step, again, (b) => lines[at]!.bars.some((x) => x.bar === b))
+  const after = next ? lines.findIndex((l) => l.bars.some((b) => b.bar === next.bar)) : -1
+  const ahead = !!mine && !!next?.leaves && spot!.tick >= barTicks(song.bars[mine.bar]!) - QUARTER
+  const follow = useFollow(here !== null)
   useEffect(() => {
     const rows = box.current!.children
-    if (at >= 0) follow(rows[at]!, rows[at + 1], ahead)
-  }, [at, here, ahead])
+    if (at >= 0) follow(rows[at]!, rows[after], ahead)
+  }, [follow, at, after, here, ahead])
 
   const said = focus ?? (here !== null && here >= 0 ? here : from)
   const words = useMemo(
@@ -278,7 +282,12 @@ export function SheetView(
   )
   const name = song.tracks[track]?.name
   return (
-    <div role="group" aria-label={`${kind}: ${name}, bars ${from + 1} to ${to}`} className="min-w-0 text-ink">
+    // `relative` keeps the words for a screen reader in here: on wide screens they would stretch the page under the app.
+    <div
+      role="group"
+      aria-label={`${kind}: ${name}, bars ${from + 1} to ${to}`}
+      className="relative min-w-0 text-ink"
+    >
       <div ref={box} className="flex flex-col gap-3 md:gap-5">
         {lines.map((line, i) => (
           <Line
@@ -289,6 +298,7 @@ export function SheetView(
             draw={draw}
             onBar={onBar}
             onFocus={setFocus}
+            picked={line.bars.some((b) => b.bar === picked) ? picked : undefined}
             first={i < 4}
             room={room}
             here={i === at && here !== null ? here : -1}

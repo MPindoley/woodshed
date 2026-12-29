@@ -1,5 +1,6 @@
 import { memo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
+import { useDrafts } from '../../data/songs'
 import { realize } from '../../theory/numbers'
 import type { Song } from '../../theory/song'
 import type { ChordNote, detectKeys } from '../../theory/song-analysis'
@@ -10,6 +11,7 @@ import { Button } from '../../ui/Button'
 import { Disclosure } from '../../ui/Disclosure'
 import { Select, TextInput } from '../../ui/Field'
 import { music } from '../../ui/music'
+import { Status } from '../../ui/Verdict'
 import { asKey, KEY_OPTIONS } from '../harmony/store'
 import { CapoLine } from '../harmony/CapoLine'
 import { AskFirst } from './AskFirst'
@@ -54,13 +56,7 @@ export const SongFolds = memo(function SongFolds(props: {
         </Disclosure>
       )}
       {own && (
-        <OwnFold
-          key={song.title}
-          song={song}
-          onEdit={props.onEdit}
-          onChange={change}
-          onDelete={() => say(props.onDelete())}
-        />
+        <OwnFold song={song} onEdit={props.onEdit} onChange={change} onDelete={() => say(props.onDelete())} />
       )}
     </div>
   )
@@ -71,22 +67,24 @@ type KeyGuess = ReturnType<typeof detectKeys>[number]
 function KeyFold(props: { song: Song; guess?: KeyGuess; onChange?: (next: Song) => void }) {
   const { song, guess, onChange } = props
   const id = keyId(song.key)
-  const agrees = !!guess && keyId(guess.key) === id
+  const other = guess && guess.sure >= 0.6 && keyId(guess.key) !== id ? guess : undefined
   const options = KEY_OPTIONS.map(([k, name]) => [k as string, music(name)] as const)
   // A file may be written in a key the app doesn't offer.
   const keys = options.some(([k]) => k === id) ? options : [[id, keyName(song.key)] as const, ...options]
   const tonics = song.key.mode === 'major' ? MAJOR_KEYS : MAJOR_KEYS.map(relativeMinor)
   const typed = !song.tracks.length
+  // A piece in the key it says: nothing to change, and nothing to add.
+  if (!onChange && !typed && !other) return null
   return (
     <Disclosure label="Key" summary={keyWords(song, guess)}>
-      {guess && !agrees && guess.sure >= 0.6 && (
+      {other && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-base">
-            It sounds more like {keyName(guess.key)} ({sureWords(guess.sure)}).
+            It sounds more like {keyName(other.key)} ({sureWords(other.sure)}).
           </p>
           {onChange && (
-            <Button size="sm" onClick={() => onChange(recount(song, guess.key))}>
-              Count it from {music(guess.key.tonic)}
+            <Button size="sm" onClick={() => onChange(recount(song, other.key))}>
+              Count it from {music(other.key.tonic)}
             </Button>
           )}
         </div>
@@ -169,12 +167,17 @@ function OwnFold(props: {
 }) {
   const { song } = props
   const [title, setTitle] = useState(song.title)
+  const [before] = useState(song.title)
   const name = title.trim()
+  const unsaved = useDrafts((s) => !!s.drafts[song.id])
   return (
-    <Disclosure label={song.source === 'typed' ? 'Edit, rename or delete' : 'Rename or delete'}>
+    <Disclosure
+      label={song.source === 'typed' ? 'Edit, rename or delete' : 'Rename or delete'}
+      summary={unsaved && 'unsaved changes'}
+    >
       {song.source === 'typed' && (
         <Button className="self-start" onClick={props.onEdit}>
-          Edit the chart
+          {unsaved ? 'Edit the chart: unsaved changes' : 'Edit the chart'}
         </Button>
       )}
       <form
@@ -185,9 +188,12 @@ function OwnFold(props: {
         }}
       >
         <TextInput label="Title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-        <Button type="submit" disabled={!name || name === song.title}>
+        <Button type="submit" aria-disabled={!name || name === song.title}>
           Rename
         </Button>
+        <Status className="self-center text-base text-muted">
+          {song.title !== before && name === song.title && 'Renamed.'}
+        </Status>
       </form>
       <AskFirst
         action="Delete"
