@@ -111,18 +111,18 @@ const beatsOf = (r: SongRun, track: SongTrack, step: number) => track.bars[lineA
 
 /** The note that ends on this string just as this one starts, over the bar line too. */
 function noteBefore(r: SongRun, track: SongTrack, { step, beat, note }: Place): SongNote | undefined {
-  const inBar = beat.at > NEAR
+  // Earlier ones only: a note shorter than `NEAR` would find itself.
+  const own = beatsOf(r, track, step).filter((b) => b.voice === beat.voice && b.at < beat.at)
+  const inBar = own.length > 0 || beat.at > NEAR
   if (!inBar && !joined(r, step)) return undefined
-  const [beats, end] = inBar
-    ? [beatsOf(r, track, step), beat.at]
-    : [beatsOf(r, track, step - 1), barTicks(barAt(r, step - 1))]
+  const [beats, end] = inBar ? [own, beat.at] : [beatsOf(r, track, step - 1), barTicks(barAt(r, step - 1))]
   return beats
     .filter((b) => b.voice === beat.voice && Math.abs(b.at + b.dur - end) <= NEAR)
     .flatMap((b) => b.notes)
     .find((n) => n.string === note.string && (n.string || n.midi === note.midi))
 }
 
-/** The tied note this one goes on in, over the bar line too. */
+/** The tied note this one goes on in, over the bar line too: always a later one, so a chain of ties ends. */
 function noteAfter(r: SongRun, track: SongTrack, { step, beat, note }: Place): Place | undefined {
   const end = beat.at + beat.dur
   const over = Math.abs(end - barTicks(barAt(r, step))) <= NEAR
@@ -130,6 +130,7 @@ function noteAfter(r: SongRun, track: SongTrack, { step, beat, note }: Place): P
   const next = over ? step + 1 : step
   for (const b of beatsOf(r, track, next)) {
     if (b.voice !== beat.voice || Math.abs(b.at - (over ? 0 : end)) > NEAR) continue
+    if (!over && b.at <= beat.at) continue
     const n = b.notes.find((x) => x.tied && x.string === note.string && x.midi === note.midi)
     if (n) return { step: next, beat: b, note: n }
   }
