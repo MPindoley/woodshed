@@ -337,7 +337,7 @@ describe('the band', () => {
       [0.75, 0],
       [1, 0],
       [1.25, 0],
-      [1.5, 2], // the pattern's 5th there: D, of the G
+      [1.5, 7], // the root as it comes, where the pattern has a 5th
       [1.75, 7], // nothing comes after it: the root
     ])
   })
@@ -359,8 +359,8 @@ describe('the band', () => {
   it('cuts a 4/4 pattern to 3/4 and to 7/8, and goes round it again in 5/4', () => {
     const inMeter = (time: SongBar['time']) => events(run(pop([bar({ time, chords: [c('1')] })])), 0)
     const three = inMeter([3, 4])
-    expect(at(three, 'kick')).toEqual([0, 1])
-    expect(at(three, 'snare')).toEqual([0.5])
+    expect(at(three, 'kick')).toEqual([0])
+    expect(at(three, 'snare')).toEqual([0.5, 1])
     expect(at(three, 'hat')).toEqual([0, 0.25, 0.5, 0.75, 1, 1.25])
     expect(keys(three)).toEqual([[0, 1.5, TRIAD.C]])
     const seven = inMeter([7, 8])
