@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { STYLES, type StyleId } from '../../audio/styles'
-import { saveSong, setDraft, useSongs, type Draft } from '../../data/songs'
+import { saveSong, setDraft, useDrafts, type Draft } from '../../data/songs'
 import type { Song, SongBar } from '../../theory/song'
 import { detectKeys, outsideChords } from '../../theory/song-analysis'
 import { ChartError } from '../../theory/song-chart'
@@ -49,7 +49,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   const { song } = props
   const numbering = useHarmony((h) => h.numbering)
   const id = song?.id ?? 'new'
-  const kept = useSongs((s) => s.drafts[id])
+  const kept = useDrafts((s) => s.drafts[id])
   const [before] = useState<Draft>(() =>
     song
       ? {

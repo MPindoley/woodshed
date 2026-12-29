@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { exportJson, NOT_SAVING } from '../data/db'
-import { useSongs } from '../data/songs'
+import { useDrafts, useSongs } from '../data/songs'
 import { useRunning } from '../modules/today/running'
 import { localDate } from '../practice/calendar'
 import { TUNINGS } from '../theory/fretboard'
@@ -14,7 +14,7 @@ const CAPOS = Array.from({ length: 10 }, (_, i) => [i, i ? `Fret ${i}` : 'None']
 
 /** Download every saved attempt and song, the charts still being typed and the settings, as a JSON file the player keeps. */
 async function downloadPractice() {
-  const json = await exportJson(useSettings.getState(), useSongs.getState())
+  const json = await exportJson(useSettings.getState(), { ...useSongs.getState(), ...useDrafts.getState() })
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url

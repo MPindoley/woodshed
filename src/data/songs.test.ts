@@ -2,7 +2,19 @@ import 'fake-indexeddb/auto'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { SONG } from '../theory/song.fixture'
 import { db, NOT_SAVING } from './db'
-import { deleteSong, findSong, listSongs, playedSong, sameSong, saveSong, setView, useSongs } from './songs'
+import {
+  deleteSong,
+  findSong,
+  listSongs,
+  playedSong,
+  sameSong,
+  saveSong,
+  setDraft,
+  setView,
+  useDrafts,
+  useSongs,
+  type Draft,
+} from './songs'
 
 // The store writes to localStorage, which Node has none of.
 vi.hoisted(() => {
@@ -13,9 +25,15 @@ vi.hoisted(() => {
 afterEach(async () => {
   vi.restoreAllMocks()
   await db.songs.clear()
-  useSongs.setState({ last: null, views: {}, drafts: {} })
+  useSongs.setState({ last: null, views: {} })
+  useDrafts.setState({ drafts: {} })
 })
 afterAll(() => db.delete())
+
+const draft = (text: string): Draft => ({
+  ...{ title: 'Porch', key: 'C', time: [4, 4], bpm: 90, style: 'pop' },
+  text,
+})
 
 describe('his songs', () => {
   it('saves, lists the newest first, finds one and says nothing of one that is gone', async () => {
@@ -31,9 +49,12 @@ describe('his songs', () => {
     playedSong('a')
     setView('a', { speed: 0.5 })
     setView('b', { speed: 0.7 })
+    setDraft('a', draft('1'))
+    setDraft('new', draft('1 4'))
     await deleteSong('a')
     expect(await listSongs()).toEqual([])
-    expect(useSongs.getState()).toMatchObject({ last: null, views: { b: { speed: 0.7 } } })
+    expect(useSongs.getState()).toEqual({ last: null, views: { b: { speed: 0.7 } } })
+    expect(useDrafts.getState().drafts).toEqual({ new: draft('1 4') })
   })
 
   it('keeps all of a song it could not delete, and says so in plain words', async () => {
@@ -65,6 +86,49 @@ describe('how he left a song', () => {
     setView('a', { loop: [4, 8] })
     setView('b', { view: 'tab' })
     expect(useSongs.getState().views).toEqual({ a: { speed: 0.5, loop: [4, 8] }, b: { view: 'tab' } })
+  })
+})
+
+describe('a chart being typed', () => {
+  const store = new Map<string, string>()
+  /** A tab of the browser: its own copy of the stores, over the one storage. */
+  const tab = async () => {
+    vi.resetModules()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    })
+    const heard: ((e: { key: string }) => void)[] = []
+    vi.stubGlobal('addEventListener', (_: string, fn: (typeof heard)[number]) => heard.push(fn))
+    const hear = () =>
+      ['woodshed-songs', 'woodshed-drafts'].forEach((key) => heard.forEach((f) => f({ key })))
+    return { ...(await import('./songs')), hear }
+  }
+
+  it('is safe from a song played, and a chart typed, in a tab that has not heard of it', async () => {
+    const [a, b] = [await tab(), await tab()]
+    a.setDraft('new', draft('1 4'))
+    b.playedSong('x')
+    b.setView('x', { speed: 0.5 })
+    b.setDraft('y', draft('6-'))
+    expect((await tab()).useDrafts.getState().drafts).toEqual({ new: draft('1 4'), y: draft('6-') })
+    // The news of the other tab comes while he types on: his last word stays.
+    a.setDraft('new', draft('1 4 5'))
+    a.hear()
+    expect(a.useDrafts.getState().drafts.new).toEqual(draft('1 4 5'))
+    expect(a.useSongs.getState()).toEqual({ last: 'x', views: { x: { speed: 0.5 } } })
+    // The other tab opens it as it is now, not from its old copy.
+    b.hear()
+    expect(b.useDrafts.getState().drafts.new).toEqual(draft('1 4 5'))
+  })
+
+  it('is found where the first ones were kept', async () => {
+    store.clear()
+    const state = { last: null, views: {}, drafts: { new: draft('1 5') } }
+    store.set('woodshed-songs', JSON.stringify({ state, version: 1 }))
+    expect((await tab()).useDrafts.getState().drafts).toEqual({ new: draft('1 5') })
+    ;(await tab()).setDraft('new')
+    expect((await tab()).useDrafts.getState().drafts).toEqual({})
   })
 })
 
