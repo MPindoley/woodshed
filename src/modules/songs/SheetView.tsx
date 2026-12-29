@@ -285,7 +285,12 @@ export function SheetView(
   )
   const name = song.tracks[track]?.name
   return (
-    <div role="group" aria-label={`${kind}: ${name}, bars ${from + 1} to ${to}`} className="min-w-0 text-ink">
+    // `relative` keeps the words for a screen reader in here: on wide screens they would stretch the page under the app.
+    <div
+      role="group"
+      aria-label={`${kind}: ${name}, bars ${from + 1} to ${to}`}
+      className="relative min-w-0 text-ink"
+    >
       <div ref={box} className="flex flex-col gap-3 md:gap-5">
         {lines.map((line, i) => (
           <Line
