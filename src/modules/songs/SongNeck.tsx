@@ -15,7 +15,7 @@ import { CaptionedNeck } from '../chord-lab/parts'
 export const SongNeck = memo(function SongNeck(props: {
   /** The scale of the section he is in. */
   at?: SectionScale
-  /** The part on show, or the song's guitar: the neck takes its tuning. */
+  /** The part on show, or the song's guitar: the neck takes its tuning and its capo. */
   track?: SongTrack
   /** What that track plays now; null while it doesn't. */
   sounding: readonly SongNote[] | null
@@ -23,8 +23,9 @@ export const SongNeck = memo(function SongNeck(props: {
   named: boolean
 }) {
   const { at, track, sounding, named } = props
-  const { frets, capo } = useNeck()
+  const { frets, capo: own } = useNeck()
   const tuning = track?.tuning ?? TUNINGS.standard
+  const capo = track?.capo ?? own
   const inPlace = at
     ? positions(scale(at.tonic, at.scale), { tuning, frets, capo }).filter(
         (n) => n.fret >= at.window[0] && n.fret <= at.window[1],
@@ -45,6 +46,7 @@ export const SongNeck = memo(function SongNeck(props: {
     <div className="strip:[&_svg[role=application]]:h-[150px]">
       <CaptionedNeck
         tuning={tuning}
+        capo={capo}
         notes={sounding ? playing : inPlace}
         ghosts={sounding ? inPlace.filter((n) => !taken.has(`${n.string}:${n.fret}`)) : []}
         // A spotlight would dim what the part plays outside the scale's place.
