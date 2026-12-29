@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { deleteSong, findSong, playedSong, saveSong, useSongs } from '../../data/songs'
+import { deleteSong, findSong, playedSong, saveSong, setDraft, useSongs } from '../../data/songs'
 import type { Song } from '../../theory/song'
 import { Button } from '../../ui/Button'
 import { Page } from '../../ui/Page'
+import { useHarmony } from '../harmony/store'
+import { carryDraft } from './chart'
 import { ChartEditor } from './ChartEditor'
 import { CompSong } from './CompSong'
 import { SongList } from './SongList'
@@ -99,6 +101,8 @@ export function Songs() {
       onComp={() => go({ song: id, do: 'comp' })}
       onChange={async (next) => {
         await saveSong(next)
+        const draft = useSongs.getState().drafts[id]
+        if (draft) setDraft(id, carryDraft(draft, song, next, useHarmony.getState().numbering))
         setFound({ id, song: next })
       }}
       onDelete={async () => {

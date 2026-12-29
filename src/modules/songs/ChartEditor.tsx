@@ -13,7 +13,7 @@ import { Page } from '../../ui/Page'
 import { asKey, KEY_OPTIONS, numberedFrom, useHarmony } from '../harmony/store'
 import { BpmControl } from '../rhythm/parts'
 import { AskFirst } from './AskFirst'
-import { chartText, keyId, keyName, readChart, sureWords, typedSong } from './chart'
+import { chartText, draftNow, keyId, keyName, readChart, sureWords, typedSong } from './chart'
 import { beatOf } from './loop'
 import { SongChart } from './SongChart'
 
@@ -59,17 +59,19 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
           bpm: Math.round(song.bpm / beatOf(song.bars[0]!.time)),
           style: song.style ?? 'pop',
           text: chartText(song, numbering),
+          numbering,
         }
-      : blank,
+      : { ...blank, numbering },
   )
-  const draft = kept ?? before
+  const draft = useMemo(() => (kept ? draftNow(kept, numbering) : before), [kept, numbering, before])
   const set = (patch: Partial<Draft>) => setDraft(id, { ...draft, ...patch })
   const [error, setError] = useState('')
   const { text, time } = draft
+  const count = draft.numbering ?? numbering
   const key = useMemo(() => asKey(draft.key), [draft.key])
 
   const read = useMemo(() => {
-    const parse = (k = key) => readChart(text, k, numbering, time)
+    const parse = (k = key) => readChart(text, k, count, time)
     try {
       const bars = parse()
       // Letters name the same chords in any key, so the bars they read as change with it; numbers never do.
@@ -79,7 +81,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
       const { message, line } = e as ChartError
       return { problem: line ? `Line ${line}: ${message}` : message }
     }
-  }, [text, key, numbering, time])
+  }, [text, key, count, time])
   const [last, setLast] = useState<readonly SongBar[]>([])
   if (read.bars && read.bars !== last) setLast(read.bars)
   const bars = read.bars ?? last
@@ -94,7 +96,7 @@ export function ChartEditor(props: { song?: Song; onBack: () => void; onSaved: (
   )
   const guess = useMemo(() => (shown && read.letters ? detectKeys(shown)[0] : undefined), [shown, read])
   const better = guess && KEY_OPTIONS.find(([k]) => k === keyId(guess.key))
-  const untouched = !kept || JSON.stringify(kept) === JSON.stringify(before)
+  const untouched = JSON.stringify(draft) === JSON.stringify(before)
   const problem = text.trim() ? read.problem : ''
 
   const save = async () => {

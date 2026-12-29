@@ -111,6 +111,8 @@ export interface Draft {
   bpm: number
   style: StyleId
   text: string
+  /** What its numbers count from in a minor key, as the Harmony Lab was set then. Missing in the first drafts kept. */
+  numbering?: 'relative' | 'tonic'
 }
 
 /** The song played last, how he left each one, and the charts he is still typing (by song; 'new' for a new one). */
