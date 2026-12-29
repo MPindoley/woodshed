@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { QUALITIES, type QualityId } from '../../../theory/chords'
-import { chordOf, readChordName } from './chord-name'
+import { readChordName } from './chord-name'
+import { QUALITIES, type QualityId } from './chords'
+import { countFrom } from './numbers'
 
 const read = (name: string) => {
   const c = readChordName(name)
@@ -42,6 +43,14 @@ describe('readChordName', () => {
       'E7(#9)': 'E 7#9',
       'E7+9': 'E 7#9',
       'E7-9': 'E 7b9',
+      // The color in brackets.
+      'D7(9)': 'D 9',
+      'D7(13)': 'D 13',
+      'G7(9,13)': 'G 13',
+      'Am7(9)': 'A m9',
+      'C7M(9)': 'C maj9',
+      'Cmaj7(9)': 'C maj9',
+      'A7(b9)': 'A 7b9',
     }
     for (const [name, chord] of Object.entries(same)) {
       expect(read(name), name).toBe(chord)
@@ -69,6 +78,15 @@ describe('readChordName', () => {
       Fmaj13: 'F maj9',
       'Fmaj7#11': 'F maj7',
       Cadd11: 'C maj',
+      // Only the color goes, not the 7th under it.
+      'Dm7(11)': 'D m7',
+      'Dm7/11': 'D m7',
+      'C7(#9,b13)': 'C 7#9',
+      'C7/6': 'C 7',
+      'C7M(6)': 'C maj7',
+      'G7(4)': 'G sus4',
+      'Cmaj7#5': 'C aug',
+      'C9#5': 'C aug',
     }
     for (const [name, chord] of Object.entries(simpler)) {
       expect(read(name), name).toBe(chord)
@@ -79,28 +97,27 @@ describe('readChordName', () => {
     for (const name of ['N.C.', 'NC', 'n.c.', 'CN.C.', 'Cnone']) expect(readChordName(name)).toBe('none')
   })
   it('leaves alone what it can’t read: a power chord has no 3rd to go by', () => {
-    for (const name of ['A5', 'Cpower', 'Riff 1', 'let ring', 'H7', 'C no3', 'Fr⁺⁶', ''])
+    for (const name of ['A5', 'Cpower', 'Riff 1', 'let ring', 'H7', 'C no3', 'Fr⁺⁶', 'C/', ''])
       expect(readChordName(name), name).toBeNull()
   })
 })
 
-describe('chordOf', () => {
-  const count = (name: string, tonic: string, mode: 'major' | 'minor' = 'major') => {
+describe('a chord named by its letters, counted from a key', () => {
+  const count = (name: string, tonic: string) => {
     const c = readChordName(name)
     if (!c || c === 'none') throw new Error(name)
-    const { degree, bass } = chordOf(c, { tonic, mode }, 0)
+    const { degree, bass } = countFrom(tonic, c)
     return bass ? `${degree}/${bass}` : degree
   }
   it('counts from the key', () => {
-    expect(chordOf({ root: 'D', quality: '7', bass: 'F#' }, { tonic: 'G', mode: 'major' }, 960)).toEqual({
+    expect(countFrom('G', { root: 'D', quality: '7', bass: 'F#' })).toEqual({
       degree: '5',
       quality: '7',
       bass: '7',
-      at: 960,
     })
     expect(count('F', 'G')).toBe('b7')
-    expect(count('C', 'A', 'minor')).toBe('b3')
-    expect(count('G#dim', 'A', 'minor')).toBe('7')
+    expect(count('C', 'A')).toBe('b3')
+    expect(count('G#dim', 'A')).toBe('7')
   })
   it('reads a root spelled for another key as the key’s own', () => {
     expect(count('C#m', 'Ab')).toBe('4')
@@ -113,5 +130,13 @@ describe('chordOf', () => {
     expect(count('G#dim7', 'G')).toBe('#1')
     expect(count('F#dim', 'C')).toBe('#4')
     expect(count('Gb', 'C')).toBe('b5')
+  })
+  it('spells a bass from its chord: the 3rd of A is C#, in C too', () => {
+    expect(count('A/C#', 'C')).toBe('6/#1')
+    expect(count('E/G#', 'C')).toBe('3/#5')
+    expect(count('E7/Ab', 'C')).toBe('3/#5')
+    expect(count('Am/G#', 'C')).toBe('6/#5')
+    expect(count('C/Bb', 'C')).toBe('1/b7')
+    expect(count('D/C', 'G')).toBe('5/4')
   })
 })

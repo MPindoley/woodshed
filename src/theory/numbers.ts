@@ -1,5 +1,6 @@
-import { Interval, Note } from 'tonal'
-import { QUALITIES, chordSymbol, numberLabel, type QualityId } from './chords'
+import { Note } from 'tonal'
+import { readChordName, readSuffix, type NamedChord } from './chord-name'
+import { chord, QUALITIES, chordSymbol, numberLabel, type QualityId } from './chords'
 import { CHROMATIC } from './ear'
 import { degreeBetween, degreeToInterval } from './intervals'
 import { chordsInScale } from './scales'
@@ -33,17 +34,34 @@ export const ascii = (text: string) => text.replace(/[⁻−–]/g, '-').replace
 
 /** Common spellings the charts don't take, each with what to write instead. */
 const INSTEAD: [RegExp, string | ((token: string) => string)][] = [
-  [/^[b#]?[1-7](7|9|13)sus/, (t) => `write ${/^[b#]?\d/.exec(t)![0]}sus4`],
-  [/^[b#]?[1-7](-[b#]?[1-7]){2,}$/, (t) => `write ${t.replaceAll('-', ' ')}`],
+  // 2-6 may be a minor 6.
+  [/^[b#]?[1-7](-[b#]?[1-7]){2,}$|^[b#]?[1-7]-([b#][1-7]|[1-5])$/, (t) => `write ${t.replaceAll('-', ' ')}`],
   [/^(%|:|x\d+|\d+x)$/i, 'write the bars out here (the Songs page has repeats)'],
   [/^n\.?c\.?$/i, 'every bar has a chord here (the Songs page has the silent bar)'],
   [/^[A-G]/, 'use numbers, with 1 for the home chord of the key (the Songs page reads chord letters)'],
+  [
+    /^[b#]?[1-7]5$/,
+    (t) =>
+      `write ${t.slice(0, -1)} or ${t.slice(0, -1)}- (there are no power chords yet), or a space between two bars`,
+  ],
 ]
+
+/** The chord to write for one the app only has in a simpler form: Am for Am6, 2- for 2-11. */
+export function simplerName(token: string): string | undefined {
+  const named = readChordName(token)
+  if (named && named !== 'none' && named.simpler) return chordSymbol(named.root, named.quality, named.bass)
+  const [, degree, suffix = '', bass] = NASHVILLE_RE.exec(token) ?? []
+  // 1645 is four bars run together, and 1b7 no chord.
+  const near = degree && /^([^b#\d]|6\/?9|(7|9|1[13])(\D|$))/.test(suffix) && readSuffix(suffix)
+  return near && near.simpler ? numberLabel(degree, near.quality) + (bass ? `/${bass}` : '') : undefined
+}
 
 /** What to write instead of a token no chart reads, when it is a common one. */
 export const insteadOf = (token: string) => {
   const say = INSTEAD.find(([re]) => re.test(token))?.[1]
-  return typeof say === 'function' ? say(token) : say
+  if (say) return typeof say === 'function' ? say(token) : say
+  const near = simplerName(token)
+  return near && `write ${near}, the nearest chord the app has`
 }
 
 const cantRead = (token: string, where: string) => {
@@ -55,31 +73,17 @@ const fail = (token: string, i: number): never => {
   throw cantRead(token, `chord ${i + 1}`)
 }
 
-// Suffix → quality, from both the Nashville and the letter-symbol spellings, plus common aliases.
-const SUFFIXES = new Map<string, QualityId>([
-  ...(Object.keys(QUALITIES) as QualityId[]).flatMap((id): [string, QualityId][] => [
-    [QUALITIES[id].symbol, id],
-    [QUALITIES[id].number, id],
-  ]),
-  ['-7b5', 'm7b5'],
-  ['ø7', 'm7b5'],
-  ['o', 'dim'],
-  ['o7', 'dim7'],
-  ['maj', 'maj'],
-  ['min', 'min'],
-  ['min7', 'm7'],
-  ['min9', 'm9'],
-  ['M7', 'maj7'],
-  ['Δ', 'maj7'],
-  ['Δ7', 'maj7'],
-  ['sus', 'sus4'],
-])
+/** The quality after a number: what a letter chord may carry, but no 14 for 1sus4, 1#5 for 1+ or 1^ for 1maj7: they are typos. */
+const suffixOf = (text: string): QualityId | undefined => {
+  const read = /^([b#]|[24^]$)/.test(text) ? undefined : readSuffix(text)
+  return read?.simpler ? undefined : read?.quality
+}
 
 const NASHVILLE_RE = /^([b#]?[1-7])(.*?)(?:\/([b#]?[1-7]))?$/
 
 function nashvilleChord(token: string): NumberChord | undefined {
   const m = NASHVILLE_RE.exec(token)
-  const quality = m && SUFFIXES.get(m[2]!)
+  const quality = m && suffixOf(m[2]!)
   if (!m || !quality) return undefined
   return m[3] ? { degree: m[1]!, quality, bass: m[3] } : { degree: m[1]!, quality }
 }
@@ -91,19 +95,39 @@ export function parseNashville(text: string): NumberChord[] {
 /** A chord written as a Nashville number or a Roman numeral. */
 export const numberChord = (token: string) => nashvilleChord(token) ?? romanChord(token)
 
-/** A degree as charts write it: one sharp or flat at most, and b1 #3 b4 #7 as the note they sound. */
-const chartDegree = (d: Degree) =>
-  /^([1-7]|b[235-7]|#[124-6])$/.test(d) ? d : CHROMATIC[(Interval.semitones(degreeToInterval(d))! + 12) % 12]!
+const semitones = (from: string, to: string) => (Note.chroma(to)! - Note.chroma(from)! + 12) % 12
 
-const LETTER_RE = /^([A-G](?:##|bb|#|b)?)(.*?)(?:\/([A-G](?:##|bb|#|b)?))?$/
+/** A note's degree as charts write it: one sharp or flat at most, and b1 #3 b4 #7 as the note they sound. */
+const chartDegree = (tonic: string, note: string): Degree => {
+  const written = degreeBetween(tonic, note)
+  return /^([1-7]|b[235-7]|#[124-6])$/.test(written) ? written : CHROMATIC[semitones(tonic, note)]!
+}
+
+/** Of a degree's two names, the one a chord goes by: A is the b6 of C# minor, not its #5; but a diminished chord rises, as #1° does. */
+const RISING: Record<Degree, Degree> = { b2: '#1', b5: '#4' }
+const SETTLED: Record<Degree, Degree> = { '#1': 'b2', '#2': 'b3', '#5': 'b6', '#6': 'b7' }
+
+/** A chord counted from a tonic. Its bass is spelled from the chord: A/C#, never A/Db. */
+export function countFrom(
+  tonic: string,
+  { root, quality, bass }: Pick<NamedChord, 'root' | 'quality' | 'bass'>,
+): NumberChord {
+  const written = chartDegree(tonic, root)
+  const degree = (family(quality) === 'dim' ? RISING : SETTLED)[written] ?? written
+  if (!bass) return { degree, quality }
+  const own = up(tonic, degree)
+  const tone = chord(own, quality).notes.find((n) => !semitones(n.note, bass))
+  return {
+    degree,
+    quality,
+    bass: chartDegree(tonic, tone?.note ?? up(own, CHROMATIC[semitones(own, bass)]!)),
+  }
+}
 
 /** A chord written with letters (D/F#, C#m7b5), numbered from a tonic. */
 export function letterChord(token: string, tonic: string): NumberChord | undefined {
-  const m = LETTER_RE.exec(token)
-  const quality = m && SUFFIXES.get(m[2]!)
-  if (!m || !quality) return undefined
-  const degree = (note: string) => chartDegree(degreeBetween(tonic, note))
-  return { degree: degree(m[1]!), quality, ...(m[3] && { bass: degree(m[3]) }) }
+  const named = readChordName(token)
+  return named && named !== 'none' && !named.simpler ? countFrom(tonic, named) : undefined
 }
 
 /** Bars of a chart: each number is one bar, and chords in parentheses share one bar: '1 (2- 5) 1'. */
@@ -138,15 +162,15 @@ export function renumber<C extends NumberChord>(
   fromTonic: string,
   toTonic: string,
 ): C[][] {
-  // The old tonic as the new key spells it: F# counted from Eb is Gb, its b3.
-  const from = up(toTonic, CHROMATIC[(Note.chroma(fromTonic)! - Note.chroma(toTonic)! + 12) % 12]!)
-  const move = (d: Degree) => chartDegree(degreeBetween(toTonic, up(from, d)))
+  // The same tonic under its other name keeps its numbers.
+  const from = semitones(fromTonic, toTonic) ? fromTonic : toTonic
+  const count = (degree: Degree, quality: QualityId, bass?: Degree) =>
+    countFrom(toTonic, { root: up(from, degree), quality, ...(bass && { bass: up(from, bass) }) })
   return bars.map((bar) =>
     bar.map((c) => ({
       ...c,
-      degree: move(c.degree),
-      ...(c.bass && { bass: move(c.bass) }),
-      ...(c.of && { of: move(c.of) }),
+      ...count(c.degree, c.quality, c.bass),
+      ...(c.of && { of: count(c.of, 'maj').degree }),
     })),
   )
 }
@@ -167,7 +191,7 @@ function romanQuality(upper: boolean, marker: string, suffix: string): QualityId
   if (marker === 'ø') return suffix === '' || suffix === '7' ? 'm7b5' : undefined
   if (marker === '+') return suffix === '' ? 'aug' : undefined
   if (!upper) return { '': 'min', '7': 'm7', '9': 'm9', '7b5': 'm7b5' }[suffix] as QualityId | undefined
-  const q = SUFFIXES.get(suffix)
+  const q = suffixOf(suffix)
   return q && family(q) === 'maj' ? q : undefined
 }
 

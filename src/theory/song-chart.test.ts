@@ -3,7 +3,7 @@ import { QUALITIES, type QualityId } from './chords'
 import { midiAt, TUNINGS } from './fretboard'
 import { spellFrom } from './licks'
 import { formatBars, parseBars, realize } from './numbers'
-import { barTicks, playOrder, QUARTER, sectionsOf, type SongBar } from './song'
+import { barTicks, playOrder, QUARTER, sectionsOf, type Song, type SongBar } from './song'
 import { ChartError, formatSongChart, parseSongChart, recount, renumberBars, transpose } from './song-chart'
 import { SONG } from './song.fixture'
 import type { Key } from './types'
@@ -201,7 +201,22 @@ describe('parseSongChart: errors', () => {
     ['', 1, /empty.*1 4 5 1/],
     ['  \n | ', 1, /empty/],
     ['1 4\n5 9', 2, /Can't read "9".*number.*letter/],
-    ['1 Gsus7', 1, /"Gsus7".*G7.*Gm/],
+    ['1 Gz7', 1, /"Gz7".*G7.*Gm/],
+    // A chord the app has only in a simpler form: which one to write.
+    ['Am6', 1, /"Am6": write Am,/],
+    ['Bm11', 1, /"Bm11": write Bm9,/],
+    ['C6/9', 1, /"C6\/9": write C6,/],
+    ['Am(maj7)', 1, /"Am\(maj7\)": write Am,/],
+    ['A7sus4/E', 1, /"A7sus4\/E": write Asus4\/E,/],
+    ['E7(#9,b13)', 1, /write E7#9,/],
+    ['1 2-6', 1, /"2-6": write 2-,/],
+    ['1 2-11', 1, /"2-11": write 2-9,/],
+    ['16/9', 1, /"16\/9": write 16,/],
+    ['6-maj7', 1, /"6-maj7": write 6-,/],
+    ['G5/D', 1, /"G5\/D": write G or Gm/],
+    ['1 45', 1, /"45": write 4 or 4-.*space/],
+    ['1-4', 1, /"1-4": write 1 4$/],
+    ['1645', 1, /Can't read "1645": write a number/],
     ['1 57sus', 1, /"57sus": write 5sus4/],
     ['1-4-5', 1, /write 1 4 5/],
     ['1 am', 1, /"am": write Am/],
@@ -247,6 +262,12 @@ describe('parseSongChart: errors', () => {
     const e = error(text)
     expect(e.message).toMatch(message)
     expect(e.line).toBe(line)
+  })
+
+  it('reads a chord with its color in brackets as one bar, and brackets after a number as a split bar', () => {
+    expect(short(parse('D7(9) Am7(b5) C(add9) G7(9,13)'))).toEqual(['29', '6ø', '1add9', '513'])
+    expect(short(parse('>D7(9) <Am7(9)>(2- 5)'))).toEqual(['>29', '<6-9', '2- 5@2'])
+    expect(short(parse('1(4) b7(5)'))).toEqual(['1', '4', 'b7', '5'])
   })
 
   it('says a degree of a slash bass in the key', () => {
@@ -367,6 +388,63 @@ describe('recount', () => {
     expect(first).toMatchObject({ note: 'G', degree: 'b3', string: 3, fret: 0, midi: 55 })
     expect(recount(song, SONG.key)).toEqual(SONG)
   })
+
+  // The same music in every key a song can have, as a file without a key signature says it: counted from C major.
+  const MAJOR = '1 2- 3- 4 5 6- 7° b3 b6 b7 4- #1°7 #4°7 57 1/3 5/7 6/#1 3/#5 4/6 b7/2'
+  const MINOR = '1- 2ø b3 4- 5- b6 b7 57 7°7 4 1-/b3 1-/b7 57/7 b6/1 b3/5 4/6'
+  const CHARTS: [string, Key['mode'], string][] = [
+    ['C', 'major', 'C Dm Em F G Am Bdim Eb Ab Bb Fm C#dim7 F#dim7 G7 C/E G/B A/C# E/G# F/A Bb/D'],
+    ['G', 'major', 'G Am Bm C D Em F#dim Bb Eb F Cm G#dim7 C#dim7 D7 G/B D/F# E/G# B/D# C/E F/A'],
+    ['D', 'major', 'D Em F#m G A Bm C#dim F Bb C Gm D#dim7 G#dim7 A7 D/F# A/C# B/D# F#/A# G/B C/E'],
+    ['A', 'major', 'A Bm C#m D E F#m G#dim C F G Dm A#dim7 D#dim7 E7 A/C# E/G# F#/A# C#/E# D/F# G/B'],
+    ['E', 'major', 'E F#m G#m A B C#m D#dim G C D Am E#dim7 A#dim7 B7 E/G# B/D# C#/E# G#/B# A/C# D/F#'],
+    ['B', 'major', 'B C#m D#m E F# G#m A#dim D G A Em B#dim7 E#dim7 F#7 B/D# F#/A# G#/B# D#/F## E/G# A/C#'],
+    [
+      'F#',
+      'major',
+      'F# G#m A#m B C# D#m E#dim A D E Bm F##dim7 B#dim7 C#7 F#/A# C#/E# D#/F## A#/C## B/D# E/G#',
+    ],
+    ['Db', 'major', 'Db Ebm Fm Gb Ab Bbm Cdim Fb Bbb Cb Gbm Ddim7 Gdim7 Ab7 Db/F Ab/C Bb/D F/A Gb/Bb Cb/Eb'],
+    ['Ab', 'major', 'Ab Bbm Cm Db Eb Fm Gdim Cb Fb Gb Dbm Adim7 Ddim7 Eb7 Ab/C Eb/G F/A C/E Db/F Gb/Bb'],
+    ['Eb', 'major', 'Eb Fm Gm Ab Bb Cm Ddim Gb Cb Db Abm Edim7 Adim7 Bb7 Eb/G Bb/D C/E G/B Ab/C Db/F'],
+    ['Bb', 'major', 'Bb Cm Dm Eb F Gm Adim Db Gb Ab Ebm Bdim7 Edim7 F7 Bb/D F/A G/B D/F# Eb/G Ab/C'],
+    ['F', 'major', 'F Gm Am Bb C Dm Edim Ab Db Eb Bbm F#dim7 Bdim7 C7 F/A C/E D/F# A/C# Bb/D Eb/G'],
+    ['A', 'minor', 'Am Bm7b5 C Dm Em F G E7 G#dim7 D Am/C Am/G E7/G# F/A C/E D/F#'],
+    ['E', 'minor', 'Em F#m7b5 G Am Bm C D B7 D#dim7 A Em/G Em/D B7/D# C/E G/B A/C#'],
+    ['B', 'minor', 'Bm C#m7b5 D Em F#m G A F#7 A#dim7 E Bm/D Bm/A F#7/A# G/B D/F# E/G#'],
+    ['F#', 'minor', 'F#m G#m7b5 A Bm C#m D E C#7 E#dim7 B F#m/A F#m/E C#7/E# D/F# A/C# B/D#'],
+    ['C#', 'minor', 'C#m D#m7b5 E F#m G#m A B G#7 B#dim7 F# C#m/E C#m/B G#7/B# A/C# E/G# F#/A#'],
+    ['G#', 'minor', 'G#m A#m7b5 B C#m D#m E F# D#7 F##dim7 C# G#m/B G#m/F# D#7/F## E/G# B/D# C#/E#'],
+    ['D#', 'minor', 'D#m E#m7b5 F# G#m A#m B C# A#7 C##dim7 G# D#m/F# D#m/C# A#7/C## B/D# F#/A# G#/B#'],
+    ['Bb', 'minor', 'Bbm Cm7b5 Db Ebm Fm Gb Ab F7 Adim7 Eb Bbm/Db Bbm/Ab F7/A Gb/Bb Db/F Eb/G'],
+    ['F', 'minor', 'Fm Gm7b5 Ab Bbm Cm Db Eb C7 Edim7 Bb Fm/Ab Fm/Eb C7/E Db/F Ab/C Bb/D'],
+    ['C', 'minor', 'Cm Dm7b5 Eb Fm Gm Ab Bb G7 Bdim7 F Cm/Eb Cm/Bb G7/B Ab/C Eb/G F/A'],
+    ['G', 'minor', 'Gm Am7b5 Bb Cm Dm Eb F D7 F#dim7 C Gm/Bb Gm/F D7/F# Eb/G Bb/D C/E'],
+    ['D', 'minor', 'Dm Em7b5 F Gm Am Bb C A7 C#dim7 G Dm/F Dm/C A7/C# Bb/D F/A G/B'],
+  ]
+  it.each(CHARTS)(
+    'gives %s %s its own numbers and names back, whatever it was counted from',
+    (tonic, mode, letters) => {
+      const key = { tonic, mode }
+      const numbers = mode === 'major' ? MAJOR : MINOR
+      const names = (s: Song) =>
+        realize(
+          s.bars.flatMap((b) => [...b.chords]),
+          s.key.tonic,
+        ).map((c) => c.symbol)
+      for (const from of [
+        { tonic: 'C', mode: 'major' },
+        { tonic: 'E', mode: 'major' },
+        { tonic: 'Eb', mode: 'major' },
+        { tonic: 'A', mode: 'minor' },
+        key,
+      ] as const) {
+        const song = recount({ ...SONG, key: from, tracks: [], bars: parse(letters, from) }, key)
+        expect(names(song), `from ${from.tonic} ${from.mode}`).toEqual(letters.split(' '))
+        expect(song.bars.map((b) => formatSongChart([b])).join(' ')).toBe(numbers)
+      }
+    },
+  )
 
   it('names a note from the new key: the Bb of G is the b5 of E', () => {
     const midi = midiAt(TUNINGS.standard, 3, 3)
