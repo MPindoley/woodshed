@@ -389,9 +389,11 @@ describe('recount', () => {
       const key: Key = { tonic, mode: 'major' }
       expect(pcs(parse(formatSongChart(far), key), key), tonic).toEqual(pcs(bars, C))
     }
-    // C, D and G from A, by way of F#: no chart reads the numeral of that D (bbVI/#vi).
+    // C, D and G from A, by way of F#: the b3, the 5 of the b7, the b7.
     const far = renumberBars(renumberBars(parse('1 V/V 5'), 'C', 'F#'), 'F#', 'A')
-    expect(formatSongChart(far)).toBe('#2 4 #6')
+    expect(formatSongChart(far)).toBe('b3 V/bVII b7')
+    const A: Key = { tonic: 'A', mode: 'major' }
+    expect(pcs(parse('b3 V/bVII b7', A), A)).toEqual(pcs(parse('1 V/V 5'), C))
     expect(formatSongChart(renumberBars(parse('1 V/V 5'), 'C', 'G'))).toBe('4 V/I 1')
   })
 
