@@ -181,12 +181,11 @@ function Comp(props: {
   const next = spans[at + 1]
   const rests = !!bar && !!cur && now >= cur.end
   const coming = bar && next && (rests || next.start - now <= beatTicks * bar.tick) ? next : undefined
-  /** Its shape as a chart. The shapes leave a slash bass to the band, so there it says whose shape it is: G 320003 for G/B. */
-  const place = (i: number) => {
-    const { root, quality, bass } = spans[i]!
-    const frets = [6, 5, 4, 3, 2, 1].map((s) => shapes[i]?.find((n) => n.string === s)?.fret ?? null)
-    return (bass ? `${music(chordSymbol(root, quality))} ` : '') + chart({ frets }, neck.capo)
-  }
+  const place = (i: number) =>
+    chart(
+      { frets: [6, 5, 4, 3, 2, 1].map((s) => shapes[i]?.find((n) => n.string === s)?.fret ?? null) },
+      neck.capo,
+    )
 
   const asking = !running && !!done && !done.graded
   const right = running
@@ -224,6 +223,11 @@ function Comp(props: {
       </Page>
     )
 
+  // The shapes leave a slash bass to the band: G/B is a G.
+  const onNeck = cur.bass
+    ? `${chordSymbol(cur.root, cur.quality)} ${place(at)}, the band has the ${cur.bass}`
+    : place(at)
+
   // Its lines and columns hold their places whatever the chords are called, so nothing moves while he reads.
   const sounding: ReactNode = (
     <div className="flex flex-wrap items-end gap-x-10 gap-y-3 phone:grid phone:grid-cols-[1fr_auto] phone:gap-x-4">
@@ -259,9 +263,7 @@ function Comp(props: {
           notes={rests ? [] : (shapes[at] ?? [])}
           ghosts={coming && shapes[at + 1]}
           label={
-            (rests
-              ? 'The band rests'
-              : `${cur.symbol} · ${place(at)}${cur.bass ? `, the band has the ${cur.bass}` : ''}`) +
+            (rests ? 'The band rests' : `${cur.symbol} · ${onNeck}`) +
             (coming ? ` · next, ${coming.symbol}, faded` : '')
           }
         />
