@@ -22,8 +22,9 @@ function clear(x: number, edge: number, inward: 1 | -1) {
   return y
 }
 
-/** Room left over the line it scrolls to. */
+/** Room left over the line it scrolls to; and how much of its top, a section's name, one that is too high gives up. */
 const GAP = 8
+const NAME = 30
 
 /**
  * Keeps the line that is played on the screen, until he scrolls the page himself: then it stays where he put it until
@@ -77,7 +78,7 @@ function follower() {
     const both = after && { top: Math.min(box.top, after.top), bottom: Math.max(box.bottom, after.bottom) }
     const aim = both && both.bottom - both.top <= room ? both : after && ahead ? after : box
     if (aim.top >= top && aim.bottom <= bottom) return
-    const gap = Math.max(0, Math.min(GAP, room - (aim.bottom - aim.top)))
+    const gap = Math.max(-NAME, Math.min(GAP, room - (aim.bottom - aim.top)))
     const end = page.scrollHeight - page.clientHeight
     const by = Math.max(-page.scrollTop, Math.min(end - page.scrollTop, aim.top - top - gap))
     // A scroll that moves nothing never ends: its second look would pull the page back after the next one.
