@@ -65,7 +65,8 @@ export function TakesView(props: {
   if (!props.takes.length)
     return (
       <p className="text-lg">
-        No takes yet. Each take from a Solo or Create block, the free-play day or a capstone is saved here.
+        No takes yet. Each take from a Solo or Create block, the free-play day, a capstone or a song you comp
+        is saved here.
       </p>
     )
   return (
