@@ -144,7 +144,8 @@ describe('piece', () => {
           { degree: '5', quality: 'maj', at: 1920 },
         ],
       },
-      { time: [4, 4], section: 'B', chords: [{ degree: '6', quality: 'min', at: 0 }] },
+      // The last chord rings: the tune lands on it.
+      { time: [4, 4], section: 'B', chords: [{ degree: '6', quality: 'min', at: 0, hit: 'hold' }] },
     ])
     expect(song).toMatchObject({ source: 'piece', time: 0, tracks: [{ bars: [{}, {}, {}] }] })
     expect(say(song.tracks[0]!.bars)).toEqual(['1:3', '1:~3', '1:r'])
