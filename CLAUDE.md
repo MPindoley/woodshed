@@ -681,10 +681,33 @@ always come with it.
     a bar; numbers, Roman numerals or chord letters. The Harmony Lab keeps its one-line charts.
   - "Comp this chart" passes by the mic when the chords are heard and the strums are on time; otherwise Matt grades it.
 
+- **2026-12-29** Step 8.2 build notes (seven builders, four reviewers).
+  - Chords on paper: a bar without a chord goes on with the one written before it, a later ending with the one before the
+    first ending, the same on every pass (`chordAt`). Player, comping, chart, sheets and neck all use that rule. In a file,
+    a bar whose notes don't fit the chord before is N.C.
+  - Split bars change on the beat (three chords in 4/4 last 2+1+1 beats) in Songs, evenly in the Harmony Lab. Every chord
+    change gets its root in the bass and a keys hit, in every page's band. Three beats are a waltz. A push swings with its
+    style.
+  - A song's tempo is shown in its meter's beat (a dotted quarter in 6/8) and stored in quarter notes.
+  - Import: a file is recognized by its content, 20 MB at most. A key the app is at least 80% sure of replaces a key
+    signature that disagrees, and "About this file" says so. A chord the app has no quality for plays as a simpler one;
+    power chords stay out of the chart. D.S. and Coda jumps aren't followed. Files and typed charts share one reader of
+    letter chords (`theory/chord-name.ts`).
+  - The neck and the comping shapes take the song's own capo and tuning, for that song only.
+  - Comping: a run passes with 90% of its chords heard and 80% of its strums within ±30 ms of the 16th grid. The mic can't
+    tell whether a 7th or a 9th is there, so the plainer chord counts; it never passes a run in which it hears the count-in
+    through a speaker. The tempo ladder starts at 60% of the song's tempo. Shapes stay within 8 frets of the nut or capo.
+  - The sheet follows the playing order and stops following when he scrolls, until the music reaches what he looks at.
+  - Drafts of charts live in their own store (`woodshed-drafts`), so a second tab can't wipe them. The export carries the
+    Songs store under `workshop`.
+  - The seven pieces are in `src/theory/pieces/`, written as tab over a chart (`trackFromTab`); their tests check bars,
+    chord tones on strong beats, reach and jumps. Each ends on a chord that rings.
+
 - **Waiting for Matt** (defaults in use until he says otherwise): 7#9's scale (minor pentatonic with the major 3rd);
   minor versions of the eight charts hidden in minor keys; the ink bars beside note names; Create's pop 4/4 groove
   under triplet licks; stage 2 solos that never use the lick; three licks with a single position in most keys, which
   pass "Three positions" on one try; ear progression keys (b6 = 8, 4- = 9); the vibrato targets. From 8.1: ±30 ms for
   a returning player (±40?); 2.2 wants all 3 choruses within ±120 ms; a rest over a change counts as a miss in 2.3;
   2.1 in A runs up to fret 17; no timing mark on reading and the study (1.5, 1.7, 2.7); the check tempos (2.2 and 2.6
-  at 90, 2.3 and 2.5 at 80).
+  at 90, 2.3 and 2.5 at 80). From 8.2: comping at ±30 ms (with every chord right, a
+  25 ms spread passes 30% of the runs, 20 ms 88%; ±40?); the seven pieces, by ear; Slow Kettle Blues at frets 12–15.

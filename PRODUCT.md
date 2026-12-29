@@ -54,7 +54,9 @@ band, rhythm. It is built for one player, needs no account, and keeps every atte
   CAGED shapes, string 1 = high E.
 - A college-level course runs inside Today: eight levels of units, each a short lesson, a daily drill and a check
   (levels 1 and 2 are written; the rest arrive through Phase 8).
-- Still to come: song import and composition (Phase 8); offline install and backup import (Phase 9).
+- Songs (`/songs`): Guitar Pro and MusicXML files he owns, charts he types and original pieces, played with a loop and
+  a slow-down, drawn as tab, notation or a number chart, and comped with the mic listening.
+- Still to come: transcription and composition (Phase 8); offline install and backup import (Phase 9).
 
 ## Brand Commitments
 
